@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setExtensionPrompt } from "@/lib/extension-prompt";
 import { ExtensionPromptPopover } from "./extension-prompt-popover";
@@ -9,7 +9,6 @@ const REFRESH = "refresh-1";
 const securityCheck = () => setExtensionPrompt(REFRESH, { kind: "needs_user", untilMs: null });
 
 afterEach(() => {
-  cleanup();
   setExtensionPrompt(REFRESH, null);
 });
 

@@ -2,38 +2,22 @@ import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
-import ChartColumnIcon from "@hugeicons/core-free-icons/ChartColumnIcon";
-import CreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
-import DatabaseIcon from "@hugeicons/core-free-icons/DatabaseIcon";
 import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
 import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
-import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
 import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
 import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
-import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { Collapse, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
+import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
+import type { AppNavigationItem } from "@/lib/app-navigation";
 import { BackIcon, NavigateIcon } from "@/lib/icons";
+import { Thumbs } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_V3, SAYA } from "../items";
 import "./command-menu.css";
 
-// From the dashboard, Cmd+K opens the command menu and "miku" is typed.
-// Navigate narrows on every key and drops away, one row searches while the
-// query settles, then "Miku preorders" lands under Orders and one item under
-// Items. As in the app, the first result takes the highlight, so Enter opens
-// the order's page. The pointer clicks Back, the cause of the reset. On the
-// empty query the Actions group's "Add items" sits under Navigate, below the
-// list's fold; no word of "miku" starts its title or keywords, so it drops on
-// the first key and never shows with the results.
-//
 // Real strings: the placeholder, the query, the group headings, the Navigate
 // rows the typing filters, the results, and the order page.
 
@@ -51,24 +35,7 @@ const poster: S = { open: true, query: "miku", searched: true, view: "dashboard"
 
 const cls = (name: string) => `mk-command-menu-${name}`;
 
-interface NavItem {
-  readonly title: string;
-  readonly icon: IconSvgElement;
-}
-
-// The app's Navigate rows, in its order (APP_COMMAND_NAVIGATION_ITEMS).
-const NAV: readonly NavItem[] = [
-  { title: "Dashboard", icon: Home01Icon },
-  { title: "Analytics", icon: ChartColumnIcon },
-  { title: "Expenses", icon: CreditCardIcon },
-  { title: "Orders", icon: PackageIcon },
-  { title: "Collection", icon: LibraryIcon },
-  { title: "Wishlist", icon: StarIcon },
-  { title: "Lists", icon: Folder01Icon },
-  { title: "Item Database", icon: DatabaseIcon },
-  { title: "Calendar", icon: Calendar01Icon },
-  { title: "Settings", icon: Settings01Icon },
-];
+type NavItem = Pick<AppNavigationItem, "title" | "icon">;
 
 // The Actions group's one row (app-command.tsx): it stands under Navigate on
 // the empty query and drops with the first key of "miku".
@@ -97,7 +64,7 @@ const GROUP = 8 + 28;
 const LIST_MAX = { wide: 281, compact: 233 } as const;
 
 function listHeight(s: S, compact: boolean): number {
-  const nav = NAV.filter((item) => matches(item, s.query)).length;
+  const nav = APP_COMMAND_NAVIGATION_ITEMS.filter((item) => matches(item, s.query)).length;
   const navigate = nav > 0 ? GROUP + nav * ROW : 0;
   const actions = matches(ADD_ITEMS, s.query) ? GROUP + ROW : 0;
   const results = 2 * GROUP + (compact ? 3 : 4) * ROW;
@@ -108,7 +75,7 @@ function listHeight(s: S, compact: boolean): number {
 
 /** Which row cmdk highlights: the first enabled row, once there is one. */
 function selectedRow(s: S): string {
-  const first = NAV.find((item) => matches(item, s.query));
+  const first = APP_COMMAND_NAVIGATION_ITEMS.find((item) => matches(item, s.query));
   if (first) return `nav-${first.title}`;
   return "order";
 }
@@ -244,22 +211,6 @@ function Dashboard() {
         </section>
       </div>
     </div>
-  );
-}
-
-function Thumbs({
-  images,
-  className,
-}: {
-  readonly images: readonly string[];
-  readonly className: string;
-}) {
-  return (
-    <span className={className} data-count={images.length}>
-      {images.map((src) => (
-        <img key={src} src={src} alt="" draggable={false} />
-      ))}
-    </span>
   );
 }
 
@@ -405,7 +356,7 @@ function SearchGroup({
 
 function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolean }) {
   const selected = selectedRow(s);
-  const navOpen = NAV.some((item) => matches(item, s.query));
+  const navOpen = APP_COMMAND_NAVIGATION_ITEMS.some((item) => matches(item, s.query));
   const overflow = listHeight(s, compact) > (compact ? LIST_MAX.compact : LIST_MAX.wide);
   const quoted = `“${s.query}”`;
   return (
@@ -434,7 +385,7 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
         <Collapse className={cls("collapse")} open={navOpen}>
           <div className={cls("group")}>
             <div className={cls("heading")}>Navigate</div>
-            {NAV.map((item) => (
+            {APP_COMMAND_NAVIGATION_ITEMS.map((item) => (
               <Collapse key={item.title} className={cls("collapse")} open={matches(item, s.query)}>
                 <CommandRow
                   value={`nav-${item.title}`}

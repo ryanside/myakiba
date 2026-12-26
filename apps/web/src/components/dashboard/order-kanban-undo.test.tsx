@@ -1,5 +1,5 @@
-import { afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, expect, test } from "bun:test";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import { toast } from "@/components/ui/toast";
@@ -7,14 +7,19 @@ import { createQueryClient, useRead, useResourceMutation } from "@/data/client";
 import { dashboard } from "@/data/resources/dashboard";
 import { deleteOrdersCommand } from "@/data/resources/orders";
 import { forgetDeletions, undoNewest } from "@/data/undo";
-import type { DashboardKanbanOrder } from "@/queries/dashboard";
 import { renderAppRoute, stubFetch } from "../../../test/app-route";
-import { movedToTrash } from "../../../test/deleted";
-import { countByStatus, uncutColumns } from "../../../test/kanban-columns";
-import { cardsIn, drag, frame, stopDrags, stubKanbanLayout } from "../../../test/kanban-drag";
+import { ALL_BACK, movedToTrash } from "../../../test/deleted";
+import { countByStatus, order, uncutColumns } from "../../../test/kanban-columns";
+import {
+  cardsIn,
+  drag,
+  frame,
+  handleOf,
+  stopDrags,
+  stubKanbanLayout,
+} from "../../../test/kanban-drag";
 import OrderKanban from "./order-kanban";
 
-setDefaultTimeout(30_000);
 beforeAll(() => stubKanbanLayout(() => 100));
 
 let queryClient: QueryClient;
@@ -25,23 +30,7 @@ afterEach(async () => {
     forgetDeletions();
     toast.close();
   });
-  cleanup();
   queryClient.clear();
-});
-
-const card = (orderId: string, status: DashboardKanbanOrder["status"]): DashboardKanbanOrder => ({
-  orderId,
-  title: `${orderId} preorder`,
-  status,
-  shop: "AmiAmi",
-  total: 1000,
-  itemImages: [],
-  releaseDate: null,
-  orderDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  paid: false,
 });
 
 const START = { Ordered: ["miku", "rin", "len"], Shipped: ["kaito", "meiko"] };
@@ -50,11 +39,11 @@ type Write = { readonly path: string; readonly answer: () => Promise<void> };
 
 async function openBoard() {
   let rows = [
-    card("miku", "Ordered"),
-    card("rin", "Ordered"),
-    card("len", "Ordered"),
-    card("kaito", "Shipped"),
-    card("meiko", "Shipped"),
+    order("miku", "Ordered"),
+    order("rin", "Ordered"),
+    order("len", "Ordered"),
+    order("kaito", "Shipped"),
+    order("meiko", "Shipped"),
   ];
   let trashed: ReadonlySet<string> = new Set();
   const writes: Write[] = [];
@@ -68,18 +57,7 @@ async function openBoard() {
     }
     if (path === "/api/trash/restore") {
       trashed = new Set();
-      return Response.json({
-        restored: 1,
-        left: [],
-        missing: 0,
-        skipped: {
-          itemsInAnotherOrder: 0,
-          itemsGone: 0,
-          ordersGone: 0,
-          releasesGone: 0,
-          listPlaces: 0,
-        },
-      });
+      return Response.json(ALL_BACK);
     }
     const body = (await request.json()) as BoardMove;
     const id = path.split("/").at(-2);
@@ -162,13 +140,6 @@ async function openBoard() {
   };
 }
 
-const handleOf = (orderId: string) => {
-  const handle = document.querySelector(
-    `[data-slot="kanban-item"][data-value="${orderId}"] [data-slot="kanban-item-handle"]`,
-  );
-  if (!handle) throw new Error(`The board shows no ${orderId}`);
-  return handle;
-};
 const undo = () =>
   act(async () => {
     undoNewest();

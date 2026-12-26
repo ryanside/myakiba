@@ -1,12 +1,10 @@
-import { Result } from "better-result";
+import type { Result } from "better-result";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
-import { call } from "@/data/api";
+import { call, dataOf } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
-import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { cascadeToItems } from "@/lib/order-cascade";
-import { MoveTargetGone } from "@/lib/errors/move-target-gone";
 import type {
   BoardMove,
   CascadeOptions,
@@ -30,49 +28,17 @@ export type OrderChange = OrderEdit & Pick<EditedOrder, "orderId">;
 export type OrdersListInput = OrderFilters & { readonly today?: string };
 
 export function getOrderIds(filters: OrdersListInput): Promise<Result<OrderedOrders, ApiFailure>> {
-  const queryParams = {
-    sort: filters.sort ?? "manual",
-    order: filters.order ?? "desc",
-    search: filters.search,
-    shop: filters.shop,
-    releaseDateStart: filters.releaseDateStart,
-    releaseDateEnd: filters.releaseDateEnd,
-    shipMethod: filters.shipMethod,
-    orderDateStart: filters.orderDateStart,
-    orderDateEnd: filters.orderDateEnd,
-    payDateStart: filters.payDateStart,
-    payDateEnd: filters.payDateEnd,
-    expenseDateStart: filters.expenseDateStart,
-    expenseDateEnd: filters.expenseDateEnd,
-    shipDateStart: filters.shipDateStart,
-    shipDateEnd: filters.shipDateEnd,
-    colDateStart: filters.colDateStart,
-    colDateEnd: filters.colDateEnd,
-    status: filters.status,
-    paid: filters.paid,
-    overdue: filters.overdue,
-    undated: filters.undated,
-    today: filters.today,
-    totalMin: filters.totalMin,
-    totalMax: filters.totalMax,
-    paidItemsMin: filters.paidItemsMin,
-    shippingFeeMin: filters.shippingFeeMin,
-    shippingFeeMax: filters.shippingFeeMax,
-  };
-
-  return call(app.api.orders.ids.get({ query: queryParams }), {
-    fallback: "Failed to get orders",
-    empty: "Failed to get orders",
-  });
+  const { sort = "manual", order = "desc" } = filters;
+  return dataOf(
+    app.api.orders.ids.get({ query: { ...filters, sort, order } }),
+    "Failed to get orders",
+  );
 }
 
 export function getOrderRows(
   ids: readonly string[],
 ): Promise<Result<readonly Order[], ApiFailure>> {
-  return call(app.api.orders.rows.get({ query: { ids: [...ids] } }), {
-    fallback: "Failed to get orders",
-    empty: "Failed to get orders",
-  });
+  return dataOf(app.api.orders.rows.get({ query: { ids: [...ids] } }), "Failed to get orders");
 }
 
 type OrdersClient = ReturnType<typeof app.api.orders>;
@@ -83,36 +49,33 @@ export type OrderItemRelease = NonNullable<
 export function getOrderItemReleases(
   orderId: string,
 ): Promise<Result<readonly OrderItemRelease[], ApiFailure>> {
-  return call(app.api.orders({ orderId })["item-releases"].get(), {
-    fallback: "Failed to get order item releases",
-    empty: "Failed to get order item releases",
-  });
+  return dataOf(
+    app.api.orders({ orderId })["item-releases"].get(),
+    "Failed to get order item releases",
+  );
 }
 
-const ITEMS_LOAD_FAILED = {
-  fallback: "Failed to get order items",
-  empty: "Failed to get order items",
-} as const;
+const ITEMS_LOAD_FAILED = "Failed to get order items";
 
 export function getOrderItems(
   orderId: string,
   query: OrderItemsQuery,
 ): Promise<Result<Page<OrderItem>, ApiFailure>> {
-  return call(app.api.orders({ orderId }).items.get({ query }), ITEMS_LOAD_FAILED);
+  return dataOf(app.api.orders({ orderId }).items.get({ query }), ITEMS_LOAD_FAILED);
 }
 
 export function getOrderItemIds(
   orderId: string,
   query: OrderItemIdsQuery,
 ): Promise<Result<OrderedList<OrderItem>, ApiFailure>> {
-  return call(app.api.orders({ orderId }).items.ids.get({ query }), ITEMS_LOAD_FAILED);
+  return dataOf(app.api.orders({ orderId }).items.ids.get({ query }), ITEMS_LOAD_FAILED);
 }
 
 export function getOrderItemRows(
   orderId: string,
   ids: readonly string[],
 ): Promise<Result<readonly OrderItem[], ApiFailure>> {
-  return call(
+  return dataOf(
     app.api.orders({ orderId }).items.rows.get({ query: { ids: [...ids] } }),
     ITEMS_LOAD_FAILED,
   );
@@ -121,19 +84,19 @@ export function getOrderItemRows(
 export function getMergeDraft(
   orderIds: readonly string[],
 ): Promise<Result<OrderDraft, ApiFailure>> {
-  return call(app.api.orders["merge-draft"].post({ orderIds: [...orderIds] }), {
-    fallback: "Couldn't load the orders to merge.",
-    empty: "Couldn't load the orders to merge.",
-  });
+  return dataOf(
+    app.api.orders["merge-draft"].post({ orderIds: [...orderIds] }),
+    "Couldn't load the orders to merge.",
+  );
 }
 
 export function getNewOrderDraft(
   collectionIds: readonly string[],
 ): Promise<Result<OrderDraft, ApiFailure>> {
-  return call(app.api.orders["new-order-draft"].post({ collectionIds: [...collectionIds] }), {
-    fallback: "Couldn't load the selected items.",
-    empty: "Couldn't load the selected items.",
-  });
+  return dataOf(
+    app.api.orders["new-order-draft"].post({ collectionIds: [...collectionIds] }),
+    "Couldn't load the selected items.",
+  );
 }
 
 export function mergeOrders(values: NewOrder, orderIds: Set<string>) {
@@ -210,13 +173,7 @@ export function moveItem(
 
   return call(app.api.orders["move-items"].put(moveItemPayload), {
     fallback: "Failed to move items",
-  }).then(
-    Result.mapError((failure) =>
-      ApiNotFound.is(failure)
-        ? new MoveTargetGone({ message: failure.body === undefined ? "" : String(failure.body) })
-        : failure,
-    ),
-  );
+  });
 }
 
 export const ORDER_LOAD_FAILED = "Couldn't load this order. Check your connection and try again.";

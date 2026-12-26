@@ -1,25 +1,12 @@
-import { afterAll, beforeAll, describe, expect, mock, setSystemTime, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, order } from "@myakiba/db/schema/figure";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { toDateOnlyString } from "@myakiba/utils/date-only";
 import { createTestDatabase } from "../../../test/database";
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
+import "../../../test/session";
+import { readAs } from "../../../test/read-as";
 
 const db = await createTestDatabase();
 const { default: dashboardRouter } = await import("./index");
@@ -34,13 +21,7 @@ type Board = {
   readonly ownedSince: string;
 };
 
-async function get<T>(userId: string, path: string): Promise<T> {
-  const response = await app.handle(
-    new Request(`http://localhost/api${path}`, { headers: { "x-test-user": userId } }),
-  );
-  expect(response.status).toBe(200);
-  return (await response.json()) as T;
-}
+const get = <T>(userId: string, path: string) => readAs<T>(app, userId, path);
 
 async function moveOnBoard(
   userId: string,
@@ -216,7 +197,7 @@ test.each([
   },
 );
 
-test("a card shows the pictures its Order shows on the Orders page, each once and the newest first", async () => {
+test("a card shows the pictures its Order shows on the Orders page, each once and, with no item moved, the newest first", async () => {
   await collector("pictures", [{ id: "pictured", status: "Shipped" }]);
   await db.insert(item).values(
     ["b", "a", "c", "e", "d", null, "e"].map((image, index) => ({

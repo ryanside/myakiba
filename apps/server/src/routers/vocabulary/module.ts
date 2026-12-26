@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { collection, item, order } from "@myakiba/db/schema/figure";
+import type { ReadTx } from "@myakiba/db/tx";
 import type {
   RenameShop,
   ShopUses,
@@ -9,6 +10,7 @@ import type {
 import { Result } from "better-result";
 import { command, query } from "@/domain/kernel";
 import { isAnyOf } from "@/lib/is-any-of";
+import { lockItems } from "@/lib/lock-items";
 
 export const VOCABULARY_LIMIT = 500;
 
@@ -21,6 +23,17 @@ type CollectionShop = {
 type OrderShop = { readonly shop: string; readonly uses: number; readonly lastUsedAt: Date };
 
 const idsOf = (rows: readonly { readonly id: string }[]) => rows.map(({ id }) => id);
+
+async function usesOfNoShop(tx: ReadTx, userId: string) {
+  const [ownedUses, orderUses] = await Promise.all([
+    tx.$count(
+      collection,
+      and(eq(collection.userId, userId), eq(collection.shop, ""), eq(collection.status, "Owned")),
+    ),
+    tx.$count(order, and(eq(order.userId, userId), eq(order.shop, ""))),
+  ]);
+  return { ownedUses, orderUses };
+}
 
 export const Vocabulary = {
   read: query(
@@ -50,7 +63,7 @@ export const Vocabulary = {
       const tagLastUsedAt = sql<Date>`MAX(${taggedItems.updatedAt})`.mapWith(collection.updatedAt);
       const scaleOwnedUses = sql<number>`COUNT(*)::integer`;
 
-      const [collectionShops, orderShops, tags, scales] = await Promise.all([
+      const [collectionShops, orderShops, noShop, tags, scales] = await Promise.all([
         scope.tx
           .select({
             shop: collection.shop,
@@ -70,6 +83,7 @@ export const Vocabulary = {
           .groupBy(order.shop)
           .orderBy(desc(orderUses), desc(orderLastUsedAt), asc(order.shop))
           .limit(VOCABULARY_LIMIT),
+        usesOfNoShop(scope.tx, userId),
         scope.tx
           .select({
             value: taggedItems.tag,
@@ -94,6 +108,7 @@ export const Vocabulary = {
 
       const vocabulary: VocabularyResponse = {
         shops: mergeShopUses(collectionShops, orderShops),
+        unassignedShop: noShop,
         tags: tags.map((tag) => ({ ...tag, lastUsedAt: tag.lastUsedAt.toISOString() })),
         scales,
       };
@@ -117,12 +132,10 @@ export const Vocabulary = {
         .where(and(eq(order.userId, userId), inArray(order.shop, from)))
         .orderBy(asc(order.id))
         .for("no key update");
-      const collectionItems = await scope.tx
-        .select({ id: collection.id })
-        .from(collection)
-        .where(and(eq(collection.userId, userId), inArray(collection.shop, from)))
-        .orderBy(asc(collection.id))
-        .for("no key update");
+      const collectionItems = await lockItems(
+        scope.tx,
+        and(eq(collection.userId, userId), inArray(collection.shop, from)),
+      );
       await scope.tx
         .update(order)
         .set({ shop: to, updatedAt })

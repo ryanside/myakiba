@@ -204,6 +204,19 @@ describe("coming back to the tab", () => {
     expect(noteText(started)).toBe("");
   });
 
+  test("keeps what it showed when stored picks cannot be read", async () => {
+    const started = await start();
+    await click(started);
+    started.background.local.breakReads();
+
+    setVisibility(started.page, "visible");
+    await settled(started.page);
+
+    expect(started.page.toggle().getAttribute("aria-pressed")).toBe("true");
+    expect(noteText(started)).toContain("1 picked");
+    expect(refusal(started)).toBeNull();
+  });
+
   test("does not paint a hello's older answer over a click", async () => {
     const answers: ((state: MfcPageState) => void)[] = [];
     const started = await start({
@@ -361,9 +374,21 @@ describe("a pick that is refused", () => {
 
   test("by storage says the browser could not save it", async () => {
     const started = await start({ localQuota: 1 });
+    expect(refusal(started)).toBeNull();
 
     await click(started);
 
+    expect(refusal(started)?.textContent).toContain("could not save");
+    expect(started.page.toggle().getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("says at once that the browser could not save it when stored picks cannot be read", async () => {
+    const started = await start();
+    started.background.local.breakReads();
+
+    await click(started);
+
+    expect(started.page.toggle().getAttribute("aria-busy")).toBeNull();
     expect(refusal(started)?.textContent).toContain("could not save");
     expect(started.page.toggle().getAttribute("aria-pressed")).toBe("false");
   });
@@ -420,13 +445,17 @@ describe("a pick that is refused", () => {
     expect(refusal(started)?.textContent).toContain("could not save");
   });
 
-  test("announces each refusal through an alert inserted when it happens", async () => {
-    const started = await start({ localQuota: 1 });
-    expect(refusal(started)).toBeNull();
+  test("on an unpick when stored picks cannot be read keeps the picked state and the count it showed", async () => {
+    const started = await start();
+    await click(started);
+    started.background.local.breakReads();
 
     await click(started);
 
-    expect(refusal(started)?.getAttribute("role")).toBe("alert");
+    expect(started.page.toggle().getAttribute("aria-busy")).toBeNull();
+    expect(refusal(started)?.textContent).toContain("could not save");
+    expect(started.page.toggle().getAttribute("aria-pressed")).toBe("true");
+    expect(noteText(started)).toContain("1 picked");
   });
 });
 

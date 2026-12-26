@@ -13,7 +13,7 @@ import type {
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { ExpenseOrderRow, ExpenseOrderRowSkeleton } from "@/components/expenses/order-row";
 import { MediaGalleryLink, MediaGalleryTile } from "@/components/media-tile";
-import { EXPENSE_CHART_COLORS } from "@/components/expenses/chart-utils";
+import { CHART_COLORS } from "@/lib/chart-colors";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shownMessageOf } from "@/data/api";
@@ -23,11 +23,11 @@ type ShippingExpansion = Extract<ShopExpansionResponse, { scope: "shipping" }>;
 type CollectionExpansion = Extract<ShopExpansionResponse, { scope: "collection" }>;
 
 const FEE_CATEGORIES = [
-  { key: "shipping", label: "Shipping", color: EXPENSE_CHART_COLORS[1] },
-  { key: "taxes", label: "Taxes", color: EXPENSE_CHART_COLORS[2] },
-  { key: "duties", label: "Duties", color: EXPENSE_CHART_COLORS[3] },
-  { key: "tariffs", label: "Tariffs", color: EXPENSE_CHART_COLORS[4] },
-  { key: "miscFees", label: "Misc", color: EXPENSE_CHART_COLORS[5] },
+  { key: "shipping", label: "Shipping", color: CHART_COLORS[1] },
+  { key: "taxes", label: "Taxes", color: CHART_COLORS[2] },
+  { key: "duties", label: "Duties", color: CHART_COLORS[3] },
+  { key: "tariffs", label: "Tariffs", color: CHART_COLORS[4] },
+  { key: "miscFees", label: "Misc", color: CHART_COLORS[5] },
 ] as const;
 
 export function ShopTableRowExpansion({
@@ -48,7 +48,7 @@ export function ShopTableRowExpansion({
     dateStart: filters.dateStart,
     dateEnd: filters.dateEnd,
   };
-  const { data, isPending, isError, error } = useRead(expenses.shopExpansion, {
+  const { data, isPending, isLoadingError, error } = useRead(expenses.shopExpansion, {
     shopId: row.id,
     filters: queryFilters,
   });
@@ -60,7 +60,7 @@ export function ShopTableRowExpansion({
       </div>
     );
   }
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="w-full border-t border-border/30 bg-muted/30 p-4">
         <p className="animate-data-in text-sm text-destructive">
@@ -295,8 +295,7 @@ function ShippingMethodsPanel({
                 className="size-1.5 rounded-full"
                 style={{
                   backgroundColor:
-                    EXPENSE_CHART_COLORS[SHIPPING_METHODS.indexOf(entry.method)] ??
-                    EXPENSE_CHART_COLORS[0],
+                    CHART_COLORS[SHIPPING_METHODS.indexOf(entry.method)] ?? CHART_COLORS[0],
                 }}
               />
               <span>{entry.method}</span>

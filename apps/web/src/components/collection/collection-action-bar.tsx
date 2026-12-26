@@ -5,7 +5,7 @@ import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
 import PaintBucketIcon from "@hugeicons/core-free-icons/PaintBucketIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
-import type { NewOrder } from "@myakiba/contracts/orders/schema";
+import type { CollectionItemHandlers } from "@/components/collection/collection-item-controls";
 import { SavedFillMenu } from "@/components/fill/saved-fill-menu";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import UnifiedItemMoveForm from "@/components/orders/unified-item-move-form";
@@ -36,23 +36,16 @@ export function CollectionActionBar({
   isAddingCollectionItemsToOrder,
   isCreatingCollectionOrder,
   isFillingCollectionItems,
-}: {
+}: Pick<
+  CollectionItemHandlers,
+  "onDeleteCollectionItems" | "onAddCollectionItemsToOrder" | "onAddCollectionItemsToNewOrder"
+> & {
   readonly selectedItems: {
     readonly collectionIds: ReadonlySet<string>;
     readonly orderIds: ReadonlySet<string>;
   };
   readonly filteredOutCount: number;
   readonly onClearSelection: () => void;
-  readonly onDeleteCollectionItems: (collectionIds: ReadonlySet<string>) => Saving;
-  readonly onAddCollectionItemsToOrder: (
-    targetOrderId: string,
-    collectionIds: ReadonlySet<string>,
-    orderIds?: ReadonlySet<string>,
-  ) => Saving;
-  readonly onAddCollectionItemsToNewOrder: (
-    values: NewOrder,
-    collectionIds: ReadonlySet<string>,
-  ) => Saving;
   readonly onFillCollectionItems: (collectionIds: ReadonlySet<string>, fill: ItemFill) => Saving;
   readonly isDeletingCollectionItems: boolean;
   readonly isAddingCollectionItemsToOrder: boolean;
@@ -84,10 +77,7 @@ export function CollectionActionBar({
           renderTrigger={
             <ActionBarItem
               disabled={
-                selectedCount === 0 ||
-                writeCap !== "" ||
-                isAddingCollectionItemsToOrder ||
-                isCreatingCollectionOrder
+                writeCap !== "" || isAddingCollectionItemsToOrder || isCreatingCollectionOrder
               }
               variant="default"
             >
@@ -116,10 +106,7 @@ export function CollectionActionBar({
           ]}
           currency={currency}
           trigger={
-            <ActionBarItem
-              disabled={selectedCount === 0 || isFillingCollectionItems}
-              variant="default"
-            >
+            <ActionBarItem disabled={isFillingCollectionItems} variant="default">
               <HugeiconsIcon icon={PaintBucketIcon} />
               <span>Fill</span>
             </ActionBarItem>
@@ -136,7 +123,7 @@ export function CollectionActionBar({
           renderTrigger={
             <ActionBarItem
               aria-label={`Add selected items to List${listCap}`}
-              disabled={selectedCount === 0 || listCap !== ""}
+              disabled={listCap !== ""}
               variant="default"
             >
               <HugeiconsIcon icon={FolderAddIcon} />
@@ -147,7 +134,7 @@ export function CollectionActionBar({
           }
         />
         <ActionBarItem
-          disabled={selectedCount === 0 || writeCap !== "" || isDeletingCollectionItems}
+          disabled={writeCap !== "" || isDeletingCollectionItems}
           onClick={() => onDeleteCollectionItems(selectedItems.collectionIds)}
           variant="destructive"
         >

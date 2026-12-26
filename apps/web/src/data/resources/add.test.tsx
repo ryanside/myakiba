@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { EMAIL_VERIFICATION_REQUIRED } from "@myakiba/contracts/shared/messages";
@@ -22,6 +22,14 @@ type Answer =
     };
 
 const ok = <Data,>(data: Data): Answer => ({ data, error: null });
+const existing = (picture: string) => async (mfcItemId: number) =>
+  ok({
+    saved: "existing",
+    itemId: `item-${mfcItemId}`,
+    mfcItemId,
+    picture,
+    selections: { moved: 0, cleared: 0 },
+  });
 const refused = (status: number, value: string): Answer => ({
   data: null,
   error: { status, value },
@@ -92,7 +100,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   sessionStorage.clear();
   if (realVisibility) Object.defineProperty(document, "visibilityState", realVisibility);
   else Reflect.deleteProperty(document, "visibilityState");
@@ -111,11 +118,6 @@ function withClient(queryClient = new QueryClient()) {
   );
   return { queryClient, wrapper };
 }
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 describe("add.items", () => {
   test("is keyed in the itemDatabase family and asks for the draft's ids", async () => {
@@ -166,7 +168,7 @@ describe("an Add commit", () => {
     const keys = {
       collection: ["collection", { page: 1 }],
       orders: ["orders", {}],
-      wishlist: ["resource", "wishlist", "items", { releaseStatus: "all" }],
+      wishlist: ["wishlist", "items", { releaseStatus: "all" }],
       lists: ["lists"],
       itemDatabase: ["item-database-items", "add", ["item-1"]],
       dashboard: ["dashboard"],
@@ -374,7 +376,7 @@ describe("pick intake", () => {
     visibility = "hidden";
     document.dispatchEvent(new Event("visibilitychange"));
     window.dispatchEvent(new Event("focus"));
-    await sleep(100);
+    await Bun.sleep(100);
     const whileHidden = extension.takes();
     visibility = "visible";
     document.dispatchEvent(new Event("visibilitychange"));
@@ -433,11 +435,11 @@ describe("pick intake", () => {
 
     const { result } = renderIntake();
     await waitFor(() => expect(result.current.rows).toHaveLength(2));
-    await sleep(50);
+    await Bun.sleep(50);
     const whileRefreshing = server.uploads.length;
     tabUploadSlots.give();
     await waitFor(() => expect(server.uploads).toHaveLength(1));
-    await sleep(50);
+    await Bun.sleep(50);
     const withOneSlot = server.uploads.length;
     tabUploadSlots.give();
     await waitFor(() => expect(server.uploads).toHaveLength(2));
@@ -615,8 +617,7 @@ describe("pick intake", () => {
       expect(result.current.rows.map((row) => row.state)).toEqual(["failed", "failed"]),
     );
 
-    server.uploadAnswer = async (mfcItemId) =>
-      ok({ saved: "existing", itemId: `item-${mfcItemId}`, mfcItemId });
+    server.uploadAnswer = existing("absent");
     const [first, second] = result.current.rows;
     if (!first || !second) throw new Error("expected two failed picks");
     const retried = await act(() => result.current.retry(first.mfcItemId));
@@ -724,8 +725,7 @@ describe("a pick of an Item already saved", () => {
   });
 
   test("that changed nothing refetches only the Item Database", async () => {
-    server.uploadAnswer = async (mfcItemId) =>
-      ok({ saved: "existing", itemId: `item-${mfcItemId}`, mfcItemId });
+    server.uploadAnswer = existing("absent");
 
     expect(await refetchedAfterPick()).toEqual({
       itemDatabase: true,
@@ -771,6 +771,18 @@ describe("a pick of an Item already saved", () => {
           description: "Your pictures already take the 2 GB one account can store.",
         },
       ],
+    ]);
+  });
+
+  test("a new picture over the quota says it was left out when nothing else changed", async () => {
+    loadExtension([fakePick(1)]);
+    server.uploadAnswer = existing("over_quota");
+
+    const { draft } = renderIntake();
+
+    await waitFor(() => expect(draft).toEqual(["item-1"]));
+    expect(toastAdd.mock.calls).toMatchObject([
+      [{ type: "warning", title: "Item details are up to date, without the new picture" }],
     ]);
   });
 });

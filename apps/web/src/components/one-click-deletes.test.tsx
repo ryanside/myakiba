@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, mock, test } from "bun:test";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -10,9 +10,6 @@ import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
 import { stillRouter } from "../../test/still-router";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
 
 Object.defineProperty(document, "fonts", {
   configurable: true,
@@ -48,7 +45,6 @@ Object.assign(listRoute, { useParams: () => ({ listId: "list-1" }) });
 let queryClient = new QueryClient();
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   leaving = Promise.withResolvers();
 });
@@ -149,7 +145,7 @@ test("the List page's delete stays off until the page has been left", async () =
   await screen.findByRole("heading", { name: "Figures" });
 
   await user.click(screen.getByRole("button", { name: "Delete List" }));
-  await waitFor(() => expect(server.deletes).toHaveLength(1));
+  await waitFor(() => expect(server.deletes).toEqual(['/api/lists {"listIds":["list-1"]}']));
   await server.answer();
   await act(() => Bun.sleep(50));
   await user.click(screen.getByRole("button", { name: "Delete List" }));
@@ -158,13 +154,9 @@ test("the List page's delete stays off until the page has been left", async () =
 });
 
 test("an Order Item the action bar is removing cannot be removed from its row too", async () => {
-  const {
-    itemScale: _scale,
-    createdAt: _created,
-    updatedAt: _updated,
-    ...item
-  } = collectionItem({ id: "co-miku", orderId: "od-alpha", itemTitle: "Miku" });
-  const items: OrderItem[] = [item];
+  const items: OrderItem[] = [
+    collectionItem({ id: "co-miku", orderId: "od-alpha", itemTitle: "Miku" }),
+  ];
   const server = serve((_path, url) =>
     readsOrderItems(url)
       ? answerOrderItems(url, items)

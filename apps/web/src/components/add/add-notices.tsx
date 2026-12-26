@@ -2,7 +2,7 @@ import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { mfcItemUrl } from "@myakiba/contracts/add/constants";
 import type { ReactNode } from "react";
-import { formatCount } from "@/components/page-header";
+import { formatCount } from "@/lib/list-text";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ExternalIcon } from "@/lib/icons";
@@ -39,6 +39,8 @@ export function Notices({ controller }: { readonly controller: AddController }) 
     stopped,
     itemsReadError,
     retryItems,
+    orderReadError,
+    retryOrder,
     mfc,
     waiting,
   } = controller;
@@ -46,17 +48,8 @@ export function Notices({ controller }: { readonly controller: AddController }) 
     <>
       {!emailVerified || unverifiedPick ? <VerifyEmailNotice email={email} /> : null}
       {stopped ? <ErrorNotice variant="default" text={EXTENSION_STOPPED_TEXT} /> : null}
-      {itemsReadError ? (
-        <ErrorNotice
-          variant="destructive"
-          text={itemsReadError.message}
-          action={
-            <Button type="button" variant="outline" size="sm" onClick={retryItems}>
-              Retry
-            </Button>
-          }
-        />
-      ) : null}
+      {itemsReadError ? <ReadErrorNotice error={itemsReadError} onRetry={retryItems} /> : null}
+      {orderReadError ? <ReadErrorNotice error={orderReadError} onRetry={retryOrder} /> : null}
       {mfc === undefined ? null : <MfcHint mfcItemId={mfc} />}
       {waiting > 0 ? (
         <Alert role="note">
@@ -71,6 +64,26 @@ function waitingText(waiting: number): string {
   return waiting === 1
     ? "1 more item waits and comes in as you add or remove these."
     : `${waiting.toLocaleString()} more items wait and come in as you add or remove these.`;
+}
+
+function ReadErrorNotice({
+  error,
+  onRetry,
+}: {
+  readonly error: Error;
+  readonly onRetry: () => Promise<void>;
+}) {
+  return (
+    <ErrorNotice
+      variant="destructive"
+      text={error.message}
+      action={
+        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+          Retry
+        </Button>
+      }
+    />
+  );
 }
 
 function ErrorNotice({

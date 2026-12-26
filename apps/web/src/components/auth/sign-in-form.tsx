@@ -3,30 +3,17 @@ import { useForm } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
 import { toast } from "@/components/ui/toast";
 import { z } from "zod";
-import { Button } from "../ui/button";
 import { StatusButton, formSubmitStatus, useButtonStatus } from "../ui/status-button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Captcha, useCaptcha } from "@/components/auth/captcha";
-import { GoogleIcon } from "@/components/auth/google-icon";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { MyAkibaLogo } from "../myakiba-logo";
 import { PasswordInput } from "@/components/auth/password-input";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 import { formSubmitHandler } from "@/lib/form-submit";
 
 export default function SignInForm({ redirectTo }: { redirectTo: string }) {
-  const handleGoogleAuth = async () => {
-    const started = await decodeAuth(() =>
-      authClient.signIn.social({
-        provider: "google",
-        callbackURL: getAuthRedirectUrl(redirectTo),
-      }),
-    );
-    if (started.isErr()) {
-      toast.add({ type: "error", title: started.error.message || started.error.statusText });
-    }
-  };
-
   const { status, run } = useButtonStatus();
   const captcha = useCaptcha();
   const form = useForm({
@@ -55,9 +42,9 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
         toast.add({
           type: "error",
           title:
-            signedIn.error.status === 403
+            signedIn.error.code === "EMAIL_NOT_VERIFIED"
               ? "Please verify your email address. Check your inbox for a verification email."
-              : signedIn.error.message || signedIn.error.statusText,
+              : signedIn.error.message || signedIn.error.statusText || "Couldn't sign in",
         });
         return;
       }
@@ -90,20 +77,7 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
         </div>
       </div>
 
-      <Button
-        variant="outline"
-        size="lg"
-        type="button"
-        className="w-full"
-        onClick={handleGoogleAuth}
-      >
-        <GoogleIcon />
-        Continue with Google
-      </Button>
-
-      <div className="after:border-border relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t">
-        <span className="bg-background text-muted-foreground relative z-10 px-2">or</span>
-      </div>
+      <GoogleSignIn redirectTo={redirectTo} failureTitle="Couldn't sign in with Google" />
 
       <form onSubmit={formSubmitHandler(form)} className="grid gap-4">
         <form.Field name="email">

@@ -4,7 +4,8 @@
     "paths": {
       "@/*": ["./src/*"]
     },
-    "outDir": "./dist",
+    "outDir": "./node_modules/.tsc",
     "composite": true
-  }
+  },
+  "exclude": ["node_modules", "dist"]
 }

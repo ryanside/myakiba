@@ -4,9 +4,10 @@ import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { Bar, Count, Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
+import { Count, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, NextIcon, PreviousIcon } from "@/lib/icons";
+import { Sidebar, Thumbs } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, SAYA } from "../items";
 import "./order-lifecycle.css";
@@ -20,7 +21,6 @@ type S = {
   readonly formStep: number;
   readonly formPaid: boolean;
   readonly formDates: number;
-  readonly menu: boolean;
   readonly calendar: boolean;
   /** The day picked in the calendar, once it is pressed */
   readonly picked: boolean;
@@ -80,7 +80,6 @@ const initial: S = {
   formStep: 1,
   formPaid: false,
   formDates: 1,
-  menu: false,
   calendar: false,
   picked: false,
 };
@@ -180,8 +179,6 @@ async function script(a: Act<S>) {
   await a.wait(2400);
 }
 
-/* ---------- the order page ---------- */
-
 function StatusDot({ status }: { readonly status: Status }) {
   return <span className="mk-order-lifecycle-dot" data-status={status} />;
 }
@@ -224,11 +221,7 @@ function Check({ checked, target }: { readonly checked: boolean; readonly target
 function Hero({ s, compact }: { readonly s: S; readonly compact: boolean }) {
   return (
     <div className="mk-order-lifecycle-hero">
-      <span className="mk-order-lifecycle-hero-thumb">
-        {ITEMS.map((item) => (
-          <img key={item.src} src={item.src} alt="" draggable={false} />
-        ))}
-      </span>
+      <Thumbs images={ITEMS.map((item) => item.src)} className="mk-order-lifecycle-hero-thumb" />
       <div className="mk-order-lifecycle-hero-text">
         <div className="mk-order-lifecycle-hero-title">
           <span className="mk-order-lifecycle-title">{ORDER.title}</span>
@@ -348,24 +341,6 @@ function Items({ s }: { readonly s: S }) {
   );
 }
 
-function Sidebar() {
-  return (
-    <aside className="mk-order-lifecycle-sidebar">
-      <Bar w={84} h={12} r={3} tone={4} />
-      {[[52, 64, 70, 58], [46, 74, 54, 66, 60], [52]].map((group, g) => (
-        <div key={g} className="mk-order-lifecycle-nav">
-          <Bar w={40} h={5} tone={2} />
-          {group.map((w, i) => (
-            <Bar key={i} w={w} h={7} tone={g === 1 && i === 1 ? 4 : 2} />
-          ))}
-        </div>
-      ))}
-    </aside>
-  );
-}
-
-/* ---------- the Edit Order sheet ---------- */
-
 function Field({
   label,
   head,
@@ -433,7 +408,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
         {compact ? null : <Section title="Basics" />}
         <div className="mk-order-lifecycle-pair">
           <Field label="Status" target="f-status">
-            <span className="mk-order-lifecycle-select" data-open={s.menu || undefined}>
+            <span className="mk-order-lifecycle-select">
               <StatusText status={formStatus} />
               <HugeiconsIcon icon={DisclosureIcon} size={16} strokeWidth={2} />
             </span>
@@ -476,40 +451,6 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
         </span>
       </div>
     </div>
-  );
-}
-
-/** The status list, its selected row over the trigger, as the app's select aligns it */
-function StatusMenu({ s, trigger }: { readonly s: S; readonly trigger: Rect }) {
-  const row = 30;
-  const selected = s.formStep - 1;
-  return (
-    <Popover
-      show={s.menu}
-      origin="center"
-      className="mk-order-lifecycle-list"
-      style={{
-        left: trigger.x - 4,
-        top: trigger.y + trigger.height / 2 - 4 - row * selected - row / 2,
-        width: trigger.width + 8,
-      }}
-    >
-      <Menu
-        className="mk-order-lifecycle-menu"
-        targets={STATUSES.map((status) => `opt-${status}`)}
-        items={STATUSES.map((status) => (
-          <span key={status} className="mk-order-lifecycle-option">
-            <StatusDot status={status} />
-            <span>{status}</span>
-            {status === statusOf(s.formStep) ? (
-              <span className="mk-order-lifecycle-tick">
-                <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={2} />
-              </span>
-            ) : null}
-          </span>
-        ))}
-      />
-    </Popover>
   );
 }
 
@@ -579,8 +520,6 @@ function Calendar({ s, field }: { readonly s: S; readonly field: Rect }) {
     </div>
   );
 }
-
-/* ---------- the dashboard satellite ---------- */
 
 function Kpi({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
@@ -680,7 +619,6 @@ export function OrderLifecycleDemo({ theme }: DemoProps) {
               </Window>
             )}
 
-            <StatusMenu s={s} trigger={rect("f-status")} />
             {compact ? null : <Calendar s={s} field={rect("f-payment")} />}
 
             {compact ? null : (

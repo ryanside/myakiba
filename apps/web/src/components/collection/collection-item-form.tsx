@@ -1,5 +1,6 @@
 import type { CollectionItemEdit } from "@myakiba/contracts/collection/fields";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Result } from "better-result";
 import {
   Sheet,
@@ -18,12 +19,11 @@ import {
   formSubmitStatus,
   useButtonStatus,
 } from "../ui/status-button";
-import { Input } from "@/components/ui/input";
+import { CountInput } from "@/components/ui/count-input";
 import { SAVED_TAG_LIMITS, ShopInput, TagsInput } from "@/components/vocabulary-fields";
 import { useForm } from "@tanstack/react-form";
 import { useRead } from "@/data/client";
 import { items } from "@/data/resources/item";
-import { readCount } from "@/lib/count-input";
 import { Label } from "../ui/label";
 import {
   Select,
@@ -32,19 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
-import * as z from "zod";
+import { DateField, EnumSelect, LabeledField } from "@/components/form-fields";
 import { Textarea } from "../ui/textarea";
 import { Rating } from "../ui/rating";
 import { FormSection } from "@/components/ui/form-section";
 import { acceptedMoneyToMinorUnits, priceDraft } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
-import {
-  COLLECTION_STATUSES,
-  SHIPPING_METHODS,
-  CONDITIONS,
-} from "@myakiba/contracts/shared/constants";
+import { ORDER_STATUSES, SHIPPING_METHODS, CONDITIONS } from "@myakiba/contracts/shared/constants";
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { formatReleaseDate } from "@/lib/date-display";
@@ -143,28 +138,16 @@ function CollectionItemFormContent({
 
                 <form.Field
                   name="count"
-                  validators={{
-                    onChange: z.number().min(1, "Count must be at least 1").optional(),
-                  }}
                   children={(field) => (
                     <div className="grid gap-1.5">
                       <Label htmlFor={field.name}>Count</Label>
-                      <Input
+                      <CountInput
                         id={field.name}
                         name={field.name}
-                        value={field.state.value ?? ""}
+                        value={field.state.value}
                         onBlur={field.handleBlur}
-                        type="number"
-                        min="1"
-                        max="999"
-                        onChange={(e) => field.handleChange(readCount(e.target.value))}
-                        placeholder="1"
+                        onValueChange={field.handleChange}
                       />
-                      {!field.state.meta.isValid && (
-                        <p role="alert" className="text-xs text-destructive">
-                          {field.state.meta.errors.join(", ")}
-                        </p>
-                      )}
                     </div>
                   )}
                 />
@@ -172,9 +155,6 @@ function CollectionItemFormContent({
 
               <form.Field
                 name="status"
-                validators={{
-                  onChange: z.enum(COLLECTION_STATUSES, "Status is required"),
-                }}
                 children={(field) => (
                   <div className="grid gap-1.5">
                     <Label htmlFor={field.name}>Status</Label>
@@ -184,7 +164,7 @@ function CollectionItemFormContent({
                         field.handleChange(value as typeof field.state.value)
                       }
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select status">
                           {field.state.value && (
                             <span className="flex items-center gap-2">
@@ -197,7 +177,7 @@ function CollectionItemFormContent({
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        {COLLECTION_STATUSES.map((status) => {
+                        {ORDER_STATUSES.map((status) => {
                           const disabled = requiresOrderBeforeStatusChange && status !== "Owned";
                           const label = (
                             <span className="flex items-center gap-2">
@@ -231,44 +211,21 @@ function CollectionItemFormContent({
                         })}
                       </SelectContent>
                     </Select>
-                    {!field.state.meta.isValid && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {field.state.meta.errors.join(", ")}
-                      </p>
-                    )}
                   </div>
                 )}
               />
 
               <form.Field
                 name="condition"
-                validators={{ onChange: z.enum(CONDITIONS, "Condition is required") }}
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Condition</Label>
-                    <Select
-                      value={field.state.value ?? ""}
-                      onValueChange={(value) =>
-                        field.handleChange(value as typeof field.state.value)
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select condition" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CONDITIONS.map((condition) => (
-                          <SelectItem key={condition} value={condition}>
-                            {condition}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {!field.state.meta.isValid && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {field.state.meta.errors.join(", ")}
-                      </p>
-                    )}
-                  </div>
+                  <LabeledField id={field.name} label="Condition">
+                    <EnumSelect
+                      id={field.name}
+                      value={field.state.value}
+                      options={CONDITIONS}
+                      onChange={field.handleChange}
+                    />
+                  </LabeledField>
                 )}
               />
             </FormSection>
@@ -278,15 +235,12 @@ function CollectionItemFormContent({
                 name="score"
                 children={(field) => (
                   <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Score</Label>
+                    <Label id={`${field.name}-label`}>Score</Label>
                     <div>
                       <Rating
-                        size="md"
+                        aria-labelledby={`${field.name}-label`}
                         rating={Number(field.state.value) || 0}
                         onRatingChange={(value) => field.handleChange(value.toFixed(1))}
-                        editable={true}
-                        showValue={true}
-                        maxRating={10}
                       />
                     </div>
                   </div>
@@ -326,7 +280,7 @@ function CollectionItemFormContent({
                         }
                       }}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select release">
                           {field.state.value &&
                             (() => {
@@ -338,8 +292,12 @@ function CollectionItemFormContent({
                                 type: itemData.releaseType,
                                 price: itemData.releasePrice,
                                 priceCurrency: itemData.releaseCurrency,
-                                barcode: itemData.releaseBarcode,
                               };
+                              const price = formatReleasePrice(
+                                displayData.price,
+                                displayData.priceCurrency,
+                                currency,
+                              );
 
                               return (
                                 <div className="flex items-center gap-3 text-sm">
@@ -351,17 +309,7 @@ function CollectionItemFormContent({
                                       {displayData.type}
                                     </span>
                                   )}
-                                  {displayData.price != null &&
-                                    displayData.price > 0 &&
-                                    displayData.priceCurrency?.trim() && (
-                                      <span className="text-muted-foreground">
-                                        {formatReleasePrice(
-                                          displayData.price,
-                                          displayData.priceCurrency,
-                                          currency,
-                                        )}
-                                      </span>
-                                    )}
+                                  {price && <span className="text-muted-foreground">{price}</span>}
                                 </div>
                               );
                             })()}
@@ -428,34 +376,24 @@ function CollectionItemFormContent({
                 <form.Field
                   name="orderDate"
                   children={(field) => (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={field.name}>Order Date</Label>
-                      <DatePicker
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value ?? null}
-                        onBlur={field.handleBlur}
-                        onChange={(value) => field.handleChange(value)}
-                        placeholder="Select date"
-                      />
-                    </div>
+                    <DateField
+                      id={field.name}
+                      label="Order Date"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 />
 
                 <form.Field
                   name="paymentDate"
                   children={(field) => (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={field.name}>Payment Date</Label>
-                      <DatePicker
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value ?? null}
-                        onBlur={field.handleBlur}
-                        onChange={(value) => field.handleChange(value)}
-                        placeholder="Select date"
-                      />
-                    </div>
+                    <DateField
+                      id={field.name}
+                      label="Payment Date"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 />
               </div>
@@ -464,68 +402,38 @@ function CollectionItemFormContent({
                 <form.Field
                   name="shippingDate"
                   children={(field) => (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={field.name}>Shipping Date</Label>
-                      <DatePicker
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value ?? null}
-                        onBlur={field.handleBlur}
-                        onChange={(value) => field.handleChange(value)}
-                        placeholder="Select date"
-                      />
-                    </div>
+                    <DateField
+                      id={field.name}
+                      label="Shipping Date"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 />
                 <form.Field
                   name="collectionDate"
                   children={(field) => (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={field.name}>Collection Date</Label>
-                      <DatePicker
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value ?? null}
-                        onBlur={field.handleBlur}
-                        onChange={(value) => field.handleChange(value)}
-                        placeholder="Select date"
-                      />
-                    </div>
+                    <DateField
+                      id={field.name}
+                      label="Collection Date"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 />
               </div>
 
               <form.Field
                 name="shippingMethod"
-                validators={{
-                  onChange: z.enum(SHIPPING_METHODS, "Shipping method is required"),
-                }}
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Shipping Method</Label>
-                    <Select
-                      value={field.state.value ?? ""}
-                      onValueChange={(value) =>
-                        field.handleChange(value as typeof field.state.value)
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select shipping method" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SHIPPING_METHODS.map((method) => (
-                          <SelectItem key={method} value={method}>
-                            {method}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {!field.state.meta.isValid && (
-                      <p role="alert" className="text-xs text-destructive">
-                        {field.state.meta.errors.join(", ")}
-                      </p>
-                    )}
-                  </div>
+                  <LabeledField id={field.name} label="Shipping Method">
+                    <EnumSelect
+                      id={field.name}
+                      value={field.state.value}
+                      options={SHIPPING_METHODS}
+                      onChange={field.handleChange}
+                    />
+                  </LabeledField>
                 )}
               />
             </FormSection>
@@ -557,6 +465,7 @@ function CollectionItemFormContent({
                       value={field.state.value ?? ""}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
+                      maxLength={WRITE_LIMITS.notes}
                       placeholder="Add any notes..."
                       rows={3}
                     />

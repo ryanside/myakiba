@@ -20,6 +20,7 @@ import {
   MIKU_WEDDING,
 } from "../items";
 import { useHalfStage } from "../use-half-stage";
+import "../thumb.css";
 import "./analytics-expand.css";
 
 // Analytics, Characters: one character's row opens in place. The rows below are
@@ -184,7 +185,7 @@ function Thumb({
   readonly shown: boolean;
 }): ReactNode {
   return (
-    <span className="mk-analytics-expand-thumb" style={{ "--i": index } as CSSProperties}>
+    <span className="mk-thumb mk-analytics-expand-thumb" style={{ "--i": index } as CSSProperties}>
       <img src={src} alt="" data-shown={shown || undefined} />
     </span>
   );
@@ -214,10 +215,7 @@ function RelatedRow({
         </span>
         <span className="mk-analytics-expand-previews">
           {[0, 1].map((n) => (
-            <span
-              key={n}
-              className="mk-analytics-expand-preview mk-analytics-expand-preview-empty"
-            />
+            <span key={n} className="mk-analytics-expand-preview" />
           ))}
         </span>
       </div>
@@ -231,7 +229,7 @@ function RelatedRow({
       >
         <span className="mk-analytics-expand-previews">
           {row.previews.map((src) => (
-            <span key={src} className="mk-analytics-expand-preview">
+            <span key={src} className="mk-thumb mk-analytics-expand-preview">
               <img src={src} alt="" />
             </span>
           ))}
@@ -320,8 +318,8 @@ function Table({
             {i === 0 ? <Chevron open={state.open} /> : <ChevronQuiet />}
             <span className="mk-analytics-expand-rank">{i + 1}</span>
             <span className="mk-analytics-expand-name">{character.name}</span>
-            <span className="mk-analytics-expand-num">{character.count}</span>
-            {spent ? <span className="mk-analytics-expand-num">{character.spent}</span> : null}
+            <span>{character.count}</span>
+            {spent ? <span>{character.spent}</span> : null}
           </div>
           {i === 0 ? (
             <Collapse open={state.open}>

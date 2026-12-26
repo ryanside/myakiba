@@ -1,4 +1,6 @@
+import { movedBeside } from "@myakiba/contracts/shared/moved-beside";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import { hashKey } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Result } from "better-result";
 import { useMemo } from "react";
@@ -9,20 +11,10 @@ import type { RefetchKey } from "./client";
 import { NO_IDS } from "./ordered-list";
 import type { OrderedIds } from "./ordered-list";
 import { patchCached } from "./row-edit";
-import { useInputsSinceOldestWaiting } from "./waiting-inputs";
+import { inputsSinceOldestWaiting, useInputsSinceOldestWaiting } from "./waiting-inputs";
 
-function withMove(
-  ids: readonly string[],
-  { movedIds, anchorId, placement }: PositionOrderInput,
-): readonly string[] {
-  const moving = new Set(movedIds);
-  const moved = ids.filter((id) => moving.has(id));
-  const rest = ids.filter((id) => !moving.has(id));
-  const anchor = anchorId === null ? -1 : rest.indexOf(anchorId);
-  if (moved.length === 0 || (anchorId !== null && anchor === -1)) return ids;
-  const end = placement === "before" ? 0 : rest.length;
-  const place = anchorId === null ? end : anchor + (placement === "after" ? 1 : 0);
-  return [...rest.slice(0, place), ...moved, ...rest.slice(place)];
+function withMove(ids: readonly string[], move: PositionOrderInput): readonly string[] {
+  return movedBeside(ids, (id) => id, move) ?? ids;
 }
 
 function withMovesPastHiddenRows(
@@ -60,6 +52,7 @@ export function manualOrderCommand<
   queue,
   families,
   lists,
+  alsoShownIn = () => [],
   arranged,
   persist,
   failureTitle,
@@ -67,6 +60,11 @@ export function manualOrderCommand<
   readonly queue: string;
   readonly families: readonly [F, ...F[]];
   readonly lists: (move: Move) => readonly RefetchKey<F>["queryKey"][];
+  /**
+   * Reads that show something of this order without listing its rows. Each move marks them stale,
+   * and those on screen are asked again only after the last waiting move that changes them.
+   */
+  readonly alsoShownIn?: (move: Move) => readonly RefetchKey<F>["queryKey"][];
   readonly arranged: (move: Move) => readonly unknown[];
   readonly persist: (move: Move) => Promise<Result<unknown, ApiFailure>>;
   readonly failureTitle: string;
@@ -79,6 +77,12 @@ export function manualOrderCommand<
     saved: async (queryClient, move) => confirmMove(queryClient, arranged(move), move),
     settled: (queryClient, move) => {
       for (const queryKey of lists(move)) void invalidate(queryClient, { queryKey });
+      const laterMoves = inputsSinceOldestWaiting<Move>(queryClient, queue).slice(1);
+      const changedAgain = new Set(laterMoves.flatMap(alsoShownIn).map(hashKey));
+      for (const queryKey of alsoShownIn(move)) {
+        const refetchType = changedAgain.has(hashKey(queryKey)) ? "none" : "active";
+        void invalidate(queryClient, { queryKey, refetchType });
+      }
     },
     successTitle: ({ anchorId, placement }) => {
       if (anchorId !== null) return;

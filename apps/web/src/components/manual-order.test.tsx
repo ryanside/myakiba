@@ -1,51 +1,25 @@
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
-import type { RouteComponent } from "@tanstack/react-router";
-import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { toast } from "@/components/ui/toast";
-import { Route as CollectionRoute } from "@/routes/(app)/collection";
-import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
-import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
+import { ARRANGED_PAGES, stubRowLayout } from "../../test/arranged-pages";
 import { collectionItem } from "../../test/collection-item";
 import { answerCollection } from "../../test/collection-list";
 import { order as baseOrder } from "../../test/order";
 import { frame } from "../../test/kanban-drag";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
-setDefaultTimeout(20_000);
-
 let queryClient = new QueryClient();
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });
-
-const PAGES = [
-  {
-    path: "/orders",
-    component: OrdersRoute.options.component as RouteComponent,
-    validateSearch: ordersPageSearchSchema,
-  },
-  {
-    path: "/orders_/$id",
-    component: OrderRoute.options.component as RouteComponent,
-    validateSearch: ordersPageSearchSchema,
-  },
-  {
-    path: "/collection",
-    component: CollectionRoute.options.component as RouteComponent,
-    validateSearch: collectionSearchSchema,
-  },
-] as const;
 
 type Page = {
   readonly name: string;
@@ -104,9 +78,19 @@ function fakeServer(orderCount: number) {
     if (url.pathname.endsWith("/item-releases")) return Response.json([]);
     if (url.pathname.startsWith("/api/collection")) return answerCollection(url, items);
     if (readsOrderItems(url)) return answerOrderItems(url, items);
+    const images = items.map(({ id }) => `https://example.com/${id}.jpg`);
     if (url.pathname === "/api/orders/od-1")
-      return Response.json({ ...baseOrder, orderId: "od-1", title: "An Order", itemCount: 3 });
-    return answerOrders(url, orders);
+      return Response.json({
+        ...baseOrder,
+        orderId: "od-1",
+        title: "An Order",
+        itemCount: 3,
+        images,
+      });
+    return answerOrders(
+      url,
+      orders.map((order) => (order.orderId === "od-1" ? { ...order, images } : order)),
+    );
   };
 
   stubFetch(async (request) => {
@@ -152,7 +136,7 @@ function fakeServer(orderCount: number) {
 async function open(url: string, orderCount = TITLES.length) {
   const user = userEvent.setup({ delay: null });
   const server = fakeServer(orderCount);
-  const { currentUrl, goTo } = await renderAppRoute(url, PAGES, queryClient);
+  const { currentUrl, goTo } = await renderAppRoute(url, ARRANGED_PAGES, queryClient);
   await screen.findByText("Beta");
   const shown = () =>
     [...document.querySelectorAll("tbody tr[data-row]")].map((row) =>
@@ -334,6 +318,27 @@ test("an Order first expanded while a move of its items saves shows the move", a
   await waitFor(() => expect(items()).toEqual(["co-2", "co-3", "co-1"]));
 });
 
+test("an item moved to the top gives its Order the first picture there, and on the Orders page after Back", async () => {
+  const list = await open("/orders");
+  const pictureIn = (place: Element | null | undefined) =>
+    place?.querySelector("img")?.getAttribute("src");
+  const onOrders = () => pictureIn(screen.queryAllByRole("link", { name: "View Alpha" })[0]);
+  const onOrderPage = () =>
+    pictureIn(screen.queryByRole("heading", { level: 1 })?.parentElement?.parentElement);
+  await waitFor(() => expect(onOrders()).toContain("co-1.jpg"));
+  await act(async () => list.goTo("/orders_/od-1"));
+  await waitFor(() => expect(onOrderPage()).toContain("co-1.jpg"));
+
+  await list.openRowMenu("Gamma");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to top" }));
+  await waitFor(() => expect(list.server.moves).toHaveLength(1));
+  await list.server.moves[0]?.answer();
+  await waitFor(() => expect(onOrderPage()).toContain("co-3.jpg"));
+
+  await act(async () => list.goTo("/orders"));
+  await waitFor(() => expect(onOrders()).toContain("co-3.jpg"));
+});
+
 describe.each([
   [COLLECTION.name, COLLECTION],
   [ORDER_PAGE.name, ORDER_PAGE],
@@ -368,20 +373,9 @@ describe.each([
 });
 
 describe("dragging an Order", () => {
-  const ROW_HEIGHT = 40;
-  let layout: ReturnType<typeof spyOn>;
+  let layout: ReturnType<typeof stubRowLayout>;
   beforeEach(() => {
-    layout = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function getBoundingClientRect(this: HTMLElement) {
-        const row = this.closest<HTMLElement>("tbody[data-index]");
-        if (row) return new DOMRect(0, Number(row.dataset["index"]) * ROW_HEIGHT, 900, ROW_HEIGHT);
-        // dnd-kit lays what is in hand over the row it left, inside the page's one fixed box.
-        const box = this.parentElement?.style;
-        if (box?.position !== "fixed") return new DOMRect();
-        const [, y = "0"] = /translate3d\([^,]+, (-?[\d.]+)px/u.exec(box.transform) ?? [];
-        return new DOMRect(0, Number.parseFloat(box.top) + Number(y), 900, ROW_HEIGHT);
-      },
-    );
+    layout = stubRowLayout();
   });
   afterEach(() => layout.mockRestore());
 
@@ -516,6 +510,21 @@ test("a saved move does not pass for a newer read of the list", async () => {
   await list.server.moves[0]?.answer();
   expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
   expect(readAt()).toBe(lastRead);
+  await act(async () => answerLists());
+});
+
+test.each([
+  ["/orders?overdue=false&undated=false", ORDERS],
+  ["/collection?undated=false", COLLECTION],
+])("a saved move on %s stays while the list is read again", async (url, page) => {
+  const list = await open(url);
+  await list.openRowMenu("Alpha");
+  await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
+  await waitFor(() => expect(list.server.moves).toHaveLength(1));
+  const answerLists = list.server.holdLists();
+  await list.server.moves[0]?.answer();
+  expect(list.server.moves[0]?.path).toBe(page.move);
+  expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
   await act(async () => answerLists());
 });
 

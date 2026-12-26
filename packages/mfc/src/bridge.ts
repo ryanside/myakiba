@@ -311,7 +311,4 @@ export const portEventSchema = z.strictObject({
     }),
   ]),
 });
-export type PortEvent = {
-  readonly requestId: string;
-  readonly event: WireEvent<PortPicture> | PicksEvent<PortPicture>;
-};
+export type PortEvent = Readonly<z.output<typeof portEventSchema>>;

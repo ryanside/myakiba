@@ -1,8 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { DataTablePagination, pageRange } from "./data-table-pagination";
-
-afterEach(cleanup);
 
 const nextButton = () => screen.getByRole("button", { name: "Go to next page" });
 

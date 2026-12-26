@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
@@ -145,7 +145,6 @@ const { collection: collectionReads } = await import("@/data/resources/collectio
 const toastAdd = spyOn(toast, "add");
 
 afterEach(() => {
-  cleanup();
   server.items = [MIKU, RIN, LEN];
   server.listReads = 0;
   server.rowReads.length = 0;
@@ -461,12 +460,7 @@ describe("a fill on the collection page", () => {
 
     const releaseReads = holdListReads();
     await answer(0, "finish");
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        }),
-    );
+    await act(() => Bun.sleep(50));
     expect(pending()).toBe("Miku");
 
     await releaseReads();
@@ -572,12 +566,7 @@ describe("a failed Collection Item write after the filter changes", () => {
         "error: Failed to delete collection item(s). Please try again.",
       ),
     );
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        }),
-    );
+    await act(() => Bun.sleep(50));
     expect(shown()).toEqual({
       totals: "1 items worth 500",
       items: ["Rin 500"],

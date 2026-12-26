@@ -111,12 +111,7 @@ function CollectionGalleryTile({
   galleryLayout,
   selected,
   onToggleSelection,
-  onEditCollectionItem,
-  onDeleteCollectionItems,
-  onAddCollectionItemsToOrder,
-  onAddCollectionItemsToNewOrder,
-  currency,
-  dateFormat,
+  ...handlers
 }: CollectionTileHandlers & {
   readonly item: CollectionItem;
   readonly animated: boolean;
@@ -134,13 +129,8 @@ function CollectionGalleryTile({
         variant="media"
         isPending={isItemPending(item.id)}
         isSelected={selected}
-        onEditCollectionItem={onEditCollectionItem}
-        onDeleteCollectionItems={onDeleteCollectionItems}
-        onAddCollectionItemsToOrder={onAddCollectionItemsToOrder}
-        onAddCollectionItemsToNewOrder={onAddCollectionItemsToNewOrder}
         onToggleSelection={() => onToggleSelection(item.id)}
-        currency={currency}
-        dateFormat={dateFormat}
+        {...handlers}
       />
 
       <MediaGalleryLink

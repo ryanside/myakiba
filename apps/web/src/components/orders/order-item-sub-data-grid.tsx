@@ -41,7 +41,7 @@ export function OrderItemSubDataGrid({
     views?.set(orderId, { sorting, pagination });
   }, [views, orderId, sorting, pagination]);
 
-  const { data, isPending, isError, error } = useRead(
+  const { data, isPending, isLoadingError, error } = useRead(
     orders.items,
     orderItemsInput(orderId, pagination, sorting[0]),
   );
@@ -68,7 +68,7 @@ export function OrderItemSubDataGrid({
   return (
     <DataGridExpandedPanel>
       <OrderItemsHeader orderId={orderId} table={table} />
-      {isError ? (
+      {isLoadingError ? (
         <OrderItemsFailed message={shownMessageOf(error)} />
       ) : (
         <DataGrid

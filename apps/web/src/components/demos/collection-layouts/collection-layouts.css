@@ -8,7 +8,6 @@
 
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-collection-layouts-mask {
@@ -236,17 +235,8 @@
   }
 
   & .mk-collection-layouts-item-sub {
-    color: var(--category-prepainted);
     font-size: 12px;
     line-height: 16px;
-
-    &[data-category="Plushes"] {
-      color: var(--category-plushes, var(--muted-foreground));
-    }
-
-    &[data-category="Books"] {
-      color: var(--category-books, var(--muted-foreground));
-    }
   }
 
   /* Price is numeric: right-aligned, clear of the next column */
@@ -290,23 +280,6 @@
     transition-duration: 820ms;
     transition-timing-function: var(--mk-travel);
     transition-delay: calc(var(--i) * 45ms);
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border: 1px solid var(--image-edge);
-      border-radius: inherit;
-      pointer-events: none;
-    }
-
-    & img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top;
-    }
   }
 
   & .mk-collection-layouts-figure[data-tile] {
@@ -343,10 +316,6 @@
 
     & .mk-collection-layouts-row {
       grid-template-columns: minmax(0, 1fr) 72px;
-    }
-
-    & .mk-collection-layouts-item {
-      padding-left: 52px;
     }
 
     & .mk-collection-layouts-end {

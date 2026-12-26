@@ -1,5 +1,6 @@
 import { useDndContext } from "@dnd-kit/core";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import * as React from "react";
 import { Badge } from "@/components/reui/badge";
@@ -31,8 +32,9 @@ import {
   updateKanbanOrderStatusCommand,
   withCardWrite,
 } from "@/data/resources/dashboard";
-import type { Beside, Board, CardWrite } from "@/data/resources/dashboard";
-import { ORDER_EDITS } from "@/data/resources/orders";
+import type { Beside, Board } from "@/data/resources/dashboard";
+import { ORDER_EDITS } from "@/data/order-edits";
+import type { OrderWrite } from "@/data/order-edits";
 import { useInputsSinceOldestWaiting } from "@/data/waiting-inputs";
 import type { OrderDateChange, OrderDateField } from "@/queries/orders";
 import type { DashboardKanbanOrder } from "@/queries/dashboard";
@@ -45,7 +47,6 @@ import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { OverdueBadge } from "@/components/orders/overdue-badge";
 import { PaidCheckbox } from "@/components/orders/payment";
 import { getCurrencyLocale } from "@/lib/locale";
-import Loader from "../loader";
 
 interface OrdersKanbanProps {
   orders: readonly DashboardKanbanOrder[];
@@ -64,14 +65,6 @@ interface BoardView {
   readonly columns: OrderColumns;
   readonly cutCounts: Readonly<Record<OrderStatus, number>>;
 }
-
-type KanbanColumnMetadata = Record<OrderStatus, { readonly title: string; readonly color: string }>;
-
-const COLUMNS = {
-  Ordered: { title: "Ordered", color: ORDER_STATUS_COLORS.Ordered },
-  Shipped: { title: "Shipped", color: ORDER_STATUS_COLORS.Shipped },
-  Owned: { title: "Owned", color: ORDER_STATUS_COLORS.Owned },
-} satisfies KanbanColumnMetadata;
 
 const DATE_FIELDS: readonly { readonly field: OrderDateField; readonly label: string }[] = [
   { field: "releaseDate", label: "Release" },
@@ -113,27 +106,15 @@ function dateOf(order: DashboardKanbanOrder, field: OrderDateField): OrderDateCh
     : { field, date: order[field] ?? null };
 }
 
-interface OrderCardProps extends Omit<
-  React.ComponentProps<typeof KanbanItem>,
-  "value" | "children"
-> {
+interface OrderCardProps {
   order: DashboardKanbanOrder;
   currency: Currency;
   dateFormat: DateFormat;
-  asHandle?: boolean;
   onDateChange: (orderId: string, change: OrderDateChange) => Saving;
   onPaidChange: (orderId: string, paid: boolean) => Saving;
 }
 
-function Card({
-  order,
-  currency,
-  dateFormat,
-  asHandle,
-  onDateChange,
-  onPaidChange,
-  ...props
-}: OrderCardProps) {
+function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: OrderCardProps) {
   const locale = getCurrencyLocale(currency);
 
   const content = (
@@ -243,8 +224,8 @@ function Card({
   );
 
   return (
-    <KanbanItem value={order.orderId} {...props}>
-      {asHandle ? <KanbanItemHandle>{content}</KanbanItemHandle> : content}
+    <KanbanItem value={order.orderId}>
+      <KanbanItemHandle>{content}</KanbanItemHandle>
     </KanbanItem>
   );
 }
@@ -261,7 +242,6 @@ interface OrderColumnProps {
   readonly isLoading: boolean;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
-  readonly isOverlay?: boolean;
   readonly onDateChange: (orderId: string, change: OrderDateChange) => Saving;
   readonly onPaidChange: (orderId: string, paid: boolean) => Saving;
 }
@@ -272,16 +252,19 @@ function ColumnBody({
   isLoading,
   currency,
   dateFormat,
-  asHandle,
   onDateChange,
   onPaidChange,
 }: Pick<
   OrderColumnProps,
   "orders" | "cutCount" | "isLoading" | "currency" | "dateFormat" | "onDateChange" | "onPaidChange"
-> & {
-  readonly asHandle: boolean;
-}) {
-  if (isLoading) return <Loader className="justify-start pt-4" />;
+>) {
+  if (isLoading) {
+    return (
+      <div className="flex size-full justify-center pt-4">
+        <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />
+      </div>
+    );
+  }
   if (orders.length === 0) {
     return (
       <p className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-foreground/10 px-3 text-center text-xs text-muted-foreground">
@@ -295,7 +278,6 @@ function ColumnBody({
       order={order}
       currency={currency}
       dateFormat={dateFormat}
-      asHandle={asHandle}
       onDateChange={onDateChange}
       onPaidChange={onPaidChange}
     />
@@ -312,25 +294,22 @@ function OrderColumn({
   isLoading,
   currency,
   dateFormat,
-  isOverlay,
   onDateChange,
   onPaidChange,
 }: OrderColumnProps) {
-  const col = COLUMNS[columnId];
-
   return (
     <KanbanColumn value={columnId} className="snap-start">
-      <Frame variant="ghost" spacing="sm" className="h-full min-h-0">
+      <Frame variant="ghost" className="h-full min-h-0">
         <FrameHeader className="flex flex-col gap-1 px-0.5 pt-0">
           <div className="flex min-h-5 items-center gap-2">
-            <div className={cn("size-2 rounded-full", col.color)} />
-            <FrameTitle>{col.title}</FrameTitle>
+            <div className={cn("size-2 rounded-full", ORDER_STATUS_COLORS[columnId])} />
+            <FrameTitle>{columnId}</FrameTitle>
             {cutCount > 0 ? (
               <>
                 <Link
                   to="/orders"
                   search={ordersPage}
-                  aria-label={`View all ${col.title} orders`}
+                  aria-label={`View all ${columnId} orders`}
                   className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline"
                 >
                   View all
@@ -352,7 +331,6 @@ function OrderColumn({
             isLoading={isLoading}
             currency={currency}
             dateFormat={dateFormat}
-            asHandle={!isOverlay}
             onDateChange={onDateChange}
             onPaidChange={onPaidChange}
           />
@@ -385,14 +363,9 @@ export default function OrderKanban({
   currency,
   dateFormat,
 }: OrdersKanbanProps) {
-  const waiting = useInputsSinceOldestWaiting<CardWrite | object>(ORDER_EDITS);
+  const waiting = useInputsSinceOldestWaiting<OrderWrite>(ORDER_EDITS);
   const board = React.useMemo(
-    () =>
-      viewOf(
-        waiting
-          .filter((input): input is CardWrite => "orderId" in input)
-          .reduce<Board>(withCardWrite, { orders: [...orders], columnTotals }),
-      ),
+    () => viewOf(waiting.reduce<Board>(withCardWrite, { orders: [...orders], columnTotals })),
     [waiting, orders, columnTotals],
   );
   const [held, setHeld] = React.useState<BoardView | null>(null);

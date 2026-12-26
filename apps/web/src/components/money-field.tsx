@@ -3,7 +3,7 @@ import type * as z from "zod";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
-import { MaskInput } from "@/components/ui/mask-input";
+import { MaskInput, NO_CURRENCY } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
 import { moneyInput, zeroPlaceholder } from "@/lib/money-input";
 
@@ -33,10 +33,11 @@ type MoneyFieldProps<Name extends string> = {
   readonly form: MoneyForm<Name>;
   readonly name: Name;
   readonly currency: Currency;
+  /** False for an amount in no one currency: `currency` then decides only how its digits are grouped. */
+  readonly showsCurrency?: boolean;
   readonly placeholder?: string;
   /** A labelled field also names its input, for a form that reads it by id. */
   readonly label?: string;
-  readonly id?: string;
 };
 
 /** One amount in a form: its mask, the strict `moneyInput` check, the invalid state and its error. */
@@ -44,9 +45,9 @@ export function MoneyField<Name extends string>({
   form,
   name,
   currency,
+  showsCurrency = true,
   placeholder = zeroPlaceholder(currency),
   label,
-  id,
 }: MoneyFieldProps<Name>) {
   return (
     <form.Field
@@ -55,15 +56,14 @@ export function MoneyField<Name extends string>({
       children={(field) => {
         const input = (
           <MaskInput
-            mask="currency"
-            currency={currency}
+            currency={showsCurrency ? currency : NO_CURRENCY}
             locale={getCurrencyLocale(currency)}
             placeholder={placeholder}
             invalid={!field.state.meta.isValid}
             value={field.state.value}
             onValueChange={(_maskedValue, unmaskedValue) => field.handleChange(unmaskedValue)}
             {...(label !== undefined && {
-              id: id ?? field.name,
+              id: field.name,
               name: field.name,
               onBlur: field.handleBlur,
             })}
@@ -76,7 +76,7 @@ export function MoneyField<Name extends string>({
           </div>
         ) : (
           <div className="grid gap-1.5">
-            <Label htmlFor={id ?? field.name}>{label}</Label>
+            <Label htmlFor={field.name}>{label}</Label>
             {input}
             <FieldError className="text-xs" errors={field.state.meta.errors} />
           </div>

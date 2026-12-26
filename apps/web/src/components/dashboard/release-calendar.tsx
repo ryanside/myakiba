@@ -1,29 +1,31 @@
 import { useMemo, useState, useCallback } from "react";
+import { addMonths, startOfMonth, subMonths } from "date-fns";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/reui/badge";
 import type { Currency } from "@myakiba/contracts/shared/types";
-import { useInvalidateRead, useRead } from "@/data/client";
+import { useRead } from "@/data/client";
 import { calendar, monthOf } from "@/data/resources/calendar";
-import { CalendarItemRow } from "@/components/calendar/calendar-item-row";
+import {
+  CALENDAR_SKELETON_ROWS,
+  CalendarItemRow,
+  CalendarItemRowSkeleton,
+} from "@/components/calendar/calendar-item-row";
+import { groupByReleaseDate } from "@/components/calendar/calendar-releases";
 import type { ReleaseItem } from "@/queries/dashboard";
-import { releaseCalendarOrder, releaseGroupCaption } from "@/lib/date-display";
-import { releaseDateKey } from "@myakiba/contracts/shared/release-date";
+import { releaseGroupCaption } from "@/lib/date-display";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { shownMessageOf } from "@/data/api";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
 
 interface ReleaseCalendarProps {
-  readonly className?: string;
   readonly currency: Currency;
   /** 1-12. When provided, the calendar is controlled by the parent. */
   readonly month?: number;
   /** Full year (e.g. 2026). Paired with `month`. */
   readonly year?: number;
-  readonly hideControls?: boolean;
 }
 
 const CALENDAR_MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", {
@@ -31,41 +33,12 @@ const CALENDAR_MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-const RELEASE_CALENDAR_SKELETON_ROWS = [
-  { id: "first", titleWidth: "w-36", detailWidth: "w-16" },
-  { id: "second", titleWidth: "w-28", detailWidth: "w-20" },
-] as const;
-
-function groupReleasesByReleaseDate(
-  releases: readonly ReleaseItem[],
-): readonly (readonly [string, ReleaseDate, readonly ReleaseItem[]])[] {
-  const groups = new Map<string, { date: ReleaseDate; items: ReleaseItem[] }>();
-  for (const item of releases) {
-    const key = releaseDateKey(item.releaseDate);
-    const existing = groups.get(key);
-    if (existing) {
-      existing.items.push(item);
-    } else {
-      groups.set(key, { date: item.releaseDate, items: [item] });
-    }
-  }
-  return [...groups.entries()]
-    .toSorted(([, a], [, b]) => releaseCalendarOrder(a.date, b.date))
-    .map(([key, { date, items }]) => [key, date, items] as const);
-}
-
 function ReleaseCalendar({
-  className,
   currency,
   month: controlledMonth,
   year: controlledYear,
-  hideControls = false,
 }: ReleaseCalendarProps): React.ReactNode {
-  const [internalMonth, setInternalMonth] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
-  const invalidateReleases = useInvalidateRead(calendar.releases);
+  const [internalMonth, setInternalMonth] = useState(() => startOfMonth(new Date()));
 
   const isControlled = controlledMonth != null && controlledYear != null;
   const { month: apiMonth, year: apiYear } = isControlled
@@ -73,28 +46,27 @@ function ReleaseCalendar({
     : monthOf(internalMonth);
   const displayDate = isControlled ? new Date(controlledYear, controlledMonth - 1) : internalMonth;
 
-  const { isPending, isError, data, error } = useRead(calendar.releases, {
+  const { isPending, isLoadingError, data, error, refetch } = useRead(calendar.releases, {
     month: apiMonth,
     year: apiYear,
   });
 
   const releases = useMemo(() => data?.releaseCalendar.releases ?? [], [data]);
-  const grouped = useMemo(() => groupReleasesByReleaseDate(releases), [releases]);
+  const grouped = useMemo(
+    () => groupByReleaseDate(releases, (release) => release.releaseDate),
+    [releases],
+  );
 
   const goToPreviousMonth = useCallback((): void => {
-    setInternalMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
+    setInternalMonth((prev) => subMonths(prev, 1));
   }, []);
 
   const goToNextMonth = useCallback((): void => {
-    setInternalMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
+    setInternalMonth((prev) => addMonths(prev, 1));
   }, []);
 
-  const refetch = useCallback((): void => {
-    void invalidateReleases({ month: apiMonth, year: apiYear });
-  }, [invalidateReleases, apiMonth, apiYear]);
-
   return (
-    <Frame spacing="sm" className={cn("min-h-[320px]", className)} aria-busy={isPending}>
+    <Frame className="min-h-[320px]" aria-busy={isPending}>
       <FrameHeader>
         <div className="flex items-center justify-between">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -112,7 +84,7 @@ function ReleaseCalendar({
             )}
           </div>
 
-          {!hideControls && (
+          {!isControlled && (
             <div className="flex items-center gap-1.5">
               <Button
                 variant="ghost"
@@ -139,7 +111,8 @@ function ReleaseCalendar({
       <FramePanel className="flex flex-col">
         {(() => {
           if (isPending) return <ReleaseCalendarSkeleton />;
-          if (isError) return <ReleaseCalendarError error={error} onRetry={refetch} />;
+          if (isLoadingError)
+            return <ReleaseCalendarError error={error} onRetry={() => refetch()} />;
           if (grouped.length > 0) {
             return (
               <div className="animate-data-in">
@@ -171,22 +144,8 @@ function ReleaseCalendarSkeleton(): React.ReactNode {
         </span>
       </div>
       <div className="px-(--frame-panel-p)">
-        {RELEASE_CALENDAR_SKELETON_ROWS.map((row) => (
-          <div
-            key={row.id}
-            className="flex min-w-0 items-center gap-2.5 overflow-hidden rounded-md p-1.5"
-          >
-            <Skeleton className="size-9 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="flex h-4.5 items-center">
-                <Skeleton className={cn("h-3.5 max-w-full", row.titleWidth)} />
-              </div>
-              <div className="mt-0.5 flex h-4 items-center gap-1.5">
-                <Skeleton className={cn("h-3 max-w-full", row.detailWidth)} />
-                <Skeleton className="h-3 w-12 shrink-0" />
-              </div>
-            </div>
-          </div>
+        {CALENDAR_SKELETON_ROWS.map((row) => (
+          <CalendarItemRowSkeleton key={row.id} {...row} />
         ))}
       </div>
     </div>

@@ -49,18 +49,16 @@ export function ItemHero({
             >
               myfigurecollection.net/item/{externalId}
             </a>
-            {isLoading || item?.updatedAt ? (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground/60">
-                Updated{" "}
-                {item?.updatedAt ? (
-                  <span className="animate-data-in inline-block min-w-16">
-                    {formatRelativeTimeToNow(new Date(item.updatedAt))}
-                  </span>
-                ) : (
-                  <Skeleton className="inline-block h-3 w-16" />
-                )}
-              </span>
-            ) : null}
+            <span className="flex items-center gap-1 text-xs text-muted-foreground/60">
+              Updated{" "}
+              {item?.updatedAt ? (
+                <span className="animate-data-in inline-block min-w-16">
+                  {formatRelativeTimeToNow(new Date(item.updatedAt))}
+                </span>
+              ) : (
+                <Skeleton className="inline-block h-3 w-16" />
+              )}
+            </span>
           </div>
         </div>
 

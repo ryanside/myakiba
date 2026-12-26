@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { Panic } from "better-result";
+import { answerFetch } from "../../test/fetch";
 
 let sessionRechecks = 0;
 const realAuthClient = await import("@/lib/auth-client");
@@ -11,19 +12,12 @@ await mock.module("@/lib/auth-client", () => ({
 }));
 const { getReleaseCalendar } = await import("@/queries/dashboard");
 const { getItem, requestRefresh } = await import("@/queries/item");
-const { getOrder, moveItem } = await import("@/queries/orders");
+const { getOrder } = await import("@/queries/orders");
 const { call } = await import("@/data/api");
 
-const realFetch = globalThis.fetch;
-
 afterEach(() => {
-  globalThis.fetch = realFetch;
   sessionRechecks = 0;
 });
-
-function answerWith(respond: () => Promise<Response>) {
-  globalThis.fetch = Object.assign(respond, { preconnect: realFetch.preconnect });
-}
 
 const unreachable = async (): Promise<Response> => {
   throw new TypeError("Failed to fetch");
@@ -104,7 +98,7 @@ const cases = {
 
 describe.each(Object.entries(cases))("%s", (_name, { answer, tag, safe }) => {
   test("a safe read shows the server's 4xx text or its fallback", async () => {
-    answerWith(answer);
+    answerFetch(answer);
     expect(await getOrder("od-alpha")).toMatchObject({
       status: "error",
       error: { _tag: tag, message: safe },
@@ -112,7 +106,7 @@ describe.each(Object.entries(cases))("%s", (_name, { answer, tag, safe }) => {
   });
 
   test("a write shows safe server text or its own fallback", async () => {
-    answerWith(answer);
+    answerFetch(answer);
     expect(await requestRefresh(98_777, { page: "<html></html>" })).toMatchObject({
       status: "error",
       error: {
@@ -124,7 +118,7 @@ describe.each(Object.entries(cases))("%s", (_name, { answer, tag, safe }) => {
 });
 
 test("a 422 with visible text shows the server's text", async () => {
-  answerWith(body(422, "Month out of range", "text/plain"));
+  answerFetch(body(422, "Month out of range", "text/plain"));
   expect(await getReleaseCalendar(13, 2026)).toMatchObject({
     status: "error",
     error: {
@@ -135,7 +129,7 @@ test("a 422 with visible text shows the server's text", async () => {
 
 describe("a read that requires data", () => {
   test("fails with its empty text when a 2xx has no body", async () => {
-    answerWith(body(200, "", "text/plain"));
+    answerFetch(body(200, "", "text/plain"));
     expect(await getOrder("od-alpha")).toMatchObject({
       status: "error",
       error: {
@@ -146,7 +140,7 @@ describe("a read that requires data", () => {
   });
 
   test("a write without that check passes an empty 2xx through", async () => {
-    answerWith(body(200, "", "text/plain"));
+    answerFetch(body(200, "", "text/plain"));
     expect(await requestRefresh(98_777, { page: "<html></html>" })).toMatchObject({
       status: "ok",
       value: "",
@@ -156,46 +150,15 @@ describe("a read that requires data", () => {
 
 describe("a read whose screen has its own not-found view", () => {
   test("answers no item for a 404", async () => {
-    answerWith(body(404, "Item not found", "text/plain"));
+    answerFetch(body(404, "Item not found", "text/plain"));
     expect(await getItem(98_777)).toMatchObject({ status: "ok", value: null });
   });
 
   test("fails with its fallback for any other failure", async () => {
-    answerWith(body(500, "Failed to get item", "text/plain"));
+    answerFetch(body(500, "Failed to get item", "text/plain"));
     expect(await getItem(98_777)).toMatchObject({
       status: "error",
       error: { message: "Failed to get item" },
-    });
-  });
-});
-
-describe("a move whose target is gone", () => {
-  test("fails with the server's 404 text", async () => {
-    answerWith(body(404, "Order items not found", "text/plain"));
-    expect(await moveItem("od-2", new Set(["c-1"]))).toMatchObject({
-      status: "error",
-      error: {
-        _tag: "MoveTargetGone",
-        message: "Order items not found",
-      },
-    });
-  });
-
-  test("fails with an empty text for an empty 404", async () => {
-    answerWith(body(404, "", "text/plain"));
-    expect(await moveItem("od-2", new Set(["c-1"]))).toMatchObject({
-      status: "error",
-      error: { message: "" },
-    });
-  });
-
-  test("fails with its fallback for any other failure", async () => {
-    answerWith(body(500, "Move crashed", "text/plain"));
-    expect(await moveItem("od-2", new Set(["c-1"]))).toMatchObject({
-      status: "error",
-      error: {
-        message: "Failed to move items",
-      },
     });
   });
 });
@@ -209,7 +172,7 @@ test("a defect while the answer is read stays a defect", async () => {
 });
 
 test("a 401 rechecks the session before the failure is decoded", async () => {
-  answerWith(body(401, "", "text/plain"));
+  answerFetch(body(401, "", "text/plain"));
   await getOrder("od-alpha");
   expect(sessionRechecks).toBe(1);
 });

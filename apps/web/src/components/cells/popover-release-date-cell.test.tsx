@@ -1,31 +1,26 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { PopoverReleaseDateCell } from "./popover-release-date-cell";
+import { answerFetch } from "../../../test/fetch";
 
 const JUNE: ReleaseDate = { start: "2026-06-01", precision: "month" };
 const JUNE_FIRST: ReleaseDate = { start: "2026-06-01", precision: "day" };
-
-const realFetch = globalThis.fetch;
 
 beforeEach(() => {
   const releases = [
     { releaseDate: JUNE, itemImage: null },
     { releaseDate: JUNE_FIRST, itemImage: null },
   ];
-  globalThis.fetch = Object.assign(async () => Response.json(releases), {
-    preconnect: realFetch.preconnect,
-  });
+  answerFetch(async () => Response.json(releases));
 });
 
 afterEach(() => {
-  globalThis.fetch = realFetch;
   setSystemTime();
-  cleanup();
 });
 
 function EditOrderCell({
@@ -40,6 +35,7 @@ function EditOrderCell({
   const [value, setValue] = useState(initial);
   return (
     <PopoverReleaseDateCell
+      dateFormat="MM/DD/YYYY"
       value={value}
       orderId="order-1"
       offerMonths={offerMonths}
@@ -151,6 +147,7 @@ test("the field takes its label's name, as the date field it replaced in Merge d
     <QueryClientProvider client={new QueryClient()}>
       <label htmlFor="release">Release</label>
       <PopoverReleaseDateCell
+        dateFormat="MM/DD/YYYY"
         id="release"
         value={JUNE}
         triggerVariant="outline"

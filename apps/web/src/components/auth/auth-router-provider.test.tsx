@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { Result } from "better-result";
 import {
   act,
@@ -25,6 +25,7 @@ import type { RouterAppContext } from "@/routes/__root";
 import { createSessionSource } from "@/lib/session";
 import type { Session, SessionSource } from "@/lib/session";
 import { signedInSession } from "../../../test/session";
+import { answerFetch } from "../../../test/fetch";
 
 await mock.module("@/lib/page-background", () => ({
   downloadPageBackground: () => {},
@@ -54,74 +55,70 @@ const otherSession = signedInSession({
 let account: NonNullable<Session> = session;
 let ownerLoads = 0;
 
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = input instanceof Request ? input.url : String(input);
-    if (url.endsWith("/account-type"))
-      return Response.json({ hasCredentialAccount: endFailure === "password" });
-    if (new URL(url).pathname.endsWith("/orders")) {
-      return Response.json({
-        items: [],
-        totalCount: 0,
-        totalSpent: 0,
-        activeOrders: 0,
-        unpaidCosts: 0,
-      });
+answerFetch(async (request) => {
+  const { url } = request;
+  if (url.endsWith("/account-type"))
+    return Response.json({ hasCredentialAccount: endFailure === "password" });
+  if (new URL(url).pathname.endsWith("/orders")) {
+    return Response.json({
+      items: [],
+      totalCount: 0,
+      totalSpent: 0,
+      activeOrders: 0,
+      unpaidCosts: 0,
+    });
+  }
+  if (url.endsWith("/update-user")) {
+    const changes = z
+      .object({ currency: z.string(), dateFormat: z.string() })
+      .partial()
+      .parse(await request.json());
+    account = { ...account, user: { ...account.user, ...changes } };
+    return Response.json({ status: true });
+  }
+  if (url.endsWith("/sign-out") || url.endsWith("/delete-user")) {
+    if (endFailure === "network") throw new TypeError("Failed to fetch");
+    if (endFailure === "server") {
+      return Response.json({ message: "Please try again" }, { status: 503 });
     }
-    if (url.endsWith("/update-user")) {
-      const changes = z
-        .object({ currency: z.string(), dateFormat: z.string() })
-        .partial()
-        .parse(await new Request(input, init).json());
-      account = { ...account, user: { ...account.user, ...changes } };
-      return Response.json({ status: true });
-    }
-    if (url.endsWith("/sign-out") || url.endsWith("/delete-user")) {
-      if (endFailure === "network") throw new TypeError("Failed to fetch");
-      if (endFailure === "server") {
-        return Response.json({ message: "Please try again" }, { status: 503 });
-      }
-      if (endFailure === "password") {
-        expect(await new Request(input, init).json()).toEqual({ password: "wrong-password" });
-        return Response.json(
-          { code: "INVALID_PASSWORD", message: "Invalid password" },
-          { status: 400 },
-        );
-      }
-      if (endFailure === "expired") {
-        return Response.json(
-          {
-            code: "SESSION_EXPIRED",
-            message: "Session expired. Re-authenticate to perform this action.",
-          },
-          { status: 400 },
-        );
-      }
-      if (endFailure === "no-message") return Response.json({}, { status: 400 });
-      signedIn = false;
-      endingSession = true;
-      return Response.json({ success: true });
-    }
-    sessionRequests++;
-    if (staleCheck) {
-      const response = staleCheck;
-      staleCheck = null;
-      return response;
-    }
-    if (held) await held;
-    sessionResponses++;
-    if (sessionNetworkError) throw new TypeError("Failed to fetch");
-    if (sessionRequests > requestLimit || responseStatus !== 200) {
+    if (endFailure === "password") {
+      expect(await request.json()).toEqual({ password: "wrong-password" });
       return Response.json(
-        { message: "Session check failed" },
-        { status: responseStatus === 200 ? 429 : responseStatus },
+        { code: "INVALID_PASSWORD", message: "Invalid password" },
+        { status: 400 },
       );
     }
-    return Response.json(signedIn ? account : null);
-  },
-  { preconnect: realFetch.preconnect },
-);
+    if (endFailure === "expired") {
+      return Response.json(
+        {
+          code: "SESSION_EXPIRED",
+          message: "Session expired. Re-authenticate to perform this action.",
+        },
+        { status: 400 },
+      );
+    }
+    if (endFailure === "no-message") return Response.json({}, { status: 400 });
+    signedIn = false;
+    endingSession = true;
+    return Response.json({ success: true });
+  }
+  sessionRequests++;
+  if (staleCheck) {
+    const response = staleCheck;
+    staleCheck = null;
+    return response;
+  }
+  if (held) await held;
+  sessionResponses++;
+  if (sessionNetworkError) throw new TypeError("Failed to fetch");
+  if (sessionRequests > requestLimit || responseStatus !== 200) {
+    return Response.json(
+      { message: "Session check failed" },
+      { status: responseStatus === 200 ? 429 : responseStatus },
+    );
+  }
+  return Response.json(signedIn ? account : null);
+});
 
 const { DeleteAccount } = await import("@/components/settings/delete-account");
 const { default: UserMenu } = await import("@/components/sidebar/user-menu");
@@ -137,7 +134,7 @@ if (!sessionAtom) throw new Error("Missing session atom");
 const listen = sessionAtom.listen.bind(sessionAtom);
 const pageListeners: (() => void)[] = [];
 // Each test starts a new page, including its page-lifetime session listeners.
-const listenSpy = spyOn(sessionAtom, "listen").mockImplementation((listener) => {
+spyOn(sessionAtom, "listen").mockImplementation((listener) => {
   const unsubscribe = listen(listener);
   pageListeners.push(unsubscribe);
   return unsubscribe;
@@ -146,7 +143,6 @@ const { SessionWatch } = await import("./session-watch");
 const { rootedRead, useRead } = await import("@/data/client");
 
 afterEach(() => {
-  cleanup();
   for (const unsubscribe of pageListeners.splice(0)) unsubscribe();
   sessionNetworkError = false;
   sessionResponses = 0;
@@ -165,10 +161,6 @@ afterEach(() => {
   sessionStorage.clear();
   dashboardRenders = 0;
   shellRenders = 0;
-});
-afterAll(() => {
-  listenSpy.mockRestore();
-  globalThis.fetch = realFetch;
 });
 
 const ownerKey = ["dashboard", "owner"] as const;

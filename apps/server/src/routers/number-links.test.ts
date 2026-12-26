@@ -1,25 +1,12 @@
-import { beforeAll, expect, mock, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
+import "../../test/session";
+import { readAs } from "../../test/read-as";
 
 const { collection, entry, entry_to_item, item, order } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: dashboardRouter } = await import("./dashboard/index");
@@ -38,13 +25,7 @@ const collector = "user-collector";
 const neighbor = "user-neighbor";
 const spender = "user-spender";
 
-async function read<Body>(path: string, user = collector): Promise<Body> {
-  const response = await app.handle(
-    new Request(`http://localhost/api/${path}`, { headers: { "x-test-user": user } }),
-  );
-  expect(response.status).toBe(200);
-  return (await response.json()) as Body;
-}
+const read = <Body>(path: string, user = collector) => readAs<Body>(app, user, `/${path}`);
 
 type OrdersPage = {
   readonly totalCount: number;
@@ -175,6 +156,14 @@ beforeAll(async () => {
       price: 2000,
     },
     { ...mine, id: "undated-order-item", itemId: "len", orderId: "undated-paid", price: 500 },
+    {
+      ...mine,
+      id: "undated-free-item",
+      itemId: "len",
+      orderId: "undated-paid",
+      status: "Ordered",
+      price: 0,
+    },
     { ...mine, id: "loose-dated", itemId: "miku", price: 60, collectionDate: "2026-06-02" },
     { ...mine, id: "loose-undated", itemId: "miku", price: 70 },
     { ...mine, id: "loose-undated-hlj", itemId: "len", shop: "HLJ", price: 80 },
@@ -255,6 +244,15 @@ test.each(["", "Foo, Inc.", "Foo", "Unassigned"])(
     expect(orderIds).toEqual([`order-of-${shop}`]);
   },
 );
+
+test("the Orders page lists every Order that holds an item the Expenses Order Items count counts", async () => {
+  type ExpensesOrders = { readonly kpis: { readonly orderItemCount: number } };
+  const { kpis } = await read<ExpensesOrders>("expenses/orders");
+  const orders = await ordersPage("paidItemsMin=1");
+
+  expect(kpis.orderItemCount).toBe(3);
+  expect(orders.ids.toSorted()).toEqual(["june-paid", "undated-paid"]);
+});
 
 test("each linked number on the Dashboard's Overview tab is the number its page shows", async () => {
   type Overview = {

@@ -17,7 +17,6 @@ export function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
           variant="ghost"
           size="icon-sm"
           aria-label={visible ? "Hide password" : "Show password"}
-          aria-pressed={visible}
           onClick={() => setVisible((current) => !current)}
           className="text-muted-foreground"
         >

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
@@ -12,21 +12,16 @@ import type { Order } from "@myakiba/contracts/orders/types";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import { toast } from "@/components/ui/toast";
 import { Route as ItemRoute } from "@/routes/(app)/item_.$externalId";
-import { Route as OrdersRoute } from "@/routes/(app)/orders";
-import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
+import { ORDER_PAGES } from "../../test/arranged-pages";
 import { collectionItem } from "../../test/collection-item";
 import { answerCollection } from "../../test/collection-list";
 import { order as baseOrder } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
-
 let queryClient = new QueryClient();
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   localStorage.clear();
 });
@@ -37,16 +32,7 @@ const PAGES = [
     component: CollectionDataGrid,
     validateSearch: collectionSearchSchema,
   },
-  {
-    path: "/orders",
-    component: OrdersRoute.options.component as RouteComponent,
-    validateSearch: ordersPageSearchSchema,
-  },
-  {
-    path: "/orders_/$id",
-    component: OrderRoute.options.component as RouteComponent,
-    validateSearch: ordersPageSearchSchema,
-  },
+  ...ORDER_PAGES,
   {
     path: "/item_/$externalId",
     component: ItemRoute.options.component as RouteComponent,

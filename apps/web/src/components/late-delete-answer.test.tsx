@@ -1,32 +1,16 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react/pure";
-import type { AnyRoute } from "@tanstack/react-router";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { Route as listRoute } from "@/routes/(app)/lists_.$listId";
 import { Route as orderRoute } from "@/routes/(app)/orders_.$id";
-import { stubFetch } from "../../test/app-route";
+import { openFileRoutes, stubFetch } from "../../test/app-route";
 import { movedToTrash } from "../../test/deleted";
 import { order } from "../../test/order";
-import { signedInSession } from "../../test/session";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { ready: Promise.resolve() },
 });
-
-afterEach(cleanup);
 
 async function deleteFrom(path: `/${string}`, button: string) {
   const answer = Promise.withResolvers<Response>();
@@ -45,48 +29,19 @@ async function deleteFrom(path: `/${string}`, button: string) {
     if (pathname.endsWith("/options")) return Response.json({ lists: [] });
     return Response.json({ items: [], totalCount: 0, limit: 24, offset: 0 });
   });
-  const root = createRootRoute({ component: Outlet });
-  const app = createRoute({
-    getParentRoute: () => root,
-    id: "(app)",
-    component: Outlet,
-    beforeLoad: () => ({ session: signedInSession() }),
-  });
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  const standIn = (at: `/${string}`) =>
-    createRoute({ getParentRoute: () => app, path: at, component: () => <h1>Page {at}</h1> });
-  orderRoute.update({
-    id: "/orders_/$id",
-    path: "/orders/$id",
-    getParentRoute: () => app,
-  } as never);
-  listRoute.update({
-    id: "/lists_/$listId",
-    path: "/lists/$listId",
-    getParentRoute: () => app,
-  } as never);
-  const pages: AnyRoute[] = [
-    orderRoute as never,
-    listRoute as never,
-    ...(["/orders", "/lists", "/calendar"] as const).map(standIn),
-  ];
-  const router = createRouter({
-    routeTree: root.addChildren([app.addChildren(pages)]),
-    history: createMemoryHistory({ initialEntries: [path] }),
-    context: { queryClient } as never,
-  });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router as never} />
-    </QueryClientProvider>,
+  const { router } = await openFileRoutes(
+    path,
+    [
+      [orderRoute, "/orders_/$id", "/orders/$id"],
+      [listRoute, "/lists_/$listId", "/lists/$listId"],
+    ],
+    ["/orders", "/lists", "/calendar"],
   );
   await userEvent.setup({ delay: null }).click(await screen.findByRole("button", { name: button }));
   await waitFor(() => expect(deletes).toBe(1));
   return {
     at: () => router.latestLocation.pathname,
-    open: (to: string) => act(() => router.navigate({ to } as never)),
+    open: (to: string) => act(() => router.navigate({ to })),
     answerDelete: async () => {
       await act(async () => answer.resolve(Response.json(movedToTrash(1, "Alpha"))));
       await act(() => Bun.sleep(50));

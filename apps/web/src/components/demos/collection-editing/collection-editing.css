@@ -1,7 +1,6 @@
 .mk-collection-editing {
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-collection-editing-window {
@@ -102,22 +101,6 @@
     overflow: hidden;
     border-radius: 10px;
     background: var(--muted);
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border: 1px solid var(--image-edge);
-      border-radius: inherit;
-    }
-
-    & img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top;
-    }
   }
 
   & .mk-collection-editing-lines {
@@ -231,7 +214,7 @@
     height: 16px;
     margin-left: 1px;
     background: var(--foreground);
-    animation: mk-collection-editing-blink 1.06s steps(1) 0.5s infinite;
+    animation: ss-blink 1.06s steps(1) 0.5s infinite;
   }
 
   & .mk-collection-editing-menu-pop,
@@ -282,11 +265,5 @@
     & .mk-collection-editing-cell[data-num] {
       padding-right: 14px;
     }
-  }
-}
-
-@keyframes mk-collection-editing-blink {
-  50% {
-    opacity: 0;
   }
 }

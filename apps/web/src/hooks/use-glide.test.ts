@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { cleanup, renderHook } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { useGlide } from "./use-glide";
 
@@ -53,7 +53,6 @@ beforeEach(() => {
 afterEach(() => {
   MotionGlobalConfig.skipAnimations = false;
   globalThis.ResizeObserver = realResizeObserver;
-  cleanup();
 });
 
 // The hook reads its element once mounted, so the first render here records the settled size.

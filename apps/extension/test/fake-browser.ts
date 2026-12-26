@@ -108,6 +108,13 @@ export function fakeClock(start = 1_000_000): FakeClock {
   };
 }
 
+export async function advance(clock: FakeClock, ms: number): Promise<void> {
+  const until = clock.now() + ms;
+  const waited = clock.sleep(ms);
+  await clock.runUntil(() => clock.now() >= until);
+  await waited;
+}
+
 /** Each read and write takes a turn of the event loop, as storage.session does. */
 export function memoryValue<T>(initial: T): SessionValue<T> & { readonly peek: () => T } {
   let value = initial;
@@ -143,6 +150,7 @@ export async function ok<T, E>(pending: Promise<Result<T, E>>): Promise<T> {
 export function fakeStorageArea(quotaBytes = Number.POSITIVE_INFINITY) {
   const items = new Map<string, Stored>();
   const refused = new Set<"set" | "remove">();
+  let readsFail = false;
   const refuseOnce = (op: "set" | "remove") => {
     if (refused.delete(op)) throw new Error(`storage ${op} failed`);
   };
@@ -155,6 +163,7 @@ export function fakeStorageArea(quotaBytes = Number.POSITIVE_INFINITY) {
   const area: PickArea = {
     get: async (keys) => {
       await later();
+      if (readsFail) throw new Error("storage get failed");
       return Object.fromEntries(
         (keys ?? [...items.keys()])
           .filter((key) => items.has(key))
@@ -180,6 +189,10 @@ export function fakeStorageArea(quotaBytes = Number.POSITIVE_INFINITY) {
     bytes: () => size(items),
     refuse: (op: "set" | "remove") => {
       refused.add(op);
+    },
+    /** Fails every read from now on, as a damaged browser profile does. */
+    breakReads: () => {
+      readsFail = true;
     },
     put: (key: string, value: Stored) => {
       items.set(key, value);

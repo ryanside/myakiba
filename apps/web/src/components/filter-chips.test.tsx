@@ -1,24 +1,20 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test } from "bun:test";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
-import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
-import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
+import { Route as CollectionRoute } from "@/routes/(app)/collection";
+import { Route as OrdersRoute } from "@/routes/(app)/orders";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { order } from "../../test/order";
 import { answerCollection } from "../../test/collection-list";
 import { answerOrders } from "../../test/orders-list";
 
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(30_000);
-
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 let listed: URLSearchParams[] = [];
 
 afterEach(() => {
-  cleanup();
   queryClient.clear();
   listed = [];
 });
@@ -48,9 +44,13 @@ async function open(url: string) {
       {
         path: "/collection",
         component: CollectionDataGrid,
-        validateSearch: collectionSearchSchema,
+        validateSearch: CollectionRoute.options.validateSearch,
       },
-      { path: "/orders", component: OrdersDataGrid, validateSearch: ordersPageSearchSchema },
+      {
+        path: "/orders",
+        component: OrdersDataGrid,
+        validateSearch: OrdersRoute.options.validateSearch,
+      },
     ],
     queryClient,
   );
@@ -116,6 +116,16 @@ test.each(["orders", "collection"])(
   },
 );
 
+test.each([
+  ["/orders?shop=AmiAmi&status=Bogus&totalMin=abc", "Shop: AmiAmi", { shop: "AmiAmi" }],
+  ["/collection?tags=Miku&search=39&paidMin=abc", "Tags: Miku", { tags: "Miku", search: "39" }],
+])("%s, typed by hand, filters by what it can read", async (url, shown, asked) => {
+  await open(url);
+
+  expect(chips()).toEqual([shown]);
+  expect(lastListed()).toEqual({ sort: "manual", order: "desc", ...asked });
+});
+
 test("a search and a sort alone show no chips", async () => {
   await open("/orders?search=miku&sort=total&order=asc");
 
@@ -146,8 +156,10 @@ test("the keyboard removes chips one after another and ends on Filters", async (
 });
 
 test("Reset Filters removes every chip", async () => {
-  const user = await open('/orders?status=["Owned"]&shop=["AmiAmi"]&totalMin=100');
-  expect(chips()).toHaveLength(3);
+  const user = await open(
+    '/orders?status=["Owned"]&shop=["AmiAmi"]&totalMin=100&releaseMonth=this',
+  );
+  expect(chips()).toHaveLength(4);
 
   await user.click(screen.getByRole("button", { name: "Reset Filters" }));
 

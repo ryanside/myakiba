@@ -1,41 +1,26 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { forgetAccountStorage } from "@/lib/account-storage";
 import { fakePick } from "../../../test/fake-extension";
 import {
   draftItemIds,
-  item,
   loadExtension,
   openAddPage,
   refused,
   reloadAddPage,
-  resetServer,
   seedDraft,
-  seedItems,
   server,
   signInElsewhere,
+  ITEM_ID,
+  OTHER_ID,
+  startWithTwoItems,
+  holdAnswer,
 } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
-
-const ITEM_ID = "miku00000001";
-const OTHER_ID = "rem000000002";
 
 type User = ReturnType<typeof userEvent.setup>;
 
-beforeEach(() => {
-  sessionStorage.clear();
-  localStorage.clear();
-  resetServer();
-  loadExtension({});
-  seedItems(
-    item(ITEM_ID, { title: "Hatsune Miku", externalId: 98_777 }),
-    item(OTHER_ID, { title: "Rem", externalId: 112_233 }),
-  );
-});
-afterEach(cleanup);
+beforeEach(startWithTwoItems);
 
 const field = (name: string) =>
   screen.getByLabelText<HTMLInputElement | HTMLTextAreaElement>(name, { exact: true });
@@ -50,15 +35,6 @@ const chooseList = async (user: User, title: string) => {
   await user.click(await screen.findByRole("checkbox", { name: title }));
   await user.keyboard("{Escape}");
 };
-
-function holdAnswer(settle = server.commitAnswer) {
-  const held = Promise.withResolvers<null>();
-  server.commitAnswer = async (body) => {
-    await held.promise;
-    return settle(body);
-  };
-  return () => held.resolve(null);
-}
 
 const isHeld = (element: HTMLElement) => element.closest("[inert]") !== null;
 
@@ -407,6 +383,40 @@ test("a kept Order that is gone asks for another, and a kept List that is gone i
   await user.click(await button("Add 1 to order"));
   await waitFor(() => expect(server.commits).toHaveLength(1));
   expect(server.commits[0]?.listIds).toEqual(["shelf0000001"]);
+});
+
+test("a chosen Order that cannot be read stays chosen, says so, and loads on Retry", async () => {
+  server.orders.set("spring000001", "Spring order");
+  server.orderFailure = refused(500, "down");
+  const user = userEvent.setup();
+  openAddPage(`/add?item=${ITEM_ID}&to=order:spring000001`);
+  await screen.findByText(/^Couldn't load this order\./u);
+  const picker = () => screen.getByRole("combobox", { name: "Order" });
+  expect(picker().textContent).toBe("Couldn't load the Order");
+
+  server.orderFailure = null;
+  await user.click(await button("Retry"));
+
+  await waitFor(() => expect(picker().textContent).toBe("Spring order"));
+  expect(screen.queryByText(/^Couldn't load this order\./u)).toBeNull();
+  expect(document.activeElement).toBe(picker());
+  await user.click(await button("Add 1 to order"));
+  await waitFor(() => expect(server.commits).toHaveLength(1));
+  expect(server.commits[0]?.ownership.order).toMatchObject({ orderId: "spring000001" });
+});
+
+test("the error for a chosen Order shows only while the rows go to that Order", async () => {
+  server.orders.set("spring000001", "Spring order");
+  server.orderFailure = refused(500, "down");
+  const user = userEvent.setup();
+  openAddPage(`/add?item=${ITEM_ID}&to=order:spring000001`);
+  await button("Retry");
+
+  await choose(user, "Collection");
+  expect(screen.queryAllByRole("button", { name: "Retry" })).toHaveLength(0);
+
+  await choose(user, "Existing Order");
+  await button("Retry");
 });
 
 test("a pick of an Item the draft kept makes no second row", async () => {

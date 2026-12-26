@@ -399,7 +399,9 @@ export function createFetcher(deps: FetcherDeps) {
       // Handing focus back is a courtesy: a run whose tab closed meanwhile still gets its answer.
       await mfcTabs.handBack(requester, signal);
       if (answer === null) {
-        return Result.err(new MfcChallengeUnsolved({ mfcItemId, reason: "unanswered" }));
+        return Result.err(
+          new MfcChallengeUnsolved({ mfcItemId, reason: "unanswered", cause: undefined }),
+        );
       }
       const { page, ogImage } = yield* answer;
       return Result.ok(await itemPage(page, ogImage, { mfcItemId, tabId, requester, signal }));

@@ -4,7 +4,6 @@ import * as hugeicons from "@hugeicons/core-free-icons";
 import * as icons from "./icons";
 
 const src = path.resolve(import.meta.dir, "..");
-const scraperCode = ["components/sync/", "components/settings/data-transfer/"];
 const mapped = new Set<unknown>(Object.values(icons));
 const glyphs = new Map<string, unknown>(Object.entries(hugeicons));
 const iconFile = /from\s*"@hugeicons\/core-free-icons\/([^"]+)"/g;
@@ -39,7 +38,7 @@ test("imports each icon from its own file, and only from files the package has",
 test("picks every direction icon by meaning from lib/icons", async () => {
   const bypasses: string[] = [];
   for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan(src)) {
-    if (file.startsWith("lib/icons.") || scraperCode.some((dir) => file.startsWith(dir))) continue;
+    if (file.startsWith("lib/icons.")) continue;
     const names = bypassesOf(await Bun.file(path.join(src, file)).text());
     bypasses.push(...names.map((name) => `${file} imports ${name}`));
   }

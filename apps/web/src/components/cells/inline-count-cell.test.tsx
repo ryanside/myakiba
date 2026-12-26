@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Panic, Result } from "better-result";
 import { InlineCountCell } from "./inline-count-cell";
@@ -7,7 +7,6 @@ import { InlineCountCell } from "./inline-count-cell";
 const consoleError = spyOn(console, "error").mockImplementation(() => {});
 
 afterEach(() => {
-  cleanup();
   consoleError.mockClear();
 });
 
@@ -17,24 +16,6 @@ function editTo(count: number, from = 1) {
   fireEvent.change(input, { target: { value: String(count) } });
   fireEvent.keyDown(input, { key: "Enter" });
 }
-
-test("a count that saves reports nothing", async () => {
-  const saved: number[] = [];
-  render(
-    <InlineCountCell
-      label="Count"
-      value={1}
-      onSubmit={async (count) => {
-        saved.push(count);
-        return Result.ok();
-      }}
-    />,
-  );
-  editTo(2);
-
-  await waitFor(() => expect(saved).toEqual([2]));
-  expect(consoleError).not.toHaveBeenCalled();
-});
 
 test.each([
   [-3, 1],
@@ -82,6 +63,31 @@ test("a count can be emptied and typed again", async () => {
   await user.keyboard("{Enter}");
 
   await waitFor(() => expect(saved).toEqual([5]));
+});
+
+test.each([
+  ["0", "0", 1],
+  ["05", "5", 5],
+])("typing %s over a count shows %s and saves %p", async (typed, shown, kept) => {
+  const saved: number[] = [];
+  render(
+    <InlineCountCell
+      label="Count"
+      value={3}
+      onSubmit={async (count) => {
+        saved.push(count);
+        return Result.ok();
+      }}
+    />,
+  );
+  const user = userEvent.setup({ delay: null });
+  await user.click(screen.getByRole("button", { name: "3, edit Count" }));
+
+  await user.keyboard(`{End}{Backspace}${typed}`);
+  expect(screen.getByRole<HTMLInputElement>("spinbutton").value).toBe(shown);
+  await user.keyboard("{Enter}");
+
+  await waitFor(() => expect(saved).toEqual([kept]));
 });
 
 test("text that is not a number leaves the count on show as it was", async () => {

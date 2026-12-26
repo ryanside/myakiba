@@ -4,7 +4,6 @@
 .mk-release-calendar {
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .mk-release-calendar-window {
@@ -348,32 +347,10 @@
     overflow: hidden;
     border-radius: 8px;
     background: var(--muted);
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border: 1px solid var(--image-edge);
-      border-radius: inherit;
-      pointer-events: none;
-    }
-
-    & img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top;
-    }
   }
 
-  & .mk-release-calendar-title {
-    display: block;
-    overflow: hidden;
+  & .mk-release-calendar-row .ss-row__title {
     font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--ss-text-strong);
   }
 
   & .mk-release-calendar-detail {
@@ -381,28 +358,10 @@
     align-items: center;
     gap: 8px;
     height: 16px;
-    color: var(--ss-text);
-  }
-
-  & .mk-release-calendar-category[data-category="Prepainted"] {
-    color: var(--category-prepainted);
-  }
-
-  & .mk-release-calendar-category[data-category="Action/Dolls"] {
-    color: var(--category-action-dolls);
-  }
-
-  & .mk-release-calendar-category[data-category="Plushes"] {
-    color: var(--category-plushes);
-  }
-
-  & .mk-release-calendar-category[data-category="Books"] {
-    color: var(--category-books);
   }
 
   & .mk-release-calendar-price {
     font-variant-numeric: tabular-nums;
-    color: var(--ss-text);
   }
 
   & .mk-release-calendar-window[data-view="phone"] {

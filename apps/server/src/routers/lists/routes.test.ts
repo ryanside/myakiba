@@ -1,26 +1,14 @@
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { initLogger } from "evlog";
 import { eq, sql } from "drizzle-orm";
 import * as authSchema from "@myakiba/db/schema/auth";
 import * as figureSchema from "@myakiba/db/schema/figure";
 import { createTestDatabase, writeUnguarded } from "../../../test/database";
+import "../../../test/session";
+import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
+import { newOrder } from "../../../test/trash";
 
 const { collection, item, list, listMember } = figureSchema;
-
-initLogger({ enabled: false });
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        return id ? { user: { id }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 const db = await createTestDatabase();
 const { default: listsRouter } = await import("./index");
@@ -187,52 +175,13 @@ const send = async (method: string, path: string, body: JsonObject) => {
   return { status: response.status, body: await response.text() };
 };
 
-const newOrder = {
-  status: "Ordered",
-  paid: false,
-  title: "Combined shipment",
-  shop: "HLJ",
-  orderDate: null,
-  releaseDate: null,
-  paymentDate: null,
-  shippingDate: null,
-  collectionDate: null,
-  shippingMethod: "EMS",
-  shippingFee: 0,
-  taxes: 0,
-  duties: 0,
-  tariffs: 0,
-  miscFees: 0,
-  notes: "",
-};
-
 type Target = { collectionId: string } | { orderId: string };
 type Member = { id: string; listId: string; target: Target };
 
 async function holding(table: "list_member" | "collection" | "order", id: string) {
-  const locked = Promise.withResolvers<null>();
-  const release = Promise.withResolvers<null>();
-  const held = db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR KEY SHARE`);
-    locked.resolve(null);
-    await release.promise;
-  });
-  await locked.promise;
-  return async () => {
-    release.resolve(null);
-    await held;
-  };
-}
-
-async function waitForLockWaits(count: number, finished = () => false) {
-  for (;;) {
-    const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-    );
-    if (finished() || (waiting && waiting.count >= count)) return;
-    await Bun.sleep(10);
-  }
+  return holdOpen((tx) =>
+    tx.execute(sql`SELECT id FROM ${sql.identifier(table)} WHERE id = ${id} FOR KEY SHARE`),
+  );
 }
 
 const c1 = { collectionId: "c-1" };
@@ -382,7 +331,7 @@ test.each(pairs)(
 test.each([
   {
     write: "a delete of a Collection Item",
-    remove: () => send("DELETE", "/collection/c-1", {}),
+    remove: () => send("DELETE", "/collection", { ids: ["c-1"] }),
   },
   {
     write: "a removal of an Order Item",

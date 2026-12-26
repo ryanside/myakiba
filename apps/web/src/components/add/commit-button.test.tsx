@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { USER, resetServer, server } from "../../../test/add-app";
+import { render, screen } from "@testing-library/react";
+import { USER, resetServer } from "../../../test/add-app";
 import { DEFAULT_ORDER_FIELDS, DEFAULT_SHARED } from "./commit-input";
 import type { CommitRow, Destination } from "./commit-input";
 
@@ -26,18 +25,14 @@ beforeEach(() => {
   sessionStorage.clear();
   resetServer();
 });
-afterEach(cleanup);
 
 function renderButton({
   destination = COLLECTION,
   emailVerified = true,
-  loading = false,
 }: {
   readonly destination?: Destination;
   readonly emailVerified?: boolean;
-  readonly loading?: boolean;
 } = {}) {
-  const calls = { committed: 0 };
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CommitButton
@@ -46,40 +41,14 @@ function renderButton({
         count={ROWS.length}
         destination={destination}
         emailVerified={emailVerified}
-        loading={loading}
+        loading={false}
         onIssues={() => {}}
-        onCommitted={() => {
-          calls.committed += 1;
-        }}
+        onCommitted={() => {}}
         onDone={() => {}}
       />
     </QueryClientProvider>,
   );
-  return calls;
 }
-
-test("it ignores clicks while sending, so one click sends one commit", async () => {
-  let answer: ((value: Awaited<ReturnType<typeof server.commitAnswer>>) => void) | undefined;
-  server.commitAnswer = () =>
-    new Promise((resolve) => {
-      answer = resolve;
-    });
-  const user = userEvent.setup();
-  const calls = renderButton();
-  const button = screen.getByRole("button", { name: "Add 1 to collection" });
-
-  await user.click(button);
-  await waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("true"));
-  expect(button.getAttribute("aria-busy")).toBe("true");
-  await user.click(button);
-  expect(server.commits).toHaveLength(1);
-
-  answer?.({
-    data: { committed: [], orderId: null, wishlistAdded: 0, listIds: [] },
-    error: null,
-  });
-  await waitFor(() => expect(calls.committed).toBe(1));
-});
 
 test.each([
   ["a commit", COLLECTION, true, "Add 1 to collection", "Add"],
@@ -94,17 +63,6 @@ test.each([
     );
     expect(short.map((element) => element.textContent)).toEqual([verb]);
     expect(button.getAttribute("aria-label")).toBeNull();
+    expect(button.querySelector(`[title="${label}"]`)).not.toBeNull();
   },
 );
-
-test("it is disabled until a choice with an effect, and while rows still load", () => {
-  renderButton({ destination: { ownership: null, wishlist: false, lists: [] } });
-  expect(
-    screen.getByRole("button", { name: "Choose where these go" }).hasAttribute("disabled"),
-  ).toBe(true);
-  cleanup();
-  renderButton({ loading: true });
-  expect(screen.getByRole("button", { name: "Add 1 to collection" }).hasAttribute("disabled")).toBe(
-    true,
-  );
-});

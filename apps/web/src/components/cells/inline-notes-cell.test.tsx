@@ -1,13 +1,11 @@
-import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "bun:test";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
 import { useState } from "react";
 import type { Saving } from "@/data/client";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { InlineNotesCell } from "./inline-notes-cell";
-
-afterEach(cleanup);
 
 function openNotes({ initial = "", fails = false } = {}) {
   const saves: string[] = [];

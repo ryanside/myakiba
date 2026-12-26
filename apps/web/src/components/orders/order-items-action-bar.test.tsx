@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,8 +6,6 @@ import { Result } from "better-result";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { Saving } from "@/data/client";
 import { OrderItemsActionBar } from "./order-items-action-bar";
-
-afterEach(cleanup);
 
 function renderBar(selected: ReadonlyMap<string, string>) {
   const onClearSelection = mock(() => {});

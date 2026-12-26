@@ -714,20 +714,6 @@ describe("a failed pick", () => {
     expect(extension.picks()).toEqual([again]);
   });
 
-  test("Discard that the extension never answers keeps the row and says the extension stopped", async () => {
-    const extension = picked(fakePick(1));
-    const { intake } = tab({
-      extension,
-      save: async () => Result.err({ kind: "unsaved" } as const),
-    });
-    await intake.pull();
-    extension.setInstalled(false);
-
-    const discarded = await intake.discard(id(1));
-
-    expect(discarded.isErr() && discarded.error).toEqual({ kind: "stopped" });
-    expect(intake.rows()).toHaveLength(1);
-  });
   test("Retry while Discard waits for the extension saves nothing, and the pick goes once the extension drops it", async () => {
     const extension = picked(fakePick(1));
     const sending = deferred<true>();

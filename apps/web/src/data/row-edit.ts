@@ -23,47 +23,42 @@ export function patchUntilRead<Data>(
   };
 }
 
-type UnsavedEdit = { readonly change: { readonly id: string }; before: object };
+type UnsavedPrice = { readonly id: string; readonly price: number; before: number };
 
 const unsavedEdits = new WeakMap<
   Query,
-  { readonly readAt: number; readonly edits: UnsavedEdit[] }
+  { readonly readAt: number; readonly edits: UnsavedPrice[] }
 >();
 
-function editsSinceRead(query: Query): UnsavedEdit[] {
+function editsSinceRead(query: Query): UnsavedPrice[] {
   const readAt = query.state.dataUpdatedAt;
   const known = unsavedEdits.get(query);
   if (known?.readAt === readAt) return known.edits;
-  const edits: UnsavedEdit[] = [];
+  const edits: UnsavedPrice[] = [];
   unsavedEdits.set(query, { readAt, edits });
   return edits;
 }
 
-export function layEdit<Row extends { readonly id: string }>(
+export function layPrice(
   queryClient: QueryClient,
   queryKey: QueryKey,
-  change: Partial<Row> & Pick<Row, "id">,
-  shown: Row,
+  { id, price }: { readonly id: string; readonly price: number },
+  shown: number,
 ) {
   const query = queryClient.getQueryCache().find({ queryKey, exact: true });
   const edits = query ? editsSinceRead(query) : [];
-  const ofRow = () => edits.filter((other) => other.change.id === change.id);
-  const before: Row = Object.assign({}, shown, ...ofRow().map((older) => older.change));
-  const edit: UnsavedEdit = { change, before };
+  const before = edits.findLast((other) => other.id === id)?.price ?? shown;
+  const edit: UnsavedPrice = { id, price, before };
   edits.push(edit);
   return {
     before,
-    takeOff: (): Partial<Row> => {
-      const newer = ofRow().slice(ofRow().indexOf(edit) + 1);
-      edits.splice(edits.indexOf(edit), 1);
-      const uncovered: [string, unknown][] = [];
-      for (const [field, value] of Object.entries(edit.before)) {
-        if (!(field in change)) continue;
-        const cover = newer.find((other) => field in other.change);
-        if (cover) cover.before = { ...cover.before, [field]: value };
-        else uncovered.push([field, value]);
-      }
-      return Object.fromEntries(uncovered) as Partial<Row>;
+    /** The price to go back to, or undefined when a newer edit covers this one. */
+    takeOff: (): number | undefined => {
+      const place = edits.indexOf(edit);
+      const cover = edits.slice(place + 1).find((other) => other.id === id);
+      edits.splice(place, 1);
+      if (!cover) return edit.before;
+      cover.before = edit.before;
     },
   };
 }

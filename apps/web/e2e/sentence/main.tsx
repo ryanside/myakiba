@@ -41,7 +41,7 @@ const sentenceCase: SentenceCase = {
   lists: params.get("lists")?.split(",").filter(Boolean) ?? [],
   wishlist: params.get("wishlist") === "1",
 };
-document.documentElement.classList.add(params.get("theme") ?? "dark");
+document.documentElement.classList.add("dark");
 
 function formOf({ to, wishlist, lists: chosen }: SentenceCase): DestinationForm {
   const base = presetDestination();

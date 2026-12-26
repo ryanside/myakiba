@@ -76,7 +76,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   stopFakeTime();
   resizeObserver.restore();
   for (const stub of stubs) stub.mockRestore();

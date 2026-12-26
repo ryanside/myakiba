@@ -1,5 +1,5 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { defineCommand, useResourceMutation } from "@/data/client";
@@ -24,7 +24,7 @@ function FeesCell() {
   const { run } = useResourceMutation(command);
   return (
     <PopoverMultiInputCell
-      inputs={[{ title: "Shipping", type: "currency", value: 1000, name: "shippingFee" }]}
+      inputs={[{ title: "Shipping", value: 1000, name: "shippingFee" }]}
       totalAmount={5000}
       currency="USD"
       locale="en-US"
@@ -32,8 +32,6 @@ function FeesCell() {
     />
   );
 }
-
-afterEach(cleanup);
 
 test("a failed fees edit shows one command toast and restores the saved total", async () => {
   const added = spyOn(toast, "add");
@@ -63,7 +61,7 @@ test("a fee too large to save keeps the popover open, marked invalid", async () 
   const writes: Record<string, number>[] = [];
   render(
     <PopoverMultiInputCell
-      inputs={[{ title: "Shipping", type: "currency", value: 1000, name: "shippingFee" }]}
+      inputs={[{ title: "Shipping", value: 1000, name: "shippingFee" }]}
       totalAmount={5000}
       currency="USD"
       locale="en-US"
@@ -89,8 +87,8 @@ test("sends only the fees changed since it opened, and its total follows a later
   const cell = (shippingFee: number, taxes: number) => (
     <PopoverMultiInputCell
       inputs={[
-        { title: "Shipping", type: "currency", value: shippingFee, name: "shippingFee" },
-        { title: "Taxes", type: "currency", value: taxes, name: "taxes" },
+        { title: "Shipping", value: shippingFee, name: "shippingFee" },
+        { title: "Taxes", value: taxes, name: "taxes" },
       ]}
       totalAmount={5000 + shippingFee + taxes}
       currency="USD"

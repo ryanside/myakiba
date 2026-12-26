@@ -2,7 +2,7 @@ import path from "node:path";
 import { Window as HappyWindow } from "happy-dom";
 import { ORIGINS, fakeStorageArea } from "./fake-browser";
 import { pickListener } from "../lib/pick-host";
-import type { MfcPageRequest, MfcPageState } from "../lib/pick-host";
+import type { MfcPageAnswer, MfcPageRequest } from "../lib/pick-host";
 import { createPicks } from "../lib/picks";
 import type { PortSender } from "../lib/port-host";
 
@@ -93,9 +93,9 @@ export function fakeBackground(options: { localQuota?: number; pathname?: string
     local,
     runtime: {
       // Chrome settles with no answer when the listener drops a message.
-      sendMessage: async (message: MfcPageRequest): Promise<MfcPageState | undefined> => {
+      sendMessage: async (message: MfcPageRequest): Promise<MfcPageAnswer | undefined> => {
         sent.push(message);
-        const answer = Promise.withResolvers<MfcPageState>();
+        const answer = Promise.withResolvers<MfcPageAnswer>();
         if (listener(message, sender, answer.resolve)) return answer.promise;
       },
     },

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -8,15 +8,16 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import userEvent from "@testing-library/user-event";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
+import { lists } from "@/data/resources/lists";
 import type { OrderChange } from "@/queries/orders";
 import { createOrdersColumns } from "./orders-columns";
 import { OrderPendingContext } from "./order-pending-context";
 
 afterEach(() => {
-  cleanup();
   edits.length = 0;
   paidSets.length = 0;
 });
@@ -209,4 +210,35 @@ test("draws the row's open-order link with a different icon from its expand butt
   if (!open) throw new Error("the row has no open-order link");
 
   expect(glyph(open)).not.toEqual(glyph(expand));
+});
+
+test("Add to List in the row's menu opens its dialog for that Order", async () => {
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <OrderPendingContext
+          value={{ isOrderPending: () => false, isCollectionItemPending: () => false }}
+        >
+          <ColumnCells orders={[{ ...order("o1"), title: "Spring haul" }]} columnId="actions" />
+        </OrderPendingContext>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(lists.targetOptions.key([{ type: "order", id: "o1" }]), {
+    lists: [{ id: "l1", title: "Grails", memberCount: 0 }],
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup({ delay: null });
+  await user.click(await screen.findByRole("button", { name: "Open menu" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Add to List" }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Add to List" });
+  expect(dialog.textContent).toContain("Spring haul");
+  await within(dialog).findByText("Grails");
 });

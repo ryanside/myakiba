@@ -1,5 +1,5 @@
 import { Result } from "better-result";
-import { call } from "@/data/api";
+import { dataOf } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
 import { app } from "@/lib/treaty-client";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
@@ -31,22 +31,13 @@ export type AnalyticsSectionRelationshipValue = AnalyticsSectionRelationshipsDat
 export type AnalyticsSectionRelationshipPreviewItem =
   AnalyticsSectionRelationshipValue["previewItems"][number];
 
-/**
- * Returns the API path for an analytics section.
- *
- * Content blockers can reject a request URL that ends in `/events`.
- * The client uses `/section-entries` for the `events` section.
- * The server converts this path value to `events`.
- */
+/** Content blockers can reject a request URL that ends in `/events`. */
 function getAnalyticsSectionApiPath(sectionName: AnalyticsSection) {
   return sectionName === "events" ? "section-entries" : sectionName;
 }
 
 export function getAnalytics(): Promise<Result<AnalyticsOverviewResponse, ApiFailure>> {
-  return call(app.api.analytics.get(), {
-    fallback: "Failed to get analytics",
-    empty: "Failed to get analytics",
-  });
+  return dataOf(app.api.analytics.get(), "Failed to get analytics");
 }
 
 export function getAnalyticsSection(
@@ -63,10 +54,10 @@ export function getAnalyticsSection(
     order: filters.order,
   };
 
-  return call(app.api.analytics({ sectionName: apiSectionName }).get({ query }), {
-    fallback: "Failed to get analytics section",
-    empty: "Failed to get analytics section",
-  }).then(Result.map((data) => data.analytics));
+  return dataOf(
+    app.api.analytics({ sectionName: apiSectionName }).get({ query }),
+    "Failed to get analytics section",
+  ).then(Result.map((data) => data.analytics));
 }
 
 export function getAnalyticsSectionItems(
@@ -74,10 +65,10 @@ export function getAnalyticsSectionItems(
   query: Required<AnalyticsSectionItemsFilters>,
 ): Promise<Result<AnalyticsSectionItemsData, ApiFailure>> {
   const apiSectionName = getAnalyticsSectionApiPath(sectionName);
-  return call(app.api.analytics({ sectionName: apiSectionName }).items.get({ query }), {
-    fallback: "Failed to get analytics section items",
-    empty: "Failed to get analytics section items",
-  });
+  return dataOf(
+    app.api.analytics({ sectionName: apiSectionName }).items.get({ query }),
+    "Failed to get analytics section items",
+  );
 }
 
 export function getAnalyticsSectionRelationships(
@@ -85,8 +76,8 @@ export function getAnalyticsSectionRelationships(
   query: Required<AnalyticsSectionRelationshipsFilters>,
 ): Promise<Result<AnalyticsSectionRelationshipsData, ApiFailure>> {
   const apiSectionName = getAnalyticsSectionApiPath(sectionName);
-  return call(app.api.analytics({ sectionName: apiSectionName }).relationships.get({ query }), {
-    fallback: "Failed to get analytics section relationships",
-    empty: "Failed to get analytics section relationships",
-  });
+  return dataOf(
+    app.api.analytics({ sectionName: apiSectionName }).relationships.get({ query }),
+    "Failed to get analytics section relationships",
+  );
 }

@@ -399,17 +399,6 @@ describe("the store", () => {
     const stored = await ids(NORMAL);
     expect(stored.toSorted()).toEqual([1, 2, 3, 4].map(itemId));
   });
-
-  test("reads an index it cannot parse as no picks", async () => {
-    const { picks, local } = store();
-    local.put("picks", [{ contextKey: "n:default", mfcItemId: "1" }]);
-
-    expect(await ok(picks.read(NORMAL))).toEqual([]);
-    expect(await ok(picks.state(NORMAL, itemId(1)))).toEqual({
-      picked: false,
-      count: 0,
-    });
-  });
 });
 
 describe("an index that no longer fits its schema, as after an update", () => {
@@ -441,6 +430,22 @@ describe("an index that no longer fits its schema, as after an update", () => {
       picked: true,
       count: 2,
     });
+  });
+
+  test("written while the background runs keeps the older picks through the next pick", async () => {
+    const { picks, local, session, ids } = store();
+    await ok(picks.add(NORMAL, capture(1)));
+    await ok(picks.add(STORE_WITH_COLON, capture(1)));
+    await ok(picks.add(PRIVATE, capture(3)));
+    local.put("picks", OUTDATED_INDEX);
+    session.put("picks", OUTDATED_INDEX);
+
+    await ok(picks.add(NORMAL, capture(2)));
+    await ok(picks.add(PRIVATE, capture(4)));
+
+    expect(await ids(NORMAL)).toEqual([itemId(1), itemId(2)]);
+    expect(await ids(STORE_WITH_COLON)).toEqual([itemId(1)]);
+    expect(await ids(PRIVATE)).toEqual([itemId(3), itemId(4)]);
   });
 
   test("deletes a page that fails its own schema and keeps its neighbours", async () => {

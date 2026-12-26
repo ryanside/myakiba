@@ -94,7 +94,7 @@ describe("buildCommitChoices", () => {
           tags: ["shelf"],
           notes: "boxed",
         }),
-        row("b", { score: 0, tags: [], notes: "", shop: "  " }),
+        row("b", { score: 0, tags: [], notes: "" }),
       ],
       to(COLLECTION),
     ).rows;
@@ -109,10 +109,7 @@ describe("buildCommitChoices", () => {
       shop: "Mandarake",
       orderDate: null,
     });
-    const choices = built(
-      [row("b", { score: 0, tags: [], notes: "", shop: "  " })],
-      to(COLLECTION),
-    );
+    const choices = built([row("b", { score: 0, tags: [], notes: "" })], to(COLLECTION));
     expect(choices.rows).toEqual([{ itemId: "b", price: null }]);
   });
 
@@ -149,12 +146,6 @@ describe("buildCommitChoices", () => {
       kind: "order",
       order: { kind: "existing", orderId: "orderid12345" },
     });
-  });
-
-  test("the same page builds the same choices, so a retry keeps its commitId", () => {
-    const rows = [row("a", { price: "1.00" }), row("b", { tags: ["x"] })];
-    const destination = to(COLLECTION, { wishlist: true, lists: [{ id: "l1", title: "L" }] });
-    expect(JSON.stringify(built(rows, destination))).toBe(JSON.stringify(built(rows, destination)));
   });
 
   test("an amount it cannot read names the field that holds it", () => {

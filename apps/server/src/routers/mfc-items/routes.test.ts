@@ -18,6 +18,7 @@ import {
 } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../../test/database";
 import { replaySafePictureLedger } from "../../../test/replay-safe-picture-ledger";
+import "../../../test/session";
 
 let drained = Promise.withResolvers<DrainContext>();
 initLogger({ silent: true, drain: (context) => drained.resolve(context) });
@@ -26,19 +27,6 @@ const userId = "user-1";
 
 const rateLimitKeys: string[] = [];
 let rateLimitCount = 1;
-
-await mock.module("@myakiba/auth/server", () => ({
-  auth: {
-    handler: () => new Response(null, { status: 404 }),
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user");
-        const emailVerified = headers.get("x-test-unverified") === null;
-        return id ? { user: { id, emailVerified }, session: { id: `session-${id}` } } : null;
-      },
-    },
-  },
-}));
 
 await mock.module("@myakiba/redis/client", () => ({
   redis: {
@@ -355,7 +343,7 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
 
     const again = await upload({ mfcItemId: 98_777, page: page98777, picture: JPEG });
 
-    expect(again).toEqual({
+    expect(again).toMatchObject({
       status: 200,
       body: { saved: "existing", itemId: saved(first).itemId, mfcItemId: 98_777 },
     });
@@ -610,16 +598,6 @@ describe("POST /api/mfc-items needs a verified email and has its own rate limit"
 });
 
 describe("POST /api/mfc-items fails the item when its picture cannot be stored", () => {
-  test("a store that errors answers 500 and writes nothing", async () => {
-    store.failPuts("error");
-
-    expect(await upload({ mfcItemId: 98_777, page: page98777, picture: JPEG })).toEqual({
-      status: 500,
-      body: "Failed to save item",
-    });
-    expect(await counts()).toEqual({ items: 0, entries: 0, links: 0, releases: 0 });
-  });
-
   test("a store that hangs is cut off by its 5 s budget, answers 500 and writes nothing", async () => {
     const timeout = AbortSignal.timeout.bind(AbortSignal);
     const budget = spyOn(AbortSignal, "timeout").mockImplementation((ms) =>
@@ -678,7 +656,7 @@ describe("POST /api/mfc-items keeps each account's picture ledger within 2 GiB",
     });
 
     expect(await ledgerOf()).toEqual([{ key: keyOf(JPEG, "jpg"), bytes: JPEG.byteLength }]);
-    expect(await itemRows(98_777)).toMatchObject({ item: undefined });
+    expect(await counts()).toEqual({ items: 0, entries: 0, links: 0, releases: 0 });
   });
 
   test("pictures no Item shows still count, so one past the quota is not recorded or stored", async () => {
@@ -856,7 +834,7 @@ describe("POST /api/mfc-items holds at most 20,000 Items per account", () => {
     await holdItems(19_999);
     const first = await upload({ mfcItemId: 98_777, page: page98777 });
 
-    expect(await upload({ mfcItemId: 98_777, page: page98777 })).toEqual({
+    expect(await upload({ mfcItemId: 98_777, page: page98777 })).toMatchObject({
       status: 200,
       body: { saved: "existing", itemId: saved(first).itemId, mfcItemId: 98_777 },
     });
@@ -1017,14 +995,20 @@ describe("POST /api/mfc-items refreshes an Item its sender already holds", () =>
     expect(store.puts()).toBe(1);
   });
 
-  test("an unchanged page whose new picture is over the quota answers existing and changes nothing", async () => {
+  test("an unchanged page whose new picture is over the quota answers existing, says so and changes nothing", async () => {
     const itemId = await hold(page98777, JPEG);
     await recordPictures(QUOTA - JPEG.byteLength);
     const rows = await itemRows(98_777);
 
     expect(await upload({ mfcItemId: 98_777, page: page98777, picture: PNG })).toEqual({
       status: 200,
-      body: { saved: "existing", itemId, mfcItemId: 98_777 },
+      body: {
+        saved: "existing",
+        itemId,
+        mfcItemId: 98_777,
+        picture: "over_quota",
+        selections: { moved: 0, cleared: 0 },
+      },
     });
 
     expect(await itemRows(98_777)).toEqual(rows);

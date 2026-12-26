@@ -4,23 +4,17 @@
    ui/popover.tsx and cells/empty-value.tsx. The whole window is drawn at
    1.4x (1.07x in the phone column), chrome and all: a crop of the real
    window, not a control blown up. The popover rides a second layer at the
-   same zoom, so the phone column's fade never touches it. In the phone
-   column the zoom is 1.07, so the popover keeps the app's full 288px a gutter inside each side. */
+   same zoom. In the phone column the zoom is 1.07, so the popover keeps the
+   app's full 288px a gutter inside each side. */
 .mk-score-closeup {
   --mk-zoom: 1.4;
 
   & .ss-stage {
     overflow: hidden;
-    background: transparent;
   }
 
   & .ss-stage[data-layout="compact"] {
     --mk-zoom: 1.07;
-  }
-
-  & .mk-score-closeup-mask {
-    position: absolute;
-    inset: 0;
   }
 
   /* Inset 24px top and sides, in stage pixels, then scaled from that corner */
@@ -117,23 +111,6 @@
     overflow: hidden;
     border-radius: 10px;
     background: var(--muted);
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border: 1px solid var(--image-edge);
-      border-radius: inherit;
-      pointer-events: none;
-    }
-
-    & img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top;
-    }
   }
 
   & .mk-score-closeup-lines {
@@ -151,13 +128,8 @@
   }
 
   & .mk-score-closeup-category {
-    color: var(--category-prepainted);
     font-size: 12px;
     line-height: 16px;
-
-    &[data-category="Plushes"] {
-      color: var(--category-plushes, var(--muted-foreground));
-    }
   }
 
   /* The Score cell: the app's ghost button, the cell's width and 8px past
@@ -328,16 +300,12 @@
     height: 1px;
   }
 
-  /* The phone column: the same close-up at 1.07x, off the right and fading at
-     its foot, the row cut to Item and Score */
+  /* The phone column: the same close-up at 1.07x, off the right, the row cut
+     to Item and Score */
   & .ss-stage[data-layout="compact"] {
     & .mk-score-closeup-zoom {
       top: 16px;
       left: 16px;
-    }
-
-    & .mk-score-closeup-mask {
-      mask-image: linear-gradient(to bottom, #000 284px, transparent 340px);
     }
 
     & .mk-score-closeup-window {

@@ -1,15 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { Result } from "better-result";
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { screen, within } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { itemDatabaseSearchSchema } from "@myakiba/contracts/search/schema";
 import type { ComponentProps, ReactNode } from "react";
 import { ItemDatabase } from "./item-database/item-database";
@@ -17,9 +8,10 @@ import { ListMemberGrid } from "./lists/list-member-grid";
 import { WishlistItemGrid } from "./wishlist/wishlist-item-grid";
 import { searches } from "@/data/resources/search";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
+import { renderAppRoute } from "../../test/app-route";
+import { IDLE_LIST_GRID, IDLE_WISHLIST_GRID } from "../../test/idle-grids";
 
 afterEach(() => {
-  cleanup();
   localStorage.clear();
 });
 
@@ -40,21 +32,10 @@ const item = {
 function wishlist(viewMode: MediaViewMode, custom: boolean): ReactNode {
   return (
     <WishlistItemGrid
+      {...IDLE_WISHLIST_GRID}
       items={[{ ...item, itemExternalId: custom ? null : item.itemExternalId }]}
-      releaseStatus="all"
       viewMode={viewMode}
-      currency="JPY"
-      dateFormat="MM/DD/YYYY"
       totalCount={1}
-      isPending={false}
-      isSaving={false}
-      sortingDisabled={false}
-      removingItemId={undefined}
-      hasNextPage={false}
-      isFetchingNextPage={false}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
-      onRemove={async () => Result.ok()}
-      onMove={async () => Result.ok()}
     />
   );
 }
@@ -96,22 +77,7 @@ const members = [
 
 function list(viewMode: MediaViewMode): ReactNode {
   return (
-    <ListMemberGrid
-      members={members}
-      viewMode={viewMode}
-      totalCount={4}
-      isSaving={false}
-      sortingDisabled={false}
-      removingMemberIds={undefined}
-      hasNextPage={false}
-      isFetchingNextPage={false}
-      selectedIds={new Set()}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
-      onRemove={async () => Result.ok()}
-      onMove={async () => Result.ok()}
-      onClearSelection={() => {}}
-      onToggleSelection={() => {}}
-    />
+    <ListMemberGrid {...IDLE_LIST_GRID} members={members} viewMode={viewMode} totalCount={4} />
   );
 }
 
@@ -132,28 +98,11 @@ async function renderTiles(ui: ReactNode, viewMode: MediaViewMode) {
     ],
     totalCount: 1,
   });
-  const root = createRootRoute({ component: Outlet });
-  const app = createRoute({
-    getParentRoute: () => root,
-    id: "(app)",
-    component: Outlet,
-    beforeLoad: () => ({ session: { user: { currency: "JPY", dateFormat: "MM/DD/YYYY" } } }),
-  });
-  const route = createRoute({
-    getParentRoute: () => app,
-    path: "/items",
-    validateSearch: itemDatabaseSearchSchema,
-    component: () => ui,
-  });
-  const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([route])]),
-    history: createMemoryHistory({ initialEntries: ["/items"] }),
-  });
-  await router.load();
-  return render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+  return renderAppRoute(
+    "/items",
+    [{ path: "/items", component: () => ui, validateSearch: itemDatabaseSearchSchema }],
+    client,
+    { currency: "JPY" },
   );
 }
 

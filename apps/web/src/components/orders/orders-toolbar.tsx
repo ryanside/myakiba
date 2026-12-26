@@ -60,7 +60,7 @@ export function OrdersToolbar({
       <SearchPill
         key={searchResetKey}
         value={filters.search ?? ""}
-        onChange={(value) => setFilters({ search: value.toString() || undefined })}
+        onChange={(value) => setFilters({ search: value || undefined })}
         placeholder="Search"
         aria-label="Search Orders"
         ref={inputRef}

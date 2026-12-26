@@ -1,12 +1,10 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { expect, spyOn, test } from "bun:test";
+import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { Result } from "better-result";
 import type { ReactNode } from "react";
 import { call } from "./api";
 import { createQueryClient, rootedRead, useRead } from "./client";
-
-afterEach(cleanup);
 
 function readingWith<Failure>(load: () => Promise<Result<unknown, Failure>>) {
   const queryClient = createQueryClient();

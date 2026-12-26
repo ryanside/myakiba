@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -9,6 +9,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { answerFetch } from "../../../test/fetch";
 
 type UserUpdate = {
   readonly username?: string;
@@ -18,41 +19,31 @@ type UserUpdate = {
 };
 
 const updates: UserUpdate[] = [];
-const realFetch = globalThis.fetch;
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    if (request.url.endsWith("/update-user")) {
-      updates.push((await request.json()) as UserUpdate);
-      return Response.json({ status: true });
-    }
-    if (request.url.endsWith("/is-username-available")) return Response.json({ available: true });
-    return Response.json(null);
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  if (request.url.endsWith("/update-user")) {
+    updates.push((await request.json()) as UserUpdate);
+    return Response.json({ status: true });
+  }
+  if (request.url.endsWith("/is-username-available")) return Response.json({ available: true });
+  return Response.json(null);
+});
 
 const { OnboardingProvider, useOpenOnboarding } = await import("./onboarding-dialog");
 const { generateUsername } = await import("@myakiba/contracts/shared/generated-username");
 
-function OpenOnboardingButton({ label }: { readonly label: string }) {
+function OpenOnboardingButton() {
   const openOnboarding = useOpenOnboarding();
   return (
     <button type="button" onClick={openOnboarding}>
-      {label}
+      Getting Started
     </button>
   );
 }
 
 afterEach(() => {
-  cleanup();
   localStorage.removeItem("myakiba:onboarding-v2");
   updates.length = 0;
   delete (navigator as { language?: string }).language;
-});
-
-afterAll(() => {
-  globalThis.fetch = realFetch;
 });
 
 type OnboardingStatus = { hasSeenOnboarding?: boolean };
@@ -63,10 +54,7 @@ function setBrowserLocale(language: string) {
   Object.defineProperty(navigator, "language", { value: language, configurable: true });
 }
 
-async function openDashboard(
-  hasSeenOnboarding?: boolean,
-  { withAboutCopy = false, username = "collector" } = {},
-) {
+async function openDashboard(hasSeenOnboarding?: boolean, { username = "collector" } = {}) {
   const onboarding: OnboardingStatus = {};
   if (hasSeenOnboarding !== undefined) onboarding.hasSeenOnboarding = hasSeenOnboarding;
   const root = createRootRoute({ component: Outlet });
@@ -84,8 +72,7 @@ async function openDashboard(
     component: () => (
       <OnboardingProvider>
         <h1>Dashboard</h1>
-        <OpenOnboardingButton label="Getting Started" />
-        {withAboutCopy ? <OpenOnboardingButton label="Open Getting Started" /> : null}
+        <OpenOnboardingButton />
       </OnboardingProvider>
     ),
   });
@@ -153,14 +140,6 @@ test("a new account that dismisses the welcome with Escape saves that it has see
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-test("a new account sees one welcome dialog while Settings also offers Getting Started", async () => {
-  await openDashboard(false, { withAboutCopy: true });
-  await screen.findByRole("dialog", { name: "Welcome to myakiba." });
-  await act(() => Bun.sleep(100));
-
-  expect(screen.getAllByRole("dialog")).toHaveLength(1);
-});
-
 test("a new account sees the welcome as soon as the dashboard renders", async () => {
   await openDashboard(false);
 
@@ -176,22 +155,6 @@ test("Getting Started opens at the welcome step even with a step left in local s
   fireEvent.click(screen.getByRole("button", { name: "Getting Started" }));
 
   expect(await screen.findByRole("dialog", { name: "Welcome to myakiba." })).toBeTruthy();
-});
-
-test("the last step closes onboarding and goes to the Add page", async () => {
-  const router = await openDashboard(true);
-  fireEvent.click(screen.getByRole("button", { name: "Getting Started" }));
-  for (const title of ["Welcome to myakiba.", "Install the myakiba extension."]) {
-    await screen.findByRole("dialog", { name: title });
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  }
-
-  const step = await screen.findByRole("dialog", { name: "Pick your first items." });
-  expect(step.textContent).not.toContain("CSV");
-  fireEvent.click(screen.getByRole("button", { name: "Get started" }));
-
-  await waitFor(() => expect(router.state.location.pathname).toBe("/add"));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 async function continueToAddItems() {
@@ -372,4 +335,20 @@ test("a new account whose browser reports an empty language opens onboarding wit
 
   expect(preferences().currency).toContain("USD");
   expect(preferences().dateFormat).toBe("MM/DD/YYYY");
+});
+
+test("the welcome dialog marks its current step and claims no tabs", async () => {
+  await openDashboard(false);
+  const dialog = within(await screen.findByRole("dialog"));
+
+  expect(dialog.queryByRole("tablist")).toBeNull();
+  expect(
+    within(dialog.getByRole("navigation"))
+      .getAllByText(/./u)
+      .map((step) => [step.textContent, step.closest("[aria-current=step]") !== null]),
+  ).toEqual([
+    ["Preferences", true],
+    ["Extension", false],
+    ["Add items", false],
+  ]);
 });

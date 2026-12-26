@@ -5,22 +5,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ShopBreakdownEntry } from "@/queries/dashboard";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { BreakdownChart } from "@/components/breakdown-chart";
-
-const CHART_PALETTE = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-] as const;
+import { CHART_COLORS } from "@/lib/chart-colors";
+import { shopName } from "@/lib/shop-name";
 
 interface ShopBreakdownProps {
-  readonly data: readonly ShopBreakdownEntry[] | undefined;
+  readonly data: readonly ShopBreakdownEntry[];
   readonly currency: Currency;
   readonly locale: string;
   readonly isLoading?: boolean;
-  readonly isError?: boolean;
 }
 
 export function ShopBreakdown({
@@ -28,49 +20,33 @@ export function ShopBreakdown({
   currency,
   locale,
   isLoading,
-  isError = false,
 }: ShopBreakdownProps): React.ReactNode {
   const { totalOrders, entries } = useMemo(() => {
-    if (!data || data.length === 0) {
-      return { totalOrders: 0, entries: [] };
-    }
     const totalOrderCount = data.reduce((acc, s) => acc + s.orderCount, 0);
     return {
       totalOrders: totalOrderCount,
       entries: data.map((s, i) => ({
         ...s,
         id: s.shopName,
-        label: s.shopName,
-        color: CHART_PALETTE[i % CHART_PALETTE.length] ?? CHART_PALETTE[0],
+        label: shopName(s.shopName),
+        color: CHART_COLORS[i % 6] ?? CHART_COLORS[0],
         percentage: totalOrderCount > 0 ? (s.orderCount / totalOrderCount) * 100 : 0,
-        tooltip: (
-          <div className="flex flex-col gap-0.5">
-            <p className="text-xs font-medium">{s.shopName}</p>
-            <p className="flex items-baseline gap-3 text-xs">
-              <span className="tabular-nums">
-                {s.orderCount} {s.orderCount === 1 ? "order" : "orders"}
-              </span>
-              <span className="text-background/70 tabular-nums">
-                {totalOrderCount > 0 ? ((s.orderCount / totalOrderCount) * 100).toFixed(1) : "0.0"}%
-              </span>
-            </p>
-          </div>
-        ),
+        detail: `${s.orderCount} ${s.orderCount === 1 ? "order" : "orders"}`,
       })),
     };
   }, [data]);
 
-  const shopCount = entries.length;
+  const shopCount = data.filter((s) => s.shopName !== "").length;
 
   return (
-    <Frame spacing="sm" className="min-h-[320px]">
+    <Frame className="min-h-[320px]">
       <FrameHeader>
         {isLoading ? (
           <Skeleton className="h-4 my-1 w-32" />
         ) : (
           <FrameTitle className="animate-data-in text-base font-medium">
-            {totalOrders} {totalOrders === 1 ? "order" : "orders"} across {shopCount}{" "}
-            {shopCount === 1 ? "shop" : "shops"}
+            {totalOrders} {totalOrders === 1 ? "order" : "orders"}
+            {shopCount > 0 && ` across ${shopCount} ${shopCount === 1 ? "shop" : "shops"}`}
           </FrameTitle>
         )}
       </FrameHeader>
@@ -78,13 +54,12 @@ export function ShopBreakdown({
         <BreakdownChart
           data={entries}
           isLoading={Boolean(isLoading)}
-          isError={isError}
           emptyMessage="No orders this month"
         >
           {({ item, rowProps, markerProps }) => (
             <div {...rowProps}>
               <div {...markerProps} />
-              <span className="text-sm text-foreground truncate">{item.shopName}</span>
+              <span className="text-sm text-foreground truncate">{item.label}</span>
               <span className="text-xs text-muted-foreground tabular-nums shrink-0">
                 {item.orderCount}
               </span>

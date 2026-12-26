@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { cn } from "@/lib/utils";
-import type { Currency, DateFormat, OrderStatus } from "@myakiba/contracts/shared/types";
+import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import type { CollectionItemChange } from "@/queries/collection";
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
@@ -166,9 +166,6 @@ export function createOrderItemSubColumns({
           </ItemTitleCell>
         );
       },
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: isArranged ? 316 : 300,
       meta: {
         headerTitle: "Item",
@@ -189,9 +186,6 @@ export function createOrderItemSubColumns({
       cell: editItem("orderDate", (item, edit) => (
         <PopoverDatePickerCell value={item.orderDate} dateFormat={dateFormat} {...edit} />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 100,
       meta: {
         headerTitle: "Order Date",
@@ -205,21 +199,12 @@ export function createOrderItemSubColumns({
         <InlineReleaseCell
           releaseId={item.releaseId}
           itemId={item.itemId}
-          fallback={{
-            releaseDate: item.releaseDate,
-            releaseType: item.releaseType,
-            releasePrice: item.releasePrice,
-            releaseCurrency: item.releaseCurrency,
-            releaseBarcode: item.releaseBarcode,
-          }}
+          releaseDate={item.releaseDate}
           currency={currency}
           dateFormat={dateFormat}
           {...edit}
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 136,
       meta: {
         headerTitle: "Release",
@@ -232,9 +217,6 @@ export function createOrderItemSubColumns({
       cell: editItem("count", (item, edit) => (
         <InlineCountCell label="Count" value={item.count} {...edit} />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -245,19 +227,15 @@ export function createOrderItemSubColumns({
     {
       accessorKey: "status",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
-      cell: editItem("status", (item, { disabled, onSubmit }) => (
+      cell: editItem("status", (item, edit) => (
         <SelectCell
           label="Status"
           value={item.status}
-          options={[...ORDER_STATUSES]}
+          options={ORDER_STATUSES}
           colorMap={ORDER_STATUS_COLORS}
-          disabled={disabled}
-          onSubmit={(value) => onSubmit(value as OrderStatus)}
+          {...edit}
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 136,
       meta: {
         headerTitle: "Status",
@@ -266,7 +244,6 @@ export function createOrderItemSubColumns({
     },
     {
       accessorKey: "price",
-      accessorFn: (row) => Number(row.price),
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editItem("price", (item, edit) => (
         <InlineCurrencyCell
@@ -278,9 +255,6 @@ export function createOrderItemSubColumns({
           zeroAsEmpty
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 95,
       meta: {
         ...NUMERIC_COLUMN_META,

@@ -1,7 +1,8 @@
 import { useCallback } from "react";
-import type { PointerEvent, RefObject } from "react";
+import type { ComponentProps, PointerEvent, RefObject } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { cabinetStands } from "@/components/homepage/entrance";
+import { useMotionPreference } from "@/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import { CUBES } from "./cubes";
 import type { Arrangement, CubeName } from "./cubes";
@@ -24,6 +25,7 @@ export function CubeWall({
   readonly leavesFor?: RefObject<HTMLElement | null>;
 }) {
   const navigate = useNavigate();
+  const { reduce } = useMotionPreference();
   const open = useCallback(
     async (canvas: HTMLCanvasElement) => {
       const [{ ShowcaseWall: Wall }, cast] = await Promise.all([
@@ -70,27 +72,18 @@ export function CubeWall({
         const href = cubeNamed(under(event.nativeEvent) ?? "")?.href;
         if (href === undefined) return;
         if (href === "/signup") await navigate({ to: href });
-        else document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
+        else
+          document.querySelector(href)?.scrollIntoView({ behavior: reduce ? "instant" : "smooth" });
       }}
     />
   );
 }
 
-export function CubeStrip({
-  plan,
-  focus,
-  onFocus,
-  hops,
-}: {
-  readonly plan: Arrangement;
-  readonly focus: CubeName | null;
-  readonly onFocus: (name: CubeName | null) => void;
-  readonly hops?: { current: CubeName[] };
-}) {
+export function CubeStrip(props: Omit<ComponentProps<typeof CubeWall>, "leavesFor">) {
   return (
     <div className="home-strip">
       <div>
-        <CubeWall plan={plan} focus={focus} onFocus={onFocus} {...(hops && { hops })} />
+        <CubeWall {...props} />
       </div>
     </div>
   );

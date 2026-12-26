@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { OrderControls } from "@/components/orders/order-controls";
+import type { OrderHandlers } from "@/components/orders/order-controls";
 import { useOrderPending } from "@/components/orders/order-pending-context";
 import {
   MediaCard,
@@ -18,20 +19,14 @@ import { PaymentBadge } from "@/components/orders/payment";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { cn } from "@/lib/utils";
 import type { Order } from "@myakiba/contracts/orders/types";
-import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
-import type { Currency } from "@myakiba/contracts/shared/types";
 import type { RowSelectionState } from "@tanstack/react-table";
-import type { Saving } from "@/data/client";
-import type { OrderChange } from "@/queries/orders";
-import { ORDER_ROW_FAILED, orders, useWaitingEdits } from "@/data/resources/orders";
+import { useWaitingEdits } from "@/data/order-edits";
+import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
 import { OrderedTiles } from "@/components/ordered-tiles";
 import type { RowHeights } from "@/hooks/use-window-rows";
 
-export type OrderTileHandlers = {
+export type OrderTileHandlers = OrderHandlers & {
   readonly onToggleSelection: (orderId: string) => void;
-  readonly onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
-  readonly onDeleteOrders: (orderIds: ReadonlySet<string>) => Saving;
-  readonly currency: Currency;
 };
 
 const CARD_GAP = { x: 20, y: 32 } as const;
@@ -112,6 +107,7 @@ function OrderCard({
   onEditOrder,
   onDeleteOrders,
   currency,
+  dateFormat,
   locale,
 }: OrderTileHandlers & {
   readonly order: Order;
@@ -137,6 +133,7 @@ function OrderCard({
         onDeleteOrders={onDeleteOrders}
         onToggleSelection={() => onToggleSelection(order.orderId)}
         currency={currency}
+        dateFormat={dateFormat}
       />
 
       <MediaCardImage destination={destination} title={order.title} className="aspect-8/5">

@@ -8,19 +8,12 @@ import {
 } from "@/components/ui/dialog";
 import { DraftDialog } from "@/components/draft-dialog";
 import { useForm } from "@tanstack/react-form";
-import { Field, FieldContent, FieldTitle } from "@/components/ui/field";
-import { Label } from "@/components/ui/label";
+import { FieldContent, TitledField } from "@/components/ui/field";
+import { CheckboxMenuField, DateRangeField } from "@/components/filter-fields";
 import { VocabularyFilterField } from "@/components/vocabulary-fields";
 import { MoneyField } from "@/components/money-field";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
-import { FieldTrigger } from "@/components/ui/field-trigger";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { RELEASE_MONTHS } from "@myakiba/contracts/orders/schema";
@@ -143,56 +136,22 @@ function OrdersFiltersDraft({
     },
   });
 
-  const getMultiSelectDisplay = (items: string[] | undefined, label: string): string => {
-    if (!items || items.length === 0) return `Select ${label}`;
-    if (items.length === 1 && items[0] !== undefined) return items[0];
-    return `${items.length} selected`;
-  };
-
   const handleSubmit = formSubmitHandler(form);
 
   const formFieldsContent = (
     <div className="grid gap-4">
-      {/* Status */}
-      <form.Field
+      <CheckboxMenuField
+        form={form}
         name="status"
-        children={(field) => (
-          <Field>
-            <FieldTitle>Status</FieldTitle>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <FieldTrigger>{getMultiSelectDisplay(field.state.value, "status")}</FieldTrigger>
-                }
-              />
-              <DropdownMenuContent className="w-(--anchor-width)">
-                {ORDER_STATUSES.map((status) => (
-                  <DropdownMenuCheckboxItem
-                    key={status}
-                    checked={field.state.value?.includes(status)}
-                    onCheckedChange={(checked) => {
-                      const current = field.state.value || [];
-                      const updated = checked
-                        ? [...current, status]
-                        : current.filter((s) => s !== status);
-                      field.handleChange(updated);
-                    }}
-                    onSelect={(e) => e.preventDefault()}
-                  >
-                    {status}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </Field>
-        )}
+        title="Status"
+        placeholder="Select status"
+        options={ORDER_STATUSES}
       />
 
       <form.Field
         name="paid"
         children={(field) => (
-          <Field>
-            <FieldTitle>Paid</FieldTitle>
+          <TitledField title="Paid">
             <Select
               value={field.state.value}
               onValueChange={(value) => field.handleChange(value as PaidChoice)}
@@ -208,55 +167,23 @@ function OrdersFiltersDraft({
                 ))}
               </SelectContent>
             </Select>
-          </Field>
+          </TitledField>
         )}
       />
 
-      {/* Shipping Method */}
-      <form.Field
+      <CheckboxMenuField
+        form={form}
         name="shipMethod"
-        children={(field) => (
-          <Field>
-            <FieldTitle>Shipping Method</FieldTitle>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <FieldTrigger>
-                    {getMultiSelectDisplay(field.state.value, "shipping method")}
-                  </FieldTrigger>
-                }
-              />
-              <DropdownMenuContent className="w-(--anchor-width)">
-                <ScrollArea className="h-[200px]">
-                  {SHIPPING_METHODS.map((method) => (
-                    <DropdownMenuCheckboxItem
-                      key={method}
-                      checked={field.state.value?.includes(method)}
-                      onCheckedChange={(checked) => {
-                        const current = field.state.value || [];
-                        const updated = checked
-                          ? [...current, method]
-                          : current.filter((m) => m !== method);
-                        field.handleChange(updated);
-                      }}
-                      onSelect={(e) => e.preventDefault()}
-                    >
-                      {method}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </ScrollArea>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </Field>
-        )}
+        title="Shipping Method"
+        placeholder="Select shipping method"
+        options={SHIPPING_METHODS}
+        scrolls
       />
 
-      {/* Shop */}
       <form.Field
         name="shop"
         children={(field) => (
-          <Field className="gap-2">
-            <FieldTitle>Shop</FieldTitle>
+          <TitledField title="Shop" className="gap-2">
             <FieldContent>
               <VocabularyFilterField
                 filter="orderShops"
@@ -264,15 +191,12 @@ function OrdersFiltersDraft({
                 onValueChange={field.handleChange}
               />
             </FieldContent>
-          </Field>
+          </TitledField>
         )}
       />
 
-      {/* Date Range Filters */}
       <div className="space-y-4">
-        {/* Release Date */}
-        <Field>
-          <Label>Release Date</Label>
+        <TitledField title="Release Date">
           <form.Field
             name="releaseMonth"
             children={(field) => (
@@ -288,7 +212,7 @@ function OrdersFiltersDraft({
                 variant="pill"
                 size="sm"
                 spacing={1.5}
-                aria-label="Release Date"
+                aria-label="Release month"
               >
                 {RELEASE_MONTHS.map((month) => (
                   <ToggleGroupItem key={month} value={month}>
@@ -326,134 +250,30 @@ function OrdersFiltersDraft({
               )}
             />
           </div>
-        </Field>
+        </TitledField>
 
-        {/* Order Date */}
-        <Field>
-          <Label>Order Date</Label>
-          <div className="grid grid-cols-2 gap-2">
-            <form.Field
-              name="orderDateStart"
-              children={(field) => (
-                <DatePicker
-                  placeholder="From"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-            <form.Field
-              name="orderDateEnd"
-              children={(field) => (
-                <DatePicker
-                  placeholder="To"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-          </div>
-        </Field>
+        <DateRangeField form={form} title="Order Date" from="orderDateStart" to="orderDateEnd" />
 
-        {/* Payment Date */}
-        <Field>
-          <Label>Payment Date</Label>
-          <div className="grid grid-cols-2 gap-2">
-            <form.Field
-              name="payDateStart"
-              children={(field) => (
-                <DatePicker
-                  placeholder="From"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-            <form.Field
-              name="payDateEnd"
-              children={(field) => (
-                <DatePicker
-                  placeholder="To"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-          </div>
-        </Field>
+        <DateRangeField form={form} title="Payment Date" from="payDateStart" to="payDateEnd" />
 
-        {/* Shipping Date */}
-        <Field>
-          <Label>Shipping Date</Label>
-          <div className="grid grid-cols-2 gap-2">
-            <form.Field
-              name="shipDateStart"
-              children={(field) => (
-                <DatePicker
-                  placeholder="From"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-            <form.Field
-              name="shipDateEnd"
-              children={(field) => (
-                <DatePicker
-                  placeholder="To"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-          </div>
-        </Field>
+        <DateRangeField form={form} title="Shipping Date" from="shipDateStart" to="shipDateEnd" />
 
-        {/* Collection Date */}
-        <Field>
-          <Label>Collection Date</Label>
-          <div className="grid grid-cols-2 gap-2">
-            <form.Field
-              name="colDateStart"
-              children={(field) => (
-                <DatePicker
-                  placeholder="From"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-            <form.Field
-              name="colDateEnd"
-              children={(field) => (
-                <DatePicker
-                  placeholder="To"
-                  value={field.state.value || null}
-                  onChange={(value) => field.handleChange(value || "")}
-                />
-              )}
-            />
-          </div>
-        </Field>
+        <DateRangeField form={form} title="Collection Date" from="colDateStart" to="colDateEnd" />
       </div>
 
-      {/* Total Range */}
-      <Field>
-        <FieldTitle>Total Range</FieldTitle>
+      <TitledField title="Total Range">
         <div className="grid grid-cols-2 gap-2">
           <MoneyField form={form} name="totalMin" currency={currency} placeholder="Min" />
           <MoneyField form={form} name="totalMax" currency={currency} placeholder="Max" />
         </div>
-      </Field>
+      </TitledField>
 
-      {/* Shipping Fee Range */}
-      <Field>
-        <FieldTitle>Shipping Fee Range</FieldTitle>
+      <TitledField title="Shipping Fee Range">
         <div className="grid grid-cols-2 gap-2">
           <MoneyField form={form} name="shippingFeeMin" currency={currency} placeholder="Min" />
           <MoneyField form={form} name="shippingFeeMax" currency={currency} placeholder="Max" />
         </div>
-      </Field>
+      </TitledField>
     </div>
   );
 

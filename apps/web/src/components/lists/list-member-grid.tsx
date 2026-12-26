@@ -1,11 +1,11 @@
 import type { InferOk } from "better-result";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useSortable } from "@dnd-kit/sortable";
 import type { AnimationEvent, ComponentProps } from "react";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { getListMembers } from "@/queries/lists";
-import { ListMemberControls } from "@/components/lists/list-member-controls";
 import {
   MediaCardTitle,
   MediaRowTitle,
@@ -13,20 +13,17 @@ import {
   MediaViewTile,
 } from "@/components/media-tile";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
+import { ItemControl, ItemControlsSelection } from "@/components/ui/item-controls";
+import { Spinner } from "@/components/ui/spinner";
 import { DragHandle, SortableMediaCollection } from "@/components/sortable-media-collection";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import { cn } from "@/lib/utils";
+import { TARGET_NOUNS } from "@/hooks/use-lists";
 import { useSortableItems } from "@/hooks/use-sortable-items";
 import type { Saving } from "@/data/client";
 
 type ListMembersPage = NonNullable<InferOk<Awaited<ReturnType<typeof getListMembers>>>>;
 type ListMember = ListMembersPage["items"][number];
-
-const MEMBER_TYPE_LABELS = {
-  item: "Item",
-  collectionItem: "Collection Item",
-  order: "Order",
-} as const;
 
 export function memberImages(member: ListMember): readonly string[] {
   if (member.type === "order") return member.images;
@@ -79,7 +76,7 @@ function SortableListMember({
   const destination = memberDestination(member);
   const typeLabel = (
     <span className="truncate text-xs leading-4 text-muted-foreground">
-      {MEMBER_TYPE_LABELS[member.type]}
+      {TARGET_NOUNS[member.type]}
     </span>
   );
 
@@ -119,14 +116,12 @@ function SortableListMember({
         }
         controlsActive={selected || isDragging || isRemoving}
         controls={
-          <ListMemberControls
-            member={member}
-            selected={selected}
-            removeDisabled={removeDisabled}
-            isRemoving={isRemoving}
-            onToggleSelection={onToggleSelection}
-            onRemove={onRemove}
-          >
+          <>
+            <ItemControlsSelection
+              checked={selected}
+              onCheckedChange={onToggleSelection}
+              label={`${selected ? "Deselect" : "Select"} ${member.title}`}
+            />
             <DragHandle
               ref={setActivatorNodeRef}
               {...attributes}
@@ -134,7 +129,16 @@ function SortableListMember({
               label={`Reorder ${member.title}`}
               disabled={reorderDisabled}
             />
-          </ListMemberControls>
+            <ItemControl
+              className="hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive"
+              aria-label={`Remove ${member.title} from List`}
+              title="Remove from List"
+              disabled={removeDisabled}
+              onClick={() => onRemove(member.id)}
+            >
+              {isRemoving ? <Spinner /> : <HugeiconsIcon icon={Delete02Icon} aria-hidden="true" />}
+            </ItemControl>
+          </>
         }
       />
     </div>

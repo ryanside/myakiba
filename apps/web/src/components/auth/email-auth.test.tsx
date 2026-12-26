@@ -1,13 +1,11 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
 import { PassingTurnstile } from "../../../test/turnstile";
-
-configure({ asyncUtilTimeout: 3000 });
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
 type Navigation = { readonly to: string; readonly search?: Record<string, string> };
@@ -26,7 +24,6 @@ const { default: SignUpForm } = await import("./sign-up-form");
 window.location.href = "http://localhost:3001/login";
 
 afterEach(() => {
-  cleanup();
   resetAuthAnswers();
   navigations.length = 0;
 });
@@ -92,6 +89,18 @@ test("a sign-in with an unverified email asks to verify it instead of the server
   expect(screen.queryByText("Email not verified")).toBeNull();
 });
 
+test.each([
+  ["a refused captcha", "VERIFICATION_FAILED", "Captcha verification failed"],
+  ["a ban", "BANNED_USER", "You have been banned from this application."],
+])("a sign-in refused for %s says so, not to verify the email", async (_case, code, message) => {
+  serve(() => refuse(403, "Forbidden", { code, message }));
+
+  signIn();
+
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(screen.queryByText(/verify your email/u)).toBeNull();
+});
+
 test("a sign-in sends a short password to the server and shows its answer", async () => {
   const requests = serve(() =>
     refuse(401, "Unauthorized", {
@@ -136,6 +145,47 @@ test("a sign-in refused without a message shows the status text", async () => {
 
   expect(await screen.findByText("Too Many Requests")).toBeTruthy();
 });
+
+// A proxy's block page has no JSON body, and HTTP/2 has no status text.
+test.each([
+  ["Sign in", "Couldn't sign in"],
+  ["Continue with Google", "Couldn't sign in with Google"],
+])(
+  "a sign-in by %s refused without a message or a status text says it failed",
+  async (button, text) => {
+    serve(() => new Response("<h1>Blocked</h1>", { status: 403 }));
+    render(
+      <Toaster>
+        <SignInForm redirectTo="/dashboard" />
+      </Toaster>,
+    );
+    type("Email", "collector@example.com");
+    type("Password", "correct horse");
+
+    fireEvent.click(screen.getByRole("button", { name: button }));
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  },
+);
+
+test.each([
+  ["Register", "Couldn't create your account"],
+  ["Continue with Google", "Couldn't sign up with Google"],
+])(
+  "a sign-up by %s refused without a message or a status text says it failed",
+  async (button, text) => {
+    serve(({ path }) =>
+      path === "/is-username-available"
+        ? Response.json({ available: true })
+        : new Response("<h1>Blocked</h1>", { status: 403 }),
+    );
+    await fillSignUp({});
+
+    fireEvent.click(screen.getByRole("button", { name: button }));
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  },
+);
 
 test("a sign-up asks to verify the email", async () => {
   const requests = serve(() => Response.json({ token: null, user }));
@@ -207,13 +257,62 @@ test("a taken username says so while signing up", async () => {
   expect(await screen.findByText("Username is already taken")).toBeTruthy();
 });
 
-test("a username check the server refuses shows its text while signing up", async () => {
-  serve(() => refuse(422, "Unprocessable Entity", { message: "Username is invalid" }));
-  render(<SignUpForm />);
-
-  type("Username", "bad name");
-
+test("a username the check refuses says why and Register sends nothing", async () => {
+  const requests = serve(() =>
+    refuse(422, "Unprocessable Entity", { message: "Username is invalid" }),
+  );
+  const person = await fillSignUp({ Username: "bad name" });
   expect(await screen.findByText("Username is invalid")).toBeTruthy();
+
+  await person.click(screen.getByRole("button", { name: "Register" }));
+  await act(() => Bun.sleep(50));
+
+  expect(sentPasswords(requests, "/sign-up/email")).toEqual([]);
+});
+
+const loseConnection = (): never => {
+  throw new TypeError("Failed to fetch");
+};
+
+test.each([
+  [
+    "loses the connection",
+    "Couldn't connect. Check your connection and try again.",
+    loseConnection,
+  ],
+  [
+    "is refused without a reason",
+    "Couldn't check that username",
+    () => refuse(500, "Internal Server Error"),
+  ],
+])("a username check that %s says so and lets Register go through", async (_case, text, answer) => {
+  const requests = serve(({ path }) =>
+    path === "/is-username-available" ? answer() : Response.json({ token: null }),
+  );
+  const person = await fillSignUp({});
+  expect(await screen.findByText(text)).toBeTruthy();
+
+  await person.click(screen.getByRole("button", { name: "Register" }));
+
+  await waitFor(() => expect(sentPasswords(requests, "/sign-up/email")).toEqual(["12345678"]));
+});
+
+test("an older username check that answers late leaves the newer one's notice", async () => {
+  const older = Promise.withResolvers<Response>();
+  const requests = serve(({ body }) =>
+    Bun.deepEquals(body, { username: "older" }) ? older.promise : loseConnection(),
+  );
+  render(<SignUpForm />);
+  type("Username", "older");
+  await waitFor(() => expect(requests).toHaveLength(1));
+  type("Username", "newer");
+  const notice = "Couldn't connect. Check your connection and try again.";
+  expect(await screen.findByText(notice)).toBeTruthy();
+
+  older.resolve(Response.json({ available: true }));
+  await act(() => Bun.sleep(50));
+
+  expect(screen.queryAllByText(notice)).toHaveLength(1);
 });
 
 async function fillSignUp(values: { readonly [label: string]: string }) {
@@ -231,7 +330,7 @@ async function fillSignUp(values: { readonly [label: string]: string }) {
 }
 
 test.each([
-  ["Username", "a".repeat(31), "Username must be less than 30 characters", "{Backspace}"],
+  ["Username", "a".repeat(31), "Username must be at most 30 characters", "{Backspace}"],
   ["Email", "bad", "Invalid email address", "@example.com"],
   ["Password", "12345", "Password must be at least 8 characters", "678"],
 ])(
@@ -399,4 +498,13 @@ test("a network failure checking a signup username shows safe feedback", async (
   expect(
     await screen.findByText("Couldn't connect. Check your connection and try again."),
   ).toBeTruthy();
+});
+
+test("the password button says what it does next, with no pressed state to contradict it", () => {
+  render(<SignInForm redirectTo="/dashboard" />);
+  const button = screen.getByRole("button", { name: "Show password" });
+  fireEvent.click(button);
+
+  expect(button.getAttribute("aria-label")).toBe("Hide password");
+  expect(button.getAttribute("aria-pressed")).toBeNull();
 });

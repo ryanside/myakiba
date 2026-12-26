@@ -1,11 +1,8 @@
-import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { act, cleanup, configure, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test } from "bun:test";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { item, refused, renderInApp, resetServer, seedItems, server } from "../../../test/add-app";
-
-configure({ asyncUtilTimeout: 3000 });
-setDefaultTimeout(30_000);
 
 const { AddSearch } = await import("./add-search");
 
@@ -16,7 +13,6 @@ beforeEach(() => {
     item("rem000000002", { title: "Rem" }),
   );
 });
-afterEach(cleanup);
 
 const searchBox = () => screen.findByRole("combobox", { name: "Search myakiba" });
 const isDimmed = ({ className }: Element) => className.split(/\s+/u).includes("opacity-60");
@@ -230,4 +226,16 @@ test("Escape from the panel's footer closes it and puts focus on its button", as
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("link", { name: /Not here/u })).toBeNull());
   await waitFor(() => expect(document.activeElement).toBe(searchButton()));
+});
+
+test("a search that matches more Items than it lists says so", async () => {
+  server.search = async () => ({
+    data: { items: [...server.items.values()], totalCount: 60 },
+    error: null,
+  });
+  renderSearch();
+  await userEvent.setup().type(await searchBox(), "miku");
+
+  await screen.findByText("Showing 2 of 60. Type more to narrow.");
+  expect(screen.getByRole("status").textContent).toBe("60 items found, the first 2 shown");
 });

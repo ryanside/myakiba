@@ -1,9 +1,10 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Panic } from "better-result";
 import type { Result } from "better-result";
 import type { ReactNode } from "react";
+import { answerFetch } from "../../test/fetch";
 
 const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
@@ -19,23 +20,17 @@ const { call } = await import("./api");
 const { updateKanbanOrderStatusCommand } = await import("./resources/dashboard");
 const { useMoveListsMutation } = await import("@/hooks/use-lists");
 
-const realFetch = globalThis.fetch;
 const requests: string[] = [];
 
 afterEach(() => {
-  cleanup();
-  globalThis.fetch = realFetch;
   requests.length = 0;
 });
 
 function answerWith(respond: () => Response) {
-  globalThis.fetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      requests.push(`${init?.method ?? "GET"} ${String(input)}`);
-      return respond();
-    },
-    { preconnect: realFetch.preconnect },
-  );
+  answerFetch(async (request) => {
+    requests.push(`${request.method} ${request.url}`);
+    return respond();
+  });
 }
 
 function wrapperFor(queryClient: QueryClient) {

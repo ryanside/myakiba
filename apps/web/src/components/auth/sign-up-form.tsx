@@ -3,15 +3,15 @@ import { useForm } from "@tanstack/react-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "@/components/ui/toast";
 import { z } from "zod";
-import { Button } from "../ui/button";
 import { StatusButton, formSubmitStatus, useButtonStatus } from "../ui/status-button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { FieldError } from "../ui/field";
 import { Captcha, useCaptcha } from "@/components/auth/captcha";
-import { GoogleIcon } from "@/components/auth/google-icon";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { MyAkibaLogo } from "../myakiba-logo";
 import { PasswordInput } from "@/components/auth/password-input";
+import { useUsernameCheck } from "@/hooks/use-username-check";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { recheckShownErrors } from "@/lib/recheck-shown-errors";
@@ -20,7 +20,7 @@ const signUpRules = {
   username: z
     .string()
     .min(3, "Username must be at least 3 characters")
-    .max(30, "Username must be less than 30 characters"),
+    .max(30, "Username must be at most 30 characters"),
   email: z.email({ error: "Invalid email address" }),
   password: z.string().min(8, "Password must be at least 8 characters"),
 };
@@ -28,20 +28,9 @@ const signUpRules = {
 export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?: string }) {
   const navigate = useNavigate();
 
-  const handleGoogleAuth = async () => {
-    const started = await decodeAuth(() =>
-      authClient.signIn.social({
-        provider: "google",
-        callbackURL: getAuthRedirectUrl(redirectTo),
-      }),
-    );
-    if (started.isErr()) {
-      toast.add({ type: "error", title: started.error.message || started.error.statusText });
-    }
-  };
-
   const { status, run } = useButtonStatus();
   const captcha = useCaptcha();
+  const usernameCheck = useUsernameCheck();
   const form = useForm({
     defaultValues: {
       username: "",
@@ -68,7 +57,11 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         (result) => result.isOk(),
       );
       if (signedUp.isErr()) {
-        toast.add({ type: "error", title: signedUp.error.message || signedUp.error.statusText });
+        toast.add({
+          type: "error",
+          title:
+            signedUp.error.message || signedUp.error.statusText || "Couldn't create your account",
+        });
         return;
       }
       navigate({
@@ -104,20 +97,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         </div>
       </div>
 
-      <Button
-        variant="outline"
-        size="lg"
-        type="button"
-        className="w-full"
-        onClick={handleGoogleAuth}
-      >
-        <GoogleIcon />
-        Continue with Google
-      </Button>
-
-      <div className="after:border-border relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t">
-        <span className="bg-background text-muted-foreground relative z-10 px-2">or</span>
-      </div>
+      <GoogleSignIn redirectTo={redirectTo} failureTitle="Couldn't sign up with Google" />
 
       <form onSubmit={formSubmitHandler(form)} className="grid gap-4">
         <form.Field
@@ -130,15 +110,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
               } else if (value.length > 30) {
                 return;
               }
-              const checked = await decodeAuth(() =>
-                authClient.isUsernameAvailable({ username: value }),
-              );
-              if (checked.isErr()) {
-                return checked.error.message;
-              }
-              if (checked.value.available === false) {
-                return "Username is already taken";
-              }
+              return usernameCheck.problemWith(value);
             },
             onDynamic: signUpRules.username,
           }}
@@ -156,6 +128,9 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               <FieldError className="text-red-500 text-sm" errors={field.state.meta.errors} />
+              <p role="status" className="text-sm text-muted-foreground empty:-mt-2">
+                {usernameCheck.noticeFor(field.state.value)}
+              </p>
             </div>
           )}
         </form.Field>

@@ -1,5 +1,5 @@
-import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
@@ -18,28 +18,24 @@ import type { RouterAppContext } from "@/routes/__root";
 import { order as orderFixture } from "../../test/order";
 import { signedInSession } from "../../test/session";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
+import { answerFetch } from "../../test/fetch";
 
 Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { ready: Promise.resolve() },
 });
 
-const realFetch = globalThis.fetch;
 type Answer = (request: Request) => Response | Promise<Response>;
 let answer: Answer = () => Response.json({});
 const requests: string[] = [];
 
-globalThis.fetch = Object.assign(
-  async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const { pathname } = new URL(request.url);
-    requests.push(`${request.method} ${pathname}`);
-    if (pathname === "/api/vocabulary") return Response.json({ shops: [], tags: [], scales: [] });
-    if (pathname === "/api/lists/targets/options") return Response.json({ lists: [] });
-    return answer(request);
-  },
-  { preconnect: realFetch.preconnect },
-);
+answerFetch(async (request) => {
+  const { pathname } = new URL(request.url);
+  requests.push(`${request.method} ${pathname}`);
+  if (pathname === "/api/vocabulary") return Response.json({ shops: [], tags: [], scales: [] });
+  if (pathname === "/api/lists/targets/options") return Response.json({ lists: [] });
+  return answer(request);
+});
 
 const STATIC_TITLE = "myakiba - Collection Manager for Japanese Collectables";
 
@@ -48,15 +44,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   for (const title of document.querySelectorAll("title")) title.remove();
   requests.length = 0;
   answer = () => Response.json({});
-});
-
-afterAll(() => {
-  globalThis.fetch = realFetch;
-  Reflect.deleteProperty(document, "fonts");
 });
 
 const { Route: orderRoute } = await import("@/routes/(app)/orders_.$id");

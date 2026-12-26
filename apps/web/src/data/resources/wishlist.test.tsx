@@ -1,11 +1,8 @@
-import { afterEach, describe, expect, mock, setDefaultTimeout, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { Result } from "better-result";
-import { act, cleanup, configure, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
-
-configure({ asyncUtilTimeout: 4000 });
-setDefaultTimeout(20_000);
 
 type ServerItem = { id: string; itemId: string; title: string };
 
@@ -71,7 +68,6 @@ const { useWishlistItemsQuery } = await import("@/hooks/use-wishlist");
 const toastAdd = spyOn(toast, "add");
 
 afterEach(() => {
-  cleanup();
   server.items = [MIKU];
   server.wishlistGets = 0;
   server.holdWishlist = false;

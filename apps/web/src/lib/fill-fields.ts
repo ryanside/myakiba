@@ -2,19 +2,6 @@ import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import { ORDER_CASCADE_OPTIONS } from "@myakiba/contracts/orders/constants";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 
-type FillEditorKind =
-  | "status"
-  | "paid"
-  | "amount"
-  | "count"
-  | "condition"
-  | "shop"
-  | "shipping"
-  | "date"
-  | "score"
-  | "tags"
-  | "notes";
-
 /**
  * Every field a fill writes: its label, and the editor that takes its one value. A field the
  * contract adds fails the type check here until it has an entry.
@@ -37,7 +24,7 @@ export const FILL_FIELD = {
 } as const satisfies {
   readonly [Field in ItemFill["field"] | OrderFill["field"]]: {
     readonly label: string;
-    readonly editor: FillEditorKind;
+    readonly editor: string;
   };
 };
 

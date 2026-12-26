@@ -5,7 +5,6 @@ import {
   asc,
   count,
   countDistinct,
-  desc,
   eq,
   ilike,
   inArray,
@@ -14,7 +13,7 @@ import {
   not,
   sql,
 } from "drizzle-orm";
-import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { AnyColumn, SQL } from "drizzle-orm";
 import { ENTRY_CATEGORIES } from "@myakiba/contracts/shared/constants";
 import type { AnalyticsSection, EntryCategory } from "@myakiba/contracts/shared/types";
 import { ANALYTICS_LEADERBOARD_SIZE } from "@myakiba/contracts/analytics/schema";
@@ -27,7 +26,6 @@ import { Result } from "better-result";
 import { paginateBy, prepared, query } from "@/domain/kernel";
 import { RelatedSectionSameAsSource } from "./errors/related-section-same-as-source";
 import type {
-  AnalyticsResult,
   AnalyticsSectionItemsResult,
   AnalyticsSectionRow,
   AnalyticsSectionRelationshipPreviewItem,
@@ -38,38 +36,38 @@ import type {
 } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/order-money";
-import { searchedText } from "@/lib/searched-text";
+import { containing, searchedText } from "@/lib/searched-text";
 
 const RELATIONSHIP_PREVIEW_LIMIT = 3;
 
+type SortColumn = AnyColumn | SQL | SQL.Aliased;
+type SectionOrder = readonly [SortColumn, "asc" | "desc"];
 type SectionOrderFields = {
-  readonly name: SQLWrapper;
-  readonly itemCount: SQLWrapper;
-  readonly totalSpent: SQLWrapper;
-  readonly id?: SQLWrapper;
+  readonly name: SortColumn;
+  readonly itemCount: SortColumn;
+  readonly totalSpent: SortColumn;
+  readonly id: SortColumn;
 };
 
 function getSectionOrderBy(
   fields: SectionOrderFields,
   sort?: AnalyticsSectionSort,
   order?: AnalyticsSectionSortOrder,
-): SQL[] {
+): SectionOrder[] {
   const name = sql`LOWER(${fields.name})`;
-  const stableId = fields.id ? [asc(fields.id)] : [];
-  const stableName = [asc(name), asc(fields.name)];
+  const stableId: SectionOrder = [fields.id, "asc"];
+  const stableName: SectionOrder[] = [
+    [name, "asc"],
+    [fields.name, "asc"],
+  ];
 
   if (!sort || !order) {
-    return [desc(fields.itemCount), desc(fields.totalSpent), ...stableName, ...stableId];
+    return [[fields.itemCount, "desc"], [fields.totalSpent, "desc"], ...stableName, stableId];
   }
 
-  const direction = order === "asc" ? asc : desc;
-  const primary = sort === "name" ? name : fields[sort];
+  if (sort === "name") return [[name, order], [fields.name, order], stableId];
 
-  if (sort === "name") {
-    return [direction(primary), direction(fields.name), ...stableId];
-  }
-
-  return [direction(primary), ...stableName, ...stableId];
+  return [[fields[sort], order], ...stableName, stableId];
 }
 
 const entryCategoryBySection = {
@@ -219,60 +217,47 @@ function scaleRankings(tx: ReadTx) {
 
 const scaleRankingsRead = prepared("analytics_scale_rankings", scaleRankings);
 
+type Ranked = { readonly rankByCount: number; readonly rankBySpend: number };
+
+function leaderboards<Row extends Ranked, Shown>(
+  rows: readonly Row[],
+  toShown: (row: Row) => Shown,
+) {
+  const topBy = (rank: keyof Ranked) =>
+    rows
+      .filter((row) => row[rank] <= ANALYTICS_LEADERBOARD_SIZE)
+      .toSorted((left, right) => left[rank] - right[rank])
+      .map(toShown);
+  return {
+    uniqueOwned: rows.length,
+    topByCount: topBy("rankByCount"),
+    topBySpend: topBy("rankBySpend"),
+  };
+}
+
 function rankAnalytics(
   entryRows: Awaited<ReturnType<typeof entryRankings>>,
   shopRows: Awaited<ReturnType<typeof shopRankings>>,
   scaleRows: Awaited<ReturnType<typeof scaleRankings>>,
-): AnalyticsResult {
+) {
   return {
-    entries: ENTRY_CATEGORIES.map((category) => {
-      const categoryRows = entryRows.filter((row) => row.category === category);
-
-      return {
-        category,
-        uniqueOwned: categoryRows.length,
-        topByCount: categoryRows
-          .filter((row) => row.rankByCount <= ANALYTICS_LEADERBOARD_SIZE)
-          .toSorted((left, right) => left.rankByCount - right.rankByCount)
-          .map(({ entryId, name, itemCount, totalSpent }) => ({
-            entryId,
-            name,
-            itemCount,
-            totalSpent,
-          })),
-        topBySpend: categoryRows
-          .filter((row) => row.rankBySpend <= ANALYTICS_LEADERBOARD_SIZE)
-          .toSorted((left, right) => left.rankBySpend - right.rankBySpend)
-          .map(({ entryId, name, itemCount, totalSpent }) => ({
-            entryId,
-            name,
-            itemCount,
-            totalSpent,
-          })),
-      };
-    }),
-    shops: {
-      uniqueOwned: shopRows.length,
-      topByCount: shopRows
-        .filter((row) => row.rankByCount <= ANALYTICS_LEADERBOARD_SIZE)
-        .toSorted((left, right) => left.rankByCount - right.rankByCount)
-        .map(({ shop, itemCount, totalSpent }) => ({ shop, itemCount, totalSpent })),
-      topBySpend: shopRows
-        .filter((row) => row.rankBySpend <= ANALYTICS_LEADERBOARD_SIZE)
-        .toSorted((left, right) => left.rankBySpend - right.rankBySpend)
-        .map(({ shop, itemCount, totalSpent }) => ({ shop, itemCount, totalSpent })),
-    },
-    scales: {
-      uniqueOwned: scaleRows.length,
-      topByCount: scaleRows
-        .filter((row) => row.rankByCount <= ANALYTICS_LEADERBOARD_SIZE)
-        .toSorted((left, right) => left.rankByCount - right.rankByCount)
-        .map(({ scale, itemCount, totalSpent }) => ({ scale, itemCount, totalSpent })),
-      topBySpend: scaleRows
-        .filter((row) => row.rankBySpend <= ANALYTICS_LEADERBOARD_SIZE)
-        .toSorted((left, right) => left.rankBySpend - right.rankBySpend)
-        .map(({ scale, itemCount, totalSpent }) => ({ scale, itemCount, totalSpent })),
-    },
+    entries: ENTRY_CATEGORIES.map((category) => ({
+      category,
+      ...leaderboards(
+        entryRows.filter((row) => row.category === category),
+        ({ entryId, name, itemCount, totalSpent }) => ({ entryId, name, itemCount, totalSpent }),
+      ),
+    })),
+    shops: leaderboards(shopRows, ({ shop, itemCount, totalSpent }) => ({
+      shop,
+      itemCount,
+      totalSpent,
+    })),
+    scales: leaderboards(scaleRows, ({ scale, itemCount, totalSpent }) => ({
+      scale,
+      itemCount,
+      totalSpent,
+    })),
   };
 }
 
@@ -287,130 +272,69 @@ async function getSectionAnalytics(
   order?: AnalyticsSectionSortOrder,
 ): Promise<AnalyticsSectionResult> {
   const trimmedSearch = search?.trim();
-  let rows: readonly AnalyticsSectionRow[];
-  let totalCount: number;
-  let totalItemCount: number;
-  let totalPaidItemCount: number;
-  let totalSpent: number;
+  let page: Page<AnalyticsSectionRow> & {
+    readonly totalItemCount: number;
+    readonly totalPaidItemCount: number;
+    readonly totalSpent: number;
+  };
 
-  if (section === "shops") {
-    const shopSummary = tx
-      .select({
-        id: sql<string | null>`NULL`.as("id"),
-        name: collection.shop,
-        itemCount: count().as("itemCount"),
-        paidItemCount: sql<number>`${paidItemCount}`.mapWith(Number).as("paidItemCount"),
-        totalSpent: sql<number>`COALESCE(SUM(${paidItemPrice}), 0)`
-          .mapWith(Number)
-          .as("totalSpent"),
-      })
-      .from(collection)
-      .leftJoin(...itemOrderJoin)
-      .where(
-        and(
-          eq(collection.userId, userId),
-          eq(collection.status, "Owned"),
-          not(eq(collection.shop, "")),
-          trimmedSearch ? ilike(collection.shop, `%${trimmedSearch}%`) : undefined,
-        ),
-      )
-      .groupBy(collection.shop)
-      .as("analytics_shops_page_summary");
+  if (section === "shops" || section === "scales") {
+    const sums = {
+      itemCount: count().as("itemCount"),
+      paidItemCount: sql<number>`${paidItemCount}`.mapWith(Number).as("paidItemCount"),
+      totalSpent: sql<number>`COALESCE(SUM(${paidItemPrice}), 0)`.mapWith(Number).as("totalSpent"),
+    };
+    const id = sql<string | null>`NULL`.as("id");
+    const owned = and(eq(collection.userId, userId), eq(collection.status, "Owned"));
+    const summary =
+      section === "shops"
+        ? tx
+            .select({ id, name: collection.shop, ...sums })
+            .from(collection)
+            .leftJoin(...itemOrderJoin)
+            .where(
+              and(
+                owned,
+                not(eq(collection.shop, "")),
+                trimmedSearch ? ilike(collection.shop, containing(trimmedSearch)) : undefined,
+              ),
+            )
+            .groupBy(collection.shop)
+            .as("analytics_shops_page_summary")
+        : tx
+            .select({ id, name: sql<string>`${item.scale}`.as("name"), ...sums })
+            .from(collection)
+            .leftJoin(...itemOrderJoin)
+            .innerJoin(item, eq(collection.itemId, item.id))
+            .where(
+              and(
+                owned,
+                eq(item.ownerId, userId),
+                eq(item.category, "Prepainted"),
+                trimmedSearch ? ilike(item.scale, containing(trimmedSearch)) : undefined,
+              ),
+            )
+            .groupBy(item.scale)
+            .as("analytics_scales_page_summary");
 
-    const [shopRows, totalsRows] = await Promise.all([
-      tx
-        .select({
-          id: shopSummary.id,
-          name: shopSummary.name,
-          itemCount: shopSummary.itemCount,
-          totalSpent: shopSummary.totalSpent,
-        })
-        .from(shopSummary)
-        .orderBy(...getSectionOrderBy(shopSummary, sort, order))
-        .limit(limit)
-        .offset(offset),
-      tx
-        .select({
-          totalCount: count().as("totalCount"),
-          totalItemCount: sql<number>`COALESCE(SUM(${shopSummary.itemCount}), 0)`
-            .mapWith(Number)
-            .as("totalItemCount"),
-          totalPaidItemCount: sql<number>`COALESCE(SUM(${shopSummary.paidItemCount}), 0)`
-            .mapWith(Number)
-            .as("totalPaidItemCount"),
-          totalSpent: sql<number>`COALESCE(SUM(${shopSummary.totalSpent}), 0)`
-            .mapWith(Number)
-            .as("totalSpent"),
-        })
-        .from(shopSummary),
-    ]);
-
-    const totals = totalsRows[0];
-    rows = shopRows;
-    totalCount = totals?.totalCount ?? 0;
-    totalItemCount = totals?.totalItemCount ?? 0;
-    totalPaidItemCount = totals?.totalPaidItemCount ?? 0;
-    totalSpent = totals?.totalSpent ?? 0;
-  } else if (section === "scales") {
-    const scaleSummary = tx
-      .select({
-        id: sql<string | null>`NULL`.as("id"),
-        name: sql<string>`${item.scale}`.as("name"),
-        itemCount: count().as("itemCount"),
-        paidItemCount: sql<number>`${paidItemCount}`.mapWith(Number).as("paidItemCount"),
-        totalSpent: sql<number>`COALESCE(SUM(${paidItemPrice}), 0)`
-          .mapWith(Number)
-          .as("totalSpent"),
-      })
-      .from(collection)
-      .leftJoin(...itemOrderJoin)
-      .innerJoin(item, eq(collection.itemId, item.id))
-      .where(
-        and(
-          eq(collection.userId, userId),
-          eq(collection.status, "Owned"),
-          eq(item.ownerId, userId),
-          eq(item.category, "Prepainted"),
-          trimmedSearch ? ilike(item.scale, `%${trimmedSearch}%`) : undefined,
-        ),
-      )
-      .groupBy(item.scale)
-      .as("analytics_scales_page_summary");
-
-    const [scaleRows, totalsRows] = await Promise.all([
-      tx
-        .select({
-          id: scaleSummary.id,
-          name: scaleSummary.name,
-          itemCount: scaleSummary.itemCount,
-          totalSpent: scaleSummary.totalSpent,
-        })
-        .from(scaleSummary)
-        .orderBy(...getSectionOrderBy(scaleSummary, sort, order))
-        .limit(limit)
-        .offset(offset),
-      tx
-        .select({
-          totalCount: count().as("totalCount"),
-          totalItemCount: sql<number>`COALESCE(SUM(${scaleSummary.itemCount}), 0)`
-            .mapWith(Number)
-            .as("totalItemCount"),
-          totalPaidItemCount: sql<number>`COALESCE(SUM(${scaleSummary.paidItemCount}), 0)`
-            .mapWith(Number)
-            .as("totalPaidItemCount"),
-          totalSpent: sql<number>`COALESCE(SUM(${scaleSummary.totalSpent}), 0)`
-            .mapWith(Number)
-            .as("totalSpent"),
-        })
-        .from(scaleSummary),
-    ]);
-
-    const totals = totalsRows[0];
-    rows = scaleRows;
-    totalCount = totals?.totalCount ?? 0;
-    totalItemCount = totals?.totalItemCount ?? 0;
-    totalPaidItemCount = totals?.totalPaidItemCount ?? 0;
-    totalSpent = totals?.totalSpent ?? 0;
+    page = await paginateBy(
+      { limit, offset },
+      {
+        select: {
+          id: summary.id,
+          name: summary.name,
+          itemCount: summary.itemCount,
+          totalSpent: summary.totalSpent,
+        },
+        rows: (fields) => tx.select(fields).from(summary).$dynamic(),
+        orderBy: getSectionOrderBy(summary, sort, order),
+        totals: {
+          totalItemCount: { sum: summary.itemCount },
+          totalPaidItemCount: { sum: summary.paidItemCount },
+          totalSpent: { sum: summary.totalSpent },
+        },
+      },
+    );
   } else {
     const entryFilters = and(
       eq(collection.userId, userId),
@@ -418,7 +342,7 @@ async function getSectionAnalytics(
       eq(entry.ownerId, userId),
       eq(entry.category, entryCategoryBySection[section]),
       trimmedSearch
-        ? ilike(searchedText(entry.name, trimmedSearch), `%${trimmedSearch}%`)
+        ? ilike(searchedText(entry.name, trimmedSearch), containing(trimmedSearch))
         : undefined,
     );
 
@@ -452,39 +376,39 @@ async function getSectionAnalytics(
       .groupBy(entry.id, entry.name)
       .as("analytics_entries_page_summary");
 
-    const [entryRows, countRows, totalsRows] = await Promise.all([
-      tx
-        .select({
+    // An item with two of these entries is in both rows, so the rows cannot add up to its totals.
+    const matchedTotals = tx
+      .select({
+        itemCount: count().as("matchedItemCount"),
+        paidItemCount: sql<number>`COUNT(*) FILTER (WHERE ${matchedCollections.paid})`.as(
+          "matchedPaidItemCount",
+        ),
+        spent: sql<number>`COALESCE(SUM(${matchedCollections.price}), 0)`.as("matchedSpent"),
+      })
+      .from(matchedCollections)
+      .as("analytics_entry_matched_totals");
+
+    page = await paginateBy(
+      { limit, offset },
+      {
+        select: {
           id: entrySummary.id,
           name: entrySummary.name,
           itemCount: entrySummary.itemCount,
           totalSpent: entrySummary.totalSpent,
-        })
-        .from(entrySummary)
-        .orderBy(...getSectionOrderBy(entrySummary, sort, order))
-        .limit(limit)
-        .offset(offset),
-      tx.select({ totalCount: count().as("totalCount") }).from(entrySummary),
-      tx
-        .select({
-          totalItemCount: count().as("totalItemCount"),
-          totalPaidItemCount: sql<number>`COUNT(*) FILTER (WHERE ${matchedCollections.paid})`
-            .mapWith(Number)
-            .as("totalPaidItemCount"),
-          totalSpent: sql<number>`COALESCE(SUM(${matchedCollections.price}), 0)`
-            .mapWith(Number)
-            .as("totalSpent"),
-        })
-        .from(matchedCollections),
-    ]);
-
-    rows = entryRows;
-    totalCount = countRows[0]?.totalCount ?? 0;
-    totalItemCount = totalsRows[0]?.totalItemCount ?? 0;
-    totalPaidItemCount = totalsRows[0]?.totalPaidItemCount ?? 0;
-    totalSpent = totalsRows[0]?.totalSpent ?? 0;
+        },
+        rows: (fields) => tx.select(fields).from(entrySummary).crossJoin(matchedTotals).$dynamic(),
+        orderBy: getSectionOrderBy(entrySummary, sort, order),
+        totals: {
+          totalItemCount: { value: matchedTotals.itemCount },
+          totalPaidItemCount: { value: matchedTotals.paidItemCount },
+          totalSpent: { value: matchedTotals.spent },
+        },
+      },
+    );
   }
 
+  const { totalCount, totalItemCount, totalPaidItemCount, totalSpent } = page;
   return {
     totalCount,
     kpis: {
@@ -493,7 +417,7 @@ async function getSectionAnalytics(
       totalSpent,
       averageSpent: totalPaidItemCount === 0 ? 0 : totalSpent / totalPaidItemCount,
     },
-    rows,
+    rows: page.items,
   };
 }
 
@@ -566,199 +490,118 @@ async function getSectionRelationships(
     .where(and(eq(collection.userId, userId), eq(collection.status, "Owned"), sourceFilter))
     .as("analytics_relationship_matched_collections");
 
-  const page: Page<Omit<AnalyticsSectionRelationshipValue, "previewItems">> = await (async () => {
+  const summarize = () => {
+    const itemCount = countDistinct(matchedCollections.collectionId).as("itemCount");
     if (relatedSection === "shops") {
-      const summary = tx
-        .select({
-          id: sql<string | null>`NULL`.as("id"),
-          name: matchedCollections.shop,
-          itemCount: countDistinct(matchedCollections.collectionId).as("itemCount"),
-        })
+      return tx
+        .select({ id: sql<string | null>`NULL`.as("id"), name: matchedCollections.shop, itemCount })
         .from(matchedCollections)
         .where(not(eq(matchedCollections.shop, "")))
         .groupBy(matchedCollections.shop)
         .as("analytics_shop_relationship_summary");
-
-      return paginateBy(
-        { limit, offset },
-        {
-          select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
-          rows: (fields) => tx.select(fields).from(summary).$dynamic(),
-          orderBy: [
-            [summary.itemCount, "desc"],
-            [sql`LOWER(${summary.name})`, "asc"],
-            [summary.name, "asc"],
-          ],
-        },
-      );
     }
-
     if (relatedSection === "scales") {
-      const summary = tx
+      return tx
         .select({
           id: sql<string | null>`NULL`.as("id"),
           name: matchedCollections.scale,
-          itemCount: countDistinct(matchedCollections.collectionId).as("itemCount"),
+          itemCount,
         })
         .from(matchedCollections)
         .where(eq(matchedCollections.category, "Prepainted"))
         .groupBy(matchedCollections.scale)
         .as("analytics_scale_relationship_summary");
-
-      return paginateBy(
-        { limit, offset },
-        {
-          select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
-          rows: (fields) => tx.select(fields).from(summary).$dynamic(),
-          orderBy: [
-            [summary.itemCount, "desc"],
-            [sql`LOWER(${summary.name})`, "asc"],
-            [summary.name, "asc"],
-          ],
-        },
-      );
     }
-
-    const summary = tx
-      .select({
-        id: entry.id,
-        name: entry.name,
-        itemCount: countDistinct(matchedCollections.collectionId).as("itemCount"),
-      })
+    return tx
+      .select({ id: entry.id, name: entry.name, itemCount })
       .from(matchedCollections)
       .innerJoin(entry_to_item, eq(matchedCollections.itemId, entry_to_item.itemId))
       .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
       .where(eq(entry.category, entryCategoryBySection[relatedSection]))
       .groupBy(entry.id, entry.name)
       .as("analytics_entry_relationship_summary");
-
-    return paginateBy(
-      { limit, offset },
-      {
-        select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
-        rows: (fields) => tx.select(fields).from(summary).$dynamic(),
-        orderBy: [
-          [summary.itemCount, "desc"],
-          [sql`LOWER(${summary.name})`, "asc"],
-          [summary.name, "asc"],
-          [summary.id, "asc"],
-        ],
-      },
-    );
-  })();
+  };
+  const summary = summarize();
+  const page: Page<Omit<AnalyticsSectionRelationshipValue, "previewItems">> = await paginateBy(
+    { limit, offset },
+    {
+      select: { id: summary.id, name: summary.name, itemCount: summary.itemCount },
+      rows: (fields) => tx.select(fields).from(summary).$dynamic(),
+      orderBy: [
+        [summary.itemCount, "desc"],
+        [sql`LOWER(${summary.name})`, "asc"],
+        [summary.name, "asc"],
+        [summary.id, "asc"],
+      ],
+    },
+  );
   const relationshipRows = page.items;
 
   const previewItemsByRelationship = new Map<string, AnalyticsSectionRelationshipPreviewItem[]>();
-  const addPreviewItem = (
-    key: string,
-    previewItem: AnalyticsSectionRelationshipPreviewItem,
-  ): void => {
-    const previewItems = previewItemsByRelationship.get(key) ?? [];
-    previewItems.push(previewItem);
-    previewItemsByRelationship.set(key, previewItems);
-  };
 
   if (relationshipRows.length > 0) {
-    if (relatedSection === "shops" || relatedSection === "scales") {
-      const relationshipNames = relationshipRows.map((row) => row.name);
-      const candidates = tx
-        .selectDistinct({
-          relationshipName:
-            relatedSection === "shops" ? matchedCollections.shop : matchedCollections.scale,
-          id: matchedCollections.itemId,
-          externalId: matchedCollections.externalId,
-          title: matchedCollections.title,
-          image: matchedCollections.image,
-        })
-        .from(matchedCollections)
-        .where(
-          and(
-            relatedSection === "scales" ? eq(matchedCollections.category, "Prepainted") : undefined,
-            relatedSection === "shops"
-              ? inArray(matchedCollections.shop, relationshipNames)
-              : inArray(matchedCollections.scale, relationshipNames),
-            isNotNull(matchedCollections.image),
-          ),
-        )
-        .as("analytics_scalar_relationship_preview_candidates");
-
-      const ranked = tx
-        .select({
-          relationshipName: candidates.relationshipName,
-          id: candidates.id,
-          externalId: candidates.externalId,
-          title: candidates.title,
-          image: candidates.image,
-          rank: sql<number>`(ROW_NUMBER() OVER (
-              PARTITION BY ${candidates.relationshipName}
-              ORDER BY LOWER(${candidates.title}), ${candidates.id}
-            ))::integer`.as("rank"),
-        })
-        .from(candidates)
-        .as("analytics_ranked_scalar_relationship_previews");
-
-      const previewRows = await tx
-        .select()
-        .from(ranked)
-        .where(lte(ranked.rank, RELATIONSHIP_PREVIEW_LIMIT))
-        .orderBy(asc(ranked.relationshipName), asc(ranked.rank));
-
-      for (const row of previewRows) {
-        if (row.image === null) continue;
-        addPreviewItem(row.relationshipName, {
-          id: row.id,
-          externalId: row.externalId,
-          title: row.title,
-          image: row.image,
-        });
+    const previewCandidates = () => {
+      const candidate = {
+        id: matchedCollections.itemId,
+        externalId: matchedCollections.externalId,
+        title: matchedCollections.title,
+        image: matchedCollections.image,
+      };
+      if (relatedSection === "shops" || relatedSection === "scales") {
+        const key = relatedSection === "shops" ? matchedCollections.shop : matchedCollections.scale;
+        const names = relationshipRows.map((row) => row.name);
+        return tx
+          .selectDistinct({ key: sql<string>`${key}`.as("key"), ...candidate })
+          .from(matchedCollections)
+          .where(
+            and(
+              relatedSection === "scales"
+                ? eq(matchedCollections.category, "Prepainted")
+                : undefined,
+              inArray(key, names),
+              isNotNull(matchedCollections.image),
+            ),
+          )
+          .as("analytics_relationship_preview_candidates");
       }
-    } else {
       const relationshipIds = relationshipRows.flatMap((row) => (row.id ? [row.id] : []));
-      const candidates = tx
-        .selectDistinct({
-          relationshipId: entry_to_item.entryId,
-          id: matchedCollections.itemId,
-          externalId: matchedCollections.externalId,
-          title: matchedCollections.title,
-          image: matchedCollections.image,
-        })
+      return tx
+        .selectDistinct({ key: sql<string>`${entry_to_item.entryId}`.as("key"), ...candidate })
         .from(matchedCollections)
         .innerJoin(entry_to_item, eq(matchedCollections.itemId, entry_to_item.itemId))
         .where(
           and(inArray(entry_to_item.entryId, relationshipIds), isNotNull(matchedCollections.image)),
         )
-        .as("analytics_entry_relationship_preview_candidates");
+        .as("analytics_relationship_preview_candidates");
+    };
+    const candidates = previewCandidates();
 
-      const ranked = tx
-        .select({
-          relationshipId: candidates.relationshipId,
-          id: candidates.id,
-          externalId: candidates.externalId,
-          title: candidates.title,
-          image: candidates.image,
-          rank: sql<number>`(ROW_NUMBER() OVER (
-              PARTITION BY ${candidates.relationshipId}
-              ORDER BY LOWER(${candidates.title}), ${candidates.id}
-            ))::integer`.as("rank"),
-        })
-        .from(candidates)
-        .as("analytics_ranked_entry_relationship_previews");
+    const ranked = tx
+      .select({
+        key: candidates.key,
+        id: candidates.id,
+        externalId: candidates.externalId,
+        title: candidates.title,
+        image: candidates.image,
+        rank: sql<number>`(ROW_NUMBER() OVER (
+            PARTITION BY ${candidates.key}
+            ORDER BY LOWER(${candidates.title}), ${candidates.id}
+          ))::integer`.as("rank"),
+      })
+      .from(candidates)
+      .as("analytics_ranked_relationship_previews");
 
-      const previewRows = await tx
-        .select()
-        .from(ranked)
-        .where(lte(ranked.rank, RELATIONSHIP_PREVIEW_LIMIT))
-        .orderBy(asc(ranked.relationshipId), asc(ranked.rank));
+    const previewRows = await tx
+      .select()
+      .from(ranked)
+      .where(lte(ranked.rank, RELATIONSHIP_PREVIEW_LIMIT))
+      .orderBy(asc(ranked.key), asc(ranked.rank));
 
-      for (const row of previewRows) {
-        if (row.image === null) continue;
-        addPreviewItem(row.relationshipId, {
-          id: row.id,
-          externalId: row.externalId,
-          title: row.title,
-          image: row.image,
-        });
-      }
+    for (const { key, id, externalId, title, image } of previewRows) {
+      if (image === null) continue;
+      const previewItems = previewItemsByRelationship.get(key) ?? [];
+      previewItems.push({ id, externalId, title, image });
+      previewItemsByRelationship.set(key, previewItems);
     }
   }
 

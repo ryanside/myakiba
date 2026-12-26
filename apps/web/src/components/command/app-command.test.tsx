@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -107,7 +107,6 @@ await mock.module("@/lib/treaty-client", () => ({
 const { AppCommand } = await import("./app-command");
 
 afterEach(() => {
-  cleanup();
   stopFakeTime();
   onlineManager.setOnline(true);
 });
@@ -352,4 +351,24 @@ test("a search made offline says it could not run, and runs once back online", a
 
   await screen.findByRole("option", { name: /^Miku preorder/u });
   expect(screen.queryByText("Could not search")).toBeNull();
+});
+
+test("the palette's name and description are on the page only while it is open", async () => {
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  renderPalette();
+  const search = await screen.findByRole("button", { name: "Search" });
+  expect(screen.queryByText("Global Command Palette")).toBeNull();
+
+  await user.click(search);
+  expect(await screen.findByRole("dialog", { name: "Global Command Palette" })).toBeTruthy();
+});
+
+test("the shortcut that closes the palette clears its search, as Escape does", async () => {
+  const { user } = await searchFor("miku");
+
+  await user.keyboard("{Meta>}k{/Meta}");
+  await user.keyboard("{Meta>}k{/Meta}");
+
+  const input = await screen.findByRole<HTMLInputElement>("combobox");
+  expect(input.value).toBe("");
 });

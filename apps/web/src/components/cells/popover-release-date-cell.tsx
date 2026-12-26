@@ -35,7 +35,7 @@ interface PopoverReleaseDateCellProps {
   readonly id?: string;
   readonly label?: string;
   readonly value: ReleaseDate | null;
-  readonly dateFormat?: DateFormat;
+  readonly dateFormat: DateFormat;
   readonly onSubmit: (newValue: ReleaseDate | null) => Saving;
   readonly disabled?: boolean;
   readonly trigger?: ReactElement;
@@ -74,7 +74,12 @@ function ReleaseSelect({
   readonly dateFormat: DateFormat;
   readonly onSelect: (date: ReleaseDate | null) => void;
 }) {
-  const { data: releases, isLoading, isError, error } = useRead(orders.itemReleases, orderId);
+  const {
+    data: releases,
+    isLoading,
+    isLoadingError,
+    error,
+  } = useRead(orders.itemReleases, orderId);
 
   const itemReleaseDates = useMemo(() => (releases ? groupReleases(releases) : []), [releases]);
 
@@ -86,7 +91,7 @@ function ReleaseSelect({
     );
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="border-b p-2">
         <p className="text-destructive flex h-7 items-center text-xs">{shownMessageOf(error)}</p>
@@ -118,7 +123,7 @@ function ReleaseSelect({
         }}
         items={selectItems}
       >
-        <SelectTrigger size="sm" className="w-full">
+        <SelectTrigger size="sm" className="w-full" aria-label="From item release">
           <SelectValue placeholder="From item release" />
         </SelectTrigger>
         <SelectContent align="start">
@@ -200,7 +205,7 @@ export function PopoverReleaseDateCell({
   id,
   label,
   value,
-  dateFormat = "MM/DD/YYYY",
+  dateFormat,
   onSubmit,
   disabled = false,
   trigger,
@@ -265,7 +270,7 @@ export function PopoverReleaseDateCell({
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={trigger ?? defaultTrigger} />
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
         {orderId && (
           <ReleaseSelect
             orderId={orderId}

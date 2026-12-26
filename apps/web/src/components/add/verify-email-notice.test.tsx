@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { expect, mock, test } from "bun:test";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PassingTurnstile } from "../../../test/turnstile";
 
@@ -29,8 +29,6 @@ await mock.module("@/lib/auth-redirect-url", () => ({
 }));
 
 const { VerifyEmailNotice } = await import("./verify-email-notice");
-
-afterEach(cleanup);
 
 test("the notice names the address, resends once to the Add page with a Turnstile token, then counts down", async () => {
   const user = userEvent.setup();
