@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -34,6 +34,7 @@ const UNREACHABLE = [
 ];
 
 let isGoogleLinked = false;
+let areReadsFailing = false;
 let unlinkBodies: unknown[] = [];
 
 const account = (providerId: string) => ({
@@ -75,6 +76,7 @@ globalThis.fetch = Object.assign(
     if (UNREACHABLE.some((path) => pathname.endsWith(path))) {
       throw new TypeError("Failed to fetch");
     }
+    if (areReadsFailing) return new Response("Failed", { status: 500 });
     if (pathname.endsWith("/account-type")) return Response.json({ hasCredentialAccount: true });
     if (pathname.endsWith("/list-accounts")) {
       return Response.json(
@@ -97,6 +99,7 @@ const { Toaster } = await import("@/components/ui/toast");
 afterEach(() => {
   cleanup();
   isGoogleLinked = false;
+  areReadsFailing = false;
   unlinkBodies = [];
 });
 afterAll(() => {
@@ -121,6 +124,7 @@ function openAccount({
   emailVerified = false,
   linkError,
 }: { readonly emailVerified?: boolean; readonly linkError?: string } = {}) {
+  const queryClient = new QueryClient();
   const root = createRootRoute();
   const app = createRoute({
     getParentRoute: () => root,
@@ -140,12 +144,13 @@ function openAccount({
     }),
   });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <Toaster>
         <RouterProvider router={router} />
       </Toaster>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 test.each([
@@ -196,6 +201,21 @@ test.each([
 
   const alert = await screen.findByRole("alert");
   expect(alert.textContent).toBe(reason);
+});
+
+test("a failed later read keeps the sign-in methods and Delete Account", async () => {
+  const queryClient = openAccount();
+  const disabled = () =>
+    ["Change password", "Connect", "Delete Account"].filter((name) =>
+      screen.getByRole("button", { name }).hasAttribute("disabled"),
+    );
+  await waitFor(() => expect(disabled()).toEqual([]));
+
+  areReadsFailing = true;
+  await act(() => queryClient.refetchQueries());
+
+  expect(disabled()).toEqual([]);
+  expect(screen.queryByText(/^Couldn’t check/)).toBeNull();
 });
 
 test("Disconnect unlinks the Google account by its local id", async () => {
