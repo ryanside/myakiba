@@ -16,6 +16,7 @@ import { Field } from "@/components/ui/field";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { multiSelectDisplay } from "@/lib/list-text";
 
 const RANGE_LABELS = {
   "this-year": "This year",
@@ -29,12 +30,6 @@ interface ExpensesFiltersProps {
   readonly shopOptions: readonly string[];
   readonly onChange: (filters: ExpensesView) => void;
   readonly onClear: () => void;
-}
-
-function multiSelectDisplay(items: readonly string[] | undefined, label: string): string {
-  if (!items || items.length === 0) return label;
-  if (items.length === 1) return items[0] ?? label;
-  return `${items.length} selected`;
 }
 
 function toggleValue<T extends string>(

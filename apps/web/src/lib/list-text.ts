@@ -24,3 +24,13 @@ export function listSummary({
     listed < total ? `First ${grouped(listed)} of ${countOf(total, noun)}` : countOf(total, noun);
   return selected > 0 ? `${grouped(selected)} selected · ${count}` : count;
 }
+
+/** What a closed menu shows for the options picked in it. */
+export function multiSelectDisplay(
+  items: readonly string[] | undefined,
+  placeholder: string,
+): string {
+  if (!items || items.length === 0) return placeholder;
+  if (items.length === 1) return items[0] ?? placeholder;
+  return `${items.length} selected`;
+}

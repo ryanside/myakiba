@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateField, EnumSelect, LabeledField } from "@/components/form-fields";
 import { Textarea } from "../ui/textarea";
 import { Rating } from "../ui/rating";
 import { FormSection } from "@/components/ui/form-section";
@@ -222,26 +222,14 @@ function CollectionItemFormContent({
               <form.Field
                 name="condition"
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Condition</Label>
-                    <Select
-                      value={field.state.value ?? ""}
-                      onValueChange={(value) =>
-                        field.handleChange(value as typeof field.state.value)
-                      }
-                    >
-                      <SelectTrigger id={field.name} className="w-full">
-                        <SelectValue placeholder="Select condition" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CONDITIONS.map((condition) => (
-                          <SelectItem key={condition} value={condition}>
-                            {condition}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <LabeledField id={field.name} label="Condition">
+                    <EnumSelect
+                      id={field.name}
+                      value={field.state.value}
+                      options={CONDITIONS}
+                      onChange={field.handleChange}
+                    />
+                  </LabeledField>
                 )}
               />
             </FormSection>
@@ -393,34 +381,24 @@ function CollectionItemFormContent({
                 <form.Field
                   name="orderDate"
                   children={(field) => (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={field.name}>Order Date</Label>
-                      <DatePicker
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value ?? null}
-                        onBlur={field.handleBlur}
-                        onChange={(value) => field.handleChange(value)}
-                        placeholder="Select date"
-                      />
-                    </div>
+                    <DateField
+                      id={field.name}
+                      label="Order Date"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 />
 
                 <form.Field
                   name="paymentDate"
                   children={(field) => (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={field.name}>Payment Date</Label>
-                      <DatePicker
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value ?? null}
-                        onBlur={field.handleBlur}
-                        onChange={(value) => field.handleChange(value)}
-                        placeholder="Select date"
-                      />
-                    </div>
+                    <DateField
+                      id={field.name}
+                      label="Payment Date"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 />
               </div>
@@ -429,33 +407,23 @@ function CollectionItemFormContent({
                 <form.Field
                   name="shippingDate"
                   children={(field) => (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={field.name}>Shipping Date</Label>
-                      <DatePicker
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value ?? null}
-                        onBlur={field.handleBlur}
-                        onChange={(value) => field.handleChange(value)}
-                        placeholder="Select date"
-                      />
-                    </div>
+                    <DateField
+                      id={field.name}
+                      label="Shipping Date"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 />
                 <form.Field
                   name="collectionDate"
                   children={(field) => (
-                    <div className="grid gap-1.5">
-                      <Label htmlFor={field.name}>Collection Date</Label>
-                      <DatePicker
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value ?? null}
-                        onBlur={field.handleBlur}
-                        onChange={(value) => field.handleChange(value)}
-                        placeholder="Select date"
-                      />
-                    </div>
+                    <DateField
+                      id={field.name}
+                      label="Collection Date"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 />
               </div>
@@ -463,26 +431,14 @@ function CollectionItemFormContent({
               <form.Field
                 name="shippingMethod"
                 children={(field) => (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor={field.name}>Shipping Method</Label>
-                    <Select
-                      value={field.state.value ?? ""}
-                      onValueChange={(value) =>
-                        field.handleChange(value as typeof field.state.value)
-                      }
-                    >
-                      <SelectTrigger id={field.name} className="w-full">
-                        <SelectValue placeholder="Select shipping method" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SHIPPING_METHODS.map((method) => (
-                          <SelectItem key={method} value={method}>
-                            {method}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <LabeledField id={field.name} label="Shipping Method">
+                    <EnumSelect
+                      id={field.name}
+                      value={field.state.value}
+                      options={SHIPPING_METHODS}
+                      onChange={field.handleChange}
+                    />
+                  </LabeledField>
                 )}
               />
             </FormSection>
