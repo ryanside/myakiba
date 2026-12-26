@@ -4451,6 +4451,7 @@
       "bug": "A cheerio find costs the element children squared times the depth of the element it searches from, so a 2 MB page of <br> inside a data field held the MFC parser for 518 s, inside the Category value for 226 s and at the page root for 118 s.",
       "test": "packages/mfc/src/parse/adversarial.test.ts",
       "fixed": [
+        "parseMfcItemPage on adversarial pages at the upload limit > an element with one element child past the children limit answers too_large:children within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > elements before the page's html element answers too_large:children within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > comments in the body answers too_large:nodes within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > unmatched paragraph ends at the depth limit answers too_large:children within 5000 ms"
