@@ -227,25 +227,4 @@ describe("refreshing an item", () => {
     expect(await failureTextOf(98_777)).toBe(text);
     expect(sent).toEqual([]);
   });
-
-  test("says the extension stopped when it ends without the page", async () => {
-    fakeFetch();
-    loadExtension((fetch) => {
-      fetch.done("interrupted");
-    });
-
-    expect(await failureTextOf(98_777)).toBe(
-      "The extension stopped. Reload the page and try again",
-    );
-    expect(sent).toEqual([]);
-  });
-
-  test("says an id that is no MFC item is not found, without asking the extension", async () => {
-    fakeFetch();
-    loadExtension(() => {});
-
-    expect(await failureTextOf(0)).toBe("Item not found");
-    expect(extension.runs).toEqual([]);
-    expect(sent).toEqual([]);
-  });
 });

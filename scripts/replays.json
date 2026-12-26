@@ -1583,7 +1583,25 @@
         "a dashboard that cannot reach the server fails with a readable message"
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
+      "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
+      "head": [
+        {
+          "test": "apps/web/src/data/api.test.ts",
+          "fixed": [
+            "no response arrives (Eden's synthetic 503) > a safe read shows the server's 4xx text or its fallback",
+            "a real 503 with a text body > a safe read shows the server's 4xx text or its fallback",
+            "a 500 with a JSON body > a safe read shows the server's 4xx text or its fallback",
+            "a 422 validation body > a safe read shows the server's 4xx text or its fallback",
+            "a 429 whose text is only whitespace > a safe read shows the server's 4xx text or its fallback"
+          ],
+          "reason": "The same Order read answers these failures as rows of the shared decoder test."
+        },
+        {
+          "test": "apps/web/src/components/page-load-error.test.tsx",
+          "fixed": ["Dashboard overview load errors > uses the server fallback for a 503 response"],
+          "reason": "The rendered Dashboard shows the safe text."
+        }
+      ]
     },
     {
       "fix": "d5c6cc9f14c3868e71144018b64bbaf6d5df8b04",
@@ -2217,9 +2235,13 @@
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
       "head": [
         {
-          "test": "apps/web/src/data/legacy-wording.test.ts",
-          "fixed": ["refresh item hides server, validator and network details"],
-          "reason": "CSV, MyFigureCollection Imports and Import History were retired in R2; the Item Refresh callers remain."
+          "test": "apps/web/src/data/api.test.ts",
+          "fixed": [
+            "no response arrives (Eden's synthetic 503) > a write shows safe server text or its own fallback",
+            "a 500 with a JSON body > a write shows safe server text or its own fallback",
+            "a 422 validation body > a write shows safe server text or its own fallback"
+          ],
+          "reason": "CSV, MyFigureCollection Imports and Import History were retired in R2; the Item Refresh request that remains runs through every row of the decoder test."
         }
       ]
     },

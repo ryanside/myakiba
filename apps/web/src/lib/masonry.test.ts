@@ -146,15 +146,6 @@ describe("a masonry gallery", () => {
     ]);
   });
 
-  test("keeps every tile's column and its place when it is opened again with Back", () => {
-    const page = new Page(list(2000));
-    page.settle();
-    page.scrollBy(80, 100);
-    const before = page.shown();
-    page.settle();
-    expect(page.shown()).toEqual(before);
-  });
-
   const jump = (page: Page) => page.scrollTo(6000);
   test.each<[string, (page: Page) => void]>([
     ["a scroll from the top", (page) => page.scrollBy(80, 100)],

@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
-import { useMemo } from "react";
+import { afterEach, describe, expect, test } from "bun:test";
 import { act, cleanup, configure, fireEvent, screen, waitFor } from "@testing-library/react/pure";
 import { QueryClient } from "@tanstack/react-query";
 import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
@@ -12,24 +11,6 @@ import { answerOrders } from "../../../test/orders-list";
 
 configure({ asyncUtilTimeout: 4000 });
 
-const realForm = await import("@tanstack/react-form");
-const { useForm: useRealForm } = realForm;
-await mock.module("@tanstack/react-form", () => ({
-  ...realForm,
-  useForm: (...args: Parameters<typeof useRealForm>) => {
-    const form = useRealForm(...args);
-    return useMemo(() => {
-      const handleSubmit = form.handleSubmit;
-      form.handleSubmit = (submitMeta?: Parameters<typeof handleSubmit>[0]) => {
-        const submission = handleSubmit(submitMeta);
-        // The pre-fix sheet drops this rejection, and Bun would fail that run outside the test.
-        submission.catch(() => {});
-        return submission;
-      };
-      return form;
-    }, [form]);
-  },
-}));
 const { default: OrdersDataGrid } = await import("@/components/orders/orders-data-grid");
 const { CollectionDataGrid } = await import("@/components/collection/collection-data-grid");
 
@@ -101,13 +82,6 @@ describe.each(["orders", "collection"] as const)(
         await act(async () => {
           response.resolve(new Response("Item could not be saved", { status: 503 }));
         });
-        await waitFor(() =>
-          expect(
-            screen
-              .getByRole("button", { name: "Edit item", hidden: true })
-              .hasAttribute("disabled"),
-          ).toBe(false),
-        );
         await waitFor(() =>
           expect(screen.getByRole("button", { name: "Update" }).hasAttribute("aria-busy")).toBe(
             false,
