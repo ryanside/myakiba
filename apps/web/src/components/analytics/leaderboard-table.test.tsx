@@ -1,39 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
-import type { ReactNode } from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { cleanup, screen } from "@testing-library/react";
+import { renderInApp } from "../../../test/app-route";
 import { LeaderboardTable } from "./leaderboard-table";
 
 afterEach(cleanup);
 
-async function renderInRouter(table: ReactNode) {
-  const root = createRootRoute({ component: Outlet });
-  const app = createRoute({
-    getParentRoute: () => root,
-    id: "(app)",
-    component: Outlet,
-    beforeLoad: () => ({ session: { user: { currency: "JPY", dateFormat: "MM/DD/YYYY" } } }),
-  });
-  const home = createRoute({ getParentRoute: () => app, path: "/", component: () => table });
-  const router = createRouter({
-    routeTree: root.addChildren([app.addChildren([home])]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-  });
-  await act(async () => {
-    render(<RouterProvider router={router} />);
-    await router.load();
-  });
-}
-
 const renderShops = (shop: string) =>
-  renderInRouter(
+  renderInApp(
     <LeaderboardTable
       rankedBy="itemCount"
       rows={[{ shop, itemCount: 123, totalSpent: 1_234_567 }]}
@@ -48,7 +21,7 @@ test("a name cut short by its column keeps the full name in its title", async ()
 });
 
 test("shows every row it is given and scales the bars to the largest", async () => {
-  await renderInRouter(
+  await renderInApp(
     <LeaderboardTable
       rankedBy="itemCount"
       rows={[

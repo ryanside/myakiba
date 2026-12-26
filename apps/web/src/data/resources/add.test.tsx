@@ -120,11 +120,6 @@ function withClient(queryClient = new QueryClient()) {
   return { queryClient, wrapper };
 }
 
-const sleep = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-
 describe("add.items", () => {
   test("is keyed in the itemDatabase family and asks for the draft's ids", async () => {
     const { queryClient } = withClient();
@@ -382,7 +377,7 @@ describe("pick intake", () => {
     visibility = "hidden";
     document.dispatchEvent(new Event("visibilitychange"));
     window.dispatchEvent(new Event("focus"));
-    await sleep(100);
+    await Bun.sleep(100);
     const whileHidden = extension.takes();
     visibility = "visible";
     document.dispatchEvent(new Event("visibilitychange"));
@@ -441,11 +436,11 @@ describe("pick intake", () => {
 
     const { result } = renderIntake();
     await waitFor(() => expect(result.current.rows).toHaveLength(2));
-    await sleep(50);
+    await Bun.sleep(50);
     const whileRefreshing = server.uploads.length;
     tabUploadSlots.give();
     await waitFor(() => expect(server.uploads).toHaveLength(1));
-    await sleep(50);
+    await Bun.sleep(50);
     const withOneSlot = server.uploads.length;
     tabUploadSlots.give();
     await waitFor(() => expect(server.uploads).toHaveLength(2));

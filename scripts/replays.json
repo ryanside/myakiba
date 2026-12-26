@@ -1992,6 +1992,7 @@
       "fixed": [
         "an Item Refresh refetches the item, its releases, and the collection, orders and calendar that show it"
       ],
+      "atHead": ["an Item Refresh refetches the item, its releases and every page that shows it"],
       "testAt": "5296da28181978c2fba2f91c3c0e7703ad4489ab",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
@@ -2175,6 +2176,7 @@
       "fixed": [
         "an Item Refresh refetches the dashboard, analytics, searches, Wishlist, lists and expenses that show it"
       ],
+      "atHead": ["an Item Refresh refetches the item, its releases and every page that shows it"],
       "testAt": "5296da28181978c2fba2f91c3c0e7703ad4489ab",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
@@ -2734,7 +2736,21 @@
         "Analytics shared item previews > names each image link by its title alone"
       ],
       "testAt": "04b7cfe1",
-      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
+      "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness.",
+      "head": [
+        {
+          "test": "apps/web/src/components/media-surfaces.test.tsx",
+          "fixed": [
+            "Collection square gallery > names each image link by its title alone",
+            "Orders square gallery > names each image link by its title alone",
+            "Collection masonry gallery > names each image link by its title alone",
+            "Orders masonry gallery > names each image link by its title alone",
+            "Analytics section items > names each image link by its title alone",
+            "Analytics shared item previews > names each image link by its title alone"
+          ],
+          "reason": "The check now runs on the galleries media-surfaces already renders, under the same names."
+        }
+      ]
     },
     {
       "fix": "93ed9f38",

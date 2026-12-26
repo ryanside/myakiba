@@ -1,18 +1,9 @@
-import { afterAll, afterEach, beforeAll, expect, jest, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, jest, spyOn, test } from "bun:test";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ExpenseScope } from "@myakiba/contracts/expenses/schema";
 import { Route as expensesRoute } from "@/routes/(app)/expenses";
+import { openFileRoutes, stubFetch } from "../../../test/app-route";
 
-const realFetch = globalThis.fetch;
 const requests: URL[] = [];
 
 function months(firstYear: number, lastYear: number) {
@@ -57,59 +48,25 @@ beforeAll(() => {
   spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     return this instanceof SVGElement ? new DOMRect(0, 0, 30, 12) : new DOMRect(0, 0, 700, 200);
   });
-  globalThis.fetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(new Request(input, init).url);
-      requests.push(url);
-      return Response.json(answer(url));
-    },
-    { preconnect: realFetch.preconnect },
-  );
 });
 
-const queryClients: QueryClient[] = [];
+beforeEach(() => {
+  stubFetch((request) => {
+    const url = new URL(request.url);
+    requests.push(url);
+    return Response.json(answer(url));
+  });
+});
 afterEach(() => {
   cleanup();
   requests.length = 0;
-  for (const client of queryClients.splice(0)) client.clear();
 });
 afterAll(() => {
-  globalThis.fetch = realFetch;
   jest.setSystemTime();
 });
 
-const session = { user: { currency: "USD", dateFormat: "MM/DD/YYYY", username: "test" } };
-const root = createRootRoute({ component: Outlet });
-const app = createRoute({
-  getParentRoute: () => root,
-  id: "(app)",
-  component: Outlet,
-  beforeLoad: () => ({ session }),
-});
-// The generated route tree places the file route the same way, under an (app) route without its session check.
-Object.assign(expensesRoute.options, {
-  id: "/expenses",
-  path: "/expenses",
-  getParentRoute: () => app,
-});
-const routeTree = root.addChildren([app.addChildren([expensesRoute])]);
-
-async function openExpenses(href: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClients.push(queryClient);
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [href] }),
-    context: { queryClient },
-  });
-  await router.load();
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return { router, queryClient };
-}
+const openExpenses = (href: string) =>
+  openFileRoutes(href, [[expensesRoute, "/expenses", "/expenses"]]);
 
 const ranges = () =>
   screen

@@ -9,12 +9,12 @@ import {
   seedItems,
   server,
   seedDraft,
+  ITEM_ID,
+  rowsLoaded,
 } from "../../../test/add-app";
 
 configure({ asyncUtilTimeout: 3000 });
 setDefaultTimeout(30_000);
-
-const ITEM_ID = "miku00000001";
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -30,7 +30,6 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const rowsLoaded = () => screen.findAllByRole("checkbox", { name: /^Select (?!all)/u });
 const sentence = () => screen.getByRole("region", { name: "Destination" });
 // Base UI gives a tooltip no role, as its words are already the control's name.
 const tooltip = () => document.querySelector('[data-slot="tooltip-content"]');
