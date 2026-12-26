@@ -157,6 +157,47 @@ test("a sign-in refused without a message shows the status text", async () => {
   expect(await screen.findByText("Too Many Requests")).toBeTruthy();
 });
 
+// A proxy's block page has no JSON body, and HTTP/2 has no status text.
+test.each([
+  ["Sign in", "Couldn't sign in"],
+  ["Continue with Google", "Couldn't sign in with Google"],
+])(
+  "a sign-in by %s refused without a message or a status text says it failed",
+  async (button, text) => {
+    serve(() => new Response("<h1>Blocked</h1>", { status: 403 }));
+    render(
+      <Toaster>
+        <SignInForm redirectTo="/dashboard" />
+      </Toaster>,
+    );
+    type("Email", "collector@example.com");
+    type("Password", "correct horse");
+
+    fireEvent.click(screen.getByRole("button", { name: button }));
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  },
+);
+
+test.each([
+  ["Register", "Couldn't create your account"],
+  ["Continue with Google", "Couldn't sign up with Google"],
+])(
+  "a sign-up by %s refused without a message or a status text says it failed",
+  async (button, text) => {
+    serve(({ path }) =>
+      path === "/is-username-available"
+        ? Response.json({ available: true })
+        : new Response("<h1>Blocked</h1>", { status: 403 }),
+    );
+    await fillSignUp({});
+
+    fireEvent.click(screen.getByRole("button", { name: button }));
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  },
+);
+
 test("a sign-up asks to verify the email", async () => {
   const requests = serve(() => Response.json({ token: null, user }));
 
