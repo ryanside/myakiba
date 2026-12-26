@@ -89,6 +89,21 @@ The root `docker-compose.yml` builds and runs Postgres, Redis, the schema push, 
 
 Open the app at [http://localhost:3000](http://localhost:3000). Run `docker compose down` to stop the stack.
 
+## Upgrade
+
+You can go from v0.2.0 or later straight to the current release. Your accounts, Orders, Collection Items and their Items carry over. A v0.1.0 database cannot be upgraded: `db-push` stops before it changes anything, so keep v0.1.0 for it or start with an empty database.
+
+1. Stop the server, so nothing is saved after the backup: `docker compose stop server`
+2. Back up the database. This is the only way back to the old release.
+
+   ```bash
+   docker compose exec -T postgres pg_dump -U postgres -Fc myakiba > myakiba.dump
+   ```
+
+3. Get the new code, and add any variable that is new in `.env.example` to your `.env`.
+4. Run `docker compose up -d --build`. The `db-push` service upgrades the database before the server starts.
+5. Read `docker compose logs db-push`. It ends with `Item owner guards installed.` when the upgrade worked. If a step failed, the server does not start and the log says what was wrong and what to do.
+
 ## Email verification without Resend
 
 Email and password sign-up requires a verified email, and no mail arrives with a placeholder Resend key. After you sign up, mark your account verified in Postgres:
