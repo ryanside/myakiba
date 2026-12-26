@@ -137,7 +137,9 @@ export const assignToOrderCommand = defineCommand({
     collectionIds.size === 1
       ? "Order assigned"
       : `Successfully assigned ${collectionIds.size} items to an order`,
-  failureToast: () => ({ title: "Failed to assign items to an order. Please try again." }),
+  failureToast: (_input, failure) => ({
+    title: shownMessageOf(failure, "Failed to assign items to an order. Please try again."),
+  }),
 });
 
 export const assignToNewOrderCommand = defineCommand({
@@ -154,5 +156,7 @@ export const assignToNewOrderCommand = defineCommand({
     collectionIds.size === 1
       ? "Order assigned"
       : `Successfully assigned ${collectionIds.size} items to a new order`,
-  failureToast: () => ({ title: "Failed to assign items to a new order. Please try again." }),
+  failureToast: (_input, failure) => ({
+    title: shownMessageOf(failure, "Failed to assign items to a new order. Please try again."),
+  }),
 });

@@ -401,7 +401,9 @@ export const mergeOrdersCommand = defineCommand({
   optimistic: async (queryClient, { orderIds }) =>
     Result.ok(await dropIds(queryClient, ORDER_IDS_KEY, orderIds)),
   successTitle: ({ orderIds }) => `Successfully merged ${orderIds.size} orders into one!`,
-  failureToast: () => ({ title: "Failed to merge orders. Please try again." }),
+  failureToast: (_input, failure) => ({
+    title: shownMessageOf(failure, "Failed to merge orders. Please try again."),
+  }),
 });
 
 export const splitOrdersCommand = defineCommand({
@@ -416,7 +418,9 @@ export const splitOrdersCommand = defineCommand({
   }) => splitOrders(values, collectionIds),
   successTitle: ({ collectionIds }) =>
     `Successfully moved ${collectionIds.size} items to a new order!`,
-  failureToast: () => ({ title: "Failed to move items to a new order. Please try again." }),
+  failureToast: (_input, failure) => ({
+    title: shownMessageOf(failure, "Failed to move items to a new order. Please try again."),
+  }),
 });
 
 export const editOrderItemCommand = defineCommand({
