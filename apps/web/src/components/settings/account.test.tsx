@@ -120,7 +120,9 @@ function openAccount({
   const router = createRouter({
     routeTree: root.addChildren([app.addChildren([settings])]),
     history: createMemoryHistory({
-      initialEntries: [`/settings?section=account${linkError ? `&error=${linkError}` : ""}`],
+      initialEntries: [
+        `/settings?section=account${linkError ? `&error=${linkError}&error_description=The+user+denied+access` : ""}`,
+      ],
     }),
   });
   render(
@@ -130,7 +132,7 @@ function openAccount({
       </Toaster>
     </QueryClientProvider>,
   );
-  return queryClient;
+  return { queryClient, router };
 }
 
 test.each([
@@ -170,6 +172,7 @@ test("an unverified email says so beside its resend", async () => {
 });
 
 test.each([
+  ["access_denied", "Google sign-in wasn't finished. Try again."],
   ["email_does_not_match", "That Google account uses a different email address."],
   [
     "account_already_linked_to_different_user",
@@ -177,14 +180,16 @@ test.each([
   ],
   ["unable_to_link_account", "Google wasn't connected. Try again."],
 ])("a Google link that failed with %s says why", async (linkError, reason) => {
-  openAccount({ linkError });
+  const { router } = openAccount({ linkError });
 
   const alert = await screen.findByRole("alert");
   expect(alert.textContent).toBe(reason);
+  await waitFor(() => expect(router.state.location.search).toEqual({ section: "account" }));
+  expect(screen.getByRole("alert").textContent).toBe(reason);
 });
 
 test("a failed later read keeps the sign-in methods and Delete Account", async () => {
-  const queryClient = openAccount();
+  const { queryClient } = openAccount();
   const disabled = () =>
     ["Change password", "Connect", "Delete Account"].filter((name) =>
       screen.getByRole("button", { name }).hasAttribute("disabled"),

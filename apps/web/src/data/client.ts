@@ -15,7 +15,14 @@ import { useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
+import { AccountChanged } from "@/lib/errors/account-changed";
 import { WriteFailed } from "@/lib/errors/write-failed";
+import {
+  accountToSendFor,
+  sendFor,
+  signedInAccount,
+  useShownAccount,
+} from "@/lib/signed-in-account";
 import { inFamilies } from "./catalog";
 import type { Family, RootOf, WritableFamily } from "./catalog";
 
@@ -410,16 +417,18 @@ function familiesOf(spec: {
  * One write from start to end: the optimistic patch, the write, then the success feedback and
  * refetch, or the rollback, failure toast and failure refetch. A throw in a success step fails
  * the write like a defect in the write itself, and a throw while failing replaces the failure
- * after the refetch and `settled` still run. A write whose account went away does nothing after
- * its answer.
+ * after the refetch and `settled` still run. `madeFor` is the account that was on screen where the
+ * write was made. Once that account goes away, a write not sent yet is dropped, and one already
+ * sent does nothing after its answer. Both fail for their caller, so it does not go on either.
  */
 async function runCommand<Input, Output, Failure extends Error>(
   spec: CommandSpec<Input, Output, Failure, WritableFamily>,
   queryClient: QueryClient,
   input: Input,
   { onSaved, onFailed }: WriteOptions<Input, Output>,
+  madeFor: string | null,
   answer?: (output: Output | null) => void,
-): Promise<Result<Output, Failure | Panic>> {
+): Promise<Result<Output, Failure | Panic | AccountChanged>> {
   const refetchFamilies = () => invalidateFamilies(queryClient, familiesOf(spec));
   const refetchKeys = (keys: readonly RefetchKey<WritableFamily>[]) =>
     Promise.all(keys.map((filter) => invalidate(queryClient, filter)));
@@ -429,16 +438,21 @@ async function runCommand<Input, Output, Failure extends Error>(
     else await refetchKeys(keys);
   };
 
+  if (signedInAccount() !== madeFor) {
+    answer?.(null);
+    return Result.err(new AccountChanged());
+  }
   const account = accountOf(queryClient);
   const patched = await attempt(async () =>
     spec.optimistic ? spec.optimistic(queryClient, input) : Result.ok(null),
   );
   const rollback = patched.isOk() ? patched.value : null;
   const saved = await attempt(async (): Promise<Result<Output, Failure | Panic>> =>
-    patched.isErr() ? Result.err(patched.error) : spec.persist(input),
+    patched.isErr() ? Result.err(patched.error) : sendFor(madeFor, () => spec.persist(input)),
   );
   answer?.(saved.isOk() ? saved.value : null);
-  if (accountOf(queryClient) !== account) return saved;
+  if (accountOf(queryClient) !== account || signedInAccount() !== madeFor)
+    return saved.isOk() ? Result.err(new AccountChanged()) : saved;
   const written = await attempt(async (): Promise<Result<Output, Failure | Panic>> => {
     if (saved.isErr()) return Result.err(asFailure(saved.error));
     const output = saved.value;
@@ -499,7 +513,8 @@ export function runWrite<Input, Output, Failure extends Error>(
   input: Input,
   options: WriteOptions<Input, Output> = {},
 ): Saving<Output> {
-  return supervise(() => runCommand(command[commandSpec], queryClient, input, options));
+  const madeFor = accountToSendFor();
+  return supervise(() => runCommand(command[commandSpec], queryClient, input, options, madeFor));
 }
 
 /**
@@ -513,6 +528,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
 ) {
   const spec = command[commandSpec];
   const queryClient = useQueryClient();
+  const madeFor = useShownAccount();
   const waiting = useRef<{ readonly input: Input; readonly start: () => Saving<Output> }[]>([]);
   const mutation = useMutation({
     ...(spec.name !== undefined && { mutationKey: [spec.name] }),
@@ -521,7 +537,7 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
     ...(spec.networkMode && { networkMode: spec.networkMode }),
     mutationFn: (input: Input): Saving<Output> => {
       const own = waiting.current.find((write) => write.input === input);
-      if (!own) return supervise(() => runCommand(spec, queryClient, input, options));
+      if (!own) return supervise(() => runCommand(spec, queryClient, input, options, madeFor));
       waiting.current = waiting.current.filter((write) => write !== own);
       return own.start();
     },
@@ -557,7 +573,9 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
         await Promise.all(Array.from(places.values(), (tell) => tell?.(saved, output)));
       };
       const saving = startAs(input, () =>
-        supervise(() => runCommand(spec, queryClient, input, { ...options, onSaved }, answer)),
+        supervise(() =>
+          runCommand(spec, queryClient, input, { ...options, onSaved }, madeFor, answer),
+        ),
       );
       writes.set(key, { places, saving });
       return saving;

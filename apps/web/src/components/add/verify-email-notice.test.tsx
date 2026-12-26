@@ -9,18 +9,20 @@ type Sent = {
   readonly captcha: string | undefined;
 };
 const sent: Sent[] = [];
+const client = {
+  sendVerificationEmail: async (
+    request: { readonly email: string; readonly callbackURL: string },
+    options?: { readonly headers?: Record<string, string> },
+  ) => {
+    sent.push({ ...request, captcha: options?.headers?.["x-captcha-response"] });
+    return { data: { status: true }, error: null };
+  },
+};
 const realClient = await import("@/lib/auth-client");
 await mock.module("@/lib/auth-client", () => ({
   ...realClient,
-  authClient: {
-    sendVerificationEmail: async (
-      request: { readonly email: string; readonly callbackURL: string },
-      options?: { readonly headers?: Record<string, string> },
-    ) => {
-      sent.push({ ...request, captcha: options?.headers?.["x-captcha-response"] });
-      return { data: { status: true }, error: null };
-    },
-  },
+  forAccount: <Value,>(_account: string | null, call: (accountClient: typeof client) => Value) =>
+    call(client),
 }));
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
 

@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import { authClient, endSession } from "@/lib/auth-client";
+import { endSession, forAccount } from "@/lib/auth-client";
 import { toast } from "@/components/ui/toast";
 import { useForm } from "@tanstack/react-form";
 import { useRead } from "@/data/client";
@@ -22,6 +22,7 @@ import {
 import { useState } from "react";
 import * as z from "zod";
 import { SettingsRow } from "./settings-row";
+import { signedInAccount, useShownAccount } from "@/lib/signed-in-account";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { FreshSignInNotice } from "./sign-in-again";
 
@@ -33,6 +34,7 @@ export function DeleteAccount() {
   const isTriggerDisabled = isPending || isLoadingError;
   const [needsFreshSignIn, setNeedsFreshSignIn] = useState(false);
   const { status, run } = useButtonStatus();
+  const account = useShownAccount();
 
   const form = useForm({
     defaultValues: {
@@ -43,11 +45,14 @@ export function DeleteAccount() {
       const deleted = await run(
         () =>
           endSession(() =>
-            authClient.deleteUser(hasCredentialAccount ? { password: value.password } : {}),
+            forAccount(account, (client) =>
+              client.deleteUser(hasCredentialAccount ? { password: value.password } : {}),
+            ),
           ),
         (ended) => ended.isOk(),
       );
       if (deleted.isErr()) {
+        if (signedInAccount() !== account) return;
         if (isStaleSignIn(deleted.error)) {
           setNeedsFreshSignIn(true);
           return;

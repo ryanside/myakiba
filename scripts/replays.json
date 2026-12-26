@@ -6241,6 +6241,146 @@
       "bug": "the Shop filters never listed Unassigned, though Orders and Collection Items without a Shop exist and links use that filter",
       "test": "apps/web/src/components/vocabulary-fields.test.tsx",
       "fixed": ["the orderShops filter offers Unassigned when a record has no Shop"]
+    },
+    {
+      "fix": "e1263d3a742f0cad9ee6f90243e4334df1b7b129",
+      "bug": "The server ran each request of a window that still showed the last account for the account signed in since, so Empty Trash in one emptied another person's Trash.",
+      "test": "apps/server/src/boundary/shown-account.test.ts",
+      "fixed": [
+        "DELETE /trash from a page that shows Alice does nothing to Bob, who is signed in",
+        "POST /lists from a page that shows Alice does nothing to Bob, who is signed in",
+        "GET /lists?limit=10&offset=0 from a page that shows Alice does nothing to Bob, who is signed in",
+        "GET /trash?limit=10&offset=0 from a page that shows Alice does nothing to Bob, who is signed in",
+        "POST /auth/delete-user from a page that shows Alice does nothing to Bob, who is signed in",
+        "POST /auth/change-password from a page that shows Alice does nothing to Bob, who is signed in",
+        "POST /auth/update-user from a page that shows Alice does nothing to Bob, who is signed in",
+        "POST /auth/unlink-account from a page that shows Alice does nothing to Bob, who is signed in",
+        "POST /auth/revoke-other-sessions from a page that shows Alice does nothing to Bob, who is signed in",
+        "GET /auth/list-sessions from a page that shows Alice does nothing to Bob, who is signed in",
+        "GET /auth/list-accounts from a page that shows Alice does nothing to Bob, who is signed in"
+      ]
+    },
+    {
+      "fix": "346fb85991c095ea83eb9b11cf470ad9f2ed517d",
+      "bug": "A window that had not heard of a sign-in at the site's other address sent its writes for the new account and painted that account's data in the old one's page.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": [
+        "a first click on Empty Trash in Alice's window does nothing to Bob, and the window becomes Bob's",
+        "a first click on New List in Alice's window does nothing to Bob, and the window becomes Bob's",
+        "a first click on Paid in Alice's window does nothing to Bob, and the window becomes Bob's",
+        "a first click on Change password in Alice's window does nothing to Bob, and the window becomes Bob's",
+        "a first click on Upload in Alice's window does nothing to Bob, and the window becomes Bob's",
+        "Delete Account in Alice's window does not delete Bob",
+        "a refetch in Alice's window never shows Bob's data on her page",
+        "Order edits that waited behind another are not sent once Bob is signed in",
+        "an upload that waited for its turn is not sent for Bob",
+        "a write still patching the cache when Bob signs in is not sent for him",
+        "a handler of Alice's page that goes on after Bob signs in neither writes nor patches",
+        "Alice's page goes at once, even while the router is slow to open Bob's"
+      ]
+    },
+    {
+      "fix": "eb2660bf8ff4b3be9ab46f6e1f3591ea9bda8b30",
+      "bug": "A visible window kept the pages of an account signed out at the site's other address until it was hidden and shown again.",
+      "test": "apps/web/src/components/auth/session-on-return.test.tsx",
+      "fixed": [
+        "a window that gets focus finds that its account signed out on another address",
+        "a tab that gets focus first and then shows has its session checked once",
+        "a person who switches windows quickly has the session checked once a second, the last switch included",
+        "a signed-out page is checked when its tab shows again, not when a captcha gives the focus back"
+      ]
+    },
+    {
+      "fix": "af149f92d1b4d6cdde766e7885fdb4f3b5888242",
+      "bug": "A cancelled Google sign-in never said that it was not finished.",
+      "test": "apps/web/src/components/auth/google-sign-in.test.tsx",
+      "fixed": [
+        "Google sign-in opens consent without navigating through the signed-out app",
+        "Google signup opens consent without navigating through the signed-out app",
+        "/login says so when Google sends the person back with access_denied",
+        "/signup says so when Google sends the person back with access_denied",
+        "/login says so when Google sends the person back with state_mismatch",
+        "/signup says so when Google sends the person back with account_not_linked"
+      ],
+      "testAt": "56edde692ede83650ad9fe7d926a9c602737bdd6",
+      "reason": "Later versions of these tests also send Google's error description, which this fix left in the URL."
+    },
+    {
+      "fix": "af149f92d1b4d6cdde766e7885fdb4f3b5888242",
+      "bug": "A cancelled Google connect in Settings kept its error code in the URL and did not say that it was not finished.",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": [
+        "a Google link that failed with access_denied says why",
+        "a Google link that failed with email_does_not_match says why",
+        "a Google link that failed with account_already_linked_to_different_user says why",
+        "a Google link that failed with unable_to_link_account says why"
+      ],
+      "testAt": "56edde692ede83650ad9fe7d926a9c602737bdd6",
+      "reason": "Later versions of these tests also send Google's error description, which this fix left in the URL."
+    },
+    {
+      "fix": "af149f92d1b4d6cdde766e7885fdb4f3b5888242",
+      "bug": "A Google sign-in whose state Better Auth had lost ended on the homepage of the API's address without a word.",
+      "test": "packages/auth/src/google-errors.test.ts",
+      "fixed": ["a sign-in Better Auth no longer knows goes to the login page with its error"]
+    },
+    {
+      "fix": "81aa6b82c2e0291b776e0365398ed290cce4874a",
+      "bug": "A page being signed out named no account, and Better Auth's calls named the account of the moment they went out, so a click in the gap changed or deleted the account signed in since.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": [
+        "a refetch in a page that is being signed out never shows who signed in since",
+        "Delete Account in a page that is being signed out does not delete who signed in since",
+        "a form opened in a page that is being signed out does not write for who signed in since",
+        "Change password pressed just before this window hears of Bob is not sent for him",
+        "Rename pressed just before this window hears of Bob is not sent for him",
+        "Resend pressed just before this window hears of Bob is not sent for him",
+        "Delete Account submitted just before this window hears of Bob does not delete him",
+        "Connect Google pressed just before this window hears of Bob is not sent for him",
+        "Disconnect Google pressed just before this window hears of Bob is not sent for him",
+        "a Better Auth call names the account it was made for, whoever is current when it goes out",
+        "after a sign-out, a request about no signed-in account is not refused"
+      ]
+    },
+    {
+      "fix": "42eb9dc221aeac2b2c2be2aa82e34f32d6e4f0f7",
+      "bug": "A write that saved after another account signed in told its handler that it had saved, so the handler went on in that account's page.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": ["a write that saved after Bob signed in does not let its handler go on in his page"]
+    },
+    {
+      "fix": "948873b3b33986a49269c3b10c71d08c932bd28b",
+      "bug": "A refusal was settled by a session check that began before the other account signed in, so the window kept the last account's page.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": ["a refusal is not settled by a session check that began before Bob signed in"]
+    },
+    {
+      "fix": "948873b3b33986a49269c3b10c71d08c932bd28b",
+      "bug": "A return to the window while a session check was out was lost, so a sign-out after that check began went unseen.",
+      "test": "apps/web/src/components/auth/session-on-return.test.tsx",
+      "fixed": ["a return while a check is still out has the session checked once more after it"]
+    },
+    {
+      "fix": "e09a1d13b8f29008bb6a9bb673ef4d026dfb4f59",
+      "bug": "Google's error description stayed in the URL of the login and signup pages after its code was dropped.",
+      "test": "apps/web/src/components/auth/google-sign-in.test.tsx",
+      "fixed": [
+        "/login says so when Google sends the person back with access_denied",
+        "/signup says so when Google sends the person back with access_denied",
+        "/login says so when Google sends the person back with state_mismatch",
+        "/signup says so when Google sends the person back with account_not_linked"
+      ]
+    },
+    {
+      "fix": "e09a1d13b8f29008bb6a9bb673ef4d026dfb4f59",
+      "bug": "Google's error description stayed in the URL of Settings after its code was dropped.",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": [
+        "a Google link that failed with access_denied says why",
+        "a Google link that failed with email_does_not_match says why",
+        "a Google link that failed with account_already_linked_to_different_user says why",
+        "a Google link that failed with unable_to_link_account says why"
+      ]
     }
   ]
 }

@@ -14,6 +14,7 @@ import { signedInSession } from "../../../test/session";
 import { stubFetch } from "../../../test/app-route";
 
 const { Route: appRoute } = await import("@/routes/(app)/route");
+const { setSignedInAccount } = await import("@/lib/signed-in-account");
 
 const DESKTOP_WIDTH = 1440;
 const PHONE_WIDTH = 390;
@@ -26,6 +27,7 @@ function resizeWindow(width: number) {
 
 afterEach(() => {
   resetAuthAnswers();
+  setSignedInAccount(null);
   window.happyDOM.setInnerWidth(1024);
 });
 
@@ -33,6 +35,7 @@ async function openAppShellAsNewAccount() {
   stubFetch(() => Response.json(null));
   answerAuth(() => Response.json({ status: true }));
   const session = signedInSession({ user: { hasSeenOnboarding: false } });
+  setSignedInAccount(session.user.id);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({

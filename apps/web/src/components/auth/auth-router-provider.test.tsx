@@ -56,10 +56,10 @@ let account: NonNullable<Session> = session;
 let ownerLoads = 0;
 
 answerFetch(async (request) => {
-  const { url } = request;
+  const { pathname: url } = new URL(request.url);
   if (url.endsWith("/account-type"))
     return Response.json({ hasCredentialAccount: endFailure === "password" });
-  if (new URL(url).pathname.endsWith("/orders")) {
+  if (url.endsWith("/orders")) {
     return Response.json({
       items: [],
       totalCount: 0,
@@ -125,6 +125,7 @@ const { default: UserMenu } = await import("@/components/sidebar/user-menu");
 const { Route: loginRoute } = await import("@/routes/(auth)/login");
 const { Route: appRoute } = await import("@/routes/(app)/route");
 const { authClient } = await import("@/lib/auth-client");
+const { ShownAccountProvider } = await import("@/lib/signed-in-account");
 const { toast, Toaster } = await import("@/components/ui/toast");
 const { Preferences } = await import("@/components/settings/preferences");
 const { useUserPreferences } = await import("@/hooks/use-user-preferences");
@@ -174,12 +175,17 @@ const owner = rootedRead("dashboard", {
   staleTime: 5 * 60 * 1000,
 });
 
+const appRouteApi = getRouteApi("/(app)");
+
 function AppShell() {
   shellRenders++;
+  const { user } = appRouteApi.useRouteContext().session;
   return (
-    <div data-testid="app-shell">
-      <Outlet />
-    </div>
+    <ShownAccountProvider key={user.id} value={user.id}>
+      <div data-testid="app-shell">
+        <Outlet />
+      </div>
+    </ShownAccountProvider>
   );
 }
 
@@ -207,8 +213,6 @@ function tabStorage() {
     sessionStorage.getItem(sessionStorage.key(index) ?? ""),
   ).join("\n");
 }
-
-const appRouteApi = getRouteApi("/(app)");
 
 function Settings() {
   const { user } = appRouteApi.useRouteContext().session;

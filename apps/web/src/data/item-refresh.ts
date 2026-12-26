@@ -9,6 +9,7 @@ import { requireExtension } from "@/lib/extension-gate";
 import type { ExtensionFetchEvent, ItemFetchFailure } from "@/lib/extension-bridge";
 import { setExtensionPrompt } from "@/lib/extension-prompt";
 import type { ExtensionPrompt } from "@/lib/extension-prompt";
+import { accountToSendFor, sendFor } from "@/lib/signed-in-account";
 import { requestRefresh } from "@/queries/item";
 import type { ApiFailure } from "./api";
 import { inUploadSlot } from "./upload-slots";
@@ -116,7 +117,8 @@ export async function refreshItemWithExtension(
   externalId: number,
   { clock = refreshClock }: { readonly clock?: RefreshClock } = {},
 ): Promise<Result<Refreshed, RefreshFailure | ApiFailure>> {
+  const account = accountToSendFor();
   const fetched = await fetchForRefresh(externalId, clock);
   if (fetched.isErr()) return Result.err(fetched.error);
-  return inUploadSlot(() => requestRefresh(externalId, fetched.value));
+  return sendFor(account, () => inUploadSlot(() => requestRefresh(externalId, fetched.value)));
 }
