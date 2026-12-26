@@ -22,29 +22,23 @@ const CALENDAR_RELEASE_SKELETON_ROWS = [
   { id: "second", titleWidth: "w-28", detailWidth: "w-20" },
 ] as const;
 
-interface CalendarReleaseListProps<TItem> {
-  readonly items: readonly TItem[];
-  readonly getDate: (item: TItem) => ReleaseDate | null;
-  readonly getKey: (item: TItem) => string;
-  readonly renderRow: (item: TItem) => ReactNode;
+interface CalendarReleaseListProps {
+  readonly items: readonly CalendarRelease[];
+  readonly renderRow: (item: CalendarRelease) => ReactNode;
   readonly emptyLabel: string;
-  readonly selectedDays?: ReadonlySet<number>;
+  readonly selectedDays: ReadonlySet<number>;
 }
 
-function CalendarReleaseList<TItem>({
+function CalendarReleaseList({
   items,
-  getDate,
-  getKey,
   renderRow,
   emptyLabel,
   selectedDays,
-}: CalendarReleaseListProps<TItem>): ReactNode {
-  const isFilteringByDay = selectedDays != null && selectedDays.size > 0;
+}: CalendarReleaseListProps): ReactNode {
   const groups = useMemo(() => {
-    const map = new Map<string, { date: ReleaseDate; items: TItem[] }>();
+    const map = new Map<string, { date: ReleaseDate; items: CalendarRelease[] }>();
     for (const item of items) {
-      const date = getDate(item);
-      if (!date) continue;
+      const { date } = item;
       const key = releaseDateKey(date);
       const existing = map.get(key);
       if (existing) {
@@ -54,7 +48,7 @@ function CalendarReleaseList<TItem>({
       }
     }
     return [...map.entries()].toSorted(([, a], [, b]) => releaseCalendarOrder(a.date, b.date));
-  }, [items, getDate]);
+  }, [items]);
 
   if (groups.length === 0) {
     return (
@@ -65,7 +59,7 @@ function CalendarReleaseList<TItem>({
   return (
     <ol className="flex flex-col gap-5">
       {groups.map(([key, { date, items: dayItems }]) => {
-        const isSelected = isFilteringByDay && onSelectedDay(date, selectedDays);
+        const isSelected = onSelectedDay(date, selectedDays);
         const caption = releaseGroupCaption(date);
 
         return (
@@ -89,7 +83,7 @@ function CalendarReleaseList<TItem>({
             )}
             <ul>
               {dayItems.map((item) => (
-                <li key={getKey(item)}>{renderRow(item)}</li>
+                <li key={item.key}>{renderRow(item)}</li>
               ))}
             </ul>
           </li>
@@ -98,9 +92,6 @@ function CalendarReleaseList<TItem>({
     </ol>
   );
 }
-
-const releaseDateOf = (release: CalendarRelease) => release.date;
-const releaseKeyOf = (release: CalendarRelease) => release.key;
 
 function emptyMonthText(view: CalendarView, paid: boolean | undefined): string {
   let filter = "";
@@ -147,8 +138,6 @@ export function CalendarReleasePanel({
     <FilteredReleaseList
       rows={rows}
       selectedDays={selectedDays}
-      getDate={releaseDateOf}
-      getKey={releaseKeyOf}
       renderRow={(release) =>
         release.kind === "order" ? (
           <CalendarOrderRow order={release.order} currency={currency} locale={locale} />
@@ -235,56 +224,34 @@ function CalendarOrderRowSkeleton({
   );
 }
 
-interface FilteredReleaseListProps<TItem> {
-  readonly rows: readonly TItem[];
+interface FilteredReleaseListProps {
+  readonly rows: readonly CalendarRelease[];
   readonly selectedDays: ReadonlySet<number>;
-  readonly getDate: (row: TItem) => ReleaseDate | null;
-  readonly getKey: (row: TItem) => string;
-  readonly renderRow: (row: TItem) => ReactNode;
+  readonly renderRow: (row: CalendarRelease) => ReactNode;
   readonly emptyMonthLabel: string;
   readonly emptyFilteredLabel: string;
 }
 
-function FilteredReleaseList<TItem>({
+function FilteredReleaseList({
   rows,
   selectedDays,
-  getDate,
-  getKey,
   renderRow,
   emptyMonthLabel,
   emptyFilteredLabel,
-}: FilteredReleaseListProps<TItem>): ReactNode {
-  const sortedRows = useMemo(() => {
-    const valid = rows.filter((row): row is TItem => getDate(row) != null);
-    return valid.toSorted((a, b) => {
-      const dateA = getDate(a);
-      const dateB = getDate(b);
-      if (!dateA || !dateB) return 0;
-      return releaseCalendarOrder(dateA, dateB);
-    });
-  }, [rows, getDate]);
-
-  const filteredRows = useMemo(() => {
-    if (selectedDays.size === 0) return sortedRows;
-    return sortedRows.filter((row) => {
-      const date = getDate(row);
-      return date !== null && onSelectedDay(date, selectedDays);
-    });
-  }, [sortedRows, selectedDays, getDate]);
-
-  const hasMonthData = sortedRows.length > 0;
-  const isFilteringEmpty = hasMonthData && filteredRows.length === 0;
-  const emptyLabel = isFilteringEmpty ? emptyFilteredLabel : emptyMonthLabel;
+}: FilteredReleaseListProps): ReactNode {
+  const filteredRows = useMemo(
+    () =>
+      selectedDays.size === 0 ? rows : rows.filter((row) => onSelectedDay(row.date, selectedDays)),
+    [rows, selectedDays],
+  );
 
   return (
     <div className="animate-data-in flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <div className="min-h-0 flex-1 overflow-y-auto pb-6 scroll-fade-b">
         <CalendarReleaseList
           items={filteredRows}
-          getDate={getDate}
-          getKey={getKey}
           renderRow={renderRow}
-          emptyLabel={emptyLabel}
+          emptyLabel={rows.length > 0 ? emptyFilteredLabel : emptyMonthLabel}
           selectedDays={selectedDays}
         />
       </div>

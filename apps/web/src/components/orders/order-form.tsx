@@ -3,12 +3,7 @@ import { acceptedMoneyToMinorUnits, moneyDraft } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
 import { useForm } from "@tanstack/react-form";
 import { Button } from "@/components/ui/button";
-import {
-  StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
-  useButtonStatus,
-} from "@/components/ui/status-button";
+import { StatusButton } from "@/components/ui/status-button";
 import {
   Dialog,
   DialogClose,
@@ -126,8 +121,6 @@ function MergeOrderDialog({ renderTrigger, ...props }: MergeOrderFormProps) {
 const MERGED_ORDER_TITLE = "New Merged Order";
 const NOTES_PAST_LIMIT = `The merged Orders' notes together pass the ${WRITE_LIMITS.notes.toLocaleString("en-US")}-character limit. Shorten them to merge.`;
 const notesTooLong = (notes: string) => notes.length > WRITE_LIMITS.notes;
-const mergedNotesFit = ({ value }: { readonly value: { readonly notes: string } }) =>
-  notesTooLong(value.notes) ? NOTES_PAST_LIMIT : undefined;
 
 function MergeOrderFormContent(
   props: DeferredMergeOrderFormProps & { readonly close: () => void },
@@ -166,15 +159,11 @@ function OrderFormContent(
     readonly close: () => void;
   },
 ) {
-  const { type, currency, initial, close } = props;
-  const orderData =
-    type === "edit-order" ? (props as DeferredEditOrderFormProps).orderData : undefined;
+  const { currency, initial, close } = props;
 
-  const { status: buttonStatus, run } = useButtonStatus();
   const notesReasonId = useId();
   const [alsoUpdateItems, setAlsoUpdateItems] = useState(true);
   const form = useForm({
-    validators: type === "merge" ? { onSubmit: mergedNotesFit } : {},
     defaultValues: {
       ...initial,
       shippingFee: moneyDraft(initial.shippingFee, currency),
@@ -183,50 +172,46 @@ function OrderFormContent(
       tariffs: moneyDraft(initial.tariffs, currency),
       miscFees: moneyDraft(initial.miscFees, currency),
     },
-    onSubmit: ({ value }) =>
-      run(async (): Saving => {
-        const base: NewOrder = {
-          title: value.title,
-          shop: value.shop,
-          orderDate: value.orderDate || null,
-          releaseDate: value.releaseDate || null,
-          paymentDate: value.paymentDate || null,
-          shippingDate: value.shippingDate || null,
-          collectionDate: value.collectionDate || null,
-          status: value.status,
-          paid: value.paid,
-          shippingMethod: value.shippingMethod || "n/a",
-          shippingFee: acceptedMoneyToMinorUnits(value.shippingFee),
-          taxes: acceptedMoneyToMinorUnits(value.taxes),
-          duties: acceptedMoneyToMinorUnits(value.duties),
-          tariffs: acceptedMoneyToMinorUnits(value.tariffs),
-          miscFees: acceptedMoneyToMinorUnits(value.miscFees),
-          notes: value.notes,
-        };
+    onSubmit: async ({ value }) => {
+      const base: NewOrder = {
+        title: value.title,
+        shop: value.shop,
+        orderDate: value.orderDate || null,
+        releaseDate: value.releaseDate || null,
+        paymentDate: value.paymentDate || null,
+        shippingDate: value.shippingDate || null,
+        collectionDate: value.collectionDate || null,
+        status: value.status,
+        paid: value.paid,
+        shippingMethod: value.shippingMethod || "n/a",
+        shippingFee: acceptedMoneyToMinorUnits(value.shippingFee),
+        taxes: acceptedMoneyToMinorUnits(value.taxes),
+        duties: acceptedMoneyToMinorUnits(value.duties),
+        tariffs: acceptedMoneyToMinorUnits(value.tariffs),
+        miscFees: acceptedMoneyToMinorUnits(value.miscFees),
+        notes: value.notes,
+      };
 
-        if (type === "edit-order") {
-          const { callbackFn, orderData: editOrderData } = props as DeferredEditOrderFormProps;
-          const changed = changedFields(initial, base);
-          const fields = Object.keys(changed);
-          if (fields.length === 0) {
-            close();
-            return Result.ok();
-          }
-          const saved = await callbackFn(
-            { orderId: editOrderData.orderId, ...changed },
-            alsoUpdateItems ? cascadeToItems(fields) : [],
-          );
-          // A failed write already rolled back and said why, so the form stays open to retry.
-          if (saved.isErr()) return saved;
-        } else {
-          const { callbackFn, orderIds, clearSelections } = props as DeferredMergeOrderFormProps;
-          const saved = await callbackFn(base, orderIds);
-          if (saved.isErr()) return saved;
-          clearSelections();
+      if (props.type === "edit-order") {
+        const changed = changedFields(initial, base);
+        const fields = Object.keys(changed);
+        if (fields.length === 0) {
+          close();
+          return;
         }
-        close();
-        return Result.ok();
-      }, closesOnSuccess),
+        const saved = await props.callbackFn(
+          { orderId: props.orderData.orderId, ...changed },
+          alsoUpdateItems ? cascadeToItems(fields) : [],
+        );
+        // A failed write already rolled back and said why, so the form stays open to retry.
+        if (saved.isErr()) return;
+      } else {
+        const saved = await props.callbackFn(base, props.orderIds);
+        if (saved.isErr()) return;
+        props.clearSelections();
+      }
+      close();
+    },
   });
 
   const formFields = (
@@ -259,7 +244,6 @@ function OrderFormContent(
         <div className="grid grid-cols-2 gap-3">
           <form.Field
             name="status"
-            validators={{ onChange: z.enum(ORDER_STATUSES, "Status is required") }}
             children={(field) => (
               <div className="grid gap-1.5">
                 <Label htmlFor={field.name}>Status</Label>
@@ -292,11 +276,6 @@ function OrderFormContent(
                     ))}
                   </SelectContent>
                 </Select>
-                {field.state.meta.errors.length > 0 && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {String(field.state.meta.errors[0])}
-                  </p>
-                )}
               </div>
             )}
           />
@@ -358,14 +337,14 @@ function OrderFormContent(
                 <PopoverReleaseDateCell
                   id={field.name}
                   value={field.state.value ?? null}
-                  orderId={type === "edit-order" ? orderData?.orderId : undefined}
+                  orderId={props.type === "edit-order" ? props.orderData.orderId : undefined}
                   onSubmit={async (value) => {
                     field.handleChange(value);
                     return Result.ok();
                   }}
                   triggerVariant="outline"
                   triggerClassName="w-full justify-start"
-                  placeholder={type === "edit-order" ? "Select release" : "Select date"}
+                  placeholder={props.type === "edit-order" ? "Select release" : "Select date"}
                 />
               </div>
             )}
@@ -428,7 +407,6 @@ function OrderFormContent(
 
           <form.Field
             name="shippingMethod"
-            validators={{ onChange: z.enum(SHIPPING_METHODS, "Shipping method is required") }}
             children={(field) => (
               <div className="grid gap-1.5">
                 <Label htmlFor={field.name}>Shipping Method</Label>
@@ -491,20 +469,18 @@ function OrderFormContent(
     </div>
   );
 
-  if (type === "edit-order") {
+  if (props.type === "edit-order") {
     return (
       <SheetContent side="right" className="h-full data-[side=right]:w-full sm:max-w-lg!">
         <form className="flex max-h-full flex-col" onSubmit={formSubmitHandler(form)}>
           <SheetHeader>
             <SheetTitle>Edit Order</SheetTitle>
-            <SheetDescription>
-              {orderData ? orderData.title : "Edit the selected order."}
-            </SheetDescription>
+            <SheetDescription>{props.orderData.title}</SheetDescription>
           </SheetHeader>
           <div className="min-h-0 overflow-y-auto max-h-[70vh] px-2 scroll-fade-b">
             {formFields}
           </div>
-          {orderData && orderData.itemCount > 0 ? (
+          {props.orderData.itemCount > 0 ? (
             <AlsoUpdateItems
               checked={alsoUpdateItems}
               onCheckedChange={setAlsoUpdateItems}
@@ -528,7 +504,7 @@ function OrderFormContent(
               children={([canSubmit, isSubmitting]) => (
                 <StatusButton
                   type="submit"
-                  status={formSubmitStatus(buttonStatus, isSubmitting)}
+                  status={isSubmitting ? "loading" : "idle"}
                   disabled={!canSubmit}
                   variant="default"
                   className="w-full flex-1"
@@ -549,8 +525,7 @@ function OrderFormContent(
         <DialogHeader>
           <DialogTitle>Merge Orders</DialogTitle>
           <DialogDescription>
-            Merge the selected {(props as DeferredMergeOrderFormProps).orderIds.size} orders into a
-            new order.
+            Merge the selected {props.orderIds.size} orders into a new order.
           </DialogDescription>
         </DialogHeader>
 
@@ -589,7 +564,7 @@ function OrderFormContent(
             children={([canSubmit, isSubmitting, tooLong]) => (
               <StatusButton
                 type="submit"
-                status={formSubmitStatus(buttonStatus, isSubmitting)}
+                status={isSubmitting ? "loading" : "idle"}
                 disabled={!canSubmit || tooLong}
                 aria-describedby={tooLong ? notesReasonId : undefined}
                 variant="default"

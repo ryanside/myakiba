@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { ReactNode } from "react";
 import type { ExpensesShippingResponse } from "@myakiba/contracts/expenses/schema";
 import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
@@ -12,33 +11,25 @@ import { cn } from "@/lib/utils";
 export function Breakdown({
   data,
   isLoading,
-  isError,
   currency,
   locale,
 }: {
   readonly data: ExpensesShippingResponse | undefined;
   readonly isLoading: boolean;
-  readonly isError: boolean;
   readonly currency: Currency;
   readonly locale: string;
 }): ReactNode {
-  const entries = useMemo(
-    () =>
-      (data?.breakdown ?? []).map((entry) => ({
-        ...entry,
-        id: entry.method,
-        label: entry.method,
-        color:
-          EXPENSE_CHART_COLORS[SHIPPING_METHODS.indexOf(entry.method)] ?? EXPENSE_CHART_COLORS[0],
-      })),
-    [data?.breakdown],
-  );
+  const entries = (data?.breakdown ?? []).map((entry) => ({
+    ...entry,
+    id: entry.method,
+    label: entry.method,
+    color: EXPENSE_CHART_COLORS[SHIPPING_METHODS.indexOf(entry.method)] ?? EXPENSE_CHART_COLORS[0],
+  }));
   return (
     <ExpensePanel title="Spend by method" className="min-h-80" panelClassName="flex flex-col gap-3">
       <BreakdownChart
         data={entries}
         isLoading={isLoading}
-        isError={isError}
         emptyMessage="No shipping spend."
         variant="scrollable"
       >

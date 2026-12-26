@@ -1,5 +1,6 @@
 import { useDndContext } from "@dnd-kit/core";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import * as React from "react";
 import { Badge } from "@/components/reui/badge";
@@ -45,7 +46,6 @@ import { ORDER_STATUS_COLORS } from "@/lib/orders";
 import { OverdueBadge } from "@/components/orders/overdue-badge";
 import { PaidCheckbox } from "@/components/orders/payment";
 import { getCurrencyLocale } from "@/lib/locale";
-import Loader from "../loader";
 
 interface OrdersKanbanProps {
   orders: readonly DashboardKanbanOrder[];
@@ -113,27 +113,15 @@ function dateOf(order: DashboardKanbanOrder, field: OrderDateField): OrderDateCh
     : { field, date: order[field] ?? null };
 }
 
-interface OrderCardProps extends Omit<
-  React.ComponentProps<typeof KanbanItem>,
-  "value" | "children"
-> {
+interface OrderCardProps {
   order: DashboardKanbanOrder;
   currency: Currency;
   dateFormat: DateFormat;
-  asHandle?: boolean;
   onDateChange: (orderId: string, change: OrderDateChange) => Saving;
   onPaidChange: (orderId: string, paid: boolean) => Saving;
 }
 
-function Card({
-  order,
-  currency,
-  dateFormat,
-  asHandle,
-  onDateChange,
-  onPaidChange,
-  ...props
-}: OrderCardProps) {
+function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: OrderCardProps) {
   const locale = getCurrencyLocale(currency);
 
   const content = (
@@ -243,8 +231,8 @@ function Card({
   );
 
   return (
-    <KanbanItem value={order.orderId} {...props}>
-      {asHandle ? <KanbanItemHandle>{content}</KanbanItemHandle> : content}
+    <KanbanItem value={order.orderId}>
+      <KanbanItemHandle>{content}</KanbanItemHandle>
     </KanbanItem>
   );
 }
@@ -261,7 +249,6 @@ interface OrderColumnProps {
   readonly isLoading: boolean;
   readonly currency: Currency;
   readonly dateFormat: DateFormat;
-  readonly isOverlay?: boolean;
   readonly onDateChange: (orderId: string, change: OrderDateChange) => Saving;
   readonly onPaidChange: (orderId: string, paid: boolean) => Saving;
 }
@@ -272,16 +259,19 @@ function ColumnBody({
   isLoading,
   currency,
   dateFormat,
-  asHandle,
   onDateChange,
   onPaidChange,
 }: Pick<
   OrderColumnProps,
   "orders" | "cutCount" | "isLoading" | "currency" | "dateFormat" | "onDateChange" | "onPaidChange"
-> & {
-  readonly asHandle: boolean;
-}) {
-  if (isLoading) return <Loader className="justify-start pt-4" />;
+>) {
+  if (isLoading) {
+    return (
+      <div className="flex size-full justify-center pt-4">
+        <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />
+      </div>
+    );
+  }
   if (orders.length === 0) {
     return (
       <p className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-foreground/10 px-3 text-center text-xs text-muted-foreground">
@@ -295,7 +285,6 @@ function ColumnBody({
       order={order}
       currency={currency}
       dateFormat={dateFormat}
-      asHandle={asHandle}
       onDateChange={onDateChange}
       onPaidChange={onPaidChange}
     />
@@ -312,7 +301,6 @@ function OrderColumn({
   isLoading,
   currency,
   dateFormat,
-  isOverlay,
   onDateChange,
   onPaidChange,
 }: OrderColumnProps) {
@@ -320,7 +308,7 @@ function OrderColumn({
 
   return (
     <KanbanColumn value={columnId} className="snap-start">
-      <Frame variant="ghost" spacing="sm" className="h-full min-h-0">
+      <Frame variant="ghost" className="h-full min-h-0">
         <FrameHeader className="flex flex-col gap-1 px-0.5 pt-0">
           <div className="flex min-h-5 items-center gap-2">
             <div className={cn("size-2 rounded-full", col.color)} />
@@ -352,7 +340,6 @@ function OrderColumn({
             isLoading={isLoading}
             currency={currency}
             dateFormat={dateFormat}
-            asHandle={!isOverlay}
             onDateChange={onDateChange}
             onPaidChange={onPaidChange}
           />

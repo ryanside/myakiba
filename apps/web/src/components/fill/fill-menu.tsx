@@ -242,10 +242,6 @@ function FillEditor({
           <span className="text-sm leading-none font-medium">{label}</span>
           <Rating
             rating={draft.score}
-            maxRating={10}
-            size="md"
-            editable
-            showValue
             starClassName="w-7 tabular-nums"
             aria-label={`Score for every selected ${noun.one}`}
             onRatingChange={(score) => set({ score: score === draft.score ? 0 : score })}

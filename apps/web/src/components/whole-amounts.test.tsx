@@ -237,8 +237,8 @@ test("a won fee left alone keeps its stored fraction when another fee is saved",
   render(
     <PopoverMultiInputCell
       inputs={[
-        { title: "Shipping", type: "currency", value: 5025, name: "shippingFee" },
-        { title: "Taxes", type: "currency", value: 0, name: "taxes" },
+        { title: "Shipping", value: 5025, name: "shippingFee" },
+        { title: "Taxes", value: 0, name: "taxes" },
       ]}
       totalAmount={5025}
       currency="KRW"

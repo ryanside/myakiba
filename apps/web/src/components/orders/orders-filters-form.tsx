@@ -251,7 +251,6 @@ function OrdersFiltersDraft({
         )}
       />
 
-      {/* Shop */}
       <form.Field
         name="shop"
         children={(field) => (
@@ -268,9 +267,7 @@ function OrdersFiltersDraft({
         )}
       />
 
-      {/* Date Range Filters */}
       <div className="space-y-4">
-        {/* Release Date */}
         <Field>
           <Label>Release Date</Label>
           <form.Field
@@ -437,7 +434,6 @@ function OrdersFiltersDraft({
         </Field>
       </div>
 
-      {/* Total Range */}
       <Field>
         <FieldTitle>Total Range</FieldTitle>
         <div className="grid grid-cols-2 gap-2">
@@ -446,7 +442,6 @@ function OrdersFiltersDraft({
         </div>
       </Field>
 
-      {/* Shipping Fee Range */}
       <Field>
         <FieldTitle>Shipping Fee Range</FieldTitle>
         <div className="grid grid-cols-2 gap-2">

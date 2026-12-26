@@ -158,7 +158,6 @@ export function VocabularyFilterField({
         key={term.value}
         checked={chosen.has(term.value)}
         onCheckedChange={(checked) => toggle(term.value, checked)}
-        onSelect={(event) => event.preventDefault()}
       >
         <span className="min-w-0 truncate">{label(term.value)}</span>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">{term.count}</span>

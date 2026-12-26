@@ -156,9 +156,7 @@ export function createOrdersColumns({
           </RecordLink>
         </div>
       )),
-      enableSorting: true,
       enableHiding: false,
-      enableResizing: true,
       size: 212,
       meta: {
         headerTitle: "Order",
@@ -167,12 +165,8 @@ export function createOrdersColumns({
     },
     {
       accessorKey: "shop",
-      id: "shop",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shop", (order, edit) => <InlineShopCell value={order.shop} {...edit} />),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 140,
       meta: {
         headerTitle: "Shop",
@@ -181,7 +175,6 @@ export function createOrdersColumns({
     },
     {
       accessorKey: "shippingMethod",
-      id: "shippingMethod",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shippingMethod", (order, { disabled, onSubmit }) => (
         <div className="space-y-px">
@@ -194,9 +187,6 @@ export function createOrdersColumns({
           />
         </div>
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 115,
       meta: {
         headerTitle: "Shipping",
@@ -205,7 +195,6 @@ export function createOrdersColumns({
     },
     {
       accessorKey: "releaseDate",
-      id: "releaseDate",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("releaseDate", (order, edit) => (
         <PopoverReleaseDateCell
@@ -216,9 +205,6 @@ export function createOrdersColumns({
           {...edit}
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 95,
       meta: {
         headerTitle: "Release",
@@ -291,12 +277,8 @@ export function createOrdersColumns({
     },
     {
       accessorKey: "itemCount",
-      id: "itemCount",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: ({ row }) => <OrderItemCountCell row={row} />,
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 88,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -306,7 +288,6 @@ export function createOrdersColumns({
     },
     {
       accessorKey: "total",
-      id: "total",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: withOrderPending(({ row }, isPending) => {
         const order = row.original;
@@ -314,31 +295,26 @@ export function createOrdersColumns({
           {
             title: "Shipping",
             name: "shippingFee",
-            type: "currency" as const,
             value: order.shippingFee,
           },
           {
             title: "Taxes",
             name: "taxes",
-            type: "currency" as const,
             value: order.taxes,
           },
           {
             title: "Duties",
             name: "duties",
-            type: "currency" as const,
             value: order.duties,
           },
           {
             title: "Tariffs",
             name: "tariffs",
-            type: "currency" as const,
             value: order.tariffs,
           },
           {
             title: "Miscellaneous",
             name: "miscFees",
-            type: "currency" as const,
             value: order.miscFees,
           },
         ];
@@ -360,9 +336,6 @@ export function createOrdersColumns({
           />
         );
       }),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 112,
       meta: {
         ...NUMERIC_COLUMN_META,
@@ -492,7 +465,6 @@ export function createOrdersColumns({
     },
     {
       accessorKey: "status",
-      id: "status",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("status", (order, { disabled, onSubmit }) => (
         <SelectCell
@@ -504,9 +476,6 @@ export function createOrdersColumns({
           onSubmit={(value) => onSubmit(value as OrderStatus)}
         />
       )),
-      enableSorting: true,
-      enableHiding: true,
-      enableResizing: true,
       size: 130,
       meta: {
         headerTitle: "Status",
@@ -515,7 +484,6 @@ export function createOrdersColumns({
     },
     {
       accessorKey: "paid",
-      id: "paid",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: withOrderPending(({ row: { original: order } }, isPending) => (
         <PaidCheckbox
@@ -526,8 +494,6 @@ export function createOrdersColumns({
         />
       )),
       enableSorting: false,
-      enableHiding: true,
-      enableResizing: true,
       size: 54,
       meta: {
         headerTitle: "Paid",

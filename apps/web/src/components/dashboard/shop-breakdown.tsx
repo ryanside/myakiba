@@ -16,11 +16,10 @@ const CHART_PALETTE = [
 ] as const;
 
 interface ShopBreakdownProps {
-  readonly data: readonly ShopBreakdownEntry[] | undefined;
+  readonly data: readonly ShopBreakdownEntry[];
   readonly currency: Currency;
   readonly locale: string;
   readonly isLoading?: boolean;
-  readonly isError?: boolean;
 }
 
 export function ShopBreakdown({
@@ -28,12 +27,8 @@ export function ShopBreakdown({
   currency,
   locale,
   isLoading,
-  isError = false,
 }: ShopBreakdownProps): React.ReactNode {
   const { totalOrders, entries } = useMemo(() => {
-    if (!data || data.length === 0) {
-      return { totalOrders: 0, entries: [] };
-    }
     const totalOrderCount = data.reduce((acc, s) => acc + s.orderCount, 0);
     return {
       totalOrders: totalOrderCount,
@@ -63,7 +58,7 @@ export function ShopBreakdown({
   const shopCount = entries.length;
 
   return (
-    <Frame spacing="sm" className="min-h-[320px]">
+    <Frame className="min-h-[320px]">
       <FrameHeader>
         {isLoading ? (
           <Skeleton className="h-4 my-1 w-32" />
@@ -78,7 +73,6 @@ export function ShopBreakdown({
         <BreakdownChart
           data={entries}
           isLoading={Boolean(isLoading)}
-          isError={isError}
           emptyMessage="No orders this month"
         >
           {({ item, rowProps, markerProps }) => (

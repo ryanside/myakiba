@@ -321,7 +321,6 @@ function FiltersDraft({
             )}
           />
 
-          {/* Paid Price Range */}
           <Field>
             <FieldTitle>Paid Price Range</FieldTitle>
             <div className="grid grid-cols-2 gap-2">
@@ -330,7 +329,6 @@ function FiltersDraft({
             </div>
           </Field>
 
-          {/* Entries */}
           <form.Field
             name="entries"
             children={(field) => (
@@ -388,9 +386,8 @@ function FiltersDraft({
                         <Command shouldFilter={false}>
                           <DebouncedInput
                             value={entrySearch}
-                            onChange={(value) => setEntrySearch(value.toString())}
+                            onChange={(value) => setEntrySearch(value)}
                             placeholder="Search entries..."
-                            debounce={200}
                             isCommandInput
                           />
                           <CommandList id={entriesListId}>
@@ -494,7 +491,6 @@ function FiltersDraft({
             )}
           />
 
-          {/* Shop */}
           <form.Field
             name="shop"
             children={(field) => (
@@ -511,7 +507,6 @@ function FiltersDraft({
             )}
           />
 
-          {/* Scale */}
           <form.Field
             name="scale"
             children={(field) => (
@@ -528,7 +523,6 @@ function FiltersDraft({
             )}
           />
 
-          {/* Tags */}
           <form.Field
             name="tags"
             children={(field) => (
@@ -545,7 +539,6 @@ function FiltersDraft({
             )}
           />
 
-          {/* Date Range Filters */}
           <div className="space-y-4">
             {/* Payment Date */}
             <Field>
@@ -656,7 +649,6 @@ function FiltersDraft({
             </Field>
           </div>
 
-          {/* Release Price Range Filter */}
           <Field>
             <FieldTitle>Release Price Range</FieldTitle>
             <div className="grid grid-cols-2 gap-2">

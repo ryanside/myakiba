@@ -24,6 +24,7 @@ export function CalendarItemRow({
   readonly wishlisted?: boolean;
   readonly currency: Currency;
 }): ReactNode {
+  const price = formatReleasePrice(item.price, item.priceCurrency, currency);
   return (
     <RecordLink
       record={{ kind: "item", id: item.itemId, externalId: item.itemExternalId }}
@@ -49,11 +50,7 @@ export function CalendarItemRow({
         </p>
         <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
           {item.category != null && <CategoryLabel category={item.category} />}
-          {item.price != null && item.price > 0 && item.priceCurrency?.trim() && (
-            <span className="shrink-0 tabular-nums">
-              {formatReleasePrice(item.price, item.priceCurrency, currency)}
-            </span>
-          )}
+          {price && <span className="shrink-0 tabular-nums">{price}</span>}
           {wishlisted && (
             <span className="inline-flex shrink-0 items-center gap-1">
               <HugeiconsIcon

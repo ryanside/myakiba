@@ -134,11 +134,9 @@ function FieldError({
   className,
   children,
   errors,
-  fallback,
   ...props
 }: React.ComponentProps<"div"> & {
   errors?: readonly FieldErrorValue[];
-  fallback?: string;
 }) {
   const content = useMemo(() => {
     if (children) {
@@ -151,7 +149,7 @@ function FieldError({
 
     const uniqueErrorSet = new Set<string>();
     for (const error of errors) {
-      const message = (isText(error) ? error : error?.message) ?? fallback;
+      const message = isText(error) ? error : error?.message;
       if (message) uniqueErrorSet.add(message);
     }
     const uniqueErrors = [...uniqueErrorSet];
@@ -165,7 +163,7 @@ function FieldError({
         {uniqueErrors.map((error) => error && <li key={error}>{error}</li>)}
       </ul>
     );
-  }, [children, errors, fallback]);
+  }, [children, errors]);
 
   if (!content) {
     return null;

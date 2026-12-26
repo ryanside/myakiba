@@ -77,8 +77,6 @@ test("an item page with a copy adds another, and leaves its destination to the A
       tags: [],
       condition: "New",
       notes: "",
-      createdAt: new Date("2026-01-02T00:00:00.000Z"),
-      updatedAt: new Date("2026-01-02T00:00:00.000Z"),
     },
   ]);
   const another = await screen.findByRole("link", { name: "Add another copy" });

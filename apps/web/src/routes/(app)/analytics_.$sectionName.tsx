@@ -83,8 +83,8 @@ function RouteComponent(): ReactNode {
   const { data, isPending, isError, error, isFetching } = useRead(analytics.section, sectionInput);
 
   const handleSearchChange = useCallback(
-    (value: string | number) => {
-      setFilters({ search: String(value) || undefined, offset: 0 });
+    (value: string) => {
+      setFilters({ search: value || undefined, offset: 0 });
     },
     [setFilters],
   );

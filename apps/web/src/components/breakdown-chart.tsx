@@ -15,8 +15,6 @@ export interface BreakdownChartData {
 
 interface BreakdownChartRenderState<TData extends BreakdownChartData> {
   readonly item: TData;
-  readonly isHovered: boolean;
-  readonly isOtherHovered: boolean;
   readonly rowProps: {
     readonly className: string;
     readonly style: CSSProperties;
@@ -32,10 +30,8 @@ interface BreakdownChartRenderState<TData extends BreakdownChartData> {
 interface BreakdownChartProps<TData extends BreakdownChartData> {
   readonly data: readonly TData[] | undefined;
   readonly isLoading: boolean;
-  readonly isError: boolean;
-  readonly children?: (state: BreakdownChartRenderState<TData>) => ReactNode;
-  readonly emptyMessage?: ReactNode;
-  readonly errorMessage?: ReactNode;
+  readonly children: (state: BreakdownChartRenderState<TData>) => ReactNode;
+  readonly emptyMessage: ReactNode;
   readonly variant?: "default" | "scrollable";
 }
 
@@ -80,24 +76,11 @@ function BreakdownChartSkeleton({ variant }: { readonly variant: keyof typeof CH
   );
 }
 
-function DefaultLegendItem({ item }: { readonly item: BreakdownChartData }): ReactNode {
-  return (
-    <>
-      <span className="truncate text-sm text-foreground">{item.label}</span>
-      <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
-        {item.percentage.toFixed(1)}%
-      </span>
-    </>
-  );
-}
-
 export function BreakdownChart<TData extends BreakdownChartData>({
   data,
   isLoading,
-  isError,
   children,
-  emptyMessage = "No data available.",
-  errorMessage = "Unable to load breakdown.",
+  emptyMessage,
   variant = "default",
 }: BreakdownChartProps<TData>): ReactNode {
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
@@ -110,10 +93,6 @@ export function BreakdownChart<TData extends BreakdownChartData>({
         <BreakdownChartSkeleton variant={variant} />
       </div>
     );
-  }
-
-  if (isError) {
-    return <p className="py-4 text-center text-sm text-destructive">{errorMessage}</p>;
   }
 
   if (items.length === 0) {
@@ -131,8 +110,6 @@ export function BreakdownChart<TData extends BreakdownChartData>({
         const isOtherHovered = hoveredItemId !== null && hoveredItemId !== item.id;
         const state: BreakdownChartRenderState<TData> = {
           item,
-          isHovered,
-          isOtherHovered,
           rowProps: {
             className: variantStyles.rowClassName,
             style: { opacity: isOtherHovered ? 0.4 : 1 },
@@ -148,16 +125,7 @@ export function BreakdownChart<TData extends BreakdownChartData>({
           },
         };
 
-        if (children) {
-          return <Fragment key={item.id}>{children(state)}</Fragment>;
-        }
-
-        return (
-          <div key={item.id} {...state.rowProps}>
-            <div {...state.markerProps} />
-            <DefaultLegendItem item={item} />
-          </div>
-        );
+        return <Fragment key={item.id}>{children(state)}</Fragment>;
       })}
     </div>
   );
