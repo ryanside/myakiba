@@ -9,7 +9,7 @@ import { StatusButton, formSubmitStatus, useButtonStatus } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/ui/field";
-import { MyAkibaLogo } from "@/components/myakiba-logo";
+import { AuthHeading } from "@/components/auth/auth-heading";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { recheckShownErrors } from "@/lib/recheck-shown-errors";
@@ -55,14 +55,7 @@ function RouteComponent() {
     return (
       <AuthLayout>
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col items-center justify-center gap-2">
-            <Link to="/">
-              <MyAkibaLogo size="full" className="size-28" />
-            </Link>
-            <div className="text-center">
-              <h1 className="text-2xl font-medium">Invalid Reset Link</h1>
-            </div>
-          </div>
+          <AuthHeading title="Invalid Reset Link" />
           <div className="text-center space-y-4">
             <p className="text-muted-foreground">
               This password reset link is invalid or has expired.
@@ -85,15 +78,7 @@ function RouteComponent() {
   return (
     <AuthLayout>
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col items-center justify-center gap-2">
-          <Link to="/">
-            <MyAkibaLogo size="full" className="size-28" />
-          </Link>
-          <div className="text-center">
-            <h1 className="text-2xl font-medium">Reset your password</h1>
-            <p className="text-sm text-muted-foreground mt-2">Enter your new password below.</p>
-          </div>
-        </div>
+        <AuthHeading title="Reset your password" subtitle="Enter your new password below." />
         <form onSubmit={formSubmitHandler(form)} className="grid gap-4">
           <form.Field
             name="password"
