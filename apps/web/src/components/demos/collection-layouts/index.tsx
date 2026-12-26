@@ -11,6 +11,7 @@ import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
+import { getCategoryColor } from "@/lib/category-colors";
 import { UnsortedIcon } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
 import {
@@ -25,6 +26,7 @@ import {
   priceOf,
 } from "../items";
 import type { DemoItem } from "../items";
+import "../thumb.css";
 import "./collection-layouts.css";
 
 // Collection, the view toggle: Compact to Gallery and back. Each figure keeps
@@ -210,7 +212,10 @@ function Rows({ compact }: { readonly compact: boolean }): ReactNode {
             <span className="mk-collection-layouts-item-title">
               <Text>{item.title}</Text>
             </span>
-            <span className="mk-collection-layouts-item-sub" data-category={item.category}>
+            <span
+              className="mk-collection-layouts-item-sub"
+              style={{ color: getCategoryColor(item.category) }}
+            >
               {item.category}
             </span>
           </span>
@@ -242,7 +247,7 @@ function Figures({ gallery, layout }: { readonly gallery: boolean; readonly layo
         return (
           <span
             key={title}
-            className="mk-collection-layouts-figure"
+            className="mk-thumb mk-collection-layouts-figure"
             data-tile={gallery || undefined}
             style={
               {

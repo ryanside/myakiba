@@ -4,9 +4,10 @@ import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { Bar, Count, Roll, Stage, Window } from "@/components/stageshow/kit";
+import { Count, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, NextIcon, PreviousIcon } from "@/lib/icons";
+import { Sidebar, Thumbs } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, SAYA } from "../items";
 import "./order-lifecycle.css";
@@ -220,11 +221,7 @@ function Check({ checked, target }: { readonly checked: boolean; readonly target
 function Hero({ s, compact }: { readonly s: S; readonly compact: boolean }) {
   return (
     <div className="mk-order-lifecycle-hero">
-      <span className="mk-order-lifecycle-hero-thumb">
-        {ITEMS.map((item) => (
-          <img key={item.src} src={item.src} alt="" draggable={false} />
-        ))}
-      </span>
+      <Thumbs images={ITEMS.map((item) => item.src)} className="mk-order-lifecycle-hero-thumb" />
       <div className="mk-order-lifecycle-hero-text">
         <div className="mk-order-lifecycle-hero-title">
           <span className="mk-order-lifecycle-title">{ORDER.title}</span>
@@ -341,22 +338,6 @@ function Items({ s }: { readonly s: S }) {
         ))}
       </div>
     </section>
-  );
-}
-
-function Sidebar() {
-  return (
-    <aside className="mk-order-lifecycle-sidebar">
-      <Bar w={84} h={12} r={3} tone={4} />
-      {[[52, 64, 70, 58], [46, 74, 54, 66, 60], [52]].map((group, g) => (
-        <div key={g} className="mk-order-lifecycle-nav">
-          <Bar w={40} h={5} tone={2} />
-          {group.map((w, i) => (
-            <Bar key={i} w={w} h={7} tone={g === 1 && i === 1 ? 4 : 2} />
-          ))}
-        </div>
-      ))}
-    </aside>
   );
 }
 

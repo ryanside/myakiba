@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { PointerEvent, RefObject } from "react";
+import type { ComponentProps, PointerEvent, RefObject } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { cabinetStands } from "@/components/homepage/entrance";
 import { useMotionPreference } from "@/hooks/use-appearance";
@@ -79,21 +79,11 @@ export function CubeWall({
   );
 }
 
-export function CubeStrip({
-  plan,
-  focus,
-  onFocus,
-  hops,
-}: {
-  readonly plan: Arrangement;
-  readonly focus: CubeName | null;
-  readonly onFocus: (name: CubeName | null) => void;
-  readonly hops?: { current: CubeName[] };
-}) {
+export function CubeStrip(props: Omit<ComponentProps<typeof CubeWall>, "leavesFor">) {
   return (
     <div className="home-strip">
       <div>
-        <CubeWall plan={plan} focus={focus} onFocus={onFocus} {...(hops && { hops })} />
+        <CubeWall {...props} />
       </div>
     </div>
   );

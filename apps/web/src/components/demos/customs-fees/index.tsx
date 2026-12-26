@@ -1,9 +1,9 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { Bar, Count, Popover, Stage, Window } from "@/components/stageshow/kit";
+import { usd } from "@/components/showcase/screens/expenses-panel";
+import { Count, Popover, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Rect } from "@/components/stageshow/kit";
-import { ExpandIcon } from "@/lib/icons";
+import { Expand, OrderTitle, Paid, Sidebar, StatusValue } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_RACING, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO } from "../items";
 import "./customs-fees.css";
@@ -133,9 +133,6 @@ const poster: S = {
 
 const cls = (name: string) => `mk-customs-fees-${name}`;
 
-const money = (cents: number) =>
-  `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 // Percentages in tenths, as the card writes them (toFixed(1))
 const tenths = (n: number) => `${(n / 10).toFixed(1)}%`;
 
@@ -206,56 +203,16 @@ async function script(a: Act<S>) {
   await a.wait(2800);
 }
 
-function Thumbs({ images }: { readonly images: readonly string[] }) {
-  return (
-    <span className={cls("thumbs")} data-count={images.length}>
-      {images.slice(0, 4).map((src) => (
-        <img key={src} src={src} alt="" draggable={false} />
-      ))}
-    </span>
-  );
-}
-
-function StatusValue({ status }: { readonly status: Status }) {
-  return (
-    <span className={cls("status")}>
-      <span className={cls("dot")} data-status={status} />
-      {status}
-    </span>
-  );
-}
-
-function Paid({ paid }: { readonly paid: boolean }) {
-  return (
-    <span className={`${cls("cell")} ${cls("col-paid")}`}>
-      <span className={cls("check")} data-checked={paid || undefined}>
-        {paid ? <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} /> : null}
-      </span>
-    </span>
-  );
-}
-
-function Expand() {
-  return (
-    <span className={cls("expand")}>
-      <HugeiconsIcon icon={ExpandIcon} size={16} strokeWidth={1.5} />
-    </span>
-  );
-}
-
 function OrderRow({ row }: { readonly row: (typeof ROWS)[number] }) {
   return (
     <div className={`${cls("row")} ${cls("other")}`}>
       <Expand />
-      <span className={cls("cell")}>
-        <span className={cls("order")}>
-          <Thumbs images={row.images} />
-          <span className={cls("order-title")}>{row.title}</span>
-        </span>
+      <span className="mk-app-cell">
+        <OrderTitle title={row.title} images={row.images} />
       </span>
-      <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>{row.items}</span>
-      <span className={`${cls("cell")} ${cls("num")}`}>{money(row.total)}</span>
-      <span className={`${cls("cell")} ${cls("col-status")}`}>
+      <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>{row.items}</span>
+      <span className={`mk-app-cell ${cls("num")}`}>{usd(row.total)}</span>
+      <span className={`mk-app-cell ${cls("col-status")}`}>
         <StatusValue status={row.status} />
       </span>
       <Paid paid={row.paid} />
@@ -373,7 +330,7 @@ function SpendCard({ s }: { readonly s: S }) {
               format={tenths}
               duration={800}
             />
-            <Count className={cls("line-value")} value={line.cents} format={money} duration={900} />
+            <Count className={cls("line-value")} value={line.cents} format={usd} duration={900} />
           </div>
         ))}
       </div>
@@ -402,19 +359,7 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
           <>
             <Window className={cls("window")}>
               <div className={cls("body")}>
-                {compact ? null : (
-                  <aside className={cls("sidebar")}>
-                    <Bar w={84} h={12} r={3} tone={4} />
-                    {[[52, 64, 70, 58], [46, 74, 54, 66, 60], [52]].map((group, g) => (
-                      <div key={group.join("-")} className={cls("nav")}>
-                        <Bar w={40} h={5} tone={2} />
-                        {group.map((w, i) => (
-                          <Bar key={`${w}-${i}`} w={w} h={7} tone={g === 1 && i === 1 ? 4 : 2} />
-                        ))}
-                      </div>
-                    ))}
-                  </aside>
-                )}
+                {compact ? null : <Sidebar />}
                 <div className={cls("page")}>
                   {compact ? null : <div className={cls("title")}>Orders</div>}
                   <div className={cls("toolbar")}>
@@ -427,39 +372,34 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                   </div>
                   <div className={`${cls("row")} ${cls("head")}`}>
                     <span />
-                    <span className={cls("cell")}>Order</span>
-                    <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
-                      Items
-                    </span>
-                    <span className={`${cls("cell")} ${cls("num")}`}>Total</span>
-                    <span className={`${cls("cell")} ${cls("col-status")}`}>Status</span>
-                    <span className={`${cls("cell")} ${cls("col-paid")}`}>Paid</span>
+                    <span className="mk-app-cell">Order</span>
+                    <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>Items</span>
+                    <span className={`mk-app-cell ${cls("num")}`}>Total</span>
+                    <span className={`mk-app-cell ${cls("col-status")}`}>Status</span>
+                    <span className="mk-app-cell mk-app-paid">Paid</span>
                   </div>
                   {ROWS.map((row) => (
                     <OrderRow key={row.title} row={row} />
                   ))}
                   <div className={`${cls("row")} ${cls("subject")}`}>
                     <Expand />
-                    <span className={cls("cell")}>
-                      <span className={cls("order")}>
-                        <Thumbs images={ORDER.images} />
-                        <span className={cls("order-title")}>{ORDER.title}</span>
-                      </span>
+                    <span className="mk-app-cell">
+                      <OrderTitle title={ORDER.title} images={ORDER.images} />
                     </span>
-                    <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                    <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>
                       {ORDER.items}
                     </span>
-                    <span className={`${cls("cell")} ${cls("num")}`}>
+                    <span className={`mk-app-cell ${cls("num")}`}>
                       <span
                         className={cls("trigger")}
                         data-target="total"
                         data-open={s.open || undefined}
                         data-wash={s.wash || undefined}
                       >
-                        <Count value={total} format={money} duration={800} />
+                        <Count value={total} format={usd} duration={800} />
                       </span>
                     </span>
-                    <span className={`${cls("cell")} ${cls("col-status")}`}>
+                    <span className={`mk-app-cell ${cls("col-status")}`}>
                       <StatusValue status="Shipped" />
                     </span>
                     <Paid paid />

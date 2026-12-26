@@ -8,24 +8,6 @@
   initial-value: 0px;
 }
 
-@keyframes mk-command-menu-caret {
-  0%,
-  50% {
-    opacity: 1;
-  }
-
-  50.01%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes mk-command-menu-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-
 .mk-command-menu {
   & .ss-stage {
     overflow: hidden;
@@ -333,31 +315,10 @@
   }
 
   & .mk-command-menu-hero-thumbs {
-    display: grid;
-    flex: none;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 1px;
     width: 80px;
     height: 80px;
-    overflow: hidden;
     border-radius: calc(var(--radius) * 1.4);
-    background: var(--muted);
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
-  }
-
-  & .mk-command-menu-hero-thumbs img,
-  & .mk-command-menu-thumbs img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: cover;
-    object-position: top;
-  }
-
-  & .mk-command-menu-hero-thumbs img:first-child,
-  & .mk-command-menu-thumbs img:first-child {
-    grid-row: span 2;
   }
 
   & .mk-command-menu-hero-text {
@@ -617,7 +578,7 @@
     margin-left: 1px;
     border-radius: 1px;
     background: var(--foreground);
-    animation: mk-command-menu-caret 1.06s steps(1) 0.5s infinite;
+    animation: ss-blink 1.06s steps(1) 0.5s infinite;
   }
 
   & .mk-command-menu-placeholder {
@@ -758,16 +719,7 @@
   }
 
   & .mk-command-menu-thumbs {
-    display: grid;
-    flex: none;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 1px;
-    width: 32px;
-    height: 32px;
-    overflow: hidden;
     border-radius: calc(var(--radius) * 0.8);
-    background: var(--muted);
   }
 
   & .mk-command-menu-thumb {
@@ -829,7 +781,7 @@
 
   & .mk-command-menu-spinner {
     display: flex;
-    animation: mk-command-menu-spin 1s linear infinite;
+    animation: ss-spin 1s linear infinite;
   }
 
   & .mk-command-menu-loading-label {

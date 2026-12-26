@@ -14,32 +14,12 @@ import type {
   AnalyticsSectionSort,
   AnalyticsSectionSortOrder,
 } from "@myakiba/contracts/analytics/schema";
+import { stubAnimationClock } from "../../test/animation-clock";
+import { stubReducedMotion } from "../../test/reduced-motion";
 
-let now = 0;
-let nextFrame = 0;
-const callbacks = new Map<number, FrameRequestCallback>();
-spyOn(performance, "now").mockImplementation(() => now);
-spyOn(globalThis, "requestAnimationFrame").mockImplementation((onFrame) => {
-  const id = ++nextFrame;
-  callbacks.set(id, onFrame);
-  return id;
-});
-spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
-  callbacks.delete(id);
-});
+const frame = stubAnimationClock();
 // happy-dom runs Element.animate on real timers, so Motion would animate out of reach of `frame`.
 Reflect.deleteProperty(Element.prototype, "animate");
-const frame = async (ms: number) => {
-  for (let elapsed = 0; elapsed < ms; elapsed += 16) {
-    now += 16;
-    const timestamp = now;
-    const pending = [...callbacks.values()];
-    callbacks.clear();
-    await act(async () => {
-      for (const onFrame of pending) onFrame(timestamp);
-    });
-  }
-};
 
 await mock.module("@/hooks/use-user-preferences", () => ({
   useUserPreferences: () => ({ currency: "USD", locale: "en-US", dateFormat: "MM/DD/YYYY" }),
@@ -48,23 +28,7 @@ const { Route: AppRoot } = await import("@/routes/__root");
 const { SectionTable } = await import("@/components/analytics/section-table");
 const { EvilBarChart } = await import("@/components/evilcharts/charts/recharts-bar-chart");
 
-let prefersReducedMotion = false;
-const mediaQueries = new Set<MediaQueryList>();
-const matchMedia = window.matchMedia.bind(window);
-spyOn(window, "matchMedia").mockImplementation((query) => {
-  const mediaQuery = matchMedia(query);
-  Object.defineProperty(mediaQuery, "matches", {
-    get: () => prefersReducedMotion && query.includes("prefers-reduced-motion"),
-  });
-  mediaQueries.add(mediaQuery);
-  return mediaQuery;
-});
-function setPrefersReducedMotion(value: boolean) {
-  prefersReducedMotion = value;
-  act(() => {
-    for (const mediaQuery of mediaQueries) mediaQuery.dispatchEvent(new Event("change"));
-  });
-}
+const setPrefersReducedMotion = stubReducedMotion();
 
 beforeEach(() => {
   localStorage.clear();

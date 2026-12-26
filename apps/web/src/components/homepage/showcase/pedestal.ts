@@ -1,11 +1,10 @@
-import { PASSES, StickerPass, same } from "./composite";
+import { same } from "./composite";
 import { CUBES } from "./cubes";
 import type { CubeName } from "./cubes";
+import { DrawnStage } from "./drawn-stage";
 import { breathe } from "./gl/breathe";
 import { ink } from "./gl/color";
-import { Renderer } from "./gl/renderer";
 import { Camera } from "./gl/camera";
-import { Scene } from "./gl/scene";
 import type { Coat } from "./gl/scene";
 import { turned } from "./gl/solids";
 import { ease, minus, undo } from "./gl/space";
@@ -13,7 +12,7 @@ import { Group } from "./gl/group";
 import { reachOf } from "./gl/mesh";
 import type { Cast } from "./items/cast";
 import { MAKERS } from "./items/makers";
-import { Painter, SHADERS, castShadows, makeCoat } from "./toon";
+import { Painter, castShadows, makeCoat } from "./toon";
 
 const ROOM = 1.5;
 
@@ -28,26 +27,17 @@ type Piece = {
 const FACING = 0.12;
 const SWAY = 0.2;
 
-export class Pedestal {
-  private readonly renderer: Renderer;
+export class Pedestal extends DrawnStage {
   private readonly camera = new Camera(16);
-  private readonly pass: StickerPass;
-  private readonly dark = { value: 0 };
-  private readonly table = new Group();
-  private readonly scene = new Scene(this.table);
   private readonly pieces: Piece[] = [];
   private pointerX = 0;
   private readonly cast: Cast;
   private shown: CubeName | null = null;
   private progress = 0;
-  private eased: readonly number[] = [];
-  onlySways = false;
-  still = false;
 
   private constructor(canvas: HTMLCanvasElement, cast: Cast) {
+    super(canvas);
     this.cast = cast;
-    this.renderer = new Renderer(canvas);
-    this.pass = new StickerPass(this.renderer, this.dark);
     const frame = new Painter(makeCoat(this.dark), 1);
     const plate = frame.mesh(
       turned(
@@ -64,38 +54,19 @@ export class Pedestal {
       "#ffffff",
       { shade: "#dfe2ee", night: "#26262a" },
     );
-    this.table.add(plate);
-    this.table.rotation.x = 0.24;
-    this.table.position.y = -0.62;
+    this.root.add(plate);
+    this.root.rotation.x = 0.24;
+    this.root.position.y = -0.62;
   }
 
   static async open(canvas: HTMLCanvasElement, cast: Cast, first: CubeName): Promise<Pedestal> {
     const pedestal = new Pedestal(canvas, cast);
-    pedestal.renderer.make([...SHADERS, ...PASSES]);
+    pedestal.makeShaders();
     await breathe();
     pedestal.add(first);
     await breathe();
     await pedestal.ready();
     return pedestal;
-  }
-
-  sleep(): Promise<void> {
-    return this.renderer.sleep();
-  }
-
-  async wake(): Promise<void> {
-    await this.renderer.wake();
-    await this.ready();
-  }
-
-  private async ready(): Promise<void> {
-    this.renderer.make([...SHADERS, ...PASSES]);
-    await this.scene.preload(this.renderer);
-    await this.renderer.ready();
-  }
-
-  setDark(dark: boolean): void {
-    this.dark.value = dark ? 1 : 0;
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -137,7 +108,7 @@ export class Pedestal {
     item.position.set((-(low[0] + high[0]) / 2) * scale, 0, 0);
     const turn = new Group();
     turn.add(item);
-    this.table.add(turn);
+    this.root.add(turn);
     castShadows(item, coat, {
       back: -2,
       halfWidth: 2,
@@ -172,16 +143,12 @@ export class Pedestal {
     const eased = this.pieces.flatMap(({ near, coat }) => [near, coat.paint]);
     this.onlySways = same(eased, this.eased);
     this.eased = eased;
-    this.table.place();
-    const inverse = undo(this.table.world);
+    this.root.place();
+    const inverse = undo(this.root.world);
     for (const { coat } of this.pieces) coat.inverse = inverse;
     this.pass.renderIfMoved(this.scene, this.camera, [
       ...eased,
       ...this.pieces.map(({ turn }) => turn.rotation.y),
     ]);
-  }
-
-  dispose(): void {
-    this.renderer.dispose();
   }
 }

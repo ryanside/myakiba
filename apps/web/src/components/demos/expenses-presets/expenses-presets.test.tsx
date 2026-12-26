@@ -45,6 +45,7 @@ test("the demo shows the page's presets and a bar for each month, and asks the s
   );
   expect(container.querySelectorAll("[data-bar]").length).toBe(12);
   expect(container.textContent).toContain(usd(SPEND));
+  expect(container.textContent).toContain("Unpaid Costs");
 
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
@@ -77,16 +78,6 @@ test("its cursor opens Collection, then goes back to Orders", async () => {
     };
     await script(act);
     expect(opened).toEqual(["tab-Collection", "Collection", "tab-Orders", "Orders"]);
-  }
-});
-
-test("under reduced motion the demo holds still on Orders, where Unpaid Costs stands", () => {
-  localStorage.setItem("appearance:reduceMotion", "true");
-  try {
-    const { container } = render(<ExpensesPresetsDemo theme="dark" />);
-    expect(container.textContent).toContain("Unpaid Costs");
-  } finally {
-    localStorage.removeItem("appearance:reduceMotion");
   }
 });
 

@@ -4607,8 +4607,8 @@
       "bug": "The demos' stageshow kit read only the device's reduced-motion setting, so with the app's own Reduce motion switch on they kept playing.",
       "test": "apps/web/src/components/stageshow/kit/reduced-motion.test.tsx",
       "fixed": [
-        "stageshow reduced motion > follows the app's Reduce motion switch when the device setting is off",
-        "stageshow reduced motion > a demo holds its poster and never runs its script under the app's switch"
+        "stageshow reduced motion > a demo holds its poster and never runs its script under the app's switch",
+        "stageshow reduced motion > a demo holds its poster and never runs its script under the device setting"
       ]
     },
     {

@@ -1,4 +1,4 @@
-// macOS system cursors. Hotspots are listed in HOTSPOT in stage.tsx.
+// macOS system cursors. Hotspots are listed in HOTSPOT in cursor.tsx.
 // The hands draw a little larger than the arrow, as they do on macOS.
 
 export function MacPointer() {

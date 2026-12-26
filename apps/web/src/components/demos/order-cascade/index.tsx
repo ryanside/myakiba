@@ -3,7 +3,8 @@ import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Rect } from "@/components/stageshow/kit";
-import { DisclosureIcon, ExpandIcon } from "@/lib/icons";
+import { DisclosureIcon } from "@/lib/icons";
+import { Expand, OrderTitle, Paid, StatusDot, StatusValue } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO, priceOf } from "../items";
 import "./order-cascade.css";
@@ -103,66 +104,22 @@ async function script(a: Act<S>) {
   await a.wait(1300);
 }
 
-function StatusValue({ status }: { readonly status: Status }) {
+function RollingStatus({ status }: { readonly status: Status }) {
   return (
-    <span className={cls("status-value")}>
-      <span className={cls("dot")} data-status={status} />
+    <StatusValue status={status}>
       <Roll className={cls("status-label")}>{status}</Roll>
-    </span>
-  );
-}
-
-function Thumbs({ images }: { readonly images: readonly string[] }) {
-  return (
-    <span className={cls("thumbs")} data-count={images.length}>
-      {images.slice(0, 4).map((src) => (
-        <img key={src} src={src} alt="" draggable={false} />
-      ))}
-    </span>
+    </StatusValue>
   );
 }
 
 function Check() {
-  return <span className={cls("check")} />;
-}
-
-function Paid({ paid }: { readonly paid: boolean }) {
-  return (
-    <span className={`${cls("cell")} ${cls("col-paid")}`}>
-      <span className={cls("check")} data-checked={paid || undefined}>
-        {paid ? <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} /> : null}
-      </span>
-    </span>
-  );
-}
-
-function Expand({ open }: { readonly open?: boolean }) {
-  return (
-    <span className={cls("expand")} data-open={open || undefined}>
-      <HugeiconsIcon icon={ExpandIcon} size={16} strokeWidth={1.5} />
-    </span>
-  );
+  return <span className="mk-app-check" />;
 }
 
 function More() {
   return (
     <span className={cls("more")}>
       <HugeiconsIcon icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
-    </span>
-  );
-}
-
-function OrderTitle({
-  title,
-  images,
-}: {
-  readonly title: string;
-  readonly images: readonly string[];
-}) {
-  return (
-    <span className={cls("order")}>
-      <Thumbs images={images} />
-      <span className={cls("order-title")}>{title}</span>
     </span>
   );
 }
@@ -209,15 +166,15 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                     <Check />
                   </span>
                   <span className={cls("head-expand")} />
-                  <span className={`${cls("cell")} ${cls("head-order")}`}>Order</span>
-                  <span className={`${cls("cell")} ${cls("col-shop")}`}>Shop</span>
-                  <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>Items</span>
-                  <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                  <span className={`mk-app-cell ${cls("head-order")}`}>Order</span>
+                  <span className={`mk-app-cell ${cls("col-shop")}`}>Shop</span>
+                  <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>Items</span>
+                  <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>
                     Shipping Fee
                   </span>
-                  <span className={`${cls("cell")} ${cls("num")} ${cls("col-total")}`}>Total</span>
-                  <span className={cls("cell")}>Status</span>
-                  <span className={`${cls("cell")} ${cls("col-paid")} ${cls("head-over-actions")}`}>
+                  <span className={`mk-app-cell ${cls("num")} ${cls("col-total")}`}>Total</span>
+                  <span className="mk-app-cell">Status</span>
+                  <span className={`mk-app-cell mk-app-paid ${cls("head-over-actions")}`}>
                     Paid
                   </span>
                 </div>
@@ -227,26 +184,26 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                     <Check />
                   </span>
                   <Expand open />
-                  <span className={cls("cell")}>
+                  <span className="mk-app-cell">
                     <OrderTitle title={OPEN_ORDER.title} images={OPEN_ORDER.images} />
                   </span>
-                  <span className={`${cls("cell")} ${cls("col-shop")}`}>{OPEN_ORDER.shop}</span>
-                  <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                  <span className={`mk-app-cell ${cls("col-shop")}`}>{OPEN_ORDER.shop}</span>
+                  <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>
                     {OPEN_ORDER.items}
                   </span>
-                  <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                  <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>
                     {OPEN_ORDER.fee}
                   </span>
-                  <span className={`${cls("cell")} ${cls("num")} ${cls("col-total")}`}>
+                  <span className={`mk-app-cell ${cls("num")} ${cls("col-total")}`}>
                     {OPEN_ORDER.total}
                   </span>
-                  <span className={cls("cell")}>
+                  <span className="mk-app-cell">
                     <span
                       className={cls("trigger")}
                       data-target="order-status"
                       data-open={s.open || undefined}
                     >
-                      <StatusValue status={s.order} />
+                      <RollingStatus status={s.order} />
                       <span className={cls("chevron")}>
                         <HugeiconsIcon icon={DisclosureIcon} size={16} strokeWidth={2} />
                       </span>
@@ -265,7 +222,7 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                         <span className={cls("cell-check")}>
                           <Check />
                         </span>
-                        <span className={cls("cell")}>
+                        <span className="mk-app-cell">
                           <span className={cls("item")}>
                             <img
                               className={cls("item-thumb")}
@@ -276,12 +233,12 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                             <span className={cls("item-title")}>{item.title}</span>
                           </span>
                         </span>
-                        <span className={`${cls("cell")} ${cls("num")} ${cls("col-price")}`}>
+                        <span className={`mk-app-cell ${cls("num")} ${cls("col-price")}`}>
                           {priceOf(item)}
                         </span>
-                        <span className={cls("cell")}>
+                        <span className="mk-app-cell">
                           <span className={cls("trigger")} data-target={`item-status-${i}`}>
-                            <StatusValue status={s.items[i] ?? "Ordered"} />
+                            <RollingStatus status={s.items[i] ?? "Ordered"} />
                           </span>
                         </span>
                         <span className={cls("cell-more")}>
@@ -298,22 +255,22 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                       <Check />
                     </span>
                     <Expand />
-                    <span className={cls("cell")}>
+                    <span className="mk-app-cell">
                       <OrderTitle title={order.title} images={order.images} />
                     </span>
-                    <span className={`${cls("cell")} ${cls("col-shop")}`}>{order.shop}</span>
-                    <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                    <span className={`mk-app-cell ${cls("col-shop")}`}>{order.shop}</span>
+                    <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>
                       {order.items}
                     </span>
-                    <span className={`${cls("cell")} ${cls("num")} ${cls("col-items")}`}>
+                    <span className={`mk-app-cell ${cls("num")} ${cls("col-items")}`}>
                       {order.fee}
                     </span>
-                    <span className={`${cls("cell")} ${cls("num")} ${cls("col-total")}`}>
+                    <span className={`mk-app-cell ${cls("num")} ${cls("col-total")}`}>
                       {order.total}
                     </span>
-                    <span className={cls("cell")}>
+                    <span className="mk-app-cell">
                       <span className={cls("trigger")}>
-                        <StatusValue status={order.status} />
+                        <RollingStatus status={order.status} />
                       </span>
                     </span>
                     <Paid paid={order.paid} />
@@ -338,7 +295,7 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                 targets={STATUSES.map((status) => `opt-${status}`)}
                 items={STATUSES.map((status) => (
                   <span key={status} className={cls("option")}>
-                    <span className={cls("dot")} data-status={status} />
+                    <StatusDot status={status} />
                     <span>{status}</span>
                     {status === s.order ? (
                       <span className={cls("tick")}>
