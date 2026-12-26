@@ -76,6 +76,53 @@ test.each([
   },
 );
 
+test.each([
+  ["ends", () => {}],
+  [
+    "fails",
+    () => {
+      throw new Error("the page is gone");
+    },
+  ],
+])(
+  "a write whose own feedback %s after its account went away says and changes nothing more",
+  async (_how, end) => {
+    let reads = 0;
+    stubFetch((request) => {
+      if (request.method !== "GET") return Response.json(ALL_BACK);
+      reads += 1;
+      return Response.json(trashOf("Bob"));
+    });
+    const queryClient = newClient();
+    render(<Toaster />);
+    const reset = renderHook(useResetServerData, { wrapper: inClient(queryClient) });
+    readTrash(queryClient);
+    await settled();
+    const feedback = Promise.withResolvers<null>();
+    const saving = runWrite(queryClient, restoreTrashCommand, restoreAlice, {
+      onSaved: async () => {
+        await feedback.promise;
+        end();
+      },
+    });
+    await settled();
+
+    await act(async () => {
+      toast.close();
+      await reset.result.current();
+    });
+    await settled();
+    const before = reads;
+    feedback.resolve(null);
+    const saved = await saving;
+    await settled();
+
+    expect(saved.isErr()).toBe(true);
+    expect(reads - before).toBe(0);
+    expect(document.querySelector("[data-slot='toast']")).toBeNull();
+  },
+);
+
 test("a first read that started before a restore cannot land after it", async () => {
   const stale = Promise.withResolvers<Response>();
   let reads = 0;

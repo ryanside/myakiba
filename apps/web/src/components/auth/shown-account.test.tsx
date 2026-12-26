@@ -49,7 +49,11 @@ let cookie: Session = sessionOf("alice");
 let done: string[] = [];
 let refused = 0;
 let hasGoogle = false;
-let held: { readonly path: string; readonly until: Promise<unknown> } | null = null;
+let held: {
+  readonly path: string;
+  readonly method?: string;
+  readonly until: Promise<unknown>;
+} | null = null;
 /** The account each request names, in the order they were sent. */
 let named: string[] = [];
 
@@ -83,7 +87,8 @@ async function answer(request: Request): Promise<Response> {
       : new Response("Another account", { status: 412 });
   }
   if (request.method !== "GET") done.push(`${request.method} ${pathname} as ${account}`);
-  if (held?.path === pathname) await held.until;
+  if (held?.path === pathname && (held.method ?? request.method) === request.method)
+    await held.until;
   if (pathname === "/api/settings/account-type")
     return Response.json({ hasCredentialAccount: true });
   if (pathname === "/api/auth/list-accounts")
@@ -543,6 +548,23 @@ test("a write that saved after Bob signed in does not let its handler go on in h
   held = { path: "/api/lists", until: answered.promise };
   press("Create and go on");
   await waitFor(() => expect(done).toEqual(["POST /api/lists as alice"]));
+  held = null;
+  hear(sessionOf("bob"));
+  await screen.findByText("Page of bob");
+  await act(async () => answered.resolve(null));
+  expect(done.splice(0)).toEqual(["POST /api/lists as alice"]);
+  await expectBobUntouched(page);
+  expect(wentOn).toBe(0);
+});
+
+test("a write whose refetch was still out when Bob signed in does not let its handler go on in his page", async () => {
+  const page = await openAsAlice();
+  const answered = Promise.withResolvers<null>();
+  held = { path: "/api/lists", method: "GET", until: answered.promise };
+  named = [];
+  press("Create and go on");
+  // The write, then its refetch.
+  await waitFor(() => expect(named).toEqual(["/api/lists alice", "/api/lists alice"]));
   held = null;
   hear(sessionOf("bob"));
   await screen.findByText("Page of bob");

@@ -422,7 +422,8 @@ function familiesOf(spec: {
  * the write like a defect in the write itself, and a throw while failing replaces the failure
  * after the refetch and `settled` still run. `madeFor` is the account that was on screen where the
  * write was made. Once that account goes away, a write not sent yet is dropped, and one already
- * sent does nothing after its answer. Both fail for their caller, so it does not go on either.
+ * sent does nothing more, however far it got. Both fail for their caller, so it does not go on
+ * either.
  */
 async function runCommand<Input, Output, Failure extends Error>(
   spec: CommandSpec<Input, Output, Failure, WritableFamily>,
@@ -446,6 +447,7 @@ async function runCommand<Input, Output, Failure extends Error>(
     return Result.err(new AccountChanged());
   }
   const account = accountOf(queryClient);
+  const isAccountGone = () => accountOf(queryClient) !== account || signedInAccount() !== madeFor;
   const patched = await attempt(async () =>
     spec.optimistic ? spec.optimistic(queryClient, input) : Result.ok(null),
   );
@@ -454,8 +456,7 @@ async function runCommand<Input, Output, Failure extends Error>(
     patched.isErr() ? Result.err(patched.error) : sendFor(madeFor, () => spec.persist(input)),
   );
   answer?.(saved.isOk() ? saved.value : null);
-  if (accountOf(queryClient) !== account || signedInAccount() !== madeFor)
-    return saved.isOk() ? Result.err(new AccountChanged()) : saved;
+  if (isAccountGone()) return saved.isOk() ? Result.err(new AccountChanged()) : saved;
   const written = await attempt(async (): Promise<Result<Output, Failure | Panic>> => {
     if (saved.isErr()) return Result.err(asFailure(saved.error));
     const output = saved.value;
@@ -469,11 +470,14 @@ async function runCommand<Input, Output, Failure extends Error>(
     const warning = spec.warningToast?.(input, output);
     if (warning !== undefined) toast.add({ type: "warning", ...warning });
     await onSaved?.(input, output);
+    if (isAccountGone()) return saved;
     await spec.saved?.(queryClient, input, output);
+    if (isAccountGone()) return saved;
     if (spec.refetchBy === "background") void refetchSaved(output);
     else if (spec.refetchBy === undefined) await refetchSaved(output);
     return saved;
   });
+  if (isAccountGone()) return written.isOk() ? Result.err(new AccountChanged()) : written;
 
   try {
     if (written.isErr()) {
@@ -494,10 +498,10 @@ async function runCommand<Input, Output, Failure extends Error>(
       if (spec.refetchBy === "unawaited") void refetchFamilies();
       else if (spec.refetchBy === "settled" || failedPatch) await refetchFamilies();
     } finally {
-      spec.settled?.(queryClient, input);
+      if (!isAccountGone()) spec.settled?.(queryClient, input);
     }
   }
-  return written;
+  return written.isOk() && isAccountGone() ? Result.err(new AccountChanged()) : written;
 }
 
 async function supervise<Output>(
