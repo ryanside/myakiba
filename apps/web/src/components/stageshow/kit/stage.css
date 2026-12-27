@@ -1,3 +1,13 @@
+@layer stageshow.undo-tailwind-preflight {
+  .ss-stage :is(p, ul, li) {
+    all: revert;
+  }
+
+  .ss-stage img {
+    max-width: none;
+  }
+}
+
 @layer stageshow {
   .ss-fit {
     position: relative;
@@ -6,22 +16,11 @@
   }
 
   .ss-stage {
-    --ss-canvas: #f6f5f4;
-    --ss-surface: #fff;
-    --ss-chrome: #fff;
-
     --ss-ink-1: rgba(0, 0, 0, 0.04);
     --ss-ink-2: rgba(0, 0, 0, 0.06);
     --ss-ink-3: rgba(0, 0, 0, 0.08);
     --ss-ink-4: rgba(0, 0, 0, 0.1);
     --ss-ink-5: rgba(0, 0, 0, 0.15);
-
-    --ss-line: rgba(0, 0, 0, 0.06);
-    --ss-line-faint: rgba(0, 0, 0, 0.04);
-    --ss-text: #7a7a7d;
-    --ss-text-strong: #262628;
-    --ss-text-faint: #9a9a9d;
-    --ss-icon: #707074;
 
     --ss-shadow-window: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.08);
     --ss-shadow-float:
@@ -29,18 +28,9 @@
     --ss-shadow-hero:
       0 0 0 1px rgba(0, 0, 0, 0.06), 0 30px 60px -12px rgba(50, 50, 93, 0.25),
       0 18px 36px -18px rgba(0, 0, 0, 0.3);
-    --ss-raised: #fff;
     --ss-shadow-satellite:
       0 0 0 1px rgba(0, 0, 0, 0.04), 0 14px 32px -8px rgba(50, 50, 93, 0.24),
       0 4px 10px -4px rgba(0, 0, 0, 0.1);
-
-    --ss-font: system-ui, -apple-system, sans-serif;
-
-    --ss-radius-sm: 6px;
-    --ss-radius-lg: 10px;
-    --ss-radius-window: 12px;
-
-    --ss-row: 26px;
 
     position: absolute;
     top: 0;
@@ -63,20 +53,11 @@
   }
 
   .ss-stage[data-theme="dark"] {
-    --ss-canvas: #111113;
-    --ss-surface: #1a1a1d;
-    --ss-chrome: #1d1d20;
     --ss-ink-1: rgba(255, 255, 255, 0.05);
     --ss-ink-2: rgba(255, 255, 255, 0.07);
     --ss-ink-3: rgba(255, 255, 255, 0.1);
     --ss-ink-4: rgba(255, 255, 255, 0.13);
     --ss-ink-5: rgba(255, 255, 255, 0.2);
-    --ss-line: rgba(255, 255, 255, 0.08);
-    --ss-line-faint: rgba(255, 255, 255, 0.05);
-    --ss-text: #9d9da1;
-    --ss-text-strong: #ececee;
-    --ss-text-faint: #6c6c70;
-    --ss-icon: #9a9aa0;
     --ss-shadow-window: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.4);
     --ss-shadow-float:
       0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 16px rgba(0, 0, 0, 0.4),
@@ -85,7 +66,6 @@
     --ss-shadow-satellite:
       0 0 0 1px rgba(255, 255, 255, 0.1), 0 14px 32px -8px rgba(0, 0, 0, 0.7),
       0 4px 10px -4px rgba(0, 0, 0, 0.5);
-    --ss-raised: #26262a;
   }
 
   .ss-stage [data-instant],
@@ -131,7 +111,7 @@
     animation-play-state: paused !important;
   }
 
-  .ss-stage[data-offscreen][data-far] :not(.ss-cursor) {
+  .ss-stage[data-offscreen][data-without-layers] :not(.ss-cursor) {
     will-change: auto !important;
   }
 
@@ -141,59 +121,7 @@
     transition: none !important;
   }
 
-  .ss-stage *,
-  .ss-stage *::before,
-  .ss-stage *::after {
-    box-sizing: border-box;
-  }
-
-  .ss-stage [data-hit] {
+  .ss-stage [data-hittable] {
     pointer-events: auto !important;
   }
-}
-
-:where(.ss-stage)
-  :is(
-    p,
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6,
-    ul,
-    ol,
-    li,
-    dl,
-    dt,
-    dd,
-    a,
-    figure,
-    figcaption,
-    blockquote,
-    pre,
-    code,
-    hr,
-    table,
-    th,
-    td,
-    button,
-    input,
-    label
-  ):not(html):not(body) {
-  all: revert;
-}
-
-:where(.ss-stage, .ss-stage *, .ss-stage ::before, .ss-stage ::after):not(html) {
-  border-width: revert-layer;
-  border-style: revert-layer;
-  border-color: revert-layer;
-  box-sizing: revert-layer;
-  padding: revert-layer;
-  margin: revert-layer;
-}
-
-:where(.ss-stage) :is(svg, img):not(html):not(body) {
-  max-width: none;
-  vertical-align: revert-layer;
 }

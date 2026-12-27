@@ -11,7 +11,9 @@ export type PopoverOrigin =
   | `${"top" | "bottom" | "center"} ${"left" | "right" | "center"}`
   | `${"left" | "right"} center`;
 
-type Held = { style?: CSSProperties; children: ReactNode; origin: PopoverOrigin };
+type View = { style?: CSSProperties; children: ReactNode; origin: PopoverOrigin };
+
+const FADED_OUT_AFTER_MS = 320;
 
 export function Popover({
   show,
@@ -21,26 +23,29 @@ export function Popover({
   children,
   ...rest
 }: HTMLAttributes<HTMLDivElement> & { show: boolean; origin?: PopoverOrigin }) {
-  const [held, setHeld] = useState<Held | null>(null);
+  const [lastOpen, setLastOpen] = useState<View | null>(null);
   if (
     show &&
-    (held === null || held.style !== style || held.children !== children || held.origin !== origin)
+    (lastOpen === null ||
+      lastOpen.style !== style ||
+      lastOpen.children !== children ||
+      lastOpen.origin !== origin)
   )
-    setHeld({ style, children, origin });
-  const [released, setReleased] = useState(false);
-  if (show && released) setReleased(false);
+    setLastOpen({ style, children, origin });
+  const [fadedOut, setFadedOut] = useState(false);
+  if (show && fadedOut) setFadedOut(false);
   useEffect(() => {
     if (show) return;
-    const t = setTimeout(() => setReleased(true), 320);
+    const t = setTimeout(() => setFadedOut(true), FADED_OUT_AFTER_MS);
     return () => clearTimeout(t);
   }, [show]);
-  const shown = show || released || !held ? { style, children, origin } : held;
+  const shown = show || fadedOut || !lastOpen ? { style, children, origin } : lastOpen;
   return (
     <div
       {...rest}
       className={`ss-popover${className ? ` ${className}` : ""}`}
       data-show={show || undefined}
-      data-instant={(!show && released) || undefined}
+      data-instant={(!show && fadedOut) || undefined}
       style={{ ["--ss-popover-origin" as string]: shown.origin, ...shown.style }}
     >
       {shown.children}

@@ -62,14 +62,13 @@ test("its cursor opens Collection, then goes back to Orders", async () => {
         opened.push(pointedAt);
       },
       set: async () => {},
-      put: (patch) => {
+      setWithoutWaiting: (patch) => {
         if ("scope" in patch) opened.push(patch.scope);
       },
-      rect: () => ({ x: 0, y: 0, width: 0, height: 0 }),
+      drawnRect: () => ({ x: 0, y: 0, width: 0, height: 0 }),
       snap: async () => {},
       key: async () => {},
       stagger: async () => {},
-      mark: () => {},
       type: async () => {},
       drag: async () => {},
     };

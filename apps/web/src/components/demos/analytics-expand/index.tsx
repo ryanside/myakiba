@@ -97,29 +97,24 @@ async function script(a: Act<State>): Promise<void> {
   await a.wait(500);
   await a.moveCursor({ at: "expand", x: 0.72, y: 0.7 });
   await a.wait(180);
-  a.mark("press");
   await a.click({ at: "expand", x: 0.72, y: 0.7 });
-  a.mark("open");
-  a.put({ open: true, panel: true });
+  a.setWithoutWaiting({ open: true, panel: true });
   await a.wait(260);
-  a.mark("items");
-  a.put({ items: true, related: true });
+  a.setWithoutWaiting({ items: true, related: true });
   await a.wait(1100);
   if (a.layout === "wide") {
-    a.mark("artists");
     await a.moveCursor({ at: "artists", x: 0.6, y: 0.6 }, { duration: 620 });
     await a.wait(140);
     await a.click();
-    a.put({ artists: true, related: false });
+    a.setWithoutWaiting({ artists: true, related: false });
     await a.wait(240);
-    a.put({ related: true });
+    a.setWithoutWaiting({ related: true });
     await a.wait(900);
   }
   await a.moveCursor(READ[a.layout], { duration: 800 });
   await a.wait(2300);
-  a.mark("close");
   await a.click({ at: "expand", x: 0.72, y: 0.7 });
-  a.put({ open: false });
+  a.setWithoutWaiting({ open: false });
   await a.wait(700);
   await a.snap({ panel: false, items: false, related: false, artists: false });
   await a.moveCursor(REST[a.layout], { duration: 600 });
@@ -346,7 +341,6 @@ export function AnalyticsExpandDemo({ theme }: DemoProps): ReactNode {
           <Window
             className="mk-analytics-expand-window"
             title={layout === "compact" ? "Characters" : undefined}
-            body={{ "data-crop": true }}
           >
             <div className="mk-analytics-expand-content">
               {layout === "compact" ? null : (

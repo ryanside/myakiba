@@ -1,26 +1,26 @@
 import { flushSync } from "react-dom";
 import type { Dispatch, SetStateAction } from "react";
 import type { CursorKind } from "./cursor";
+import { kindAt, marksCursors } from "./cursor-kind";
 import { capsOf } from "./keys";
 import type { Keys } from "./keys";
 import type { Layout } from "./looks";
-import { EMPTY, nameOf, rectOf } from "./measure";
+import { EMPTY, nameOf, rectWithoutStageScale } from "./measure";
 import type { Point, Rect, Target } from "./measure";
 import { clamp, easeInOutCubic, hash, warn } from "./util";
 
 type Patch<S> = Partial<S> | ((s: S) => Partial<S>);
 
 const CURSOR_READ_MS = 80;
-const HIT_SLACK = 4;
 
 const isUpdater = <S>(patch: Patch<S>): patch is (s: S) => Partial<S> =>
   typeof patch === "function";
 
 export interface Act<S> {
   set: (patch: Patch<S>) => Promise<void>;
-  put: (patch: Patch<S>) => void;
+  setWithoutWaiting: (patch: Patch<S>) => void;
   wait: (ms: number) => Promise<void>;
-  rect: (name: string) => Rect;
+  drawnRect: (name: string) => Rect;
   moveCursor: (
     to: Target,
     opts?: {
@@ -37,7 +37,6 @@ export interface Act<S> {
     fn: (item: T, i: number) => Promise<void> | void,
     gap?: number,
   ) => Promise<void>;
-  mark: (name: string) => void;
   type: (key: keyof S, text: string, opts?: { interval?: number }) => Promise<void>;
   drag: (
     to: Target,
@@ -49,24 +48,32 @@ export interface Act<S> {
 
 export type Script<S> = (act: Act<S>) => Promise<void>;
 
-export class StoppedError extends Error {
+class StoppedError extends Error {
   constructor(message = "The stage stopped this run") {
     super(message);
     this.name = "StoppedError";
   }
 }
 
-const settle = async (out: Promise<void>) => {
+export function reportUnlessStopped(cause: unknown): void {
+  if (!(cause instanceof StoppedError)) console.error("[stageshow] script error", cause);
+}
+
+const reportFailureOf = async (beat: Promise<void>) => {
   try {
-    await out;
+    await beat;
   } catch (error) {
-    if (!(error instanceof StoppedError)) console.error("[stageshow] script error", error);
+    reportUnlessStopped(error);
   }
 };
-const watched = (out: Promise<void>) => {
-  void settle(out);
-  return out;
+const reported = (beat: Promise<void>) => {
+  void reportFailureOf(beat);
+  return beat;
 };
+
+const renderBeforePaint = (update: () => void) => flushSync(update);
+
+let keystrokes = 0;
 
 type Ref<T> = { current: T };
 
@@ -78,10 +85,9 @@ export interface ActEnv<S> {
   kindRef: Ref<CursorKind>;
   keysRef: Ref<Keys>;
   dragging: Ref<boolean>;
-  autoUsed: Ref<boolean>;
-  autoRef: Ref<((p: Point) => void) | null>;
+  hasMarkedCursors: Ref<boolean>;
+  readCursorKindRef: Ref<((p: Point) => void) | null>;
   scaleRef: Ref<number>;
-  speed: number;
   layout: Layout;
   resolve: (t: Target) => Point;
   place: (p: Point) => void;
@@ -91,20 +97,7 @@ export interface ActEnv<S> {
   setLastKeys: Dispatch<SetStateAction<Keys | null>>;
 }
 
-const CONTROL =
-  '[data-cursor], button, a[href], [role="button"], [role="menuitem"], [role="option"], [role="tab"]';
-
-const isNear = (el: Element, x: number, y: number) => {
-  const { left, right, top, bottom } = el.getBoundingClientRect();
-  return (
-    x >= left - HIT_SLACK &&
-    x <= right + HIT_SLACK &&
-    y >= top - HIT_SLACK &&
-    y <= bottom + HIT_SLACK
-  );
-};
-
-export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
+export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
   const {
     rootRef,
     cursorRef,
@@ -113,10 +106,9 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     kindRef,
     keysRef,
     dragging,
-    autoUsed,
-    autoRef,
+    hasMarkedCursors,
+    readCursorKindRef,
     scaleRef,
-    speed,
     layout,
     resolve: aim,
     place: placeAt,
@@ -144,24 +136,12 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       signal.addEventListener("abort", abort, { once: true });
     });
   const frame = () => pause((done) => requestAnimationFrame(done), cancelAnimationFrame);
-  const wait = (ms: number) => pause((done) => setTimeout(done, ms / speed), clearTimeout);
-  const own = (release: () => void) => {
-    let live = true;
-    const done = () => {
-      if (!live) return;
-      live = false;
-      signal.removeEventListener("abort", done);
-      release();
-    };
-    signal.addEventListener("abort", done, { once: true });
-    return done;
-  };
+  const wait = (ms: number) => pause((done) => setTimeout(done, ms), clearTimeout);
   const tween = async (ms: number, step: (t: number) => void) => {
     const start = performance.now();
-    const dur = ms / speed;
     for (;;) {
       check();
-      const t = Math.min(1, (performance.now() - start) / dur);
+      const t = Math.min(1, (performance.now() - start) / ms);
       step(t);
       if (t === 1) return;
       await frame();
@@ -175,63 +155,19 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
   };
   let moving = false;
   let lastRead = 0;
-  const auto = (p: Point) => {
+  const readCursorKind = (at: Point) => {
     const root = rootRef.current;
     if (!root) return;
     const now = performance.now();
     if (moving && now - lastRead < CURSOR_READ_MS) return;
     lastRead = now;
-    const marked = root.querySelectorAll<HTMLElement>("[data-cursor]");
-    if (!marked.length && !autoUsed.current) return;
-    if (marked.length) autoUsed.current = true;
-    const box = root.getBoundingClientRect();
-    const s = box.width / root.offsetWidth || 1;
-    const windowX = box.left + p.x * s;
-    const windowY = box.top + p.y * s;
-    const near = [...root.querySelectorAll("[data-cursor], [data-cursor] *")].some((n) =>
-      isNear(n, windowX, windowY),
-    );
-    if (!near) {
-      if (kindRef.current !== "pointer") setKind("pointer");
-      return;
-    }
-    let next: CursorKind = "pointer";
-    const off = [...root.querySelectorAll<HTMLElement>(":not(.ss-cursor, .ss-cursor *)")].filter(
-      (el) => getComputedStyle(el).pointerEvents === "none",
-    );
-    for (const el of off) el.dataset.hit = "";
-    const stack = document.elementsFromPoint(windowX, windowY);
-    for (const el of off) delete el.dataset.hit;
-    const top = stack.find((el) => {
-      if (!root.contains(el) || el.closest(".ss-cursor, .ss-keys")) return false;
-      if (getComputedStyle(el).pointerEvents === "none" && !el.closest(`${CONTROL}, [data-target]`))
-        return false;
-      let o = 1;
-      for (let n: Element | null = el; n && n !== root.parentElement; n = n.parentElement) {
-        const cs = getComputedStyle(n);
-        if (cs.visibility === "hidden") return false;
-        o *= Number(cs.opacity);
-      }
-      return o > 0.15;
-    });
-    if (top) {
-      const n = top.closest<HTMLElement>(CONTROL);
-      next =
-        n && root.contains(n) && n.dataset.cursor ? (n.dataset.cursor as CursorKind) : "pointer";
-      if (next !== kindRef.current) setKind(next);
-      return;
-    }
-    marked.forEach((n) => {
-      const r = n.getBoundingClientRect();
-      const x = (r.left - box.left) / s;
-      const y = (r.top - box.top) / s;
-      if (p.x >= x && p.x <= x + r.width / s && p.y >= y && p.y <= y + r.height / s)
-        next = n.dataset.cursor as CursorKind;
-    });
-    if (next !== kindRef.current) setKind(next);
+    if (marksCursors(root)) hasMarkedCursors.current = true;
+    if (!hasMarkedCursors.current) return;
+    const kind = kindAt(root, at);
+    if (kind !== kindRef.current) setKind(kind);
   };
-  autoRef.current = auto;
-  if (!dragging.current) auto(pos.current);
+  readCursorKindRef.current = readCursorKind;
+  if (!dragging.current) readCursorKind(pos.current);
   const hover = (el: HTMLElement | null) => {
     if (hovered.current === el) return;
     const next = chain(el);
@@ -239,7 +175,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     for (const n of next) n.dataset.hover = "";
     hovered.current = el;
   };
-  let keyId = keysRef.current.id;
   const targetEl = (t: Target) => {
     const name = nameOf(t);
     return name === null
@@ -247,16 +182,16 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       : (rootRef.current?.querySelector<HTMLElement>(`[data-target="${name}"]`) ?? null);
   };
 
-  const put = (patch: Patch<S>) => {
+  const setWithoutWaiting = (patch: Patch<S>) => {
     if (!signal.aborted) setState((s) => ({ ...s, ...(isUpdater(patch) ? patch(s) : patch) }));
   };
 
   const set = async (patch: Patch<S>) => {
     check();
-    put(patch);
+    setWithoutWaiting(patch);
     await frame();
     await frame();
-    autoRef.current?.(pos.current);
+    readCursorKindRef.current?.(pos.current);
     check();
   };
 
@@ -265,14 +200,14 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     await wait(ms);
   };
 
-  const rect = (name: string) => {
+  const drawnRect = (name: string) => {
     const root = rootRef.current;
     const el = root?.querySelector<HTMLElement>(`[data-target="${name}"]`);
     if (!root || !el) {
       warn(`no element with data-target="${name}"`);
       return EMPTY;
     }
-    return rectOf(root, el, scaleRef.current);
+    return rectWithoutStageScale(root, el, scaleRef.current);
   };
 
   const moveCursor: Act<S>["moveCursor"] = async (to, opts) => {
@@ -303,8 +238,8 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
           };
       placeAt(p);
       if (t === 1) moving = false;
-      auto(p);
-      if (onMove) flushSync(() => onMove(p, from, t));
+      readCursorKind(p);
+      if (onMove) renderBeforePaint(() => onMove(p, from, t));
     });
     check();
     hover(targetEl(to));
@@ -319,10 +254,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     check();
     const el = to === undefined ? hovered.current : targetEl(to);
     const cursorEl = cursorRef.current;
-    const release = own(() => {
-      delete cursorEl?.dataset.pressed;
-      delete el?.dataset.pressed;
-    });
     try {
       for (let i = 0; i < (opts?.double ? 2 : 1); i++) {
         if (i) await wait(70);
@@ -335,7 +266,8 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
         delete el?.dataset.pressed;
       }
     } finally {
-      release();
+      delete cursorEl?.dataset.pressed;
+      delete el?.dataset.pressed;
     }
   };
 
@@ -345,21 +277,20 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       ? rootRef.current?.querySelector<HTMLElement>(`[data-target="${scope}"]`)
       : rootRef.current;
     if (el) el.dataset.instant = "";
-    const release = own(() => delete el?.dataset.instant);
     try {
-      put(patch);
+      setWithoutWaiting(patch);
       await frame();
       await frame();
       check();
     } finally {
-      release();
+      delete el?.dataset.instant;
     }
   };
 
   const key = async (combo: string) => {
     check();
     const caps = capsOf(combo);
-    const id = ++keyId;
+    const id = ++keystrokes;
     const k = keysRef.current;
     setLastKeys(k.caps.length ? { ...k, show: false, down: false } : null);
     setKeys({ id, caps, show: false, down: false });
@@ -374,15 +305,10 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     check();
     setKeys({ id, caps, show: true, down: false });
     const fade = async () => {
-      try {
-        await wait(600);
-      } catch (error) {
-        if (!(error instanceof StoppedError)) console.error("[stageshow] script error", error);
-        return;
-      }
-      if (keyId === id && !signal.aborted) setKeys({ id, caps, show: false, down: false });
+      await wait(600);
+      setKeys((now) => (now.id === id ? { ...now, show: false, down: false } : now));
     };
-    void fade();
+    void reportFailureOf(fade());
   };
 
   const stagger = async <T>(
@@ -397,10 +323,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
         await fn(item, i);
       }),
     );
-  };
-
-  const mark = (name: string) => {
-    if (!signal.aborted && rootRef.current) rootRef.current.dataset.mark = name;
   };
 
   const type = async (field: keyof S, text: string, opts?: { interval?: number }) => {
@@ -421,10 +343,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     const before = kindRef.current;
     dragging.current = true;
     const cursorEl = cursorRef.current;
-    const release = own(() => {
-      dragging.current = false;
-      delete cursorEl?.dataset.pressed;
-    });
     try {
       if (cursorEl) cursorEl.dataset.pressed = "true";
       await wait(60);
@@ -443,31 +361,31 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
           x: from.x + (end.x - from.x) * e + nx * lift,
           y: from.y + (end.y - from.y) * e + ny * lift,
         };
-        flushSync(() => onMove?.(at, from, t));
+        renderBeforePaint(() => onMove?.(at, from, t));
         placeAt(at);
       });
       check();
       setKind(before === "grab" ? "pointer" : before);
     } finally {
-      release();
+      dragging.current = false;
+      delete cursorEl?.dataset.pressed;
     }
-    autoRef.current?.(end);
+    readCursorKindRef.current?.(end);
   };
 
   return {
     layout,
-    set: (patch) => watched(set(patch)),
-    put,
-    wait: (ms) => watched(pauseFor(ms)),
-    rect,
-    moveCursor: (to, opts) => watched(moveCursor(to, opts)),
-    click: (to, opts) => watched(click(to, opts)),
-    snap: (patch, scope) => watched(snap(patch, scope)),
-    key: (combo) => watched(key(combo)),
-    stagger: (items, fn, gap) => watched(stagger(items, fn, gap)),
-    mark,
-    type: (field, text, opts) => watched(type(field, text, opts)),
-    drag: (to, onMove, opts) => watched(drag(to, onMove, opts)),
+    set: (patch) => reported(set(patch)),
+    setWithoutWaiting,
+    wait: (ms) => reported(pauseFor(ms)),
+    drawnRect,
+    moveCursor: (to, opts) => reported(moveCursor(to, opts)),
+    click: (to, opts) => reported(click(to, opts)),
+    snap: (patch, scope) => reported(snap(patch, scope)),
+    key: (combo) => reported(key(combo)),
+    stagger: (items, fn, gap) => reported(stagger(items, fn, gap)),
+    type: (field, text, opts) => reported(type(field, text, opts)),
+    drag: (to, onMove, opts) => reported(drag(to, onMove, opts)),
   };
 }
 

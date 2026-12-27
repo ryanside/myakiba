@@ -49,11 +49,10 @@ const initial: S = { filter: "All" };
 async function script(a: Act<S>): Promise<void> {
   await a.wait(1400);
   for (const filter of ["Upcoming", "Released", "All"] as const) {
-    a.mark(filter);
     await a.moveCursor({ at: `filter-${filter}`, x: 0.6, y: 0.62 }, { duration: 650 });
     await a.wait(140);
     await a.click();
-    a.put({ filter });
+    a.setWithoutWaiting({ filter });
     await a.wait(filter === "All" ? 500 : 2200);
   }
   await a.moveCursor(REST, { duration: 650 });
@@ -108,7 +107,7 @@ export function WishlistDemo({ theme }: DemoProps) {
       className="look-myakiba mk-wishlist"
     >
       {({ filter }) => (
-        <div className="ss-window mk-wishlist-panel" data-crop>
+        <div className="ss-window mk-wishlist-panel">
           <div className="mk-wishlist-page text-foreground">
             <div className="flex items-baseline gap-3">
               <span className="text-xl font-medium tracking-tight">Wishlist</span>

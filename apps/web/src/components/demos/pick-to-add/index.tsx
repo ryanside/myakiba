@@ -85,22 +85,17 @@ const SETTLE = {
 
 async function script(a: Act<S>): Promise<void> {
   await a.wait(600);
-  a.mark("pick");
   await a.click({ at: "pick", x: 0.8, y: 0.78 });
   await a.set({ pick: "busy" });
   await a.wait(750);
-  a.mark("picked");
   await a.set({ pick: "picked", note: true });
   await a.wait(1100);
-  a.mark("review");
   await a.click({ at: "review", x: 0.55, y: 0.75 });
   await a.set({ page: "add" });
   await a.wait(250);
   await a.moveCursor({ at: "choose", x: 1.6, y: -0.4 }, { duration: 650 });
-  a.mark("saved");
   await a.set({ row: "item" });
   await a.wait(700);
-  a.mark("choose");
   await a.click({ at: "choose", x: 0.9, y: 0.7 });
   await a.set({ menu: true });
   await a.wait(350);
@@ -109,23 +104,19 @@ async function script(a: Act<S>): Promise<void> {
   await a.click();
   await a.set({ menu: false, collection: true });
   await a.wait(800);
-  a.mark("commit");
   await a.click({ at: "commit", x: 0.9, y: 0.78 });
   await a.set({ commit: "loading" });
   await a.wait(700);
-  a.mark("committed");
   await a.set({ commit: "success", committed: true, collection: false, toast: true });
   await a.wait(900);
   await a.set({ commit: "idle" });
   await a.wait(500);
-  a.mark("view");
   await a.click({ at: "view", x: 0.82, y: 0.78 });
   await a.set({ toast: false });
   await a.wait(160);
   await a.set({ page: "collection" });
   await a.wait(500);
   await a.moveCursor(SETTLE[a.layout], { duration: 700 });
-  a.mark("hold");
   await a.wait(2400);
 }
 
