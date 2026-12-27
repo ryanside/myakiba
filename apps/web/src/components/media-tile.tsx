@@ -202,9 +202,10 @@ function followRowLink(event: MouseEvent<HTMLDivElement>): void {
   const link = row.querySelector<HTMLAnchorElement>("a[data-row-link]");
   if (!link) return;
   event.preventDefault();
-  const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1;
+  const wantsNewTabOrWindow =
+    event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1;
   const previousTarget = link.getAttribute("target");
-  if (newTab) link.setAttribute("target", "_blank");
+  if (wantsNewTabOrWindow) link.setAttribute("target", "_blank");
   link.click();
   if (previousTarget === null) link.removeAttribute("target");
   else link.setAttribute("target", previousTarget);

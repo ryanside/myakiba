@@ -6,6 +6,8 @@ import * as React from "react";
 
 type ContentProps = RechartsPrimitive.DefaultTooltipContentProps<ValueType, NameType>;
 
+const HOLDS_TOOLTIP_POSITION = <span className="p-4" />;
+
 function ChartTooltipContent({
   active,
   payload,
@@ -33,7 +35,7 @@ function ChartTooltipContent({
   }, [label, labelFormatter, payload, config]);
 
   if (!active || !payload?.length) {
-    return <span className="p-4" />;
+    return HOLDS_TOOLTIP_POSITION;
   }
 
   return (

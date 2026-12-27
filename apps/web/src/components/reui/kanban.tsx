@@ -152,8 +152,11 @@ function useColumnSteps() {
     timer.current = setTimeout(step, FIRST_STEP_MS);
   }, [reducedMotion, stop]);
 
-  const inView = useCallback((at: Coordinates | null): Coordinates | null => {
+  const recordPointer = useCallback((at: Coordinates | null) => {
     pointer.current = at;
+  }, []);
+
+  const keptInView = useCallback((at: Coordinates | null): Coordinates | null => {
     const board = boardRef.current;
     if (!at || !board || board.scrollWidth <= board.clientWidth) return at;
     const { left, right } = board.getBoundingClientRect();
@@ -165,7 +168,7 @@ function useColumnSteps() {
     [],
   );
 
-  return { boardRef, track, stop, inView, autoScroll };
+  return { boardRef, track, stop, recordPointer, keptInView, autoScroll };
 }
 
 export interface KanbanMoveEvent<T, TColumnId extends string = string> {
@@ -209,7 +212,14 @@ function Kanban<T, TColumnId extends string = string>({
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
   const originalContainerRef = useRef<TColumnId | null>(null);
   const originalIndexRef = useRef<number | null>(null);
-  const { boardRef, track: trackSteps, stop: stopSteps, inView, autoScroll } = useColumnSteps();
+  const {
+    boardRef,
+    track: trackSteps,
+    stop: stopSteps,
+    recordPointer,
+    keptInView,
+    autoScroll,
+  } = useColumnSteps();
 
   const sensors = useSensors(
     useSensor(MousePenSensor, MOUSE_PEN_OPTIONS),
@@ -234,9 +244,11 @@ function Kanban<T, TColumnId extends string = string>({
 
   const collisionDetectionStrategy = useCallback<CollisionDetection>(
     (dragged) => {
-      const args = { ...dragged, pointerCoordinates: inView(dragged.pointerCoordinates) };
+      recordPointer(dragged.pointerCoordinates);
+      const args = { ...dragged, pointerCoordinates: keptInView(dragged.pointerCoordinates) };
 
-      const intersections = args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
+      const isKeyboardDrag = args.pointerCoordinates === null;
+      const intersections = isKeyboardDrag ? rectIntersection(args) : pointerWithin(args);
       const overId = getFirstCollision(intersections, "id");
       if (overId === null) return [{ id: args.active.id }];
       if (!isColumn(overId)) return [{ id: overId }];
@@ -254,7 +266,7 @@ function Kanban<T, TColumnId extends string = string>({
       );
       return [{ id: closestItemId ?? overId }];
     },
-    [columns, getItemValue, inView, isColumn],
+    [columns, getItemValue, isColumn, keptInView, recordPointer],
   );
 
   const handleDragStart = useCallback(

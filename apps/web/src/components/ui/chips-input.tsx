@@ -48,6 +48,7 @@ export function ChipsInput({
   };
   const limitId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const focusFieldBeforeButtonGoes = () => input.current?.focus();
   const full = values.length >= maxValues;
   const suggestions =
     full || text.trim() === ""
@@ -81,7 +82,7 @@ export function ChipsInput({
                   aria-label={`Remove ${noun} ${value}`}
                   disabled={disabled}
                   onClick={() => {
-                    input.current?.focus();
+                    focusFieldBeforeButtonGoes();
                     onValuesChange(values.filter((_, other) => other !== index));
                   }}
                 >

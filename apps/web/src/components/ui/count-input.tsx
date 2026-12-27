@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, KeyboardEvent } from "react";
 import { readCount } from "@/lib/count-input";
 import { Input } from "./input";
 
@@ -11,20 +11,23 @@ type CountInputProps = Omit<
   onValueChange: (count: number | undefined) => void;
 };
 
+function refuseNonDigitBeforeItLands(event: KeyboardEvent) {
+  if (/^\P{Nd}$/u.test(event.key)) event.preventDefault();
+}
+
 export function CountInput({ value, onValueChange, onBlur, ...props }: CountInputProps) {
   const [isZero, setIsZero] = useState(false);
   const shown = isZero ? "0" : String(value ?? "");
+  const lowestSubmittable = isZero ? 0 : 1;
   return (
     <Input
       placeholder="1"
       {...props}
       type="number"
-      min={isZero ? 0 : 1}
+      min={lowestSubmittable}
       max={999}
       value={shown}
-      onKeyPress={(event) => {
-        if (/^\P{Nd}$/u.test(event.key)) event.preventDefault();
-      }}
+      onKeyPress={refuseNonDigitBeforeItLands}
       onBlur={(event) => {
         setIsZero(false);
         onBlur?.(event);
