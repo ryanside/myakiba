@@ -65,7 +65,10 @@ export type ReadScope = {
 /** The values a prepared read binds to its `sql.placeholder(name)` slots. */
 export type Placeholders = Readonly<Record<string, string | number | boolean | Date | null>>;
 export type Statement<T> = { readonly execute: (placeholders?: Placeholders) => Promise<T> };
-export type Prepared<T> = { readonly statement: Statement<T> };
+/** How Postgres plans a pool read. Each has a pool of its own in the kernel. */
+export type Plan = "auto" | "custom";
+/** The statement on each pool. The query that reads it picks the pool, so the two never disagree. */
+export type Prepared<T> = Readonly<Record<Plan, Statement<T>>>;
 
 /** A query without `snapshot` reads from the pool, so it can also run reads built once by `prepared()`. */
 type PoolScope = ReadScope & {
@@ -119,10 +122,23 @@ type OpConfig<M extends string, O extends Operational = Operational> = {
   readonly operational?: O & Listable<O>;
 };
 
-type QueryConfig<M extends string, O extends Operational> = OpConfig<M, O> & {
-  /** Reads every statement from one snapshot, for a body whose reads must agree with each other. */
-  readonly snapshot?: true;
-};
+type QueryConfig<M extends string, O extends Operational> = OpConfig<M, O> &
+  (
+    | {
+        /** Reads every statement from one snapshot, for a body whose reads must agree with each other. */
+        readonly snapshot: true;
+        readonly plan?: never;
+      }
+    | {
+        readonly snapshot?: undefined;
+        /**
+         * Plans every read again on each call, prepared ones included. Without it Postgres may keep
+         * one plan for every collector, which suits an average collection and is slow for the
+         * largest. Planning costs time too, and some reads get slower, so measure before you set it.
+         */
+        readonly plan?: "custom";
+      }
+  );
 
 /** Only `serve` and `run` can execute an operation, because its body lives in `bodies`. */
 export type Op<I, T, F extends AnyFailure, M extends string> = OpConfig<M> & {
@@ -184,6 +200,7 @@ export const reservations = new WeakMap<AnyOp, Stages<unknown>>();
 
 export const SNAPSHOT = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
 export const snapshots = new WeakSet<AnyOp>();
+export const customPlans = new WeakSet<AnyOp>();
 /**
  * A read. The body takes the scope and one input object, never positional params, and
  * returns a Result whose errors are all Failures or listed in `operational`. Without
@@ -209,6 +226,7 @@ export function query<
     snapshots.add(op);
   } else {
     poolBodies.set(op, body);
+    if (config.plan === "custom") customPlans.add(op);
   }
   return op;
 }

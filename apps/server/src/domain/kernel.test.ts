@@ -137,6 +137,49 @@ test("a snapshot query reads one repeatable-read, read-only snapshot", async () 
   });
 });
 
+describe("a query's plan", () => {
+  const planMode = (pool: ReadTx) =>
+    pool
+      .select({ mode: sql<string>`current_setting('plan_cache_mode')` })
+      .from(sql`(select 1) as one`);
+  const planModeRead = prepared("test_plan_mode", planMode);
+  const planModes = (plan?: "custom") =>
+    query({ action: "test.plan", failure: "Failed to read", plan }, async (scope) => {
+      const [built] = await planMode(scope.tx);
+      const [once] = await scope.read(planModeRead);
+      return Result.ok([built?.mode, once?.mode]);
+    });
+
+  test("that is custom plans each of its reads per call, prepared ones too", async () => {
+    expect(await valueOf(run(viewer, planModes("custom"), undefined, log))).toEqual([
+      "force_custom_plan",
+      "force_custom_plan",
+    ]);
+  });
+
+  test("is Postgres's own choice when the query does not ask, whoever read the statement before", async () => {
+    await run(viewer, planModes("custom"), undefined, log);
+
+    expect(await valueOf(run(viewer, planModes(), undefined, log))).toEqual(["auto", "auto"]);
+  });
+
+  test("is Postgres's own choice in a command's before step", async () => {
+    const op = command(
+      {
+        ...config,
+        before: async (scope) => {
+          const [built] = await planMode(scope.tx);
+          const [once] = await scope.read(planModeRead);
+          return scope.proceed([built?.mode, once?.mode]);
+        },
+      },
+      async (_scope, modes) => Result.ok(modes),
+    );
+
+    expect(await valueOf(run(viewer, op, undefined, log))).toEqual(["auto", "auto"]);
+  });
+});
+
 describe("a command's before step", () => {
   const currentTxid = async (scope: { readonly tx: ReadTx }) => {
     const [row] = await scope.tx
@@ -274,14 +317,15 @@ describe("a prepared read", () => {
     },
   );
 
-  test("builds its SQL once, binds each call's values and keeps drizzle's column mapping", async () => {
+  test("builds its SQL before any call, binds each call's values and keeps drizzle's column mapping", async () => {
+    const builtAtLoad = builds;
     await run(viewer, writeThen("ok"), { id: "prepared-1" }, log);
     await run(viewer, writeThen("ok"), { id: "prepared-2" }, log);
 
     const one = await valueOf(run(viewer, readCreatedAt, { id: "prepared-1" }, log));
     const two = await valueOf(run(viewer, readCreatedAt, { id: "prepared-2" }, log));
 
-    expect(builds).toBe(1);
+    expect(builds).toBe(builtAtLoad);
     expect([one.id, two.id]).toEqual(["prepared-1", "prepared-2"]);
     expect(one.createdAt).toBeInstanceOf(Date);
   });
