@@ -103,8 +103,6 @@ function tileIndex(element: HTMLElement): number {
   return IDS.indexOf(title === LONG_TITLE ? "L1" : (title ?? ""));
 }
 
-// Lays the tiles out in a five-column grid with the column widths Chrome gives the Lists grid
-// at 1440 px, and centers the overlay's label inside the overlay box as its flex classes do.
 function stubGridLayout(): void {
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect(this: HTMLElement) {
     const index = tileIndex(this);
@@ -141,7 +139,6 @@ function stubGridLayout(): void {
   };
 }
 
-// List detail's grid, whose drag overlay is a small label like the Lists and Wishlist grids'.
 async function renderGrid(
   onMove: (intent: PositionOrderInput) => Saving,
   members = MEMBERS,

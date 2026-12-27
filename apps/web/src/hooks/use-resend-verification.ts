@@ -22,10 +22,6 @@ function useSecondsUntil(deadline: number | null): number {
   return deadline === null ? 0 : Math.max(0, Math.ceil((deadline - now) / 1000));
 }
 
-/**
- * Sends the verification email again, at most once a minute. The server asks for a Turnstile
- * token, so the caller renders `<Captcha captcha={captcha} />` beside its button.
- */
 export function useResendVerification(email: string, returnTo: string) {
   const [resendAt, setResendAt] = useState<number | null>(null);
   const [isSending, setIsSending] = useState(false);

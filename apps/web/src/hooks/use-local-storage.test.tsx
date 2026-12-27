@@ -87,7 +87,6 @@ test("keeps a value storage refuses for the rest of the session", () => {
   };
 
   withStorage(full, () => {
-    // The refused value outlives this test in the module, so it gets a key of its own.
     const stored = renderStored("refused-key");
     act(() => stored.current[1]({ step: 3 }));
 

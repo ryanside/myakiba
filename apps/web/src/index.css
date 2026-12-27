@@ -151,8 +151,6 @@
   --row-hover: color-mix(in oklab, var(--muted) 50%, transparent);
 }
 
-/* Motion curves. Tailwind's built-in ease-out and ease-in-out are too weak for UI. Static, so the
-   motion utilities below can read them as variables. */
 @theme static {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -217,10 +215,8 @@
 }
 
 @theme inline {
-  /* Inter sets wider than its size suggests, so body copy runs at 13px, as on recent.design and marked.dev. */
   --text-sm: 0.8125rem;
   --text-sm--line-height: calc(1.25 / 0.8125);
-  /* At 12px and below Inter closes up, so small text gets a touch of air. */
   --text-xs--letter-spacing: 0.01em;
   --font-sans: var(--font-sans);
   --font-orbitron: var(--font-orbitron);
@@ -346,8 +342,6 @@ body {
   border-radius: max(0px, calc(var(--radius-outer) - var(--inset)));
 }
 
-/* Colour, background and border fade on hover. Focus rings are box-shadow, so they stay instant.
-   Scale is listed so the press utilities build on it, and a press stacked on it keeps its transition. */
 @utility color-motion {
   transition-property: color, background-color, border-color, scale;
   transition-duration:
@@ -477,7 +471,6 @@ body {
 
 @utility collapse-motion {
   height: var(--collapsible-panel-height, var(--accordion-panel-height));
-  /* Clips only the height it animates, so the focus rings of fields that fill its width still show. */
   overflow-x: visible;
   overflow-y: clip;
   transition-property: height, opacity;

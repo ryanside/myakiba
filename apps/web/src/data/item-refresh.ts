@@ -102,8 +102,6 @@ async function fetchForRefresh(
     controller.abort();
   });
   try {
-    // An answering extension may queue work or wait for the user's MFC security check.
-    // Only silence before its first response means no content script answered this request.
     const fetched = await fetchPageShowingPrompts(id, controller.signal, cancelDeadline);
     if (timedOut) await requireExtension();
     return fetched;

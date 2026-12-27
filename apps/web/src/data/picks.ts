@@ -6,11 +6,6 @@ import type { PickFailure } from "@/lib/pick-failure";
 
 const PICKS_LOCK = "myakiba-picks";
 
-/**
- * A pick on its way into the Item Database. A saved pick leaves the rows and becomes a draft row.
- * A discarded pick leaves once the extension drops it, and comes back failed as it was if the
- * extension does not answer.
- */
 export type PickRow =
   | { readonly mfcItemId: MfcItemId; readonly title: string | null; readonly state: "saving" }
   | {
@@ -39,14 +34,11 @@ type PickLocks = {
 
 type PickIntakeDeps = {
   readonly bridge: Pick<ExtensionBridge, "takePicks" | "picksSaved" | "picksDiscarded">;
-  /** Without Web Locks, as in an insecure context, each tab pulls on its own. */
   readonly locks: PickLocks | undefined;
   readonly visible: () => boolean;
 };
 
-/** What the page knows when it pulls or retries. */
 export type PickContext = {
-  /** Resolves, never rejects, once the server saved the pick's Item or refused it. */
   readonly save: (pick: TakenPick) => Promise<Result<{ readonly itemId: string }, PickFailure>>;
   readonly emailVerified: boolean;
   readonly onSaved: (itemIds: readonly string[]) => void;
@@ -62,12 +54,6 @@ type Settled = "saved" | "discarded";
 const settledAs = (value: string | null): Settled | undefined =>
   value === "saved" || value === "discarded" ? value : undefined;
 
-/**
- * The captures the server saved or the user discarded from this tab or from any Add tab of this
- * origin, so a take that still lists one never uploads it, even after the tab that settled it
- * closed. Each has its own key in `localStorage`, kept until a take no longer lists it, so two tabs
- * writing at once lose nothing. A storage that refuses still keeps this tab's.
- */
 function settledCaptures() {
   const here = new Map<string, Settled>();
   return {
@@ -97,19 +83,10 @@ function settledCaptures() {
   };
 }
 
-/**
- * Takes the extension's picks into the Item Database. The extension keeps each pick until this
- * reports it saved, after the server saved its Item, or discarded, after the user discarded it.
- * A pick that failed waits for the user's Retry, except one that waited for a verified email.
- * A pick belongs to the tab that took it until that tab saves or discards it, the extension drops
- * it, or the tab closes, and no tab uploads a capture any tab saved or discarded.
- */
 export function createPickIntake(deps: PickIntakeDeps) {
   const held = new Map<MfcItemId, { readonly pick: TakenPick; readonly row: PickRow }>();
   const settled = settledCaptures();
-  /** The Items whose picks are this tab's, each with the release of its Web Lock. */
   const owned = new Map<MfcItemId, () => void>();
-  /** The Items whose pick was saving when an answered take left them out, as after an unpick. */
   const unlisted = new Set<MfcItemId>();
   const listeners = new Set<() => void>();
   let rows: readonly PickRow[] = [];
@@ -134,7 +111,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     return Result.err(reason);
   };
 
-  /** The user may have picked the Item again on MFC, so Retry uploads the page taken last. */
   const recapture = (pick: TakenPick) => {
     const entry = held.get(pick.mfcItemId);
     if (entry === undefined) return;
@@ -161,12 +137,10 @@ export function createPickIntake(deps: PickIntakeDeps) {
     return Result.ok();
   }
 
-  /** Whether no other Add tab holds the Item's pick, which then stays this tab's. */
   const own = (mfcItemId: MfcItemId): Promise<boolean> => {
     const { locks } = deps;
     if (locks === undefined || owned.has(mfcItemId)) return Promise.resolve(true);
     const granted = Promise.withResolvers<boolean>();
-    // Holds the lock until `release` lets it go or the tab closes. It never rejects.
     const hold = async () => {
       try {
         await locks.request(`${PICKS_LOCK}:${mfcItemId}`, { ifAvailable: true }, async (lock) => {
@@ -185,18 +159,12 @@ export function createPickIntake(deps: PickIntakeDeps) {
     return granted.promise;
   };
 
-  /**
-   * Lets other tabs take the Item's picks once this tab shows no row for it. Call it while holding
-   * the picks lock, as this tab's pull does, so no take another tab read before the pick settled is
-   * still on its way.
-   */
   const release = (mfcItemId: MfcItemId) => {
     if (held.has(mfcItemId)) return;
     owned.get(mfcItemId)?.();
     owned.delete(mfcItemId);
   };
 
-  /** Releases the Item once this tab holds the picks lock, outside its pull. It never rejects. */
   const disown = async (mfcItemId: MfcItemId): Promise<void> => {
     try {
       await deps.locks?.request(PICKS_LOCK, async () => release(mfcItemId));
@@ -205,7 +173,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     }
   };
 
-  /** Whether this tab's pull uploads the pick. It runs under the picks lock. */
   const waiting = async (pick: TakenPick) => {
     if (settled.get(pick.captureId) !== undefined) return false;
     const row = held.get(pick.mfcItemId)?.row;
@@ -216,11 +183,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     return false;
   };
 
-  /**
-   * Forgets what the extension no longer holds: settled captures, and the failed rows of the Items it
-   * dropped, as after an unpick, letting those Items go. A row still saving goes if its save fails.
-   * Only an answered take says what it holds.
-   */
   const forgetDropped = (picks: readonly TakenPick[]) => {
     settled.keepOnly(new Set(picks.map((pick) => pick.captureId)));
     const listed = new Set(picks.map((pick) => pick.mfcItemId));
@@ -249,7 +211,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     }
     if (taken.isErr() || taken.value === null) return;
     forgetDropped(taken.value);
-    // Taking deletes nothing, so picks a tab hid too late to upload wait for the tab now showing.
     if (deps.visible()) {
       for (const pick of taken.value) recapture(pick);
       await Promise.all(
@@ -263,17 +224,10 @@ export function createPickIntake(deps: PickIntakeDeps) {
     const [first, ...rest] = taken.value
       .filter((pick) => settled.get(pick.captureId) === "saved")
       .map((pick) => pick.captureId);
-    // A report that does not arrive is harmless: the next pull reports it again.
     if (first !== undefined) await deps.bridge.picksSaved([first, ...rest]);
   }
 
   return {
-    /**
-     * Runs on load and whenever the tab shows again. A hidden tab does nothing, and a second Add tab
-     * waits for the first to finish, so it finds only the picks the first left, and leaves any pick
-     * another tab still holds.
-     * It never rejects: a defect is reported here, so a listener can start it without waiting.
-     */
     pull: async (context: PickContext): Promise<void> => {
       if (pulling) return;
       pulling = true;
@@ -319,9 +273,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
       };
     },
     rows: () => rows,
-    /** Whether the extension's last answer to a take said it stopped. */
     stopped: () => stopped,
-    /** Whether a take has been answered or timed out yet, so the page stops waiting for picks. */
     answered: () => answered,
   };
 }

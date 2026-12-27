@@ -532,7 +532,6 @@ describe("pick intake", () => {
       Reflect.deleteProperty(navigator, "locks");
     });
 
-    /** Holds every later upload until the returned `finish` runs, then answers it saved. */
     const holdUploads = () => {
       server.uploadAnswer = async (mfcItemId) => {
         await held.promise;

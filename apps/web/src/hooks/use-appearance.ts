@@ -20,11 +20,8 @@ export function pageBackgroundsEnabled(): boolean {
 }
 
 interface MotionPreference {
-  /** The device setting asks for less motion. */
   readonly device: boolean;
-  /** The app's own Reduce motion switch is on. */
   readonly app: boolean;
-  /** Skip movement, because the device or the switch asks for less motion. */
   readonly reduce: boolean;
   readonly setApp: (on: boolean) => void;
 }

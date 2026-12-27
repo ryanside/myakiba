@@ -19,7 +19,6 @@ export function isStaleSignIn(failure: AuthRequestFailed): boolean {
   return failure.code === "SESSION_NOT_FRESH" || failure.code === "SESSION_EXPIRED";
 }
 
-/** The same refusal, saying `fallback` when Better Auth gave no text. */
 function withFallback(failure: AuthRequestFailed, fallback: string): AuthRequestFailed {
   if (failure.message) return failure;
   const { code, status, statusText, cause } = failure;
@@ -70,7 +69,6 @@ async function loadDevices(): Promise<Result<Devices, AuthRequestFailed>> {
 
 const devicesKey = () => ["devices"] as const;
 
-/** Takes signed-out devices off the list, which stays on the page if its next read fails. */
 async function keepDevices(
   queryClient: QueryClient,
   isKept: (session: SignedInSession, currentSessionId: string) => boolean,
@@ -100,7 +98,6 @@ async function loadUsernameAvailability(username: string) {
     .mapError((failure) => withFallback(failure, "Couldn't check that username"));
 }
 
-/** Runs a Better Auth write. A refusal without text says `fallback`. */
 async function authWrite<Answer extends Parameters<typeof decodeAuth>[0]>(
   operation: Answer,
   fallback: string,
@@ -109,7 +106,6 @@ async function authWrite<Answer extends Parameters<typeof decodeAuth>[0]>(
   return written.andThen(() => Result.ok()).mapError((failure) => withFallback(failure, fallback));
 }
 
-/** Like the devices list, removing a sign-in method needs a recent sign-in. */
 type GoogleUnlink = { readonly kind: "unlinked" } | { readonly kind: "needs-fresh-sign-in" };
 
 /** `accountId` is the local account row's `id`, not Google's account id. */
@@ -122,7 +118,6 @@ async function unlinkGoogle(accountId: string): Promise<Result<GoogleUnlink, Aut
 
 const SIGN_OUT_DELAY = "It can take up to 5 minutes to sign out there.";
 
-/** A change to the signed-in user. `fallback` is the failure toast's title when Better Auth gives no text. */
 type UserUpdate = {
   readonly changes: Parameters<typeof authClient.updateUser>[0];
   readonly fallback: string;
@@ -151,7 +146,6 @@ export const settings = {
     staleTime: 1000 * 30,
     retry: false,
   }),
-  /** Signs every other device out, so this one gets a new session. The form shows a failure. */
   changePassword: defineCommand({
     invalidates: ["devices"],
     persist: ({
@@ -196,7 +190,6 @@ export const settings = {
       unlink.kind === "unlinked" ? "Google disconnected" : undefined,
     failureToast: messageAs("title", () => "Couldn't disconnect Google"),
   }),
-  /** The session holds the user, so a screen reloads the router once this saves. */
   updateUser: defineCommand({
     invalidates: "nothing",
     persist: ({ changes, fallback }: UserUpdate) =>
@@ -209,10 +202,8 @@ export type Formats = { readonly currency: Currency; readonly dateFormat: DateFo
 
 const PREFERENCES_FAILED = "Failed to update preferences";
 
-/** Every Preferences save shares this key, so a form mounted mid-save still sees it in flight. */
 const SAVE_PREFERENCES = ["save-preferences"] as const;
 
-/** One save at a time across the app. `save` never rejects. */
 export function usePreferencesSave() {
   const router = useRouter();
   const saving = useIsMutating({ mutationKey: SAVE_PREFERENCES }) > 0;

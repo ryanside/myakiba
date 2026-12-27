@@ -22,8 +22,6 @@ type Membership = {
 
 export const wishlist = {
   items: rootedInfiniteRead("wishlist", {
-    // The server filters by today only for the dated views. Keying All by day would
-    // refetch it at midnight and drop a move that is still saving.
     key: ({ releaseStatus, today }: ItemsInput) =>
       [
         "wishlist",

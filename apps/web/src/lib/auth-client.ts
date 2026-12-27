@@ -37,7 +37,6 @@ export function classifySession({
   return "signed-out";
 }
 
-/** What a Better Auth client call resolves with when it gets an answer. */
 type AuthAnswer<Data> =
   | { readonly data: Data; readonly error: null }
   | {
@@ -50,7 +49,6 @@ type AuthAnswer<Data> =
       };
     };
 
-/** Reads a Better Auth answer without changing the server's refusal text. */
 function decodeAuthAnswer<Answer extends AuthAnswer<unknown>>(
   answer: Answer,
 ): Result<Extract<Answer, { readonly error: null }>["data"], AuthRequestFailed> {
@@ -67,7 +65,6 @@ function decodeAuthAnswer<Answer extends AuthAnswer<unknown>>(
   );
 }
 
-/** Owns the request so a fetch rejection answers AuthRequestFailed too. */
 export async function decodeAuth<Answer extends AuthAnswer<unknown>>(
   operation: () => PromiseLike<Answer>,
 ): Promise<Result<Extract<Answer, { readonly error: null }>["data"], AuthRequestFailed>> {
@@ -85,14 +82,11 @@ export async function decodeAuth<Answer extends AuthAnswer<unknown>>(
   return answered.andThen(decodeAuthAnswer);
 }
 
-/** Signs out or deletes the account, and on success settles the session store as signed out. */
 export async function endSession(
   operation: () => Promise<AuthAnswer<unknown>>,
 ): Promise<Result<void, AuthRequestFailed>> {
   const ended = await decodeAuth(operation);
   if (ended.isErr()) return Result.err(ended.error);
-  // Sign-in pages reload the page, and signup creates no session until email verification.
-  // Until then, stale checks cannot restore this session.
   sessionStore.listen((state) => {
     if (state.data || state.error) settleSignedOut();
   });

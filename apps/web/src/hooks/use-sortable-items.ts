@@ -124,7 +124,6 @@ export function useSortableItems<T extends SortableRecord>({
     keyboardDrag.current = false;
     stop();
   };
-  // Every tile enters together, so the last one's animation ending finishes the entrance.
   const finishEntranceOnLastTile = (event: AnimationEvent<HTMLElement>): void => {
     if (event.target === event.currentTarget && event.animationName === "data-in") {
       setEntranceAnimationActive(false);

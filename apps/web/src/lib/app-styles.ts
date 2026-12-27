@@ -17,10 +17,6 @@ const drop = (selector: string) => {
   for (const element of document.querySelectorAll(selector)) element.remove();
 };
 
-/**
- * The marks of the dashboard's greeting have a file of their own, and Chrome leaves out every text of the same
- * weight while it loads.
- */
 async function loadFullFonts() {
   await Promise.all([
     loadFont('1em "Inter Variable"'),

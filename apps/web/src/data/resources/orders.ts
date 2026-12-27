@@ -300,7 +300,6 @@ export const arrangeOrderItemsCommand = manualOrderCommand({
   queue: ORDER_ITEM_MOVES,
   families: ["orders", "dashboard", "calendar", "expenses", "lists", "commandSearch"],
   lists: ({ orderId }: OrderItemsMove) => [itemPagesKey(orderId), itemIdsKey(orderId)],
-  // Every read that shows the Order's pictures, which follow the order of its items.
   alsoShownIn: ({ orderId }) => [
     orderKey(orderId),
     ORDER_IDS_KEY,

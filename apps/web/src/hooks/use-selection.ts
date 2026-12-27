@@ -66,7 +66,6 @@ export function withoutOrderItems(
   );
 }
 
-/** The selected Order Items, each with its Order's id. A deleted one leaves the selection. */
 export function useOrderItemSelection({
   handleDeleteItem,
   handleDeleteItems,

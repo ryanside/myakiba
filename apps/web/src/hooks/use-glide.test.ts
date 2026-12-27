@@ -9,7 +9,6 @@ function measuredElement() {
   const element = document.createElement("div");
   const flights: Flight[] = [];
   let width = 100;
-  // A running animation holds the element partway, wherever its content has settled.
   let midFlight: number | null = null;
   element.getBoundingClientRect = () => ({ width: midFlight ?? width, height: 20 }) as DOMRect;
   element.animate = ((frames: Flight["frames"]) => {
@@ -55,7 +54,6 @@ afterEach(() => {
   globalThis.ResizeObserver = realResizeObserver;
 });
 
-// The hook reads its element once mounted, so the first render here records the settled size.
 const settle = (view: ReturnType<typeof glide>) => view.rerender({ change: "settled" });
 
 test("nothing moves until the content changes, and a change glides from the old size", () => {

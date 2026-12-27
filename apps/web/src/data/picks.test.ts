@@ -53,9 +53,7 @@ function tab({
   readonly extension: ReturnType<typeof fakeExtension>;
   readonly locks?: ReturnType<typeof fakeLocks> | undefined;
   readonly save?: (pick: TakenPick) => Promise<Saved>;
-  /** Holds each discard on its way to the extension until it resolves. */
   readonly discardSent?: Promise<unknown>;
-  /** Holds each take's answer on its way to the page, after the extension read its picks. */
   readonly takeDelivered?: () => Promise<true>;
 }) {
   const shown = { visible: true, verified: true };
@@ -96,7 +94,6 @@ function tab({
     shown,
     uploads,
     draft,
-    /** Closes the tab: the browser drops its locks, and its work never finishes. */
     close: () => tabLocks?.close(),
   };
 }
@@ -178,7 +175,6 @@ describe("pulling picks", () => {
       extension,
       locks,
       save: async (pick) => {
-        // The report that follows this save never reaches the extension.
         extension.setInstalled(false);
         return savedAs(pick);
       },
@@ -419,7 +415,6 @@ describe("pulling picks", () => {
       save: async (pick) => {
         saves += 1;
         if (saves > 1) return Result.err({ kind: "busy" } as const);
-        // The report that follows this save never reaches the extension.
         extension.setInstalled(false);
         return savedAs(pick);
       },
@@ -573,7 +568,6 @@ describe("a failed pick", () => {
     const held = deferred<true>();
     const { intake, uploads, draft } = tab({
       extension,
-      // The first save fails, Retry's is saved, and any later one fails.
       save: async (pick) => {
         saves += 1;
         return saves === 2 ? savedAs(pick) : Result.err({ kind: "busy" } as const);
@@ -994,7 +988,6 @@ describe("several Add tabs", () => {
       locks: {
         tab: () => ({
           close: secondLocks.close,
-          // The browser decides the Item's lock only once `decided` resolves.
           request: async (name: string, ...args: [Granted] | [{ ifAvailable: true }, Granted]) => {
             if (args.length === 1) return secondLocks.request(name, args[0]);
             asked.resolve(true);
@@ -1030,7 +1023,6 @@ describe("several Add tabs", () => {
       extension,
       locks,
       save: async (pick) => {
-        // The report that follows this save never reaches the extension.
         extension.setInstalled(false);
         return savedAs(pick);
       },
@@ -1059,7 +1051,6 @@ describe("several Add tabs", () => {
     const first = tab({
       extension,
       locks,
-      // The first save fails, Retry's is saved, and the re-pick's fails.
       save: async (pick) => {
         saves += 1;
         return saves === 2 ? savedAs(pick) : Result.err({ kind: "busy" } as const);
@@ -1093,7 +1084,6 @@ describe("several Add tabs", () => {
     const first = tab({
       extension,
       locks,
-      // The first save fails, Retry's is saved, and the re-pick's is saved but never reported.
       save: async (pick) => {
         saves += 1;
         if (saves === 1) return Result.err({ kind: "busy" } as const);
@@ -1190,7 +1180,6 @@ describe("several Add tabs", () => {
     const first = tab({
       extension,
       locks,
-      // The first save fails at once, and Retry's waits for `answer`.
       save: async () => {
         saves += 1;
         return saves === 1 ? Result.err({ kind: "busy" } as const) : answer.promise;
@@ -1220,7 +1209,6 @@ describe("several Add tabs", () => {
       extension,
       locks,
       save: async (pick) => {
-        // The report that follows this save never reaches the extension.
         extension.setInstalled(false);
         return savedAs(pick);
       },

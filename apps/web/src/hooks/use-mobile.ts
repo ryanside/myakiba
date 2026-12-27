@@ -7,5 +7,4 @@ export function useIsMobile() {
   return useMediaQuery(MOBILE);
 }
 
-/** Whether the window is a phone's now, for a choice that later widths must not change. */
 export const isMobileNow = (): boolean => window.matchMedia(MOBILE).matches;

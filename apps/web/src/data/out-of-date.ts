@@ -4,10 +4,6 @@ import { useCallback, useSyncExternalStore } from "react";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
 import { inFamilies, refreshResultFamilies } from "./catalog";
 
-/**
- * A read on screen that failed after it once worked. A failed next page leaves the pages above it
- * as they were, and a 404 says that the record is gone.
- */
 const isOutOfDate = ({ state, queryKey }: Query): boolean =>
   state.status === "error" &&
   state.data !== undefined &&

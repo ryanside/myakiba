@@ -22,13 +22,11 @@ import { searches } from "./search";
 
 type AddCommit = Parameters<typeof app.api.add.commit.post>[0];
 
-/** What the Add page chose. Each Add click gets its own `commitId`. */
 export type AddChoices = Omit<AddCommit, "commitId">;
 
 const COMMIT_BUSY = "You've added a lot of items this hour. Try again in a few minutes.";
 
 export const add = {
-  /** Row details and badges for the draft's Items. Ids the server no longer has are left out. */
   items: rootedRead("itemDatabase", {
     key: (itemIds: readonly string[]) => ["item-database-items", "add", itemIds] as const,
     load: async (itemIds: readonly string[]) =>
@@ -37,13 +35,11 @@ export const add = {
         : call(app.api.add.items.get({ query: { ids: [...itemIds] } }), {
             fallback: "Failed to load the items to add",
           }),
-    // Rows already on the page keep their pictures while a new row's summary loads.
     keepPrevious: () => true,
   }),
   search: searches.itemDatabase,
 };
 
-/** The commit's own text for a server answer, except that a full hourly budget gets Add's wording. */
 function commitFailureText(failure: ApiFailure): string {
   return ApiRejected.is(failure) && failure.status === 429 ? COMMIT_BUSY : failure.message;
 }
@@ -60,7 +56,6 @@ const commitAddCommand = defineCommand({
   }),
 });
 
-/** Reads the same for the same choices, whatever order their properties were built in. */
 function choicesKey(choices: AddChoices): string {
   const keys = new Set<string>();
   JSON.stringify(choices, (key, value) => {
@@ -71,14 +66,8 @@ function choicesKey(choices: AddChoices): string {
   return JSON.stringify(choices, [...keys].toSorted());
 }
 
-/**
- * How long a retry keeps an unanswered commit's `commitId`, from its first send. The server answers
- * an id at most once for 10 minutes from when it first sees it, then writes again for it as for a
- * new id, so an older id is worth no more than a new one. The spare minute is for the retry's trip.
- */
 const RETRY_WINDOW_MS = 9 * 60 * 1000;
 
-/** The last click that got no answer, so a retry after a reload is still that click. */
 const unansweredCommit = accountSlot(
   "add-commit",
   z.object({ choices: z.string(), commitId: z.uuid(), expiresAt: z.number() }),
@@ -93,11 +82,6 @@ function unansweredOrNewCommit(userId: string, choices: AddChoices) {
     : { choices: key, commitId: crypto.randomUUID(), expiresAt: now + RETRY_WINDOW_MS };
 }
 
-/**
- * The Add click. Sending the same choices again after a click that got no answer is a retry of
- * that click, after a reload too, so it keeps its `commitId` and the server answers it at most
- * once. A saved click, new choices or the end of the retry window start a new commit.
- */
 export function useCommitAdd(userId: string) {
   const mutationKey = ["add-commit", userId] as const;
   const commit = useResourceMutation(commitAddCommand, { mutationKey });
@@ -144,10 +128,6 @@ const savePickCommand = defineCommand({
       : undefined,
 });
 
-/**
- * Hands each saved Item to the Add page showing now, whichever page started its save, and keeps
- * the Items saved while no Add page shows for the next one.
- */
 function savedItems() {
   let draft: ((itemIds: readonly string[]) => void) | undefined;
   const unsent: string[] = [];
@@ -166,10 +146,6 @@ function savedItems() {
   };
 }
 
-/**
- * Each app's intake, kept with its QueryClient, which lives as long as the tab. So the picks a tab
- * holds stay its own while the user is on another page, and the Add page shows them on return.
- */
 const intakes = new WeakMap<
   QueryClient,
   {
@@ -192,13 +168,11 @@ function intakeOf(queryClient: QueryClient) {
   return made;
 }
 
-/** Pulls the extension's picks while this tab shows and saves each into the Item Database. */
 export function usePickIntake({
   emailVerified,
   onSaved,
 }: {
   readonly emailVerified: boolean;
-  /** Adds the saved Items to the draft. */
   readonly onSaved: (itemIds: readonly string[]) => void;
 }) {
   const savePick = useResourceMutation(savePickCommand);
@@ -213,7 +187,6 @@ export function usePickIntake({
   };
   const addToDraft = useEffectEvent(onSaved);
   useEffect(() => toDraft.receive((itemIds) => addToDraft(itemIds)), [toDraft]);
-  // A pull never rejects, so starting it from a listener loses nothing.
   const pull = useEffectEvent(() => {
     void intake.pull(context);
   });

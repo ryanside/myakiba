@@ -65,7 +65,6 @@ export function withCardWrite(board: Board, write: OrderWrite): Board {
   return { ...board, orders: others.toSpliced(place, 0, edited), columnTotals };
 }
 
-/** Puts a saved write into every cached copy of its Order: its cards, its row and its page. */
 export async function confirmOrderWrite(queryClient: QueryClient, write: OrderWrite) {
   for (const [queryKey] of queryClient.getQueriesData<Board>({ queryKey: ["dashboard"] })) {
     patchCached<Board>(queryClient, queryKey, (board) => withCardWrite(board, write));

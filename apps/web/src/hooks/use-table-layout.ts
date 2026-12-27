@@ -7,7 +7,6 @@ import { TABLE_LAYOUTS } from "@/lib/layout-preferences";
 const NO_SIZES: ColumnSizingState = {};
 const NO_PINS: ColumnPinningState = {};
 
-/** The columns the user hid, moved, resized or pinned in one table, for its state and handlers. */
 export function useTableLayout(
   table: keyof typeof TABLE_LAYOUTS,
   defaultOrder: string[],

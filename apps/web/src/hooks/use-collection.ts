@@ -61,8 +61,6 @@ export function useCollectionOrderMutations() {
 
   const moveItemsMutation = useResourceMutation(assignToOrderCommand);
   const splitItemsMutation = useResourceMutation(assignToNewOrderCommand);
-  // Keep the latest mutation objects in refs so these action callbacks can stay stable.
-  // Recreating them churns CollectionDataGrid columns and causes editable cells to remount.
   const moveItemsMutationRef = useAsRef(moveItemsMutation);
   const splitItemsMutationRef = useAsRef(splitItemsMutation);
 

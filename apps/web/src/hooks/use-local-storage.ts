@@ -5,7 +5,6 @@ import type { JsonValue } from "@myakiba/utils/parse-json";
 import { Result } from "better-result";
 
 const storageChanges = new EventTarget();
-// Keep shared preferences usable when storage is full or unavailable.
 const unpersistedValues = new Map<string, string>();
 
 function readStoredValue(key: string): string | null {
@@ -26,7 +25,6 @@ function parseStoredValue<T>(item: string | null, initialValue: T, schema?: Stor
 
   const decoded = decodeJson(item);
   if (decoded.isErr()) return initialValue;
-  // A caller without a schema trusts what it stored, as it always has.
   if (!schema) return decoded.value as T;
   const parsed = schema.safeParse(decoded.value);
   return parsed.success ? parsed.data : initialValue;
@@ -43,7 +41,6 @@ function writeStoredValue(key: string, serialized: string) {
   notify(key);
 }
 
-/** `initialValue` stands in while nothing is stored. It must keep its identity across renders. */
 function useLocalStorage<T>(
   key: string,
   initialValue: T,
@@ -83,7 +80,6 @@ function useLocalStorage<T>(
   return [storedValue, setValue] as const;
 }
 
-/** Removes stored values so their readers fall back to defaults. Returns a function that restores them. */
 function removeLocalStorage(keys: readonly string[]): () => void {
   const previous = keys.flatMap((key) => {
     const value = readStoredValue(key);
@@ -91,7 +87,6 @@ function removeLocalStorage(keys: readonly string[]): () => void {
   });
   for (const key of keys) {
     unpersistedValues.delete(key);
-    // Unavailable storage holds nothing to remove.
     Result.try(() => globalThis.localStorage.removeItem(key));
     notify(key);
   }
@@ -100,7 +95,6 @@ function removeLocalStorage(keys: readonly string[]): () => void {
   };
 }
 
-/** Whether any of these keys holds a stored value. `keys` must keep its identity across renders. */
 function useHasLocalStorage(keys: readonly string[]): boolean {
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
@@ -123,7 +117,6 @@ function useHasLocalStorage(keys: readonly string[]): boolean {
   );
 }
 
-/** Reads a stored value outside React, such as in a route loader. */
 function readLocalStorage<T>(key: string, initialValue: T, schema?: StoredSchema<T>): T {
   return parseStoredValue(readStoredValue(key), initialValue, schema);
 }

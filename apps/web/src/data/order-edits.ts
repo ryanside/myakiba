@@ -10,7 +10,6 @@ export const ORDER_EDITS = "order-edits";
 
 export const orderKey = (orderId: string) => ["order", orderId] as const;
 
-/** A write in `ORDER_EDITS`: an edit, a card's new place, or a fill or delete of several Orders. */
 export type OrderWrite =
   | { readonly values: OrderChange }
   | { readonly orderId: string; readonly paid: boolean }
@@ -35,7 +34,6 @@ type Totaled = Pick<Order, "orderId" | "total" | (typeof FEES)[number]>;
 export function withWrite<Copy extends Totaled>(order: Copy, write: OrderWrite): Copy {
   const change = shownChange(write);
   if (change?.orderId !== order.orderId) return order;
-  // During a rollback an older server answers cards without fees. Their total waits for the next read.
   const added = FEES.map((fee) => (fee in order ? (change[fee] ?? order[fee]) - order[fee] : 0));
   return { ...order, ...change, total: added.reduce((total, fee) => total + fee, order.total) };
 }

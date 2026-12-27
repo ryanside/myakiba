@@ -79,7 +79,6 @@ afterEach(() => {
 });
 
 describe("refreshing an item", () => {
-  /** The text the refresh's failure shows, or null when it saved. */
   async function failureTextOf(externalId: number) {
     const refreshed = await refreshItemWithExtension(externalId);
     return refreshed.isErr() ? refreshed.error.message : null;

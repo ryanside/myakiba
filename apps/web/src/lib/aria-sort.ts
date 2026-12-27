@@ -1,6 +1,5 @@
 import type { Column, RowData } from "@tanstack/react-table";
 
-/** What a column header tells assistive technology about its sort. */
 export function getAriaSort<TData extends RowData>(
   column: Column<TData>,
 ): "ascending" | "descending" | "none" | undefined {
