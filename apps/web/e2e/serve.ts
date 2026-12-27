@@ -11,12 +11,15 @@ async function latePicture(index: number): Promise<Response> {
   );
 }
 
-export async function serveHarness(name: string, mode: "production" | "test" = "production") {
+export async function serveHarness(
+  name: string,
+  { reactWarnings = false }: { readonly reactWarnings?: boolean } = {},
+) {
   const out = mkdtempSync(path.join(tmpdir(), `${name}-`));
   const build = Bun.spawnSync(
     [
       "env",
-      `NODE_ENV=${mode}`,
+      `NODE_ENV=${reactWarnings ? "test" : "production"}`,
       "VITE_SERVER_URL=http://127.0.0.1:9",
       "VITE_TURNSTILE_SITE_KEY=e2e",
       "bun",

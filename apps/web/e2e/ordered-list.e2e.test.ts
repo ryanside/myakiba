@@ -129,6 +129,8 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   expect(largestJump).toBeLessThan(1000);
 }
 
+const clickWithoutScrolling = (target: Locator) => target.dispatchEvent("click");
+
 type ShownTile = {
   readonly id: string | undefined;
   readonly left: number;
@@ -138,12 +140,13 @@ type ShownTile = {
 
 const tilesAsPainted = (page: Page) =>
   page.evaluate(async () => {
-    await new Promise<null>((resolve) => {
+    const pageObserversToldOfNewSizes = new Promise<null>((resolve) => {
       new ResizeObserver((_, observer) => {
         observer.disconnect();
         resolve(null);
       }).observe(document.body);
     });
+    await pageObserversToldOfNewSizes;
     const shown = [...document.querySelectorAll<HTMLElement>("[data-tile]")].filter((tile) => {
       const { top, bottom } = tile.getBoundingClientRect();
       return bottom > 0 && top < window.innerHeight;
@@ -347,7 +350,7 @@ async function expectUndoInPlace(
   const before = await placeOf(row);
   const top = await scrollY();
   await row.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("menuitem", { name: deleteOne }).dispatchEvent("click");
+  await clickWithoutScrolling(page.getByRole("menuitem", { name: deleteOne }));
   await counted.deleted();
   await page.getByRole("button", { name: "Undo" }).waitFor();
   await standStill(page);
@@ -426,10 +429,11 @@ async function expectSameAfterBack(page: Page, count: string, view: string): Pro
   await scrollTo(page, 20_000);
   await settle(page, view);
   const before = await firstShown(page);
-  await page
-    .locator("[data-index] a[href*='/orders/'], [data-tile] a, [data-index] a, .contents a")
-    .first()
-    .dispatchEvent("click");
+  await clickWithoutScrolling(
+    page
+      .locator("[data-index] a[href*='/orders/'], [data-tile] a, [data-index] a, .contents a")
+      .first(),
+  );
   await page.getByRole("heading", { name: /^(?:Order \d|One Item)/u }).waitFor();
   await page.evaluate(() => {
     window.forgetAnswers();
@@ -556,8 +560,7 @@ describe.each<[string, BrowserType]>([
       const before = await settledTiles(page);
       expect(before.length).toBeGreaterThan(1);
       expect(columnsWithHoles(before, 800)).toEqual([]);
-      // A real click first scrolls a tile that is partly out of the window into it.
-      await page.locator(`[data-tile="${before[0]?.id}"] a`).dispatchEvent("click");
+      await clickWithoutScrolling(page.locator(`[data-tile="${before[0]?.id}"] a`));
       await page.waitForFunction(() => document.querySelector("[data-tile]") === null);
       await page.goBack();
       await page.locator("[data-tile]").first().waitFor();
