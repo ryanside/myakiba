@@ -110,8 +110,9 @@ describe("a page past the end, read while rows arrive and leave", () => {
   test("in a command's scope", async () => {
     await reset([[1, "a"]]);
     afterStatement = arriveThenLeave;
-    const op = command({ action: "test.page", failure: "Failed to page" }, async (scope) =>
-      Result.ok(await paginateBy({ limit: 1, offset: 1 }, source(scope.tx))),
+    const op = command(
+      { action: "test.page", internalErrorMessage: "Failed to page" },
+      async (scope) => Result.ok(await paginateBy({ limit: 1, offset: 1 }, source(scope.tx))),
     );
     const outcome = await run(
       Viewer.fromSession({ user: { id: "viewer-1" } }),

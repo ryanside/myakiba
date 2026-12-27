@@ -12,9 +12,9 @@ import { latestRelease } from "@/lib/latest-release";
 
 export const Wishlist = {
   list: query(
-    { action: "wishlist.list", failure: "Failed to load Wishlist" },
+    { action: "wishlist.list", internalErrorMessage: "Failed to load Wishlist" },
     async (scope, { limit, offset, releaseStatus, today }: WishlistPageQuery) => {
-      const release = latestRelease(scope.tx);
+      const release = latestRelease(scope.pool);
       const releaseFilter = {
         all: undefined,
         upcoming: gt(release.releasedFrom, today),
@@ -37,7 +37,7 @@ export const Wishlist = {
             releasePriceCurrency: release.priceCurrency,
           },
           rows: (fields) =>
-            scope.tx
+            scope.pool
               .select(fields)
               .from(wishlistItem)
               .innerJoin(item, eq(wishlistItem.itemId, item.id))
@@ -76,7 +76,7 @@ export const Wishlist = {
   ),
 
   move: command(
-    { action: "wishlist.order.move", failure: "Failed to save Wishlist order" },
+    { action: "wishlist.order.move", internalErrorMessage: "Failed to save Wishlist order" },
     async (scope, { movedIds, anchorId, placement }: PositionOrderInput) => {
       const userId = scope.viewer.userId;
       scope.log.set({ itemCount: movedIds.length });
@@ -99,7 +99,7 @@ export const Wishlist = {
   ),
 
   add: command(
-    { action: "wishlist.items.add", failure: "Failed to add to Wishlist" },
+    { action: "wishlist.items.add", internalErrorMessage: "Failed to add to Wishlist" },
     async (scope, input: { readonly itemId: string }) => {
       scope.log.set({ item: { id: input.itemId } });
       const added = await appendToWishlist(scope.tx, scope.viewer.userId, [input.itemId]);
@@ -111,7 +111,7 @@ export const Wishlist = {
   ),
 
   remove: command(
-    { action: "wishlist.items.remove", failure: "Failed to remove from Wishlist" },
+    { action: "wishlist.items.remove", internalErrorMessage: "Failed to remove from Wishlist" },
     async (scope, input: { readonly itemId: string }) => {
       scope.log.set({ item: { id: input.itemId } });
       const removed = await scope.tx

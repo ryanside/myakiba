@@ -115,13 +115,13 @@ async function topItems(tx: ReadTx, userId: string, search: string) {
 
 export const Search = {
   command: query(
-    { action: "search.command", failure: "Failed to search" },
+    { action: "search.command", internalErrorMessage: "Failed to search" },
     async (scope, input: { readonly search: string }) => {
       scope.log.set({ search: { query: input.search } });
       const { userId } = scope.viewer;
       const values = { search: containing(input.search), userId };
       const [itemResults, characterResults, orderResults, listResults] = await Promise.all([
-        topItems(scope.tx, userId, input.search),
+        topItems(scope.pool, userId, input.search),
         scope.read(holdsTrigram(input.search) ? characterResultsRead : shortCharacterResultsRead, {
           ...values,
           exact: input.search,
@@ -150,21 +150,21 @@ export const Search = {
   ),
 
   items: query(
-    { action: "search.items", failure: "Failed to search item database" },
+    { action: "search.items", internalErrorMessage: "Failed to search item database" },
     async (scope, input: ItemDatabaseSearch) => {
       scope.log.set({
         query: { search: input.query, page: input.page, pageSize: input.pageSize },
       });
       const offset = (input.page - 1) * input.pageSize;
 
-      const newest = latestRelease(scope.tx);
-      const release = scope.tx
+      const newest = latestRelease(scope.pool);
+      const release = scope.pool
         .select({
           summary: sql`jsonb_build_object('date', ${newest.date}, 'price', ${newest.price}, 'priceCurrency', ${newest.priceCurrency})`,
         })
         .from(newest);
 
-      const { where, orderBy } = itemSearch(scope.tx, scope.viewer.userId, input.query);
+      const { where, orderBy } = itemSearch(scope.pool, scope.viewer.userId, input.query);
       // Postgres runs a subquery in the select list after the sort, for the rows up to the page's end
       // alone. A join would read the releases of every match.
       const select = {
@@ -174,14 +174,14 @@ export const Search = {
         image: itemImageSql().as("image"),
         category: item.category,
         latestRelease: sql<ItemDatabaseItem["latestRelease"]>`(${release})`,
-        ...itemSummaryColumns(scope.tx, scope.viewer.userId),
+        ...itemSummaryColumns(scope.pool, scope.viewer.userId),
       };
       const { items, totalCount } = await paginateBy(
         { limit: input.pageSize, offset },
         {
           select,
           rows: (fields: typeof select) =>
-            scope.tx.select(fields).from(item).where(where).$dynamic(),
+            scope.pool.select(fields).from(item).where(where).$dynamic(),
           orderBy,
         },
       );
@@ -193,11 +193,11 @@ export const Search = {
   ),
 
   entries: query(
-    { action: "search.entries", failure: "Failed to search entries" },
+    { action: "search.entries", internalErrorMessage: "Failed to search entries" },
     async (scope, input: SearchEntriesQuery) => {
       const { search, limit = DEFAULT_LIMIT, offset = 0 } = input;
       scope.log.set({ query: { search: input.search, limit: input.limit, offset: input.offset } });
-      const entries: SearchEntryResult[] = await scope.tx
+      const entries: SearchEntryResult[] = await scope.pool
         .select({
           id: entry.id,
           name: entry.name,
@@ -222,9 +222,9 @@ export const Search = {
   ),
 
   entryNames: query(
-    { action: "search.entries.names", failure: "Failed to load entry names" },
+    { action: "search.entries.names", internalErrorMessage: "Failed to load entry names" },
     async (scope, input: { readonly ids: string[] }) => {
-      const entries: SearchEntryResult[] = await scope.tx
+      const entries: SearchEntryResult[] = await scope.pool
         .select({ id: entry.id, name: entry.name, category: entry.category })
         .from(entry)
         .where(and(eq(entry.ownerId, scope.viewer.userId), inArray(entry.id, input.ids)));
@@ -235,11 +235,14 @@ export const Search = {
   ),
 
   suggestedEntries: query(
-    { action: "search.entries.suggested", failure: "Failed to load your most used entries" },
+    {
+      action: "search.entries.suggested",
+      internalErrorMessage: "Failed to load your most used entries",
+    },
     async (scope) => {
       const userId = scope.viewer.userId;
       const uses = sql<number>`COUNT(*)::integer`;
-      const entries = await scope.tx
+      const entries = await scope.pool
         .select({ id: entry.id, name: entry.name, category: entry.category, uses })
         .from(entry)
         .innerJoin(entry_to_item, eq(entry_to_item.entryId, entry.id))
@@ -263,11 +266,11 @@ export const Search = {
   ),
 
   orders: query(
-    { action: "search.orders", failure: "Failed to search orders" },
+    { action: "search.orders", internalErrorMessage: "Failed to search orders" },
     async (scope, input: SearchOrdersQuery) => {
       const { title, limit = DEFAULT_LIMIT, offset = 0 } = input;
       scope.log.set({ query: { title: input.title, limit: input.limit, offset: input.offset } });
-      const orderIdsAndTitles: SearchOrderIdAndTitle[] = await scope.tx
+      const orderIdsAndTitles: SearchOrderIdAndTitle[] = await scope.pool
         .select({
           id: order.id,
           title: order.title,

@@ -19,7 +19,7 @@ END`;
 
 export const Trash = {
   list: query(
-    { action: "trash.list", failure: "Failed to load Trash" },
+    { action: "trash.list", internalErrorMessage: "Failed to load Trash" },
     async (scope, input: { readonly limit: number; readonly offset: number }) => {
       const select = {
         id: trash.id,
@@ -31,7 +31,7 @@ export const Trash = {
       const page = await paginateBy(input, {
         select,
         rows: (fields: typeof select) =>
-          scope.tx.select(fields).from(trash).where(shownTo(scope.viewer.userId)).$dynamic(),
+          scope.pool.select(fields).from(trash).where(shownTo(scope.viewer.userId)).$dynamic(),
         orderBy: [
           [trash.deletedAt, "desc"],
           [trash.id, "desc"],
@@ -46,7 +46,7 @@ export const Trash = {
   ),
 
   restore: command(
-    { action: "trash.restore", failure: "Failed to restore" },
+    { action: "trash.restore", internalErrorMessage: "Failed to restore" },
     async (scope, input: RestoreBody) => {
       const restored = await restoreRows(scope.tx, scope.viewer.userId, input);
       if (restored.isErr()) return restored;
@@ -57,7 +57,7 @@ export const Trash = {
   ),
 
   purge: command(
-    { action: "trash.purge", failure: "Failed to delete from Trash" },
+    { action: "trash.purge", internalErrorMessage: "Failed to delete from Trash" },
     async (scope, input: PurgeBody) => {
       const rows = await scope.tx
         .select({ id: trash.id })

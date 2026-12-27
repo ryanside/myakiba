@@ -14,14 +14,14 @@ import { Failure } from "./failure";
 import { command, paginate, query, serve } from "./kernel";
 import { tagged } from "./tagged";
 
-const config = { action: "probe", failure: "Probe failed" };
+const config = { action: "probe", internalErrorMessage: "Probe failed" };
 
 // @ts-expect-error 58a5d423: a list query grew positional params; a body takes one input
 query(config, async (_scope, _limit: number, _offset: number) => Result.ok(1));
 
 query(config, async (scope) => {
   // @ts-expect-error a read that starts writing; a query's ReadTx has no delete
-  await scope.tx.delete(order);
+  await scope.pool.delete(order);
   return Result.ok(1);
 });
 
@@ -49,7 +49,7 @@ void serve({ viewer: handBuiltViewer, log: createRequestLogger() }, Orders.remov
 
 query(config, async (scope, input: PageRequest<"title" | "shop">) => {
   const select = { id: order.id };
-  const rows = (fields: typeof select) => scope.tx.select(fields).from(order).$dynamic();
+  const rows = (fields: typeof select) => scope.pool.select(fields).from(order).$dynamic();
   const sortBy = { title: order.title, shop: order.shop };
 
   // @ts-expect-error a1f6ff78: pages ordered by a non-unique key repeated rows; end on a primary key
@@ -82,10 +82,10 @@ Result.ok({ listIds: ["l1"] }).value.listIds.push("l2");
 command(config, async () => Result.ok("Saved"));
 
 query(config, async (scope) => {
-  const owned = scope.tx.$with("owned").as(scope.tx.select({ id: order.id }).from(order));
+  const owned = scope.pool.$with("owned").as(scope.pool.select({ id: order.id }).from(order));
   // @ts-expect-error a read that writes through a CTE; a ReadTx's with() only selects
-  await scope.tx.with(owned).delete(order);
-  return Result.ok(await scope.tx.with(owned).select().from(owned));
+  await scope.pool.with(owned).delete(order);
+  return Result.ok(await scope.pool.with(owned).select().from(owned));
 });
 
 command(
@@ -93,7 +93,7 @@ command(
     ...config,
     before: async (scope) => {
       // @ts-expect-error a slow step that writes before the transaction; its ReadTx has no insert
-      await scope.tx.insert(order).values({ userId: "u1", title: "Order" });
+      await scope.pool.insert(order).values({ userId: "u1", title: "Order" });
       return scope.proceed(1);
     },
   },
@@ -104,7 +104,7 @@ command(
   {
     ...config,
     before: async (scope) => scope.proceed(1),
-    reserve: async (tx, _viewer, input) => {
+    commitFirst: async (tx, _viewer, input) => {
       await tx.insert(order).values({ userId: "u1", title: "Order" });
       return input;
     },
@@ -117,7 +117,7 @@ command(
   {
     ...config,
     before: async (scope) => scope.proceed(1),
-    reserve: async (_tx, _viewer, input) => input,
+    commitFirst: async (_tx, _viewer, input) => input,
     store: async (...handed) => {
       // @ts-expect-error store runs outside any transaction: it is handed reserve's value and no Tx
       const [value, tx]: [number, Tx] = handed;
@@ -130,10 +130,10 @@ command(
 const writesBeforeTheTransaction = {
   ...config,
   before: async (scope: {
-    readonly tx: Tx;
+    readonly pool: Tx;
     readonly proceed: <P>(value: P) => Result<P, never>;
   }) => {
-    await scope.tx.insert(order).values({ userId: "u1", title: "Order" });
+    await scope.pool.insert(order).values({ userId: "u1", title: "Order" });
     return scope.proceed(1);
   },
 };
@@ -142,7 +142,7 @@ command(writesBeforeTheTransaction, async () => Result.ok(1));
 
 const stagesWithoutBefore = {
   ...config,
-  reserve: async () => "reserved",
+  commitFirst: async () => "reserved",
   store: async (reserved: string) => Result.ok(reserved),
 };
 // @ts-expect-error reserve and store run only after a before, or the body is handed store's string as its input

@@ -37,7 +37,7 @@ async function usesOfNoShop(tx: ReadTx, userId: string) {
 
 export const Vocabulary = {
   read: query(
-    { action: "vocabulary.read", failure: "Failed to load your suggestions" },
+    { action: "vocabulary.read", internalErrorMessage: "Failed to load your suggestions" },
     async (scope) => {
       const userId = scope.viewer.userId;
       const ownedUses = sql<number>`(COUNT(*) FILTER (WHERE ${collection.status} = 'Owned'))::integer`;
@@ -48,7 +48,7 @@ export const Vocabulary = {
       const orderUses = sql<number>`COUNT(*)::integer`;
       const orderLastUsedAt = sql<Date>`MAX(${order.updatedAt})`.mapWith(order.updatedAt);
 
-      const taggedItems = scope.tx
+      const taggedItems = scope.pool
         .select({
           id: collection.id,
           status: collection.status,
@@ -64,7 +64,7 @@ export const Vocabulary = {
       const scaleOwnedUses = sql<number>`COUNT(*)::integer`;
 
       const [collectionShops, orderShops, noShop, tags, scales] = await Promise.all([
-        scope.tx
+        scope.pool
           .select({
             shop: collection.shop,
             uses: collectionUses,
@@ -76,15 +76,15 @@ export const Vocabulary = {
           .groupBy(collection.shop)
           .orderBy(desc(collectionUses), desc(collectionLastUsedAt), asc(collection.shop))
           .limit(VOCABULARY_LIMIT),
-        scope.tx
+        scope.pool
           .select({ shop: order.shop, uses: orderUses, lastUsedAt: orderLastUsedAt })
           .from(order)
           .where(and(eq(order.userId, userId), ne(order.shop, "")))
           .groupBy(order.shop)
           .orderBy(desc(orderUses), desc(orderLastUsedAt), asc(order.shop))
           .limit(VOCABULARY_LIMIT),
-        usesOfNoShop(scope.tx, userId),
-        scope.tx
+        usesOfNoShop(scope.pool, userId),
+        scope.pool
           .select({
             value: taggedItems.tag,
             uses: tagUses,
@@ -96,7 +96,7 @@ export const Vocabulary = {
           .groupBy(taggedItems.tag)
           .orderBy(desc(tagUses), desc(tagLastUsedAt), asc(taggedItems.tag))
           .limit(VOCABULARY_LIMIT),
-        scope.tx
+        scope.pool
           .select({ value: item.scale, ownedUses: scaleOwnedUses })
           .from(collection)
           .innerJoin(item, eq(item.id, collection.itemId))
@@ -116,7 +116,7 @@ export const Vocabulary = {
     },
   ),
   renameShop: command(
-    { action: "vocabulary.shops.rename", failure: "Failed to rename the shop" },
+    { action: "vocabulary.shops.rename", internalErrorMessage: "Failed to rename the shop" },
     async (scope, { from, to }: RenameShop) => {
       const userId = scope.viewer.userId;
       const updatedAt = new Date();

@@ -22,7 +22,7 @@ const Contended = tagged("Contended");
 
 const viewer = Viewer.fromSession({ user: { id: "viewer-1" } });
 const log = createRequestLogger();
-const config = { action: "test.write", failure: "Failed to write" };
+const config = { action: "test.write", internalErrorMessage: "Failed to write" };
 
 const newUser = (id: string) => ({ id, name: id, email: `${id}@example.com`, username: id });
 
@@ -35,9 +35,12 @@ const writeThen = (ending: "ok" | "fail" | "throw") =>
   });
 
 const readUser = query(
-  { action: "test.read", failure: "Failed to read" },
+  { action: "test.read", internalErrorMessage: "Failed to read" },
   async (scope, input: { readonly id: string }) => {
-    const [found] = await scope.tx.select({ id: user.id }).from(user).where(eq(user.id, input.id));
+    const [found] = await scope.pool
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, input.id));
     return found ? Result.ok(found) : Result.err(new NoSuchUser());
   },
 );
@@ -86,16 +89,17 @@ describe("an operation runs in one transaction", () => {
 });
 
 const transactionIds = (kind: "command" | "query" | "snapshot") => {
-  const body = async (scope: { readonly tx: ReadTx }) => {
+  const readTwice = async (from: ReadTx) => {
     const read = () =>
-      scope.tx.select({ id: sql<string>`txid_current()::text` }).from(sql`(select 1) as one`);
+      from.select({ id: sql<string>`txid_current()::text` }).from(sql`(select 1) as one`);
     const [first] = await read();
     const [second] = await read();
     return Result.ok([first?.id, second?.id]);
   };
-  const readConfig = { action: `test.${kind}`, failure: "Failed to read" };
-  if (kind === "command") return command(readConfig, body);
-  return query(kind === "snapshot" ? { ...readConfig, snapshot: true } : readConfig, body);
+  const readConfig = { action: `test.${kind}`, internalErrorMessage: "Failed to read" };
+  if (kind === "command") return command(readConfig, (scope) => readTwice(scope.tx));
+  if (kind === "query") return query(readConfig, (scope) => readTwice(scope.pool));
+  return query({ ...readConfig, snapshot: true }, (scope) => readTwice(scope.tx));
 };
 
 test.each(["command", "snapshot"] as const)(
@@ -116,30 +120,32 @@ test("a query without a snapshot reads from the pool, one autocommit statement a
 });
 
 test("a snapshot query reads one repeatable-read, read-only snapshot", async () => {
-  const settings = (snapshot?: true) =>
-    query({ action: "test.snapshot", failure: "Failed to read", snapshot }, async (scope) => {
-      const [row] = await scope.tx
-        .select({
-          isolation: sql<string>`current_setting('transaction_isolation')`,
-          readOnly: sql<string>`current_setting('transaction_read_only')`,
-        })
-        .from(sql`(select 1) as one`);
-      return Result.ok(row);
-    });
+  const readSettings = async (from: ReadTx) => {
+    const [row] = await from
+      .select({
+        isolation: sql<string>`current_setting('transaction_isolation')`,
+        readOnly: sql<string>`current_setting('transaction_read_only')`,
+      })
+      .from(sql`(select 1) as one`);
+    return Result.ok(row);
+  };
+  const readConfig = { action: "test.snapshot", internalErrorMessage: "Failed to read" };
+  const snapshotQuery = query({ ...readConfig, snapshot: true }, (scope) => readSettings(scope.tx));
+  const poolQuery = query(readConfig, (scope) => readSettings(scope.pool));
 
-  expect(await valueOf(run(viewer, settings(true), undefined, log))).toEqual({
+  expect(await valueOf(run(viewer, snapshotQuery, undefined, log))).toEqual({
     isolation: "repeatable read",
     readOnly: "on",
   });
-  expect(await valueOf(run(viewer, settings(), undefined, log))).toEqual({
+  expect(await valueOf(run(viewer, poolQuery, undefined, log))).toEqual({
     isolation: "read committed",
     readOnly: "off",
   });
 });
 
 describe("a command's before step", () => {
-  const currentTxid = async (scope: { readonly tx: ReadTx }) => {
-    const [row] = await scope.tx
+  const currentTxid = async (scope: { readonly pool: ReadTx }) => {
+    const [row] = await scope.pool
       .select({ id: sql<string>`txid_current()::text` })
       .from(sql`(select 1) as one`);
     return row?.id;
@@ -220,7 +226,7 @@ describe("a write's declared reserve step", () => {
       {
         ...config,
         before: async (scope, input: { readonly id: string }) => scope.proceed(input),
-        reserve: async (tx, _viewer, input) => {
+        commitFirst: async (tx, _viewer, input) => {
           await tx.insert(user).values(newUser(`${input.id}-reserved`));
           return input;
         },
@@ -267,7 +273,7 @@ describe("a prepared read", () => {
       .where(eq(user.id, sql.placeholder("id")));
   });
   const readCreatedAt = query(
-    { action: "test.prepared", failure: "Failed to read" },
+    { action: "test.prepared", internalErrorMessage: "Failed to read" },
     async (scope, input: { readonly id: string }) => {
       const [found] = await scope.read(createdAt, { id: input.id });
       return found ? Result.ok(found) : Result.err(new NoSuchUser());
@@ -287,11 +293,14 @@ describe("a prepared read", () => {
   });
 
   test("only a query without a snapshot can run one, because it reads from the pool", () => {
-    query({ action: "test.snapshot", failure: "Failed to read", snapshot: true }, async (scope) => {
-      // @ts-expect-error a snapshot query reads one transaction
-      await scope.read(createdAt, { id: "x" });
-      return Result.ok(1);
-    });
+    query(
+      { action: "test.snapshot", internalErrorMessage: "Failed to read", snapshot: true },
+      async (scope) => {
+        // @ts-expect-error a snapshot query reads one transaction
+        await scope.read(createdAt, { id: "x" });
+        return Result.ok(1);
+      },
+    );
     command(config, async (scope) => {
       // @ts-expect-error a command's reads must see its own writes
       await scope.read(createdAt, { id: "x" });
@@ -315,8 +324,9 @@ describe("serve answers with the outcome", () => {
   });
 
   test("a bad request answers 400 with its message", async () => {
-    const rejects = query({ action: "test.bad_request", failure: "Failed to read" }, async () =>
-      Result.err(new PickAnotherSection()),
+    const rejects = query(
+      { action: "test.bad_request", internalErrorMessage: "Failed to read" },
+      async () => Result.err(new PickAnotherSection()),
     );
     expect(await serve(caller, rejects, {})).toMatchObject({
       code: 400,
@@ -339,7 +349,7 @@ test("several operations in a route keep its first action and log the failing st
   initLogger({ enabled: false });
   await serve(caller, writeThen("ok"), { id: "route-action" });
   const original = new Error("later operation failed");
-  const later = query({ action: "test.later", failure: "Later failed" }, async () =>
+  const later = query({ action: "test.later", internalErrorMessage: "Later failed" }, async () =>
     rejected(original),
   );
   const logged = spyOn(caller.log, "error");
@@ -447,7 +457,7 @@ describe("an operational error the operation lists answers the 500 a throw answe
   }> {}
   const original = new Error("Connection is closed.");
   const outage = new Unreachable({ cause: original, message: "Redis did not answer" });
-  const readConfig = { action: "test.outage", failure: "Failed to read" };
+  const readConfig = { action: "test.outage", internalErrorMessage: "Failed to read" };
   const reads = {
     thrown: query(readConfig, async () => rejected(original)),
     listed: query({ ...readConfig, operational: [Unreachable] }, async () => Result.err(outage)),

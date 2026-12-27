@@ -11,7 +11,11 @@ import { itemImageSql } from "@/lib/item-image-url";
 
 export const Add = {
   items: query(
-    { action: "add.items", failure: "Failed to load the items to add", snapshot: true },
+    {
+      action: "add.items",
+      internalErrorMessage: "Failed to load the items to add",
+      snapshot: true,
+    },
     async (scope, { ids }: AddItemsQuery) => {
       const release = latestRelease(scope.tx);
       const rows = await scope.tx
@@ -67,7 +71,7 @@ export const Add = {
   ),
 
   commit: command(
-    { action: "add.commit", failure: "Failed to add the items" },
+    { action: "add.commit", internalErrorMessage: "Failed to add the items" },
     async (scope, input: AddCommit & { readonly currency: string }) => {
       const { commitId, currency, ...choices } = input;
       const { ownership } = choices;

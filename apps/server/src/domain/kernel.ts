@@ -20,7 +20,7 @@ import {
   bodies,
   poolBodies,
   befores,
-  reservations,
+  committedStages,
   SNAPSHOT,
   snapshots,
   proceeding,
@@ -31,6 +31,7 @@ import type {
   AnyOp,
   CommandScope,
   Op,
+  PoolScope,
   Prepared,
   Placeholders,
 } from "./operations";
@@ -83,7 +84,8 @@ function bodyOf(op: AnyOp) {
 async function readPool(op: AnyOp, viewer: Viewer, input: never, log: RequestLogger) {
   const body = poolBodies.get(op);
   if (!body) panic(`${op.action} has no pool query body to run`);
-  return settle(await body({ viewer, tx: pool, read: readPrepared, log }, input));
+  const scope: PoolScope = { viewer, pool, read: readPrepared, log };
+  return settle(await body(scope as never, input));
 }
 
 async function runInTransaction(
@@ -98,7 +100,7 @@ async function runInTransaction(
     const first = await before(
       {
         viewer,
-        tx: pool,
+        pool,
         read: readPrepared,
         log,
         proceed: (value) => Result.ok(proceeding(value)),
@@ -108,12 +110,12 @@ async function runInTransaction(
     if (!isProceed(first)) return settle(first);
     handoff = first.value["~proceed"];
   }
-  const reservation = reservations.get(op);
-  if (reservation) {
-    const reserved = await db.transaction((tx) =>
-      reservation.reserve(tx, viewer, handoff as never),
+  const stages = committedStages.get(op);
+  if (stages) {
+    const committed = await db.transaction((tx) =>
+      stages.commitFirst(tx, viewer, handoff as never),
     );
-    const stored = await reservation.store(reserved as never);
+    const stored = await stages.store(committed as never);
     if (stored.isErr()) return settle(stored);
     handoff = stored.value;
   }
@@ -212,7 +214,7 @@ export async function serve<I, T, F extends AnyFailure, M extends string>(
       op.action,
       error instanceof Error ? error : new Error(String(error)),
     );
-    return status(500, op.failure) as ElysiaCustomStatusResponse<500, M>;
+    return status(500, op.internalErrorMessage) as ElysiaCustomStatusResponse<500, M>;
   }
 }
 

@@ -620,7 +620,7 @@ type SectionInput = { readonly sectionName: AnalyticsSection };
 
 export const Analytics = {
   overview: query(
-    { action: "analytics.overview", failure: "Failed to get analytics" },
+    { action: "analytics.overview", internalErrorMessage: "Failed to get analytics" },
     async (scope) => {
       const userId = scope.viewer.userId;
       const [entryRows, shopRows, scaleRows] = await Promise.all([
@@ -634,7 +634,7 @@ export const Analytics = {
   ),
 
   section: query(
-    { action: "analytics.section", failure: "Failed to get analytics section" },
+    { action: "analytics.section", internalErrorMessage: "Failed to get analytics section" },
     async (
       scope,
       input: SectionInput & {
@@ -647,7 +647,7 @@ export const Analytics = {
     ) => {
       scope.log.set({ analytics: { section: input.sectionName } });
       const analytics = await getSectionAnalytics(
-        scope.tx,
+        scope.pool,
         scope.viewer.userId,
         input.sectionName,
         input.limit,
@@ -668,7 +668,10 @@ export const Analytics = {
   ),
 
   sectionItems: query(
-    { action: "analytics.section_items", failure: "Failed to get analytics section items" },
+    {
+      action: "analytics.section_items",
+      internalErrorMessage: "Failed to get analytics section items",
+    },
     async (
       scope,
       input: SectionInput & {
@@ -679,7 +682,7 @@ export const Analytics = {
     ) => {
       scope.log.set({ analytics: { section: input.sectionName, match: input.match } });
       const items = await getSectionItems(
-        scope.tx,
+        scope.pool,
         scope.viewer.userId,
         input.sectionName,
         input.match,
@@ -701,7 +704,7 @@ export const Analytics = {
   sectionRelationships: query(
     {
       action: "analytics.section_relationships",
-      failure: "Failed to get analytics section relationships",
+      internalErrorMessage: "Failed to get analytics section relationships",
     },
     async (
       scope,
@@ -723,7 +726,7 @@ export const Analytics = {
       };
       scope.log.set({ analytics });
       const relationships = await getSectionRelationships(
-        scope.tx,
+        scope.pool,
         scope.viewer.userId,
         input.sectionName,
         input.match,
