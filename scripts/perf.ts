@@ -61,8 +61,7 @@ async function record(label: string): Promise<void> {
 async function check(label: string, underLoad: boolean): Promise<boolean> {
   const side = await serve(label, DATABASE, "asked");
   const all = await paths();
-  const { together } = await loadOf(side, all);
-  const load = underLoad ? together(30) : undefined;
+  const load = underLoad ? loadOf(side, all).together(30, 0) : undefined;
   const now = await takeLock(side, all);
   await load;
   const recorded: Lock = await LOCK.json();
@@ -112,7 +111,7 @@ async function ci(baseCheckout: string): Promise<boolean> {
 }
 
 const APPROVAL = `If the change is meant, have a person approve it and add the Git trailer
-"API-Change-Approved-By: <name>" to its commit.`;
+"API-Change-Approved-By: <name>" to the pull request's last commit.`;
 
 const [command, first, ...rest] = process.argv.slice(2);
 

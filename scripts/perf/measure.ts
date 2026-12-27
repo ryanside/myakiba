@@ -5,6 +5,8 @@ import type { Sample, Scenario, Side } from "./stack";
 
 const WARMUP_SECONDS = 1;
 const RATE = { alone: 50, together: 100 } as const;
+// The session copy in a cookie lapses after five minutes, so no load may run longer on one set.
+const COOKIE_SECONDS = 240;
 
 /** `together` mixes every endpoint. `alone` gives each a turn of its own. */
 export type Mode = keyof typeof RATE;
@@ -44,8 +46,21 @@ function middle(turns: readonly ReadonlyMap<string, Latency>[], endpoint: string
   return { p50: of("p50"), p95: of("p95"), p99: of("p99") };
 }
 
-/** The requests a scenario walks: `step` places at a time through `count` of them. */
-type Slice = { readonly from: number; readonly count: number; readonly step: number };
+/** The requests a scenario walks: from the `skip`th on, `step` places at a time through `count`. */
+type Slice = {
+  readonly from: number;
+  readonly count: number;
+  readonly step: number;
+  readonly skip: number;
+};
+
+/** The first step past `count` that shares no factor with `total`, so a walk reaches every request. */
+function fullStep(count: number, total: number): number {
+  const factor = (a: number, b: number): number => (b === 0 ? a : factor(b, a % b));
+  let step = count + 1;
+  while (factor(step, total) !== 1) step++;
+  return step;
+}
 
 const arrival = (rate: number, duration: number, startTime: number, slice: Slice): Scenario => ({
   executor: "constant-arrival-rate",
@@ -60,61 +75,71 @@ const arrival = (rate: number, duration: number, startTime: number, slice: Slice
     FROM: String(slice.from),
     COUNT: String(slice.count),
     STEP: String(slice.step),
+    SKIP: String(slice.skip),
     WARMUP: String(rate * WARMUP_SECONDS),
   },
 });
 
-type Load = (seconds: number) => Promise<Sample[] | undefined>;
+/** A later `round` of `together` goes on where the one before it stopped. */
+type Load = (seconds: number, round: number) => Promise<Sample[] | undefined>;
+
+type Loads = { readonly [mode in Mode]: Load };
 
 /** Repeats a turn in which a busy machine kept k6 from sending on time. Those times mean nothing. */
-async function sent(load: Load, seconds: number): Promise<Sample[]> {
+async function sent(load: Load, seconds: number, round: number): Promise<Sample[]> {
   for (let turn = 0; turn < 5; turn++) {
-    const samples = await load(seconds);
+    const samples = await load(seconds, round);
     if (samples) return samples;
   }
   throw new Error("k6 could not send every request on time in 5 turns");
 }
 
 /** Sends requests at a fixed rate, the same ones in the same order for every side given these paths. */
-export async function loadOf(
-  side: Side,
-  paths: readonly Path[],
-): Promise<Readonly<Record<Mode, Load>>> {
-  const cookieOf = await cookies(side);
-  const requests = paths.map(({ endpoint, user, path }, at) => ({
-    endpoint,
-    url: `${side.host}${path}`,
-    headers: { cookie: cookieOf(user, at), ...clientAddress(user) },
-  }));
+export function loadOf(side: Side, paths: readonly Path[]): Loads {
   const endpoints = [...new Set(paths.map(({ endpoint }) => endpoint))];
   const count = paths.length / endpoints.length;
+  const send = async (scenarios: Readonly<Record<string, Scenario>>) => {
+    const cookieOf = await cookies(side);
+    return k6(
+      scenarios,
+      paths.map(({ endpoint, user, path }, at) => ({
+        endpoint,
+        url: `${side.host}${path}`,
+        headers: { cookie: cookieOf(user, at), ...clientAddress(user) },
+      })),
+    );
+  };
   return {
     // One step past an endpoint's paths lands in the next endpoint, on another of its paths.
-    together: (seconds) =>
-      k6(
-        {
-          together: arrival(RATE.together, seconds, 0, {
-            from: 0,
-            count: paths.length,
-            step: count + 1,
+    together: (seconds, round) =>
+      send({
+        together: arrival(RATE.together, seconds, 0, {
+          from: 0,
+          count: paths.length,
+          step: fullStep(count, paths.length),
+          skip: round * RATE.together * (seconds + WARMUP_SECONDS),
+        }),
+      }),
+    alone: async (seconds) => {
+      const turn = seconds + WARMUP_SECONDS + 0.2;
+      const size = Math.max(1, Math.floor(COOKIE_SECONDS / turn));
+      const samples: Sample[] = [];
+      for (let first = 0; first < endpoints.length; first += size) {
+        const batch = endpoints.slice(first, first + size).map((endpoint, at) => [
+          endpoint.replaceAll(".", "_"),
+          arrival(RATE.alone, seconds, at * turn, {
+            from: (first + at) * count,
+            count,
+            step: 1,
+            skip: 0,
           }),
-        },
-        requests,
-      ),
-    alone: (seconds) =>
-      k6(
-        Object.fromEntries(
-          endpoints.map((endpoint, at) => [
-            endpoint.replaceAll(".", "_"),
-            arrival(RATE.alone, seconds, at * (seconds + WARMUP_SECONDS + 0.2), {
-              from: at * count,
-              count,
-              step: 1,
-            }),
-          ]),
-        ),
-        requests,
-      ),
+        ]);
+        const found = await send(Object.fromEntries(batch));
+        if (!found) return found;
+        samples.push(...found);
+      }
+      return samples;
+    },
   };
 }
 
@@ -141,20 +166,16 @@ export async function compare(
     turns: new Array<ReadonlyMap<string, Latency>>(),
   }));
   for (const { side } of sides) {
-    const { together } = await loadOf(side, paths);
-    await together(10);
+    await loadOf(side, paths).together(10, 0);
   }
   for (let round = 0; round < rounds; round++) {
     // Turning the order around keeps a side from always running first.
     for (const { side, turns } of round % 2 === 0 ? sides : sides.toReversed()) {
-      // New cookies each turn, because the session copy they hold lapses after five minutes.
-      const load = await loadOf(side, paths);
-      turns.push(latencies(await sent(load[mode], seconds)));
+      turns.push(latencies(await sent(loadOf(side, paths)[mode], seconds, round)));
     }
   }
-  const endpoints = new Set(
-    sides.flatMap(({ turns }) => turns.flatMap((turn) => [...turn.keys()])),
-  );
+  // The names come from the paths, so an endpoint that no turn measured throws in `middle`.
+  const endpoints = new Set(["ALL", ...paths.map(({ endpoint }) => endpoint)]);
   const [ofBase = [], ofAgain = [], ofHead = []] = sides.map(({ turns }) => turns);
   return [...endpoints].map((endpoint) => ({
     endpoint,

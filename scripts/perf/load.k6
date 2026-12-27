@@ -16,7 +16,7 @@ const requests = new SharedArray("requests", () =>
 /** Each scenario walks its own slice of the requests in order, so every run sends the same ones. */
 export default function send() {
   const sent = exec.scenario.iterationInTest;
-  const step = sent * Number(__ENV.STEP);
+  const step = (sent + Number(__ENV.SKIP)) * Number(__ENV.STEP);
   const at = Number(__ENV.FROM) + (step % Number(__ENV.COUNT));
   const { endpoint, url, headers } = requests[at];
   // Opening the connections slows the first requests, so they count for nothing.

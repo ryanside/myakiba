@@ -162,7 +162,7 @@ export type Scenario = {
   readonly preAllocatedVUs: number;
   readonly maxVUs: number;
   readonly gracefulStop: string;
-  readonly env: Readonly<Record<"FROM" | "COUNT" | "STEP" | "WARMUP", string>>;
+  readonly env: Readonly<Record<"FROM" | "COUNT" | "STEP" | "SKIP" | "WARMUP", string>>;
 };
 
 /**
@@ -195,7 +195,10 @@ export async function k6(
   const [header = "", ...lines] = csv.trim().split("\n");
   const columns = header.split(",");
   const [metric, value, name, status] = ["metric_name", "metric_value", "name", "status"].map(
-    (column) => columns.indexOf(column),
+    (column) => {
+      if (!columns.includes(column)) throw new Error(`k6 reported no ${column} column`);
+      return columns.indexOf(column);
+    },
   );
   const times = lines
     .map((line) => line.split(","))
