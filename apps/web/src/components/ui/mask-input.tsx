@@ -134,14 +134,14 @@ export function MaskInput({
 
     input.value = shown;
     input.setSelectionRange(caret, caret);
-    setGuessedDecimals(reading.guessedDecimals ? { shown, ...inLocale } : null);
+    setGuessedDecimals(reading.decimalsMayBeGrouping ? { shown, ...inLocale } : null);
     onValueChange(shown, reading.amount);
   };
 
   const applyInput = (input: HTMLInputElement) =>
     applyMoneyEdit(input, {
       ...editBetween(displayValue, input.value, input.selectionEnd ?? input.value.length),
-      guessedDecimals: guessedDecimals !== null,
+      decimalsMayBeGrouping: guessedDecimals !== null,
     });
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -165,7 +165,7 @@ export function MaskInput({
       start: input.selectionStart ?? 0,
       end: input.selectionEnd ?? 0,
       inserted,
-      guessedDecimals: false,
+      decimalsMayBeGrouping: false,
     });
   };
 

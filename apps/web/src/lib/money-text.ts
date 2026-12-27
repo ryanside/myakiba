@@ -14,7 +14,7 @@ interface TextEdit {
 interface MoneyReading {
   readonly amount: string;
   readonly caret: number;
-  readonly guessedDecimals: boolean;
+  readonly decimalsMayBeGrouping: boolean;
 }
 
 function amountCharacters(shown: string, { symbol, decimal }: MoneyStyle): string[] {
@@ -67,27 +67,32 @@ function toReading(
   before: string,
   after: string,
   { hasDecimals }: MoneyStyle,
-  guessedDecimals = false,
+  decimalsMayBeGrouping = false,
 ): MoneyReading {
   const amount = cutDecimals(before + after);
   const caret = cutDecimals(before).length;
-  if (amount === "." && !hasDecimals) return { amount: "", caret: 0, guessedDecimals };
-  if (amount.startsWith(".")) return { amount: `0${amount}`, caret: caret + 1, guessedDecimals };
-  const spareZeros = Math.min(caret, /^0*(?=\d)/.exec(amount)?.[0].length ?? 0);
-  return { amount: amount.slice(spareZeros), caret: caret - spareZeros, guessedDecimals };
+  if (amount === "." && !hasDecimals) return { amount: "", caret: 0, decimalsMayBeGrouping };
+  if (amount.startsWith("."))
+    return { amount: `0${amount}`, caret: caret + 1, decimalsMayBeGrouping };
+  const leadingZerosBeforeCaret = Math.min(caret, /^0*(?=\d)/.exec(amount)?.[0].length ?? 0);
+  return {
+    amount: amount.slice(leadingZerosBeforeCaret),
+    caret: caret - leadingZerosBeforeCaret,
+    decimalsMayBeGrouping,
+  };
 }
 
-export type MoneyEdit = TextEdit & Pick<MoneyReading, "guessedDecimals">;
+export type MoneyEdit = TextEdit & Pick<MoneyReading, "decimalsMayBeGrouping">;
 
 export function readMoneyEdit(
-  { shown, start, end, inserted, guessedDecimals }: MoneyEdit,
+  { shown, start, end, inserted, decimalsMayBeGrouping }: MoneyEdit,
   style: MoneyStyle,
 ): MoneyReading {
   const characters = amountCharacters(shown, style);
   const before = characters.slice(0, start).join("");
   const after = characters.slice(end).join("");
   const text = halfWidth(inserted);
-  const isGuess = guessedDecimals && start === end && before.includes(".");
+  const isGuess = decimalsMayBeGrouping && start === end && before.includes(".");
   const [, numberText = text, separator] = /^(.*\d)?([.,])$/s.exec(text.trimEnd()) ?? [];
   const number = readNumber(numberText, before, style);
   const grouped = (isGuess ? before.replace(".", "") : before) + number;
@@ -97,9 +102,14 @@ export function readMoneyEdit(
     if (!isOwn && !style.hasDecimals) return toReading(before + number, after, style);
     if (after.startsWith(".")) return toReading(`${before + number}.`, after.slice(1), style);
     if ((grouped + after).includes(".")) return toReading(before + number, after, style);
-    const isCertain = isOwn && separator === "." && style.hasDecimals;
-    if (!isCertain && after.length >= 3) return toReading(grouped, after, style);
-    return toReading(`${grouped}.`, after, style, !isCertain && hasWholeAmount(grouped));
+    const separatorMustBeDecimal = isOwn && separator === "." && style.hasDecimals;
+    if (!separatorMustBeDecimal && after.length >= 3) return toReading(grouped, after, style);
+    return toReading(
+      `${grouped}.`,
+      after,
+      style,
+      !separatorMustBeDecimal && hasWholeAmount(grouped),
+    );
   }
 
   if (!isGuess || number === "") return toReading(before + number, after, style);
@@ -110,7 +120,7 @@ export function readMoneyEdit(
 }
 
 export function readMoneyText(text: string, style: MoneyStyle): string {
-  const edit = { shown: "", start: 0, end: 0, inserted: text, guessedDecimals: false };
+  const edit = { shown: "", start: 0, end: 0, inserted: text, decimalsMayBeGrouping: false };
   return readMoneyEdit(edit, style).amount;
 }
 
