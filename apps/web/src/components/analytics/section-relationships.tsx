@@ -73,7 +73,8 @@ export function SectionRelationships({
           </TabsList>
         </div>
 
-        <TabsContent value={relatedSection}>
+        {/* Five rows and their page buttons, so the rows under this one stay put from tab to tab. */}
+        <TabsContent value={relatedSection} className="min-h-91.5">
           <RelationshipPage
             data={data}
             error={error}
@@ -210,7 +211,7 @@ function RelationshipRow({
 }): ReactNode {
   return (
     <li className="flex min-w-0 items-center gap-3 p-3">
-      <div className="min-w-0 flex-1">
+      <div className="flex min-h-10 min-w-0 flex-1 flex-col justify-center">
         <p className="truncate text-sm font-medium" title={value.name}>
           {value.name}
         </p>

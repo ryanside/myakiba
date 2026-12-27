@@ -30,16 +30,7 @@ export function ItemDetails({
         { key: "loading-first", release: null },
         { key: "loading-second", release: null },
       ];
-  const relatedFields = item
-    ? new Map<string, ReactNode[]>()
-    : new Map<string, ReactNode[]>([
-        ["Category", [<Skeleton key="category" className="h-5 w-24 rounded-sm" />]],
-        ["Title", [<Skeleton key="title" className="h-5 w-40 rounded-sm" />]],
-        ["Version", [<Skeleton key="version" className="h-5 w-32 rounded-sm" />]],
-        ["Numbering", [<Skeleton key="numbering" className="h-5 w-20 rounded-sm" />]],
-        ["Characters", [<Skeleton key="characters" className="h-5 w-28 rounded-sm" />]],
-        ["Companies", [<Skeleton key="companies" className="h-5 w-36 rounded-sm" />]],
-      ]);
+  const relatedFields = new Map<string, ReactNode[]>();
 
   if (item) {
     const metadata = [
@@ -121,6 +112,8 @@ export function ItemDetails({
     }
   }
 
+  // While the page loads only the releases show. Nobody knows how many there are, nor which other
+  // fields the Item has, so headings under them would move once it loads.
   const specifications = [
     {
       label: "Scale",
@@ -197,23 +190,19 @@ export function ItemDetails({
         </section>
       ) : null}
 
-      {!item || specifications.some(({ value }) => value !== null) ? (
+      {specifications.some(({ value }) => value !== null) ? (
         <section className="space-y-2">
           <h2 className="text-xs font-medium text-muted-foreground">Specifications</h2>
           <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
             {specifications.map(({ label, value }) =>
-              !item || value !== null ? (
+              value === null ? null : (
                 <div key={label}>
                   <dt className="eyebrow">{label}</dt>
                   <dd className="mt-0.5 text-sm font-medium">
-                    {item ? (
-                      <span className="animate-data-in">{value}</span>
-                    ) : (
-                      <Skeleton className="h-5 w-16" />
-                    )}
+                    <span className="animate-data-in">{value}</span>
                   </dd>
                 </div>
-              ) : null,
+              ),
             )}
           </dl>
         </section>

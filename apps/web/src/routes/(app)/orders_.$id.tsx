@@ -116,9 +116,13 @@ function RouteComponent(): ReactNode {
         onDeleteOrder={(orderId) => handleDeleteOrders(new Set([orderId]))}
       />
 
-      {order && order.itemCount > 0 ? (
-        <AlsoUpdateItems checked={alsoUpdateItems} onCheckedChange={setAlsoUpdateItems} />
-      ) : null}
+      {order?.itemCount === 0 ? null : (
+        <AlsoUpdateItems
+          checked={alsoUpdateItems}
+          onCheckedChange={setAlsoUpdateItems}
+          disabled={!order}
+        />
+      )}
 
       <OrderSummary
         order={order}
@@ -129,18 +133,25 @@ function RouteComponent(): ReactNode {
         onSetPaid={(paid) => handleSetOrderPaid(id, paid)}
       />
 
-      {order ? (
-        <div className="animate-data-in flex flex-col gap-4">
-          <section className="flex max-w-prose flex-col gap-1.5">
-            <h2 className="text-base font-medium text-foreground">Notes</h2>
-            <InlineNotesCell
-              value={order.notes}
-              onSubmit={(notes) => handleEditField("notes", notes)}
-            />
-          </section>
-          <InLists targets={orderListTargets(id)} />
-        </div>
-      ) : null}
+      <div className="flex flex-col gap-4">
+        <section className="flex max-w-prose flex-col gap-1.5">
+          <h2 className="text-base font-medium text-foreground">Notes</h2>
+          {order ? (
+            <div className="animate-data-in">
+              <InlineNotesCell
+                value={order.notes}
+                onSubmit={(notes) => handleEditField("notes", notes)}
+              />
+            </div>
+          ) : (
+            <div className="flex h-8.75 items-center">
+              <Skeleton className="h-4 w-40" />
+            </div>
+          )}
+        </section>
+        {/* Keeps a line whether or not a List holds the Order, so the items stay put. */}
+        <div className="min-h-4">{order ? <InLists targets={orderListTargets(id)} /> : null}</div>
+      </div>
 
       <OrderPendingContext value={pendingContextValue}>
         <OrderDetailItems
@@ -155,17 +166,7 @@ function RouteComponent(): ReactNode {
       </OrderPendingContext>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-xs text-muted-foreground">
-        {isPending ? (
-          <>
-            <span className="flex items-center gap-1">
-              Created <Skeleton className="h-3 w-24" />
-            </span>
-            <span className="flex items-center gap-1">
-              Updated <Skeleton className="h-3 w-24" />
-            </span>
-          </>
-        ) : null}
-        {!isPending && order ? (
+        {order ? (
           <>
             <span>
               Created{" "}

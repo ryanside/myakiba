@@ -5,16 +5,19 @@ import { ControlLabel, ControlTooltip } from "@/components/ui/control-tooltip";
 import { TOOLBAR_LABEL_CLASS } from "@/components/ui/data-toolbar";
 
 export function ToolbarSearchResetButton({
+  disabled,
   onReset,
 }: {
+  readonly disabled: boolean;
   readonly onReset: () => void;
 }): React.JSX.Element {
   return (
     <ControlTooltip label="Reset Filters">
       <Button
-        // Keeps focus in the search, because its blur would hide this button before the click lands.
+        // Keeps focus in the search, because its blur would disable this button before the click lands.
         onPointerDown={(event) => event.preventDefault()}
         onClick={onReset}
+        disabled={disabled}
         variant="ghost"
         className="text-muted-foreground"
       >

@@ -18,7 +18,8 @@ export function CalendarMonthMoney({
   locale,
 }: CalendarMonthMoneyProps): ReactNode {
   if (isPending) return <Skeleton className="h-5 w-64 max-w-full" />;
-  if (!money || money.orderCount === 0) return null;
+  if (!money || money.orderCount === 0)
+    return <div aria-hidden="true" className="h-5 w-64 max-w-full" />;
 
   return (
     <dl className="animate-data-in flex flex-wrap gap-x-4 gap-y-1 text-sm">

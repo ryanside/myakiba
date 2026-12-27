@@ -3,7 +3,6 @@ import { DataGrid, DataGridContainer } from "@/components/reui/data-grid/data-gr
 import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
 import { DataGridExpandedPanel, DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import { useRead } from "@/data/client";
@@ -27,9 +26,12 @@ export type OrderItemsView = {
 const NO_ITEMS: readonly OrderItem[] = [];
 
 export function OrderItemSubDataGrid({
+  itemCount,
   views,
   ...props
 }: OrderItemTableProps & {
+  /** The Order's own count, which sizes the grid until its items load. */
+  readonly itemCount: number;
   readonly views?: Map<string, OrderItemsView>;
 }) {
   const { orderId, selectedOrderIdByCollectionId } = props;
@@ -50,7 +52,7 @@ export function OrderItemSubDataGrid({
     () => (data?.items ?? NO_ITEMS).map((item) => withWaitingEdits(item)),
     [data?.items, withWaitingEdits],
   );
-  const totalCount = data?.totalCount ?? 0;
+  const totalCount = data?.totalCount ?? itemCount;
   const table = useOrderItemTable({
     ...props,
     data: items,
@@ -75,7 +77,10 @@ export function OrderItemSubDataGrid({
           table={table}
           recordCount={totalCount}
           isLoading={isPending}
-          skeletonRowCount={1}
+          skeletonRowCount={Math.max(
+            1,
+            Math.min(itemCount - pagination.pageIndex * pagination.pageSize, pagination.pageSize),
+          )}
           tableLayout={ORDER_ITEM_TABLE_LAYOUT}
         >
           <div className="w-full space-y-2.5 overflow-x-auto">
@@ -86,18 +91,11 @@ export function OrderItemSubDataGrid({
             </DataGridContainer>
             <div className="flex items-center justify-between">
               <div className="flex-1 text-sm text-muted-foreground">
-                {isPending ? (
-                  <span className="flex items-center gap-1">
-                    <Skeleton className="size-4" /> of <Skeleton className="h-4 w-5" /> item(s)
-                    selected
-                  </span>
-                ) : (
-                  <OrderItemsSelected
-                    orderId={orderId}
-                    selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
-                    total={totalCount}
-                  />
-                )}
+                <OrderItemsSelected
+                  orderId={orderId}
+                  selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
+                  total={totalCount}
+                />
               </div>
               <DataGridPagination className="pb-1.5" />
             </div>

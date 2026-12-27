@@ -19,6 +19,7 @@ import {
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   StatusButton,
   closesOnSuccess,
@@ -66,6 +67,7 @@ const EMAIL_ERRORS = new Map([
 export function Account({ user }: { readonly user: User }) {
   const error = useErrorInUrl(settingsRoute.useSearch({ select: (search) => search.error }));
   const emailProblem = error === undefined ? undefined : EMAIL_ERRORS.get(error);
+  const { isPending: isLoadingDevices } = useRead(settings.devices);
   return (
     <>
       <SettingsGroup title="Sign-in">
@@ -83,9 +85,12 @@ export function Account({ user }: { readonly user: User }) {
           dateFormat={user.dateFormat as DateFormat}
         />
       </SettingsGroup>
-      <SettingsGroup title="Danger zone">
-        <DeleteAccount />
-      </SettingsGroup>
+      {/* Nobody knows how many devices will show, so what is under them waits for them. */}
+      {isLoadingDevices ? null : (
+        <SettingsGroup title="Danger zone">
+          <DeleteAccount />
+        </SettingsGroup>
+      )}
     </>
   );
 }
@@ -165,7 +170,13 @@ function PasswordRow() {
       <SettingsRow
         setting="password"
         inline
-        status={isLoadingError ? <StatusText tone="muted">Couldn’t check</StatusText> : null}
+        status={
+          isLoadingError ? (
+            <StatusText tone="muted">Couldn’t check</StatusText>
+          ) : (
+            <Skeleton className="h-4 w-9" />
+          )
+        }
       >
         <Button variant="outline" size="sm" disabled>
           Change password

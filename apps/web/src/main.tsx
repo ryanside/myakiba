@@ -18,6 +18,8 @@ import { Route as indexRoute } from "./routes/index";
 // Browsers lay text out in a fallback face until its webfont arrives, then move it. Starting
 // Inter here, before the first route renders, lets the first layout use it.
 void loadFont('1em "Inter Variable"');
+// Every signed-in page sets labels in Orbitron. The homepage loads it once its first view is up.
+if (window.location.pathname !== "/") void loadFont('1em "Orbitron Variable"');
 startScrollFadeFallback();
 
 const rootElement = document.querySelector("#app");

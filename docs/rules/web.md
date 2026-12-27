@@ -86,3 +86,14 @@ Enforced by: `apps/web/src/components/calendar/calendar-release-list.test.tsx` a
 - The check runs with `bun run e2e` in `apps/web` and needs a Playwright Chromium.
 
 Enforced by: `apps/web/e2e/fill-menu.e2e.test.ts`, which neither `bun run test` nor CI runs.
+
+## Layout shift
+
+- Nothing moves unless the collector moves it. Loading a page, switching a tab and pressing a quick filter leave the rest of the page in place.
+- A skeleton is as tall as what replaces it, wraps where it wraps and keeps the lines around it, such as a footer or a row of page buttons.
+- When nobody knows how long loading content is, such as the devices in Settings or the releases of an Item, show nothing under it until it loads.
+- Tabs that show the same kinds of parts lay them out with the same component, as the Dashboard's tabs do with `apps/web/src/components/dashboard/tab-layout.tsx`. `TabsContent` hides the closing panel at once, because Base UI keeps it on the page for a frame or more and the new panel would open under it.
+- A control that is only sometimes useful, such as Reset Filters, is disabled rather than absent.
+- Opening a row, sorting and adding a filter from the Filters dialog move what they change.
+
+Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at four widths. Other pages are judgment.

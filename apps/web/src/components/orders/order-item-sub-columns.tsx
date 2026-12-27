@@ -172,7 +172,7 @@ export function createOrderItemSubColumns({
         skeleton: (
           <div className="flex items-center gap-3">
             <Skeleton className="size-8 rounded-md" />
-            <div className="space-y-1.5">
+            <div className="space-y-1.75">
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-3.5 w-16" />
             </div>

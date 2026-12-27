@@ -5,6 +5,7 @@ import { CollectionBreakdown } from "@/components/dashboard/collection-breakdown
 import OrderKanban from "@/components/dashboard/order-kanban";
 import { OrdersBarChart } from "@/components/dashboard/orders-bar-chart";
 import { ReleaseCalendar } from "@/components/dashboard/release-calendar";
+import { DashboardBoard, DashboardPanels } from "@/components/dashboard/tab-layout";
 import { KPICard, KPIGroup } from "@/components/ui/kpi-card";
 import type { DateFormat, Currency } from "@myakiba/contracts/shared/types";
 import { LoadError } from "@/components/page-states";
@@ -106,7 +107,7 @@ export function OverviewTab({
           opens={{ page: "Orders", link: <Link to="/orders" search={{ paid: false }} /> }}
         />
       </KPIGroup>
-      <div className="mt-2 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
+      <DashboardPanels>
         <CollectionBreakdown
           data={categoriesOwned}
           currency={currency}
@@ -115,10 +116,9 @@ export function OverviewTab({
         />
         <OrdersBarChart data={monthlyOrders} isLoading={isLoading} />
         <ReleaseCalendar currency={currency} />
-      </div>
+      </DashboardPanels>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[1.0625rem] font-medium tracking-tight">In progress</h2>
+      <DashboardBoard title="In progress">
         <OrderKanban
           orders={orders}
           columnTotals={columnTotals}
@@ -139,7 +139,7 @@ export function OverviewTab({
           currency={currency}
           dateFormat={dateFormat}
         />
-      </section>
+      </DashboardBoard>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ITEM_CATEGORY_GROUPS } from "@myakiba/contracts/shared/constants";
 import { QueryClient } from "@tanstack/react-query";
 import { CollectionDataGrid } from "@/components/collection/collection-data-grid";
 import OrdersDataGrid from "@/components/orders/orders-data-grid";
@@ -91,15 +92,23 @@ test("Collection lists each active filter, and a click removes one and keeps the
 });
 
 test("Orders lists each active filter, and a click removes one and keeps the rest", async () => {
-  const user = await open('/orders?status=["Ordered","Shipped"]&paid=false&releaseMonth=this');
-  expect(chips()).toEqual(["Status: Ordered, Shipped", "Unpaid", "Release Date: This month"]);
+  const user = await open('/orders?shop=["AmiAmi"]&totalMin=100&releaseMonth=next&paid=false');
+  expect(chips()).toEqual(["Shop: AmiAmi", "Total: $1.00 or more", "Release Date: Next month"]);
 
-  await user.click(chip("Release Date: This month"));
+  await user.click(chip("Release Date: Next month"));
 
-  await waitFor(() => expect(chips()).toEqual(["Status: Ordered, Shipped", "Unpaid"]));
+  await waitFor(() => expect(chips()).toEqual(["Shop: AmiAmi", "Total: $1.00 or more"]));
   await waitFor(() => expect(lastListed()).not.toHaveProperty("releaseDateStart"));
-  expect(lastListed()).toMatchObject({ paid: "false" });
-  expect(listed.at(-1)?.getAll("status")).toEqual(["Ordered", "Shipped"]);
+  expect(lastListed()).toMatchObject({ shop: "AmiAmi", totalMin: "100", paid: "false" });
+});
+
+test.each([
+  '/orders?status=["Ordered","Shipped"]&paid=false&overdue=true&releaseMonth=this',
+  `/collection?category=${JSON.stringify(ITEM_CATEGORY_GROUPS.Figures)}`,
+])("%s adds no chips, because its pressed quick filters show it", async (url) => {
+  await open(url);
+
+  expect(row()).toBeNull();
 });
 
 test.each(["orders", "collection"])(
@@ -159,7 +168,7 @@ test("Reset Filters removes every chip", async () => {
   const user = await open(
     '/orders?status=["Owned"]&shop=["AmiAmi"]&totalMin=100&releaseMonth=this',
   );
-  expect(chips()).toHaveLength(4);
+  expect(chips()).toHaveLength(2);
 
   await user.click(screen.getByRole("button", { name: "Reset Filters" }));
 

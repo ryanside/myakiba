@@ -104,22 +104,25 @@ function RouteComponent(): ReactElement {
       onValueChange={setActiveTab}
       className="mx-auto flex min-h-[calc(100dvh-6rem)] max-w-[88rem] flex-col gap-8 md:min-h-[calc(100dvh-7rem)]"
     >
-      <div className="flex flex-row flex-wrap items-center gap-4">
+      <div className="flex items-center justify-between gap-2 sm:gap-4">
+        {/* A long greeting is cut short, because the tabs would wrap under it on this tab alone. */}
         {activeTab === "overview" ? (
-          <h1 className="page-title">
+          <h1 className="min-w-0 truncate page-title">
             Welcome back
             <span className="hidden sm:inline">
               , {session?.user.username}{" "}
-              <span className="text-[0.8em] font-normal text-muted-foreground">{kaomoji}</span>
+              <span className="text-[0.8em] leading-none font-normal text-muted-foreground">
+                {kaomoji}
+              </span>
             </span>
           </h1>
         ) : (
           <div
-            className="inline-flex max-w-full items-center gap-1"
+            className="inline-flex shrink-0 items-center sm:gap-1"
             role="group"
             aria-label="Select month"
           >
-            <h1 className="min-w-28 shrink-0 text-left page-title tabular-nums">
+            <h1 className="min-w-24 shrink-0 text-left whitespace-nowrap sm:min-w-28 page-title tabular-nums">
               {MONTH_LABEL.format(visibleMonth)}
             </h1>
             <Button
@@ -142,7 +145,7 @@ function RouteComponent(): ReactElement {
             </Button>
           </div>
         )}
-        <TabsList className="ml-auto shrink-0">
+        <TabsList className="shrink-0">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="monthly">Monthly</TabsTrigger>
         </TabsList>

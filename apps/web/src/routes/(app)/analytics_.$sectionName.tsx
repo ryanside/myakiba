@@ -140,10 +140,13 @@ function RouteComponent(): ReactNode {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-2">
             {kpis.map((kpi) => (
-              <p key={kpi.label} className="text-md text-muted-foreground font-orbitron lowercase">
-                {kpi.label}:{" "}
+              <p
+                key={kpi.label}
+                className="text-md text-muted-foreground font-orbitron lowercase max-sm:flex max-sm:flex-col"
+              >
+                <span>{kpi.label}: </span>
                 {isPending ? (
-                  <Skeleton className="inline-block h-5 w-16 align-middle" />
+                  <Skeleton className="inline-block h-5 w-16 align-middle max-sm:my-0.5" />
                 ) : (
                   <span className="animate-data-in font-medium text-foreground">{kpi.value}</span>
                 )}

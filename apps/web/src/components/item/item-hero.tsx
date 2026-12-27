@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelativeTimeToNow } from "@/lib/date-display";
@@ -9,6 +10,19 @@ import { ItemImageInspector } from "@/components/item/item-image-inspector";
 import type { ItemDetail } from "@/components/item/types";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
+
+function ItemPicture({ item }: { readonly item: ItemDetail | undefined }): ReactNode {
+  if (!item) return <Skeleton className="aspect-11/15 w-48 shrink-0 rounded-xl" />;
+  if (item.image) return <ItemImageInspector image={item.image} title={item.title} />;
+  return (
+    <div
+      aria-hidden="true"
+      className="animate-data-in flex aspect-11/15 w-48 shrink-0 items-center justify-center rounded-xl bg-muted/30 text-muted-foreground ring-1 ring-foreground/6"
+    >
+      <HugeiconsIcon icon={PackageIcon} className="size-8" />
+    </div>
+  );
+}
 
 export function ItemHero({
   item,
@@ -29,8 +43,7 @@ export function ItemHero({
 
   return (
     <div className="flex flex-col gap-6 sm:flex-row" aria-busy={isLoading}>
-      {item ? null : <Skeleton className="aspect-11/15 w-48 shrink-0 rounded-xl" />}
-      {item?.image ? <ItemImageInspector image={item.image} title={item.title} /> : null}
+      <ItemPicture item={item} />
       <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-3">
         <div className="w-full space-y-1.5">
           {item ? (

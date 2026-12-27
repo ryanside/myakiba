@@ -47,7 +47,11 @@ export function ItemCollection({
   const collectionRows = isPending ? [null] : collectionItems;
 
   return (
-    <div className="lg:col-span-2 lg:pl-8 pt-8 pb-8" aria-busy={isPending}>
+    <div
+      // In one column this follows the Item's details, whose height nobody knows until they load.
+      className={cn("lg:col-span-2 lg:pl-8 pt-8 pb-8", !item && "max-lg:hidden")}
+      aria-busy={isPending}
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-medium text-muted-foreground">Your Collection</h2>
         {item && !isPending && !isError && collectionItems.length > 0 ? (

@@ -54,20 +54,23 @@ export function SpendHeadline({
     <div className="flex flex-col gap-1" aria-busy={isLoading}>
       <p className="eyebrow">Spend</p>
       {isLoading ? (
-        <Skeleton className="my-1 h-9 w-48" />
+        <Skeleton className="my-1 h-8 w-48" />
       ) : (
         <p className="display animate-data-in text-4xl font-medium tabular-nums">
           {formatCurrencyFromMinorUnits(headline?.spend ?? 0, currency, locale)}
         </p>
       )}
-      {headline ? (
-        <UndatedSpendNote
-          undatedSpend={headline.undatedSpend}
-          shop={shop}
-          currency={currency}
-          locale={locale}
-        />
-      ) : null}
+      {/* The note's room is kept with or without it, so the page below stays put when it comes. */}
+      <div className="min-h-8 text-xs sm:min-h-4">
+        {headline ? (
+          <UndatedSpendNote
+            undatedSpend={headline.undatedSpend}
+            shop={shop}
+            currency={currency}
+            locale={locale}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -122,7 +125,8 @@ export function KpiStrip({
 }): ReactNode {
   return (
     <Frame aria-busy={isLoading}>
-      <FramePanel className="grid grid-cols-2 gap-x-10 gap-y-3 pt-0 sm:flex sm:gap-10">
+      {/* On a phone the tab with the most figures fills three rows, so every tab keeps three. */}
+      <FramePanel className="grid grid-cols-2 grid-rows-3 gap-x-10 gap-y-3 pt-0 sm:flex sm:gap-10">
         {items.map((item) => (
           <div key={item.title} className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-xs text-muted-foreground">{item.title}</p>
