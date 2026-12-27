@@ -404,16 +404,9 @@ async function getSectionAnalytics(
       .selectDistinct({ id: links.collectionId, price: links.price, paid: links.paid })
       .from(links)
       .as("analytics_entry_matched_collections");
-    const matchedTotals = tx
-      .select({
-        itemCount: count().as("matchedItemCount"),
-        paidItemCount: sql<number>`COUNT(*) FILTER (WHERE ${matchedCollections.paid})`.as(
-          "matchedPaidItemCount",
-        ),
-        spent: sql<number>`COALESCE(SUM(${matchedCollections.price}), 0)`.as("matchedSpent"),
-      })
-      .from(matchedCollections)
-      .as("analytics_entry_matched_totals");
+    // Subqueries in the select list, so Postgres computes each once. Joined to the rows, a plan made
+    // for a small collection computed the totals again for every entry.
+    const totalOf = (total: SQL) => sql`(${tx.select({ total }).from(matchedCollections)})`;
 
     page = await paginateBy(
       { limit, offset },
@@ -424,13 +417,14 @@ async function getSectionAnalytics(
           itemCount: entrySummary.itemCount,
           totalSpent: entrySummary.totalSpent,
         },
-        rows: (fields) =>
-          tx.with(links).select(fields).from(entrySummary).crossJoin(matchedTotals).$dynamic(),
+        rows: (fields) => tx.with(links).select(fields).from(entrySummary).$dynamic(),
         orderBy: getSectionOrderBy(entrySummary, sort, order),
         totals: {
-          totalItemCount: { value: matchedTotals.itemCount },
-          totalPaidItemCount: { value: matchedTotals.paidItemCount },
-          totalSpent: { value: matchedTotals.spent },
+          totalItemCount: { value: totalOf(count()) },
+          totalPaidItemCount: {
+            value: totalOf(sql`COUNT(*) FILTER (WHERE ${matchedCollections.paid})`),
+          },
+          totalSpent: { value: totalOf(sql`COALESCE(SUM(${matchedCollections.price}), 0)`) },
         },
       },
     );
