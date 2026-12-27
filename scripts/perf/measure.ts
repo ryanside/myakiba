@@ -107,10 +107,10 @@ export function loadOf(side: Side, paths: readonly Path[]): Loads {
           firstPath: 0,
           pathCount: paths.length,
           step: stepReachingAll(count, paths.length),
-          stepsDone: round * RATE.together * (seconds + WARMUP_SECONDS),
+          stepsDone: round * RATE.together * seconds,
         }),
       }),
-    alone: async (seconds) => {
+    alone: async (seconds, round) => {
       const turn = seconds + WARMUP_SECONDS + 0.2;
       const size = Math.max(1, Math.floor(MAX_LOAD_SECONDS / turn));
       const samples: Sample[] = [];
@@ -121,7 +121,7 @@ export function loadOf(side: Side, paths: readonly Path[]): Loads {
             firstPath: (first + at) * count,
             pathCount: count,
             step: 1,
-            stepsDone: 0,
+            stepsDone: round * RATE.alone * seconds,
           }),
         ]);
         const found = await send(Object.fromEntries(batch));

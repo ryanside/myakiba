@@ -189,7 +189,7 @@ jobs:
         env:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          by=$(git log -1 --format='%(trailers:key=API-Change-Approved-By,valueonly)' "$HEAD" | grep -v '^$' || true)
+          by=$(git log -1 --format='%(trailers:key=API-Change-Approved-By,valueonly)' "$HEAD")
           echo "Approved by: ${by:-nobody}"
           [ -n "$by" ] || echo "compare=true" >> "$GITHUB_OUTPUT"
 

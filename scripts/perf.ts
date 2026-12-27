@@ -124,7 +124,7 @@ async function run(): Promise<boolean> {
     if (mode !== "together" && mode !== "alone") throw new Error("the mode is together or alone");
     return compareLabels(first, head, mode, Number(rounds), Number(seconds));
   } else if (command === "ci" && first) {
-    const passed = await ci(path.resolve(first));
+    const passed = await ci(path.resolve(first)).finally(down);
     if (!passed) console.log(APPROVAL);
     return passed;
   } else throw new Error("see the top of scripts/perf.ts for the commands");
