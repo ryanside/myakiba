@@ -98,4 +98,4 @@ Enforced by: `apps/web/e2e/fill-menu.e2e.test.ts`, which neither `bun run test` 
 - A control that is only sometimes useful, such as Reset Filters, is disabled rather than absent.
 - Opening a row, sorting and adding a filter from the Filters dialog move what they change.
 
-Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at five widths. Other pages are judgment.
+Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at seven widths. Other pages are judgment.

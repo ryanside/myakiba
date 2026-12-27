@@ -27,10 +27,10 @@ export function KPICard({
       {isLoading ? (
         <div className="flex flex-col">
           <Skeleton className="my-1 h-6 w-24" />
-          {subvalueTitle ? <Skeleton className="my-0.5 h-4 w-14 @min-[14rem]/kpi:hidden" /> : null}
+          {subvalueTitle ? <Skeleton className="my-0.5 h-4 w-14 @min-[16rem]/kpi:hidden" /> : null}
         </div>
       ) : (
-        <div className="flex flex-col gap-x-2 @min-[14rem]/kpi:flex-row @min-[14rem]/kpi:items-baseline">
+        <div className="flex flex-col gap-x-2 @min-[16rem]/kpi:flex-row @min-[16rem]/kpi:items-baseline">
           <p className="animate-data-in display text-2xl leading-8 font-medium text-foreground tabular-nums group-hover/kpi:underline">
             {value}
           </p>

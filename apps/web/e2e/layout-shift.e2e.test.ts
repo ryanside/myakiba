@@ -16,17 +16,19 @@ afterAll(async () => {
 
 const test = testIn(chromium, 60_000);
 
-/** What both Dashboard tabs show, from the top of the page to the bottom. */
 const LANDMARKS = {
   tabs: '[data-slot="tabs-list"]',
   figures: '[data-slot="tabs-content"] > *:nth-child(1)',
   panels: '[data-slot="tabs-content"] > *:nth-child(2)',
   calendar: '[data-slot="tabs-content"] > *:nth-child(2) > *:nth-child(3)',
+  releases:
+    '[data-slot="tabs-content"] > *:nth-child(2) > *:nth-child(3) [data-slot="frame-panel-header"] + *',
   board: '[data-slot="kanban"]',
 } as const;
 
-/** Far enough down to show a jump to the top, with the tabs still on screen. */
 const SCROLLED = 10;
+
+const APP_SIDEBAR = "@media (width >= 48rem) { main { margin-left: 14rem } }";
 
 declare global {
   interface Window {
@@ -36,8 +38,7 @@ declare global {
 
 const PANEL_ONLY_IN = { Overview: "Active Orders", Monthly: "Paid Costs" } as const;
 
-/** Notes where each landmark is on screen in every frame, so a jump that lasts one frame counts. */
-async function watch(page: Page): Promise<void> {
+async function recordPlaces(page: Page): Promise<void> {
   await page.evaluate((landmarks) => {
     const seen = new Map<string, Set<string>>();
     const look = () => {
@@ -57,7 +58,7 @@ async function watch(page: Page): Promise<void> {
   }, LANDMARKS);
 }
 
-test.each([1440, 768, 390, 360, 320])(
+test.each([1440, 1280, 1024, 768, 390, 360, 320])(
   "at %d px nothing on the Dashboard moves when its tabs change",
   async (browser, width) => {
     const page = await browser.newPage({
@@ -65,12 +66,12 @@ test.each([1440, 768, 390, 360, 320])(
       reducedMotion: "reduce",
     });
     await page.goto(`${server.href}dashboard?answersAfterMs=300`);
+    await page.addStyleTag({ content: APP_SIDEBAR });
     await page.locator('[data-slot="kanban-item"]').first().waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate((top) => window.scrollTo(0, top), SCROLLED);
-    await watch(page);
+    await recordPlaces(page);
 
-    // The first visit loads the month, and the later ones already have their figures.
     for (const tab of ["Monthly", "Overview", "Monthly"] as const) {
       await page.getByRole("tab", { name: tab }).click();
       await page.locator('[data-slot="kanban-item"]').first().waitFor();
