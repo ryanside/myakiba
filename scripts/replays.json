@@ -6286,6 +6286,17 @@
         "a bad verification link is no longer mentioned once a new email is sent",
         "Disconnect does not bring up a link error that came while Google was connected"
       ]
+    },
+    {
+      "fix": "1a837e3bb7568a17910bb3dbe59fc22bbd46da9e",
+      "bug": "Pressing a quick filter on Orders or Collection added a chip that repeated it and pushed the table down.",
+      "test": "apps/web/src/components/filter-chips.test.tsx",
+      "fixed": [
+        "Orders lists each active filter, and a click removes one and keeps the rest",
+        "Reset Filters removes every chip",
+        "/orders?status=[\"Ordered\",\"Shipped\"]&paid=false&overdue=true&releaseMonth=this adds no chips, because its pressed quick filters show it",
+        "/collection?category=[\"Accessories\",\"Action/Dolls\",\"Prepainted\",\"Garage Kits\",\"Model Kits\",\"Trading\"] adds no chips, because its pressed quick filters show it"
+      ]
     }
   ]
 }
