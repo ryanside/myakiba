@@ -58,10 +58,16 @@ const FILES: readonly (readonly [string, readonly string[]])[] = [
   ["Pokémon Évoli Façade Über Señor Ærø ×2", []],
   ["Tōkyō Shōjo Yūki Ōtsuka", []],
   ["Łódź", ["allo-extended"]],
-  ["₩12,000 ₱5 Nendoroid™", ["allo-extended"]],
+  ["₩12,000 ₱5 ฿9 Nendoroid™", ["allo-extended"]],
   ["(˶˃ ˂˶)", ["inter-marks"]],
   ["Цири", ["allo-rest"]],
   ["Ω Ruby α, π", ["inter-greek"]],
+];
+
+/** Letters that a range in fonts.css must name, or a system font draws them. */
+const DRAWN: readonly (readonly [string, string])[] = [
+  ["PokémonÉvoliFaçadeÜberSeñorÆrøTōkyōŪÅ", "allo-core"],
+  ["ΑθήναΩΣΔΦΨαβγπμέ", "inter-greek"],
 ];
 
 const WORDS: readonly (readonly [string, string])[] = [
@@ -88,6 +94,39 @@ describe.each([
       await page.close();
     },
   );
+
+  test.each(DRAWN)("%s is drawn by %s", async (browser, text, name) => {
+    const { page, files } = await open(browser, text);
+    const url = files.get(name);
+    if (!url) throw new Error(`The page fetched no ${name}`);
+    expect(Math.abs((await width(page)) - (await widthInOneFile(page, url)))).toBeLessThan(SAME_PX);
+    await page.close();
+  });
+
+  test("fonts whose stylesheet arrives late keep one file's spacing", async (browser) => {
+    const { page } = await open(browser, "Orders");
+    const asked = page.waitForRequest("**/allo-extended-*");
+    await page.evaluate(async () => {
+      const sheet = document.querySelector("link[rel=stylesheet]");
+      const late = sheet?.cloneNode();
+      if (!(late instanceof HTMLLinkElement)) throw new Error("The page has no stylesheet");
+      sheet?.remove();
+      const loaded = new Promise((resolve) => {
+        late.addEventListener("load", resolve);
+      });
+      document.head.append(late);
+      await loaded;
+    });
+    await page.getByTestId("text").evaluate((text) => {
+      text.textContent = "Tőke Tšad Vőlgy";
+    });
+    const extended = await asked;
+    const url = extended.url();
+    await page.waitForTimeout(500);
+    const whole = await widthInOneFile(page, url);
+    expect(Math.abs((await width(page)) - whole)).toBeLessThan(SAME_PX);
+    await page.close();
+  });
 
   test.each(WORDS)(
     "%s keeps one file's spacing, and after a resize",
@@ -146,6 +185,7 @@ describe.each([
     await page.goto(`${server.href}?text=${encodeURIComponent("Цири")}`);
     await page.getByTestId("text").waitFor();
     await page.waitForTimeout(500);
+    expect(failures).toBeGreaterThan(0);
     expect(failures).toBeLessThan(5);
     const asked = page.waitForRequest("**/allo-extended-*");
     await page.getByTestId("text").evaluate((text) => {

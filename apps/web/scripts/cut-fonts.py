@@ -82,24 +82,33 @@ def of(text: str) -> set[int]:
     return {ord(letter) for letter in text}
 
 
+def composed(letter: str, accent: str) -> set[int]:
+    both = unicodedata.normalize("NFC", letter + accent)
+    return of(both) if len(both) == 1 else set()
+
+
+def with_accented(letters: set[int]) -> set[int]:
+    """A browser draws a letter and an accent of its own as one accented letter, so a file with both needs that too."""
+    accents = [chr(code) for code in letters if unicodedata.combining(chr(code))]
+    return letters.union(*(composed(chr(code), accent) for code in letters for accent in accents))
+
+
 SPACES = {code for code in between(0xA0, 0x206F) if unicodedata.category(chr(code)) in ("Zs", "Cf")}
 # Allo makes arrows of "->" and "=>", so a file with ASCII holds their drawings anyway.
 CORE = between(0x20, 0x7E) | SPACES | of("‐‑–—‘’“”…·•¥€£−←↑→↓↔↵⇐⇒⇔⌘")
-# A greeting has a grave accent of its own. A browser draws a letter and that accent as one accented letter, so
-# this file holds those too.
-GRAVE = "\u0300"
-CORE |= of(GRAVE) | {ord(both) for code in between(0x41, 0x7A) if len(both := unicodedata.normalize("NFC", chr(code) + GRAVE)) == 1}
+# A greeting has a grave accent of its own.
+CORE = with_accented(CORE | of("\u0300"))
 # Names such as Pokémon and Façade are common, and these letters cost 9 KB here where the extended file costs
 # 111 KB. The signs before them, such as ½, would cost 10 KB more. The long vowels of Japanese names, as in
 # Tōkyō, cost 0.7 KB. Orbitron sets no names, so it goes without.
-TEXT_CORE = CORE | between(0xC0, 0xFF) | of("ĀāĒēĪīŌōŪū")
+TEXT_CORE = with_accented(CORE | between(0xC0, 0xFF) | of("ĀāĒēĪīŌōŪū"))
 # An accented letter keeps its distance from its neighbors, and a bracket its height beside a capital, only
 # inside one file, so this one holds the core too.
 EXTENDED = TEXT_CORE | between(0xA1, 0x17F) | between(0x2012, 0x205E) | between(0x2190, 0x21FF)
 # The signs of the currencies a collector can choose.
-EXTENDED |= between(0x2500, 0x27BF) | of("₩₱₹₫₺₽₪™")
+EXTENDED |= between(0x2500, 0x27BF) | of("₩₱₹₫₺₽₪฿™")
 # Its features cost 3 KB, and few pages show it.
-EXTENDED -= of(FRACTION_SLASH)
+EXTENDED = with_accented(EXTENDED - of(FRACTION_SLASH))
 PRIVATE = between(0xE000, 0xF8FF)
 # Allo has only π and θ. Inter draws those too, so a Greek word keeps to one font, and a π fetches 30 KB instead
 # of 182 KB.
@@ -312,7 +321,12 @@ def check(cut: Cut, made: bytes) -> list[int]:
     texts += [text for text in JOINED if of(text) <= set(letters)]
     accents = [chr(code) for code in letters if unicodedata.combining(chr(code))]
     if ord("T") in letters:
-        texts += [f"T{chr(code)}{accent}" for code in between(0x41, 0x7A) for accent in accents if code in letters]
+        texts += [
+            f"T{chr(code)}{accent}"
+            for code in letters
+            for accent in accents
+            if chr(code).isascii() and chr(code).isalpha() or composed(chr(code), accent)
+        ]
     worst = max(
         furthest(ours.drawn(text, place, features), theirs.drawn(text, place, features)) / len(text)
         for text in texts
