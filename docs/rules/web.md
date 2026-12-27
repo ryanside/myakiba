@@ -96,6 +96,6 @@ Enforced by: `apps/web/e2e/fill-menu.e2e.test.ts`, which neither `bun run test` 
 - A tab, filter or sort that changes the URL navigates with `resetScroll: false`, as `useFilters` does, or the page jumps to the top. A new page of rows starts at the top.
 - A page that gets shorter than the window while it loads loses its scroll place, so a loading Dashboard board is as tall as the window. A month or a filter with too little to fill the window still moves up, because nothing is left to scroll.
 - A control that is only sometimes useful, such as Reset Filters, is disabled rather than absent.
-- Opening a row, sorting and adding a filter from the Filters dialog move what they change.
+- Opening a row, sorting and adding a filter from the Filters dialog move what they change. So does a quick filter that replaces a filter with a chip of its own, because that chip goes.
 
 Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at seven widths. Other pages are judgment.
