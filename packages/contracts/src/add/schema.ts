@@ -85,7 +85,6 @@ export const addOwnershipSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("none") }),
 ]);
 
-/** One Add click. A retry of the same click sends the same `commitId`, so the server answers it once. */
 export const addCommitSchema = z
   .strictObject({
     commitId: z.uuidv4(),
@@ -131,7 +130,6 @@ export const addCommitResponseSchema = z.object({
 
 export type AddCommitResponse = z.output<typeof addCommitResponseSchema>;
 
-/** The price a row gets when the user leaves it blank, in the user's currency's minor units. */
 export function releasePriceDefault(
   release: { readonly price: number | null; readonly priceCurrency: string | null } | null,
   userCurrency: string,

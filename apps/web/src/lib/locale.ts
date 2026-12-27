@@ -220,7 +220,6 @@ function parseLocale(locale: string): Intl.Locale | null {
   }
 }
 
-/** The currency and date format a browser locale suggests, or `fallback`'s where it suggests none. */
 export function localeFormats(locale: string, fallback: Formats): Formats {
   const tag = parseLocale(locale);
   if (tag === null) return fallback;

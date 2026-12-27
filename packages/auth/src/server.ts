@@ -43,7 +43,6 @@ const capProfileText = createAuthMiddleware(async (ctx) => {
   });
 });
 
-/** Every Better Auth route here that deletes a user through `internalAdapter.deleteUser`. */
 const USER_DELETION_PATHS: ReadonlySet<string> = new Set([
   "/delete-user",
   "/delete-user/callback",
@@ -160,7 +159,6 @@ export const auth = betterAuth({
     captcha({
       provider: "cloudflare-turnstile",
       secretKey: env.TURNSTILE_SECRET_KEY,
-      // Every endpoint that checks a password or sends mail without a session or a mailed token.
       endpoints: [
         "/sign-up/email",
         "/sign-in/email",
@@ -223,14 +221,10 @@ export const auth = betterAuth({
   },
 });
 
-/** Whether a request carries a session cookie at all, valid or not. */
 export const hasSessionCookie = (headers: Headers): boolean => getSessionCookie(headers) !== null;
 
 type OpenAPISchema = Awaited<ReturnType<typeof auth.api.generateOpenAPISchema>>;
 type OpenAPIOperation = { tags?: string[] };
-// Intentionally loose: `better-auth` and `@elysiajs/openapi` describe OpenAPI
-// shapes that do not assign to each other, so the consumer re-assigns via
-// structural duck-typing.
 type OpenAPIPaths = Record<string, Record<string, OpenAPIOperation>>;
 type OpenAPIComponents = NonNullable<OpenAPISchema["components"]>;
 

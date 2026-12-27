@@ -9,7 +9,6 @@ afterEach(() => {
   consoleError.mockClear();
 });
 
-/** Submits a form nested in an outer submit listener, the way a dialog's form sits in a page's. */
 function submit(handleSubmit: () => Promise<void>) {
   const outer = mock();
   render(

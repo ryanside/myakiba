@@ -3,7 +3,6 @@ import { browserLanes } from "../e2e/browser-test";
 
 type FakeBrowser = { readonly isConnected: () => boolean; readonly close: () => Promise<void> };
 
-/** A browser type whose browsers only record that they were launched and closed. */
 function fakeType() {
   const launched: FakeBrowser[] = [];
   const launch = async (): Promise<FakeBrowser> => {

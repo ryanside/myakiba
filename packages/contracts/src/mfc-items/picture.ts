@@ -1,4 +1,3 @@
-/** The largest picture an Item may have. */
 export const MAX_ITEM_PICTURE_BYTES = 10 * 1024 * 1024;
 
 const ascii = (text: string) => [...new TextEncoder().encode(text)];
@@ -40,6 +39,5 @@ const FORMATS = [
   readonly matches: (bytes: Uint8Array) => boolean;
 }[];
 
-/** The image format of these bytes by their signature, or undefined for bytes myakiba does not take as a picture. */
 export const pictureFormatOf = (bytes: Uint8Array) =>
   FORMATS.find((format) => format.matches(bytes));

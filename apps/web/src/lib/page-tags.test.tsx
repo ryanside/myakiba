@@ -35,7 +35,6 @@ const routeTree: AnyRoute = rootRoute.addChildren([
 
 const textOf = (file: string) => Bun.file(new URL(`../../${file}`, import.meta.url)).text();
 const [page, prerender] = await Promise.all([textOf("index.html"), textOf("scripts/prerender.ts")]);
-/** The tags that the build adds to the homepage's own file. */
 const homeTags = [...prerender.matchAll(/'(<(?:meta|link) [^']*)'/gu)];
 
 const TAGS = "title, meta, link";
@@ -43,7 +42,6 @@ const clear = () => {
   for (const tag of document.head.querySelectorAll(TAGS)) tag.remove();
 };
 
-/** Puts the tags in place that the server sends for `path`. */
 function receive(path: string) {
   const { head } = new DOMParser().parseFromString(page, "text/html");
   if (path === "/") for (const [, tag = ""] of homeTags) head.insertAdjacentHTML("beforeend", tag);
@@ -69,7 +67,6 @@ async function open(path: string): Promise<AnyRouter> {
   return router;
 }
 
-/** What a crawler reads: the page's title, and every other tag that has a kind. */
 const read = () => [
   document.head.querySelector("title")?.textContent,
   ...[...document.head.querySelectorAll("[name], [property], [rel]")]

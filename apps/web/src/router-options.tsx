@@ -4,7 +4,6 @@ import { NotFound } from "@/components/errors/not-found";
 import { RouteError } from "@/components/errors/route-error";
 
 export const routerOptions = {
-  // Query owns freshness, so a hover runs the loaders again and each read decides whether to fetch.
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
   defaultPendingComponent: () => (

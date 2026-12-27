@@ -4,10 +4,6 @@ import { act } from "@testing-library/react";
 const STEP_MS = 10;
 const FRAME_MS = 20;
 
-/**
- * Lets `ms` of fake time pass, in steps with promises settling before each one. One jump would
- * leave a timer that a promise sets on the way, such as a request after a debounce, unfired.
- */
 export async function elapse(ms: number) {
   await act(async () => {});
   for (let left = ms; left > 0; left -= STEP_MS)

@@ -18,7 +18,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** A list as a browser lays it out: `content` tall inside a `height` box. */
 function list(content: number, height: number): HTMLDivElement {
   const element = document.createElement("div");
   element.className = "max-h-40 overflow-y-auto scroll-fade-b";
@@ -30,7 +29,6 @@ function list(content: number, height: number): HTMLDivElement {
 const footFade = (element: HTMLElement) =>
   getComputedStyle(element).getPropertyValue("--scroll-fade-b");
 
-/** The frame after the one a DOM change asks for, when the fallback has caught up. */
 const settled = () =>
   new Promise<void>((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));

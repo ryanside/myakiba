@@ -1,10 +1,6 @@
 import { spyOn } from "bun:test";
 import { act } from "@testing-library/react";
 
-/**
- * Stops the page's animation clock. The returned function runs it for `ms`, one 16 ms frame at a
- * time. `mock.restore()` ends it.
- */
 export function stubAnimationClock() {
   let now = 0;
   let nextFrame = 0;

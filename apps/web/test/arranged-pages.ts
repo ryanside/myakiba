@@ -19,7 +19,6 @@ export const ORDER_PAGES = [
   },
 ] as const;
 
-/** Every page whose list has a Manual Order. */
 export const ARRANGED_PAGES = [
   ...ORDER_PAGES,
   {
@@ -31,7 +30,6 @@ export const ARRANGED_PAGES = [
 
 const ROW_HEIGHT = 40;
 
-/** Lays the table's rows out one under the other, until its `mockRestore`. */
 export const stubRowLayout = () =>
   spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function getBoundingClientRect(this: HTMLElement) {

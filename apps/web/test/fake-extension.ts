@@ -33,7 +33,6 @@ export type FakePick = {
   readonly picture: { readonly bytes: ArrayBuffer; readonly contentType: string } | null;
 };
 
-/** The capture id `fakePick` gives an Item's pick. */
 export const captureIdOf = (mfcItemId: number) =>
   `00000000-0000-4000-8000-${String(mfcItemId).padStart(12, "0")}`;
 
@@ -82,9 +81,7 @@ export function fakeExtension({
   readonly protocols?: { readonly min: number; readonly max: number };
   readonly onFetch?: (run: FakeRun) => void;
   readonly picks?: readonly FakePick[];
-  /** False keeps the extension silent about picks, like a content script that never answers. */
   readonly answersPicks?: boolean;
-  /** Runs as the extension receives a take, before the page reads its answer. */
   readonly onTake?: () => void;
 } = {}) {
   let picks = [...initialPicks];

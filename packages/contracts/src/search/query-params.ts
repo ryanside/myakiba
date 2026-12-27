@@ -2,7 +2,6 @@ import * as z from "zod";
 
 type NonEmptyStringTuple = readonly [string, ...string[]];
 
-/** Text a person typed, such as a Shop or a tag, can hold a comma, so a lone string is one value. */
 export const stringArraySchema = z
   .union([z.array(z.string()), z.string()])
   .transform((value) => (Array.isArray(value) ? value : [value]));

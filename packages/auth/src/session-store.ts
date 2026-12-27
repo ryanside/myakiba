@@ -2,7 +2,6 @@ import { Result } from "better-result";
 import { createLogger } from "evlog";
 import { SessionStoreUnavailable } from "./errors/session-store-unavailable";
 
-/** Better Auth owns the rejection mapping; retain it while reporting the storage outage. */
 export async function accessSessionStore<T>(
   operation: "get" | "set" | "delete",
   run: () => Promise<T>,

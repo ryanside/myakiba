@@ -29,7 +29,6 @@ export function listSummary({
   return selected > 0 ? `${grouped(selected)} selected · ${count}` : count;
 }
 
-/** What a closed menu shows for the options picked in it. */
 export function multiSelectDisplay(
   items: readonly string[] | undefined,
   placeholder: string,

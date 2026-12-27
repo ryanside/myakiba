@@ -1,4 +1,3 @@
-// Faces only, in glyphs that common system fonts carry, so none falls back to boxes.
 const KAOMOJI_POOL = ["(˶˃ ᵕ ˂˶)", "(⸝⸝> ᴗ•⸝⸝)", "(˵ •̀ ᴗ - ˵ ) ✧"] as const;
 
 export function randomKaomoji(): string {

@@ -20,7 +20,6 @@ export const shopRow = {
   averageItemCost: 1000,
 } as const;
 
-/** What the server answers each page's reads with, by path. */
 export const ANSWERS = new Map<string, object>(
   Object.entries({
     "/api/version": { buildId: "" },

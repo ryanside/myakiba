@@ -2,10 +2,6 @@ import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import { ORDER_CASCADE_OPTIONS } from "@myakiba/contracts/orders/constants";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 
-/**
- * Every field a fill writes: its label, and the editor that takes its one value. A field the
- * contract adds fails the type check here until it has an entry.
- */
 export const FILL_FIELD = {
   status: { label: "Status", editor: "status" },
   paid: { label: "Paid", editor: "paid" },
@@ -36,7 +32,6 @@ const FILL_FIELDS: readonly FillFieldId[] = Object.keys(FILL_FIELD).filter(isFil
 
 type CollectionFillField = Exclude<ItemFill["field"], "status">;
 
-/** The Collection page lists only Owned items, so a status fill would make them vanish. */
 export const COLLECTION_FILL_FIELDS: readonly CollectionFillField[] = FILL_FIELDS.filter(
   (field): field is CollectionFillField => field !== "status" && field !== "paid",
 );

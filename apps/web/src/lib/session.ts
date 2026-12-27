@@ -12,7 +12,6 @@ export type SessionSource = {
   readonly settle: (check: SessionCheck) => void;
 };
 
-/** Holds the latest settled session check. Reads before the first check wait for it. */
 export function createSessionSource(): SessionSource {
   let settleFirst = () => {};
   const first = new Promise<void>((resolve) => {

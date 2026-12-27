@@ -35,7 +35,6 @@ const outcomes = (events: readonly ExtensionFetchEvent[]) =>
     return [[event.mfcItemId, outcome]];
   });
 
-/** Longer than a probe waits for an answer. */
 const PROBE_MS = 600;
 const probe = (bridge: ExtensionBridge) => elapseDuring(PROBE_MS, () => bridge.probe());
 

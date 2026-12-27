@@ -28,9 +28,7 @@ let nextFrame = 0;
 const sources = new WeakMap<HTMLImageElement, string>();
 export const images: HTMLImageElement[] = [];
 export const decodedImages: HTMLImageElement[] = [];
-/** Images whose source contains one of these names never load or decode. */
 export const stalled = new Set<string>();
-/** The path and query of every API request, in order. */
 export const apiRequests: string[] = [];
 
 type Respond = (request: Request) => Response | Promise<Response>;
@@ -100,10 +98,6 @@ export function flushFrame() {
   for (const renderFrame of pendingFrames) renderFrame(performance.now());
 }
 
-/**
- * Renders the sidebar under the real app route at /dashboard, routed the way the app routes.
- * Orders' code loads once `ordersCode` settles. Collection is the real page.
- */
 export async function renderSidebar(ordersCode: Promise<unknown> = Promise.resolve()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRouteWithContext<RouterAppContext>()({ component: Outlet });
@@ -135,7 +129,6 @@ export async function renderSidebar(ordersCode: Promise<unknown> = Promise.resol
     validateSearch: collectionRoute.options.validateSearch,
     component: collectionRoute.options.component,
   }).update({
-    // The real loader's types name the app's route tree, not this one.
     loaderDeps: collectionRoute.options.loaderDeps,
     loader: collectionRoute.options.loader,
   } as never);

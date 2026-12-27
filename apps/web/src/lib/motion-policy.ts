@@ -10,7 +10,6 @@ export function easing(token: EaseToken): string | undefined {
   return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || undefined;
 }
 
-/** The same curve as the four points Motion takes. */
 export function motionEase(token: EaseToken) {
   const points = /^cubic-bezier\(([^,]+),([^,]+),([^,]+),([^)]+)\)$/.exec(easing(token) ?? "");
   return points
@@ -30,8 +29,6 @@ window.addEventListener(
   { capture: true, passive: true },
 );
 
-/** A choice made from the keyboard stays instant. */
 export const keyJustPressed = () => performance.now() - lastKeyAt < KEY_WINDOW_MS;
 
-/** Reduced motion, by the device or the app's switch, or a change made from the keyboard. */
 export const motionOff = () => MotionGlobalConfig.skipAnimations || keyJustPressed();

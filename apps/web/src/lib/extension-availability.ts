@@ -4,13 +4,8 @@ import type { ExtensionStore } from "@/lib/extension-listings";
 import { SITE_ORIGINS } from "@/lib/page-tags";
 import { describeUserAgent } from "@/lib/user-agent";
 
-/** A store that lists the extension, and its listing. */
 export type ExtensionListing = { readonly store: ExtensionStore; readonly url: string };
 
-/**
- * Where a visitor can get the extension, from their browser and that browser's store. While their
- * store reviews it, `alternative` is a listing for another browser, if one exists.
- */
 export type ExtensionAvailability =
   | ({ readonly kind: "listed" } & ExtensionListing)
   | {
@@ -21,7 +16,6 @@ export type ExtensionAvailability =
   | { readonly kind: "own_build" }
   | { readonly kind: "unsupported" };
 
-/** The stores' extension runs on the live site alone, so any other site needs its own build. */
 export function needsOwnBuild(): boolean {
   return !SITE_ORIGINS.includes(window.location.origin);
 }

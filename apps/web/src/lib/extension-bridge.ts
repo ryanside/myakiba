@@ -27,7 +27,6 @@ export type ExtensionStatus =
   | { readonly kind: "outdated"; readonly extensionVersion: string }
   | { readonly kind: "ready"; readonly extensionVersion: string };
 
-/** Why an item came back without its page. */
 export type ItemFetchFailure = MfcItemFetchFailed | ExtensionStopped;
 
 export type ExtensionFetchEvent =
@@ -42,7 +41,6 @@ export type ExtensionFetchEvent =
       readonly untilMs: number | null;
     };
 
-/** A pick the extension handed over, ready to upload. It stays in the extension until reported saved or discarded. */
 export type TakenPick = {
   readonly captureId: string;
   readonly mfcItemId: MfcItemId;
@@ -62,9 +60,7 @@ export type ExtensionBridge = {
     mfcItemIds: readonly MfcItemId[],
     options: { readonly signal: AbortSignal },
   ) => AsyncIterable<ExtensionFetchEvent>;
-  /** The picks kept for this browser context, or null when no answer comes within 5 s. */
   readonly takePicks: () => Promise<Result<readonly TakenPick[] | null, ExtensionStopped>>;
-  /** Each names the captures it settles, so the extension keeps any later capture of the same Item. */
   readonly picksSaved: (captureIds: CaptureIds) => Promise<Result<void, ExtensionStopped>>;
   readonly picksDiscarded: (captureIds: CaptureIds) => Promise<Result<void, ExtensionStopped>>;
 };
@@ -166,7 +162,6 @@ export function createExtensionBridge(
       run(event);
       return;
     }
-    // The extension is released apart from this page, so a result the page cannot read is dropped like any unreadable event.
     const read = pageItemCodec.deserialize(event.result);
     if (read.isOk()) {
       run({ ...event, result: Result.ok(read.value) });
@@ -260,7 +255,6 @@ export function createExtensionBridge(
     }
   }
 
-  /** Sends one request and resolves with the first event `answer` reads, or with `silence` once the deadline passes. */
   function ask<Answer>(
     request: BridgeRequestMessage["request"],
     answer: (event: RunEvent) => Answer | undefined,

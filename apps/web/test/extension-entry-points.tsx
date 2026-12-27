@@ -1,4 +1,3 @@
-// What the tests that gate the extension render: Item Refresh's gate and onboarding's notices.
 import { mock } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
@@ -13,7 +12,6 @@ let bridge: ExtensionBridge = createExtensionBridge(extension.window);
 const session = { user: { currency: "USD", dateFormat: "MM/DD/YYYY", username: "fixture" } };
 const realRouter = await import("@tanstack/react-router");
 
-/** Each suite calls this, since a mock another file made can replace these. */
 export async function mockEntryPoints() {
   await mock.module("@/lib/extension-bridge", () => ({
     createExtensionBridge,

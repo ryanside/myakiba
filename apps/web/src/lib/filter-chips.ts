@@ -55,7 +55,6 @@ type ShowAmount = (minorUnits: number, filters: ChipFilters, formats: Formats) =
 const inUserCurrency: ShowAmount = (minorUnits, _filters, { currency, locale }) =>
   formatCurrencyFromMinorUnits(minorUnits, currency, locale);
 
-/** The currency a Release Price filter is in. With none or several picked it is a plain number. */
 export const releasePriceCurrency = (relCurrency: readonly string[] = []): Currency | undefined =>
   relCurrency.length === 1 ? CURRENCIES.find((known) => known === relCurrency[0]) : undefined;
 

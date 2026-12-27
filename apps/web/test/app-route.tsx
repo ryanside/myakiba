@@ -21,7 +21,6 @@ afterEach(() => {
   for (const client of queryClients.splice(0)) client.clear();
 });
 
-/** Answers every request the app sends, as `answerFetch` does. Shop and tag fields find no saved terms. */
 export function stubFetch(respond: (request: Request) => Response | Promise<Response>): void {
   answerFetch((request) => {
     if (new URL(request.url).pathname === "/api/vocabulary")
@@ -42,7 +41,6 @@ export type AppPage = {
   readonly remountDeps?: AnyRoute["options"]["remountDeps"];
 };
 
-/** Renders `url` among `pages` inside the signed-in `(app)` layout. `goTo` moves that screen to another URL, and `currentUrl` says where it is. */
 export async function renderAppRoute(
   url: string,
   pages: readonly AppPage[],
@@ -78,7 +76,6 @@ export async function renderAppRoute(
   };
 }
 
-/** Renders `url` among real file routes, given as [route, id, path], under a signed-in `(app)` route, as the generated route tree places them. Each of `standIns` is a path that shows only a heading. */
 export async function openFileRoutes(
   url: string,
   fileRoutes: readonly (readonly [route: AnyRoute, id: string, path: string])[],
@@ -118,7 +115,6 @@ export async function openFileRoutes(
   return { queryClient, router };
 }
 
-/** Renders `ui` alone inside the `(app)` layout, for a reader whose currency is yen. */
 export async function renderInApp(ui: ReactNode): Promise<void> {
   const root = createRootRoute({ component: Outlet });
   const app = createRoute({

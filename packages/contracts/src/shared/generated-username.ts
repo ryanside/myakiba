@@ -3,7 +3,6 @@ import { createId, isCuid } from "@paralleldrive/cuid2";
 const PREFIX = "user";
 const ID_LENGTH = 24;
 
-/** The username an account gets when it signs up without choosing one, as a Google sign-up does. */
 export function generateUsername(): string {
   return `${PREFIX}${createId()}`;
 }

@@ -7,7 +7,6 @@ export const movedToTrash = (count = 1, title: string | null = null): Deleted =>
   title,
 });
 
-/** What the server answers when an Undo brought back all it took. */
 export const ALL_BACK: Restored = {
   restored: 1,
   left: [],
