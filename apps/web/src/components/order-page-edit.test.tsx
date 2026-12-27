@@ -23,6 +23,7 @@ const LISTED = {
 async function openOrderPage(
   fields: Partial<Order> = {},
   answerWrite = async () => new Response("Order updated successfully"),
+  answerLists = async () => Response.json(LISTED),
 ) {
   const order: Order = {
     ...baseOrder,
@@ -42,7 +43,7 @@ async function openOrderPage(
       writes.push({ path: pathname, body: await request.json() });
       return answerWrite();
     }
-    if (pathname.includes("/lists/targets")) return Response.json(LISTED);
+    if (pathname.includes("/lists/targets")) return answerLists();
     if (pathname.endsWith("/item-releases")) return Response.json([]);
     if (readsOrderItems(url)) return answerOrderItems(url);
     return Response.json(order);
@@ -312,6 +313,16 @@ test("Notes and Lists come before the items", async () => {
   const items = screen.getByRole("heading", { name: /^Items/ });
   expect(notes.compareDocumentPosition(items)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(list.compareDocumentPosition(items)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+test("what follows the Lists waits for them, so they push nothing down", async () => {
+  const lists = Promise.withResolvers<Response>();
+  await openOrderPage({}, undefined, () => lists.promise);
+  expect(screen.queryByText("Created")).toBeNull();
+
+  lists.resolve(Response.json(LISTED));
+  await screen.findByText("Waiting on");
+  expect(screen.getByText("Created")).toBeTruthy();
 });
 
 test("an Ordered Order whose release month has passed says Overdue", async () => {

@@ -173,7 +173,7 @@ function RouteComponent(): ReactNode {
       </OrderPendingContext>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-xs text-muted-foreground">
-        {order ? (
+        {order && !isLoadingLists ? (
           <>
             <span>
               Created{" "}
