@@ -1,4 +1,4 @@
-import { afterAll, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { initLogger } from "evlog";
 import type { DrainContext } from "evlog";
 
@@ -12,12 +12,12 @@ initLogger({
   },
 });
 const { redis: client } = await import("./client");
-afterAll(() => client.disconnect());
+client.disconnect();
 
 test("the shared Redis client reports emitted errors through evlog", () => {
   const error = new Error("Redis connection lost");
   client.emit("error", error);
-  expect(events.filter((event) => JSON.stringify(event.error).includes(error.message))).toEqual([
+  expect(events).toEqual([
     expect.objectContaining({
       action: "redis.connection",
       outcome: "error",
