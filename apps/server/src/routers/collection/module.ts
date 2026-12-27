@@ -49,6 +49,7 @@ import { ownItemDate, realizedItemDate } from "@/lib/realized-date";
 import { optionalReleaseDateOf } from "@/lib/release-date";
 import { containing } from "@/lib/searched-text";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
+import { ownItem } from "@/lib/owned-item";
 
 /** A Collection Item outside an Order has arrived, so only an Order Item is Ordered or Shipped. */
 const statusFitsOrder = (status: OrderStatus, orderId: string | null) =>
@@ -90,7 +91,7 @@ const collectionItemRows = (tx: ReadTx, fields: typeof collectionItemRow, where?
   tx
     .select(fields)
     .from(collection)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(item, ownItem)
     .leftJoin(item_release, eq(collection.releaseId, item_release.id))
     .leftJoin(...itemOrderJoin)
     .where(where)

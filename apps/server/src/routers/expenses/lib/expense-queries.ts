@@ -15,6 +15,7 @@ import {
 } from "@/lib/order-money";
 import { ownItemDate, realizedItemDate, realizedOrderDate } from "@/lib/realized-date";
 import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
+import { ownItem } from "@/lib/owned-item";
 
 export interface SpendRow {
   readonly spend: number;
@@ -154,7 +155,7 @@ export function getCollectionCategoryRows(
       spend: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)::double precision`,
     })
     .from(collection)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(item, ownItem)
     .leftJoin(...itemOrderJoin)
     .where(and(collectionWhere(userId, filters, "total"), isNotNull(item.category)))
     .groupBy(item.category)
@@ -197,7 +198,7 @@ export function createOrderItemSpendByOrder(tx: ReadTx, userId: string, filters:
       itemCount: count(collection.id).as("itemCount"),
     })
     .from(collection)
-    .innerJoin(order, eq(collection.orderId, order.id))
+    .innerJoin(...itemOrderJoin)
     .where(and(eq(collection.userId, userId), paidOrderWhere(userId, filters, "total")))
     .groupBy(collection.orderId)
     .as("order_items");

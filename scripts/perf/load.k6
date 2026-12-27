@@ -1,0 +1,23 @@
+// A k6 script. `k6` in stack.ts writes requests.tsv and hands over the scenarios with --config. It is not
+// named .js because k6 itself provides the modules it imports, and knip would look for them in package.json.
+import { SharedArray } from "k6/data";
+import exec from "k6/execution";
+import http from "k6/http";
+
+const requests = new SharedArray("requests", () =>
+  open("./requests.tsv")
+    .split("\n")
+    .map((line) => {
+      const [endpoint, url, cookie, address] = line.split("\t");
+      return { endpoint, url, headers: { cookie, "cf-connecting-ip": address } };
+    }),
+);
+
+export default function send() {
+  const sent = exec.scenario.iterationInTest;
+  const step = (sent + Number(__ENV.SKIP)) * Number(__ENV.STEP);
+  const at = Number(__ENV.FROM) + (step % Number(__ENV.COUNT));
+  const { endpoint, url, headers } = requests[at];
+  const name = sent < Number(__ENV.WARMUP) ? "warmup" : endpoint;
+  http.get(url, { headers, tags: { name }, redirects: 0, responseType: "none" });
+}

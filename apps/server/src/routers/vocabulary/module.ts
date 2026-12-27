@@ -11,6 +11,7 @@ import { Result } from "better-result";
 import { command, query } from "@/domain/kernel";
 import { isAnyOf } from "@/lib/is-any-of";
 import { lockItems } from "@/lib/lock-items";
+import { ownItem } from "@/lib/owned-item";
 
 export const VOCABULARY_LIMIT = 500;
 
@@ -99,7 +100,7 @@ export const Vocabulary = {
         scope.tx
           .select({ value: item.scale, ownedUses: scaleOwnedUses })
           .from(collection)
-          .innerJoin(item, eq(item.id, collection.itemId))
+          .innerJoin(item, ownItem)
           .where(and(eq(collection.userId, userId), eq(collection.status, "Owned")))
           .groupBy(item.scale)
           .orderBy(desc(scaleOwnedUses), asc(item.scale))
