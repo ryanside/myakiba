@@ -25,17 +25,11 @@ export function Preferences({ user }: { user: User }) {
   };
   const { save, saving: anySaveInFlight } = usePreferencesSave();
   const { status, run } = useButtonStatus();
-  const [saved, setSaved] = useState(session);
+  const { saved, noteSaved } = useSavedFormats(session);
   const [edits, setEdits] = useState<Partial<Formats>>({});
-  const [seenSession, setSeenSession] = useState(session);
   const draft = { ...saved, ...edits };
   const changes = changesFrom(saved, draft);
   const dirty = Object.keys(changes).length > 0;
-
-  if (!sameFormats(session, seenSession)) {
-    setSeenSession(session);
-    setSaved(session);
-  }
 
   const edit = (next: Partial<Formats>) => setEdits((current) => ({ ...current, ...next }));
 
@@ -50,7 +44,7 @@ export function Preferences({ user }: { user: User }) {
           (result) => result.isOk(),
         );
         if (updated.isErr()) return;
-        setSaved((current) => ({ ...current, ...changes }));
+        noteSaved(changes);
         setEdits({});
       }}
     >
@@ -103,6 +97,19 @@ export function Preferences({ user }: { user: User }) {
       </SettingsGroup>
     </form>
   );
+}
+
+function useSavedFormats(session: Formats) {
+  const [saved, setSaved] = useState(session);
+  const [lastSession, setLastSession] = useState(session);
+  if (!sameFormats(session, lastSession)) {
+    setLastSession(session);
+    setSaved(session);
+  }
+  return {
+    saved,
+    noteSaved: (changes: Partial<Formats>) => setSaved((current) => ({ ...current, ...changes })),
+  };
 }
 
 function sameFormats(a: Formats, b: Formats): boolean {
