@@ -240,7 +240,7 @@ function withoutMembers(list: MemberPages, memberIds: ReadonlySet<string>): Memb
   };
 }
 
-export function useWaitingRemovals(
+export function useListWithoutWaitingRemovals(
   listId: string,
   list: MemberPages | undefined,
 ): MemberPages | undefined {

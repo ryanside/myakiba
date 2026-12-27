@@ -39,7 +39,7 @@ import { useDeselectGone, useSelection, withSelected } from "@/hooks/use-selecti
 import { useCallback, useMemo } from "react";
 import type { Saving } from "@/data/client";
 import { preload, preloadPage } from "@/data/client";
-import { lists, useWaitingRemovals } from "@/data/resources/lists";
+import { lists, useListWithoutWaitingRemovals } from "@/data/resources/lists";
 
 export const Route = createFileRoute("/(app)/lists_/$listId")({
   loader: ({ context: { queryClient }, cause, params: { listId } }) =>
@@ -56,7 +56,7 @@ function RouteComponent(): React.JSX.Element {
   const listQuery = useListQuery(listId);
   const membersQuery = useListMembersQuery(listId);
   const data = listQuery.data;
-  const shownMembers = useWaitingRemovals(listId, membersQuery.data);
+  const shownMembers = useListWithoutWaitingRemovals(listId, membersQuery.data);
   const members = useMemo(
     () => shownMembers?.pages.flatMap((page) => page.items) ?? [],
     [shownMembers?.pages],
