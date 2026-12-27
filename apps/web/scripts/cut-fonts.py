@@ -98,8 +98,8 @@ SPACES = {code for code in between(0xA0, 0x206F) if unicodedata.category(chr(cod
 CORE = between(0x20, 0x7E) | SPACES | of("‐‑–—‘’“”…·•¥€£−←↑→↓↔↵⇐⇒⇔⌘")
 # A greeting has a grave accent of its own.
 CORE = with_accented(CORE | of("\u0300"))
-# Names such as Pokémon and Façade are common, and these letters cost 9 KB here where the extended file costs
-# 111 KB. The signs before them, such as ½, would cost 10 KB more. The long vowels of Japanese names, as in
+# Names such as Pokémon and Façade are common, and these letters cost 10 KB here where the extended file costs
+# 113 KB. The signs before them, such as ½, would cost 10 KB more. The long vowels of Japanese names, as in
 # Tōkyō, cost 0.7 KB. Orbitron sets no names, so it goes without.
 TEXT_CORE = with_accented(CORE | between(0xC0, 0xFF) | of("ĀāĒēĪīŌōŪū"))
 # An accented letter keeps its distance from its neighbors, and a bracket its height beside a capital, only
@@ -111,7 +111,7 @@ EXTENDED |= between(0x2500, 0x27BF) | of("₩₱₹₫₺₽₪฿™")
 EXTENDED = with_accented(EXTENDED - of(FRACTION_SLASH))
 PRIVATE = between(0xE000, 0xF8FF)
 # Allo has only π and θ. Inter draws those too, so a Greek word keeps to one font, and a π fetches 30 KB instead
-# of 182 KB.
+# of 181 KB.
 GREEK = between(0x370, 0x3FF)
 EVERYTHING = between(0x20, 0xFFFF) - PRIVATE - GREEK
 

@@ -9,12 +9,20 @@ import { serveHarness } from "./serve";
 const LIMIT_MS = 60_000;
 
 let server: Awaited<ReturnType<typeof serveHarness>>;
+let slow: ReturnType<typeof Bun.serve>;
 
 beforeAll(async () => {
   server = await serveHarness("web-fonts");
+  slow = Bun.serve({
+    port: 0,
+    async fetch() {
+      await Bun.sleep(4000);
+      return new Response(null, { status: 404, headers: { "access-control-allow-origin": "*" } });
+    },
+  });
 });
 
-afterAll(() => server.stop());
+afterAll(() => Promise.all([server.stop(), slow.stop(true)]));
 
 const nameOf = (url: string) => /\/([a-z-]+)-[\w-]{8}\.woff2$/u.exec(url)?.[1];
 
@@ -45,9 +53,10 @@ const widthIn = (page: Page, family: string) =>
     return found;
   }, family);
 
+/** The query keeps the page from taking this fetch for one of its own, which would set its text in the file. */
 async function widthInOneFile(page: Page, url: string): Promise<number> {
   await page.evaluate(async (file) => {
-    const face = new FontFace("One File", `url(${file})`, { weight: "400 600" });
+    const face = new FontFace("One File", `url(${file}?compared)`, { weight: "400 600" });
     document.fonts.add(await face.load());
   }, url);
   return await widthIn(page, '"One File"');
@@ -58,7 +67,8 @@ const FILES: readonly (readonly [string, readonly string[]])[] = [
   ["Pokémon Évoli Façade Über Señor Ærø ×2", []],
   ["Tōkyō Shōjo Yūki Ōtsuka", []],
   ["Łódź", ["allo-extended"]],
-  ["₩12,000 ₱5 ฿9 Nendoroid™", ["allo-extended"]],
+  ["₩12,000 ₱5 Nendoroid™", ["allo-extended"]],
+  ["฿9", ["allo-extended"]],
   ["(˶˃ ˂˶)", ["inter-marks"]],
   ["Цири", ["allo-rest"]],
   ["Ω Ruby α, π", ["inter-greek"]],
@@ -103,27 +113,47 @@ describe.each([
     await page.close();
   });
 
-  test("fonts whose stylesheet arrives late keep one file's spacing", async (browser) => {
+  test.each(["no other download", "a slow download"])(
+    "cached fonts whose stylesheet arrives late keep one file's spacing beside %s",
+    async (browser, beside) => {
+      const { page, files } = await open(browser, "Tőke Tšad Vőlgy");
+      const url = files.get("allo-extended");
+      if (!url) throw new Error("The page fetched no allo-extended");
+      await page.goto(`${server.href}?late&text=${encodeURIComponent("Tőke Tšad Vőlgy")}`);
+      await page.getByTestId("text").waitFor();
+      expect(await page.evaluate(() => document.fonts.size)).toBe(0);
+      if (beside === "a slow download") {
+        await page.evaluate((href) => {
+          const other = new FontFace("Other", `url(${href})`);
+          document.fonts.add(other);
+          other.load().catch(() => null);
+        }, slow.url.href);
+      }
+      await page.getByTestId("text").click();
+      await page.waitForTimeout(1500);
+      const whole = await widthInOneFile(page, url);
+      expect(Math.abs((await width(page)) - whole)).toBeLessThan(SAME_PX);
+      await page.close();
+    },
+  );
+
+  test("fonts keep one file's spacing after another stylesheet with a font goes", async (browser) => {
     const { page } = await open(browser, "Orders");
     const asked = page.waitForRequest("**/allo-extended-*");
-    await page.evaluate(async () => {
-      const sheet = document.querySelector("link[rel=stylesheet]");
-      const late = sheet?.cloneNode();
-      if (!(late instanceof HTMLLinkElement)) throw new Error("The page has no stylesheet");
-      sheet?.remove();
-      const loaded = new Promise((resolve) => {
-        late.addEventListener("load", resolve);
+    await page.getByTestId("text").evaluate(async (text) => {
+      const style = document.createElement("style");
+      style.textContent = '@font-face { font-family: "Other"; src: url("/other.woff2"); }';
+      document.head.append(style);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 200);
       });
-      document.head.append(late);
-      await loaded;
-    });
-    await page.getByTestId("text").evaluate((text) => {
+      style.remove();
+      text.getBoundingClientRect();
       text.textContent = "Tőke Tšad Vőlgy";
     });
     const extended = await asked;
-    const url = extended.url();
     await page.waitForTimeout(500);
-    const whole = await widthInOneFile(page, url);
+    const whole = await widthInOneFile(page, extended.url());
     expect(Math.abs((await width(page)) - whole)).toBeLessThan(SAME_PX);
     await page.close();
   });

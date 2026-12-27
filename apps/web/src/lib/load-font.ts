@@ -54,10 +54,21 @@ function followFaces() {
  * Whole", which the styles name before "Allo". It cannot be one more face of "Allo", because Safari goes back
  * to the stylesheet's faces when the window changes size.
  *
- * It reads the faces again each time one starts to load, because the homepage gets the stylesheet that declares
- * them only later.
+ * Two signals say that the page has the file. The faces come with a stylesheet, which the homepage gets only
+ * later, so each one that arrives has its faces followed. Chrome replaces the faces when a stylesheet goes, and
+ * then only the download tells. That is not enough alone, because Firefox and Safari record no request for a
+ * font they take from their cache.
  */
 export function keepWordsWhole(): void {
-  document.fonts.addEventListener("loading", followFaces);
+  const followNewFaces = ({ target }: Event) => {
+    if (target instanceof HTMLLinkElement) followFaces();
+  };
+  document.addEventListener("load", followNewFaces, { capture: true });
   followFaces();
+  new PerformanceObserver((list) => {
+    for (const { name } of list.getEntries()) {
+      const at = LARGER_FILES.findIndex((file) => name.endsWith(file));
+      if (at !== -1) void setAllTextIn(at);
+    }
+  }).observe({ type: "resource", buffered: true });
 }
