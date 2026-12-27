@@ -6317,6 +6317,12 @@
         "/orders?status=[\"Ordered\",\"Shipped\"]&paid=false&overdue=true&releaseMonth=this adds no chips, because its pressed quick filters show it",
         "/collection?category=[\"Accessories\",\"Action/Dolls\",\"Prepainted\",\"Garage Kits\",\"Model Kits\",\"Trading\"] adds no chips, because its pressed quick filters show it"
       ]
+    },
+    {
+      "fix": "778e94793694d24db0ad283c60728e650a484320",
+      "bug": "On an Order's page the Lists line loaded late and pushed Created and Updated down.",
+      "test": "apps/web/src/components/order-page-edit.test.tsx",
+      "fixed": ["what follows the Lists waits for them, so they push nothing down"]
     }
   ]
 }
