@@ -141,7 +141,7 @@ The times in this table and in every section below come from an earlier version 
 ### What failed
 
 - **Ordering the entry search by an expression.** It cut one search from 65,122 pages to 125 on a new connection. A connection in use already had the good plan, so p99 went from 7.8 to 7.5, within the noise. Reverted.
-- **A custom plan for every statement**, with `plan_cache_mode=force_custom_plan`. The dashboard's p99 halved, but `search/items` went from 20.8 / 38.9 to 58.1, `search/command` from 12.7 to 24.5, and the p50 of all endpoints from 2.6 to 3.3. Not shipped.
+- **A custom plan for every statement**, with `plan_cache_mode=force_custom_plan`. The dashboard's p99 halved, but `search/items` went from 20.8 / 38.9 to 58.1, `search/command` from 12.7 to 24.5, and the p50 of all endpoints from 2.6 to 3.3. Not shipped for every statement. [The second round](#a-second-round-after-the-first-shipped) gave it to four reads.
 - **Filtering the Calendar's releases by owner or by the collector's own releases.** Neither read fewer pages.
 - **Timing on a busy laptop.** The same build differed from itself by 28% to 130%. Every API time here comes from GitHub's runners.
 
@@ -153,17 +153,39 @@ The new joins assume that a Collection Item and its Order belong to one user. A 
 SELECT count(*) FROM collection c JOIN "order" o ON o.id = c.order_id WHERE c.user_id <> o.user_id;
 ```
 
+### A second round, after the first shipped
+
+Four larger changes were tried next. One was kept. Each timed run used three runners and five rounds, with all endpoints together, and none of the 19,503 answers changed.
+
+**Kept: a plan per call for four reads.** Postgres now plans these reads again for each collector, in a small connection pool of their own. Times are p99 in milliseconds, on the build that was live and on the new one.
+
+| Endpoint                      | Runner 1             | Runner 2             | Runner 3             |
+| ----------------------------- | -------------------- | -------------------- | -------------------- |
+| `GET /api/analytics/:section` | 106.0 / 59.0 to 39.8 | 104.4 / 73.2 to 39.8 | 78.2 / 108.0 to 42.0 |
+| `GET /api/analytics`          | 57.7 / 58.0 to 44.5  | 55.6 / 56.0 to 43.6  | 59.7 / 59.7 to 45.7  |
+| `GET /api/dashboard`          | 31.2 / 32.2 to 15.7  | 30.8 / 30.3 to 15.5  | 33.7 / 32.9 to 16.1  |
+| `GET /api/vocabulary`         | 23.8 / 25.0 to 11.0  | 22.3 / 22.9 to 10.7  | 24.6 / 24.4 to 11.3  |
+
+- It costs planning time on every call. The median of `GET /api/analytics` rose by 0.4 to 0.6 ms and the dashboard's by 0.2 to 0.4 ms.
+- Each server process can hold 17 database connections in place of 10.
+- A connection pooler such as PgBouncer may refuse the setting. Nothing here uses one.
+- The Calendar's items were in this run too and were taken out after it. Their p99 fell, but their p95 rose from about 9 to 13 ms.
+
+**Rejected: a covering index on `collection`.** It cut the pages a section reads, but its p99 did not improve on any runner, and the median of `GET /api/analytics/relationships` rose by 0.7 ms.
+
+**Not built: a table of each collector's entry counts.** In a trial the overview's main read took about 9 ms against 22 to 30. But an edit of 500 items took about a third longer, and one Order can change 1,135 counts. Every write to Collection Items, Orders and entry links would have to keep the counts right, and take its locks in the order the other writes do. That is a high price for a delay only the largest collectors see.
+
+**Not built: a Redis cache per user.** This was judged on its design and not timed. An answer must never be old, so each write would have to mark the cache out of date in the same transaction, and a write that forgot would show wrong numbers. The four reads above got faster without that risk.
+
+Look at the last two again when real collectors own thousands of items and the Analytics page is slow for them.
+
 ### Waiting for a decision
 
-No structural change was approved in advance, so none was made. They are ranked by expected gain. The estimates are guesses unless they say measured.
+None of these was approved, so none was made. The gains are guesses.
 
-1. **Cache the overview, the sections, the dashboard and the vocabulary per user in Redis, and clear them on each write.** A hit should take 3 to 5 ms at p99, against 25 to 80. Every write to Collection Items, Orders, Items and entries must clear it, and one that forgets shows old numbers.
-2. **Keep each collector's entry counts in a table.** The overview and suggested entries should fall from 60 and 45 to about 10. It needs a migration and work on every write.
-3. **Give a few reads a second connection pool with custom plans.** Measured with the setting on for everything: the dashboard went from 36.4 to 17.9, `vocabulary` from 24.7 to 10.5, and `calendar` from 23.6 to 17.7. `expenses/orders` went from 22.1 / 12.3 to 9.0, which is within the noise. A second pool would spare the searches that got slower. A connection pooler such as PgBouncer may refuse the setting.
-4. **Add a covering index on `collection`** for Owned items, with the item, Order and price. Measured on the largest collector: a section reads 15,824 pages in place of 51,019. Expect less than 10 ms on that endpoint. It needs a migration.
-5. **HTTP/3 and TLS 1.3 session resumption at the edge.** The server's times stay the same. A new connection saves one or two round trips. Measure real users first.
-6. **Run the API nearer to users, or add read replicas.** This helps only users far from the server, and nothing here measured where they are.
-7. **Load shedding, hedged requests and spare capacity.** Expect no gain at 100 requests a second, where nothing waited.
+1. **HTTP/3 and TLS 1.3 session resumption at the edge.** The server's times stay the same. A new connection saves one or two round trips. Measure real users first.
+2. **Run the API nearer to users, or add read replicas.** This helps only users far from the server, and nothing here measured where they are.
+3. **Load shedding, hedged requests and spare capacity.** Expect no gain at 100 requests a second, where nothing waited.
 
 An edge or shared public cache does not apply, because every endpoint in the test answers for one signed-in user.
 
