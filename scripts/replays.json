@@ -2785,6 +2785,10 @@
         "Reset Filters on /orders > hides when an outside change clears a search typed and committed here",
         "Reset Filters on /collection > hides when an outside change clears a search typed and committed here"
       ],
+      "atHead": [
+        "Reset Filters on /orders > turns off when an outside change clears a search typed and committed here",
+        "Reset Filters on /collection > turns off when an outside change clears a search typed and committed here"
+      ],
       "testAt": "9184d20a",
       "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
     },
@@ -2819,6 +2823,12 @@
         "Reset Filters on /collection > keeps Reset while an outside clear is deferred by the focused search",
         "Reset Filters on /orders > hides Reset when blur applies a deferred outside clear",
         "Reset Filters on /collection > hides Reset when blur applies a deferred outside clear"
+      ],
+      "atHead": [
+        "Reset Filters on /orders > keeps Reset while an outside clear is deferred by the focused search",
+        "Reset Filters on /collection > keeps Reset while an outside clear is deferred by the focused search",
+        "Reset Filters on /orders > turns Reset off when blur applies a deferred outside clear",
+        "Reset Filters on /collection > turns Reset off when blur applies a deferred outside clear"
       ],
       "testAt": "1760b4ea",
       "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
@@ -2882,6 +2892,10 @@
       "fixed": [
         "Reset Filters on /orders > clears a deferred search and restores focus when Reset is shown only for its text",
         "Reset Filters on /collection > clears a deferred search and restores focus when Reset is shown only for its text"
+      ],
+      "atHead": [
+        "Reset Filters on /orders > clears a deferred search and restores focus when Reset is on only for its text",
+        "Reset Filters on /collection > clears a deferred search and restores focus when Reset is on only for its text"
       ],
       "testAt": "0dc2bd69",
       "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
@@ -2968,7 +2982,13 @@
       "fixed": [
         "Reset Filters on /orders > stays hidden for a flag that is off",
         "Reset Filters on /collection > stays hidden for a flag that is off"
-      ]
+      ],
+      "atHead": [
+        "Reset Filters on /orders > stays off for a flag that is off",
+        "Reset Filters on /collection > stays off for a flag that is off"
+      ],
+      "testAt": "178dffc4282d06e8da78088d65e9270cbc69a130",
+      "reason": "Reset Filters is now always shown and turned off instead of hidden, so later tests do not apply to this fix's revisions."
     },
     {
       "fix": "875312fc",
