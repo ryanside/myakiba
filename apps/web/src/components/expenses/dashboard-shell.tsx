@@ -124,9 +124,9 @@ export function KpiStrip({
   readonly isLoading: boolean;
 }): ReactNode {
   return (
-    <Frame aria-busy={isLoading}>
-      {/* On a phone the tab with the most figures fills three rows, so every tab keeps three. */}
-      <FramePanel className="grid grid-cols-2 grid-rows-3 gap-x-10 gap-y-3 pt-0 sm:flex sm:gap-10">
+    <Frame className="@container" aria-busy={isLoading}>
+      {/* The tab with the most figures fills three rows, so every tab keeps three until all fit in one. */}
+      <FramePanel className="grid grid-cols-2 grid-rows-3 gap-x-10 gap-y-3 pt-0 @3xl:flex @3xl:gap-10">
         {items.map((item) => (
           <div key={item.title} className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-xs text-muted-foreground">{item.title}</p>

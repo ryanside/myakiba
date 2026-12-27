@@ -57,7 +57,7 @@ async function watch(page: Page): Promise<void> {
   }, LANDMARKS);
 }
 
-test.each([1440, 768, 390, 360])(
+test.each([1440, 768, 390, 360, 320])(
   "at %d px nothing on the Dashboard moves when its tabs change",
   async (browser, width) => {
     const page = await browser.newPage({
@@ -83,6 +83,6 @@ test.each([1440, 768, 390, 360])(
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     const seen = await page.evaluate(() => window.places());
     expect(seen.map(([name]) => name).toSorted()).toEqual(Object.keys(LANDMARKS).toSorted());
-    expect(seen.filter(([, at]) => at.length > 1)).toEqual([]);
+    expect(seen.filter(([, at]) => at.length > 1 || at.includes("missing"))).toEqual([]);
   },
 );

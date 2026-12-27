@@ -78,6 +78,7 @@ function RouteComponent(): ReactNode {
   );
 
   const { data: cached, isPending, isError, error: orderError } = useRead(orders.detail, id);
+  const { isLoading: isLoadingLists } = useRead(lists.holding, orderListTargets(id));
   const withWaitingEdits = useWaitingEdits();
   const order = cached && withWaitingEdits(cached);
 
@@ -160,15 +161,18 @@ function RouteComponent(): ReactNode {
       </div>
 
       <OrderPendingContext value={pendingContextValue}>
-        <OrderDetailItems
-          orderId={id}
-          order={order}
-          selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
-          setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
-          onEditItem={handleEditItem}
-          onArrangeItems={handleArrangeItems}
-          onDeleteItem={deleteItem}
-        />
+        {/* This follows the notes and the Lists, whose length nobody knows until they load. */}
+        <div className={cn((!order || isLoadingLists) && "invisible")}>
+          <OrderDetailItems
+            orderId={id}
+            order={order}
+            selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
+            setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
+            onEditItem={handleEditItem}
+            onArrangeItems={handleArrangeItems}
+            onDeleteItem={deleteItem}
+          />
+        </div>
       </OrderPendingContext>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-xs text-muted-foreground">

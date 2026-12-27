@@ -94,8 +94,8 @@ Enforced by: `apps/web/e2e/fill-menu.e2e.test.ts`, which neither `bun run test` 
 - When nobody knows how long loading content is, such as the devices in Settings or the releases of an Item, show nothing under it until it loads. A title or a line that can wrap counts too. Hide what is under it with `invisible`, which keeps its room.
 - Tabs that show the same kinds of parts lay them out with the same component, as the Dashboard's tabs do with `apps/web/src/components/dashboard/tab-layout.tsx`. `TabsContent` hides the closing panel at once, because Base UI keeps it on the page for a frame or more and the new panel would open under it.
 - A tab, filter or sort that changes the URL navigates with `resetScroll: false`, as `useFilters` does, or the page jumps to the top. A new page of rows starts at the top.
-- A page that gets shorter than the window while it loads loses its scroll place, so a loading Dashboard board is as tall as the window.
+- A page that gets shorter than the window while it loads loses its scroll place, so a loading Dashboard board is as tall as the window. A month or a filter with too little to fill the window still moves up, because nothing is left to scroll.
 - A control that is only sometimes useful, such as Reset Filters, is disabled rather than absent.
 - Opening a row, sorting and adding a filter from the Filters dialog move what they change.
 
-Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at four widths. Other pages are judgment.
+Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at five widths. Other pages are judgment.

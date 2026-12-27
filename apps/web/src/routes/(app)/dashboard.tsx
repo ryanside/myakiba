@@ -105,7 +105,7 @@ function RouteComponent(): ReactElement {
       onValueChange={setActiveTab}
       className="mx-auto flex min-h-[calc(100dvh-6rem)] max-w-[88rem] flex-col gap-8 md:min-h-[calc(100dvh-7rem)]"
     >
-      <div className="flex items-center justify-between gap-2 sm:gap-4">
+      <div className="flex items-center justify-between gap-2 max-[22.4rem]:gap-1 sm:gap-4">
         {/* A long greeting is cut short, because the tabs would wrap under it on this tab alone. */}
         {activeTab === "overview" ? (
           <h1 className="min-w-0 truncate page-title">
@@ -123,7 +123,7 @@ function RouteComponent(): ReactElement {
             role="group"
             aria-label="Select month"
           >
-            <h1 className="min-w-24 shrink-0 text-left whitespace-nowrap sm:min-w-28 page-title tabular-nums">
+            <h1 className="min-w-24 shrink-0 max-[22.4rem]:min-w-22 max-[22.4rem]:text-base text-left whitespace-nowrap sm:min-w-28 page-title tabular-nums">
               {MONTH_LABEL.format(visibleMonth)}
             </h1>
             <Button
@@ -146,7 +146,7 @@ function RouteComponent(): ReactElement {
             </Button>
           </div>
         )}
-        <TabsList className="shrink-0">
+        <TabsList className="shrink-0 max-[22.4rem]:*:px-1.5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="monthly">Monthly</TabsTrigger>
         </TabsList>
