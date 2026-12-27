@@ -18,8 +18,8 @@ type S = {
   readonly tariffs: string;
   readonly saved: boolean;
   readonly wash: boolean;
-  readonly synced: boolean;
-  readonly card: boolean;
+  readonly cardHasFees: boolean;
+  readonly compactCardShown: boolean;
 };
 
 const ADDED = { duties: 1840, tariffs: 3200 } as const;
@@ -111,8 +111,8 @@ const initial: S = {
   tariffs: "0.00",
   saved: false,
   wash: false,
-  synced: false,
-  card: false,
+  cardHasFees: false,
+  compactCardShown: false,
 };
 
 const poster: S = {
@@ -121,8 +121,8 @@ const poster: S = {
   tariffs: "32.00",
   saved: true,
   wash: true,
-  synced: true,
-  card: true,
+  cardHasFees: true,
+  compactCardShown: true,
 };
 
 const cls = (name: string) => `mk-customs-fees-${name}`;
@@ -177,13 +177,13 @@ async function script(a: Act<S>) {
   a.put({ wash: false });
 
   if (a.layout === "compact") {
-    a.put({ card: true });
+    a.put({ compactCardShown: true });
     await a.wait(1000);
   } else {
     await a.wait(200);
   }
   a.mark("sync");
-  a.put({ synced: true });
+  a.put({ cardHasFees: true });
   await away;
   await a.wait(2800);
 }
@@ -282,14 +282,14 @@ function FeesPopover({
   );
 }
 
-function SpendCard({ s }: { readonly s: S }) {
+function SpendCard({ s, shown }: { readonly s: S; readonly shown: boolean }) {
   const lines = BEFORE.map((line) => {
-    const added = s.synced ? (ADDED_BY_KEY.get(line.key) ?? 0) : 0;
+    const added = s.cardHasFees ? (ADDED_BY_KEY.get(line.key) ?? 0) : 0;
     return { ...line, cents: line.cents + added };
   });
   const spend = lines.reduce((sum, line) => sum + line.cents, 0);
   return (
-    <div className={cls("card")} data-show={s.card || undefined}>
+    <div className={cls("card")} data-show={shown || undefined}>
       <div className={cls("card-title")}>Spend by cost type</div>
       <div className={cls("stack")}>
         {lines.map((line) => (
@@ -393,7 +393,7 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
               </div>
             </Window>
 
-            <SpendCard s={{ ...s, card: compact ? s.card : true }} />
+            <SpendCard s={s} shown={!compact || s.compactCardShown} />
 
             <FeesPopover s={s} trigger={rect("total")} layout={layout} />
 

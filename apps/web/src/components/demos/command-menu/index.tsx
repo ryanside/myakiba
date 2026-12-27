@@ -52,14 +52,14 @@ function matches(item: NavItem, query: string): boolean {
 
 const ROW = 52;
 const LOADING_ROW = 48;
-const GROUP = 8 + 28;
+const GROUP_WITHOUT_ROWS = 8 + 28;
 const LIST_MAX = { wide: 281, compact: 233 } as const;
 
 function listHeight(s: S, compact: boolean): number {
   const nav = APP_COMMAND_NAVIGATION_ITEMS.filter((item) => matches(item, s.query)).length;
-  const navigate = nav > 0 ? GROUP + nav * ROW : 0;
-  const actions = matches(ADD_ITEMS, s.query) ? GROUP + ROW : 0;
-  const results = 2 * GROUP + (compact ? 3 : 4) * ROW;
+  const navigate = nav > 0 ? GROUP_WITHOUT_ROWS + nav * ROW : 0;
+  const actions = matches(ADD_ITEMS, s.query) ? GROUP_WITHOUT_ROWS + ROW : 0;
+  const results = 2 * GROUP_WITHOUT_ROWS + (compact ? 3 : 4) * ROW;
   const typed = s.searched ? results : LOADING_ROW;
   const search = s.query ? typed : 0;
   return navigate + actions + search;

@@ -22,7 +22,7 @@
   }
 
   & .mk-score-closeup-window {
-    width: calc(912px / 1.4);
+    width: calc(912px / var(--mk-zoom));
     height: 320px;
     box-shadow: var(--ss-shadow-hero);
   }

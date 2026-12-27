@@ -446,7 +446,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
   );
 }
 
-const JULY: readonly (readonly [number, boolean])[][] = (() => {
+const JULY_2026_WEEKS: readonly (readonly [number, boolean])[][] = (() => {
   const days: [number, boolean][] = [
     [28, false],
     [29, false],
@@ -491,7 +491,7 @@ function Calendar({ s, field }: { readonly s: S; readonly field: Rect }) {
             {d}
           </span>
         ))}
-        {JULY.flat().map(([d, inMonth], i) => {
+        {JULY_2026_WEEKS.flat().map(([d, inMonth], i) => {
           const today = inMonth && d === 14;
           return (
             <span
