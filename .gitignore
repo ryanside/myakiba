@@ -34,3 +34,6 @@ logs/
 
 # Bun JUnit artifacts belong to one complete, uncached test invocation.
 .test-results/
+
+# Load tests: servers, locks and results of one machine
+/.perf/

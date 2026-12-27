@@ -25,6 +25,7 @@ import type { Selected } from "./expense-queries";
 import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { itemImageSql } from "@/lib/item-image-url";
 import { containing } from "@/lib/searched-text";
+import { ownItem } from "@/lib/owned-item";
 
 const EMPTY_FEE_BREAKDOWN = {
   shipping: 0,
@@ -289,7 +290,7 @@ function loadCollectionItems(tx: ReadTx, userId: string, filters: ExpenseFilters
       image: itemImageSql().as("image"),
     } satisfies Selected<keyof ShopExpansionItem>)
     .from(collection)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(item, ownItem)
     .leftJoin(...itemOrderJoin)
     .where(collectionWhere(userId, filters, "total"))
     .orderBy(desc(collection.paymentDate), desc(collection.createdAt), desc(collection.id))
