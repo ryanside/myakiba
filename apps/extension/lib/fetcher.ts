@@ -340,7 +340,7 @@ export function createFetcher(deps: FetcherDeps) {
     servedWith: number,
     deadline: number,
     signal: AbortSignal,
-  ): Promise<Result<ShownItem, PageRejected | SessionStorageUnavailable> | null> {
+  ): Promise<Result<ShownItem, PageRejected | MfcChallengeUnsolved | SessionStorageUnavailable>> {
     const stillShown = (status: number) =>
       status === CHALLENGE_STATUS || (status === servedWith && status !== 200);
     const done = new AbortController();
@@ -362,7 +362,13 @@ export function createFetcher(deps: FetcherDeps) {
           return Result.ok({ page, ogImage: reading.value.ogImage });
         }
       }
-      return null;
+      return Result.err(
+        new MfcChallengeUnsolved({
+          mfcItemId: job.mfcItemId,
+          reason: "unanswered",
+          cause: undefined,
+        }),
+      );
     } finally {
       done.abort();
     }
@@ -382,11 +388,6 @@ export function createFetcher(deps: FetcherDeps) {
       dispatch({ type: "needs_user", untilMs: deadline });
       const answer = await afterChallenge(tabId, job, servedWith, deadline, signal);
       await mfcTabs.handBack(requester, signal);
-      if (answer === null) {
-        return Result.err(
-          new MfcChallengeUnsolved({ mfcItemId, reason: "unanswered", cause: undefined }),
-        );
-      }
       const { page, ogImage } = yield* answer;
       return Result.ok(await itemPage(page, ogImage, { mfcItemId, tabId, requester, signal }));
     });
