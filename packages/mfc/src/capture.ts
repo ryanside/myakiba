@@ -41,7 +41,7 @@ type Scrub = {
   readonly out: Document;
   readonly firsts: ReadonlyMap<Element, (source: Element) => Element | null>;
   readonly itemObject: Element | null;
-  releasesParent: Element | null;
+  parentOfReleaseFields: Element | null;
 };
 
 export function scrubMfcPage(doc: Document): string {
@@ -75,7 +75,7 @@ export function scrubMfcPage(doc: Document): string {
     out,
     firsts,
     itemObject: doc.querySelector(READS.itemObject),
-    releasesParent: null,
+    parentOfReleaseFields: null,
   };
   const root = prune(doc.documentElement, scrub, false) ?? out.createElement("html");
   return `<!DOCTYPE html>\n${root.outerHTML}`;
@@ -139,12 +139,12 @@ function copyItemField(field: Element, scrub: Scrub): Element | null {
     .join("")
     .trim();
   const continuesReleases =
-    scrub.releasesParent !== null &&
-    scrub.releasesParent === field.parentElement &&
+    scrub.parentOfReleaseFields !== null &&
+    scrub.parentOfReleaseFields === field.parentElement &&
     (labels.length === 0 || field.classList.contains(READS.extraReleaseClass));
   const read = READS.fieldLabels.has(label);
   if (!read && label.startsWith(READS.releasesLabel)) {
-    scrub.releasesParent = field.parentElement;
+    scrub.parentOfReleaseFields = field.parentElement;
     return copy;
   }
   if (continuesReleases || read) return copy;

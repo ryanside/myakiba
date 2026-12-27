@@ -42,10 +42,10 @@ const PATTERNS = {
   height: /H=([\d,]+)mm/,
   width: /W=([\d,]+)mm/,
   depth: /[DL]=([\d,]+)mm/,
-  price: /(?<![\d,.])(\d[\d,]*(?:\.\d+)?)\s+([A-Z]{3})/,
+  priceFromRunStart: /(?<![\d,.])(\d[\d,]*(?:\.\d+)?)\s+([A-Z]{3})/,
   barcode: /^[A-Z0-9-]+$/,
   entryId: READS.entryHref,
-  materialPercentage: /(?<!\d)(\d+(?:\.\d+)?)\s*%/,
+  materialPercentageFromRunStart: /(?<!\d)(\d+(?:\.\d+)?)\s*%/,
   ratingId: READS.ratingHref,
 } as const;
 
@@ -86,7 +86,9 @@ const entriesWithRoles =
 const readMaterials: FieldReader = (field, fields, $) => {
   for (const group of outermost(field.find(".item-entries"))) {
     const $group = $(group);
-    const match = PATTERNS.materialPercentage.exec(outermost($group.find("small.light")).text());
+    const match = PATTERNS.materialPercentageFromRunStart.exec(
+      outermost($group.find("small.light")).text(),
+    );
     const materialPercentage = match?.[1] ? storedPercentage(match[1], fields) : null;
     for (const link of $group.find(".item-entry")) {
       const entry = readEntryLink($(link), fields);
@@ -148,7 +150,7 @@ function readRelease($release: Cheerio<Element>, $: CheerioAPI, fields: ItemFiel
     const part = $(em).text().trim();
     if (part) types.push(part);
   }
-  const price = PATTERNS.price.exec(text);
+  const price = PATTERNS.priceFromRunStart.exec(text);
   fields.releases.push({
     rawDate: dateLink.text().trim(),
     type: types.join(" "),
@@ -158,7 +160,7 @@ function readRelease($release: Cheerio<Element>, $: CheerioAPI, fields: ItemFiel
   });
 }
 
-function readBarcode(value: Cheerio<Element>, $: CheerioAPI, fields: ItemFields): string | null {
+function textAfterBullet(value: Cheerio<Element>, $: CheerioAPI): string | null {
   const after: string[] = [];
   for (const node of value.contents()) {
     if (after.length > 0) after.push($(node).text());
@@ -166,12 +168,16 @@ function readBarcode(value: Cheerio<Element>, $: CheerioAPI, fields: ItemFields)
       after.push(node.data.slice(node.data.indexOf(BULLET) + 1));
     }
   }
-  if (after.length === 0) {
-    const link = value.children("a").not(".time").last().text().trim();
-    return mayBeBarcode(link) ? storedBarcode(link, fields) : null;
+  return after.length === 0 ? null : after.join("").trim();
+}
+
+function readBarcode(value: Cheerio<Element>, $: CheerioAPI, fields: ItemFields): string | null {
+  const afterBullet = textAfterBullet(value, $);
+  if (afterBullet === null) {
+    const lastLinkButDate = value.children("a").not(".time").last().text().trim();
+    return mayBeBarcode(lastLinkButDate) ? storedBarcode(lastLinkButDate, fields) : null;
   }
-  const barcode = after.join("").trim();
-  return barcode === "" ? null : storedBarcode(barcode, fields);
+  return afterBullet === "" ? null : storedBarcode(afterBullet, fields);
 }
 
 const hasDigit = (text: string): boolean =>

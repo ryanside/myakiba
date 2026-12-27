@@ -105,7 +105,7 @@ function scanPage(html: string): PageMarkers {
   };
   let hiddenDepth = 0;
   let titleState: "before" | "inside" | "after" = "before";
-  let userMenuOpened = false;
+  let awaitingUserMenuHandle = false;
   const parser = new Parser({
     onopentag(name, attributes) {
       if (READS.hiddenElements.has(name)) hiddenDepth += 1;
@@ -119,9 +119,9 @@ function scanPage(html: string): PageMarkers {
       }
       if (attributes.class?.split(ASCII_WHITESPACE).includes(READS.userMenuClass)) {
         page.signedIn = true;
-        userMenuOpened = true;
-      } else if (name === "a" && userMenuOpened) {
-        userMenuOpened = false;
+        awaitingUserMenuHandle = true;
+      } else if (name === "a" && awaitingUserMenuHandle) {
+        awaitingUserMenuHandle = false;
         const guestHandle =
           attributes.class?.split(ASCII_WHITESPACE).includes(READS.handleClass) &&
           isSignInLink(attributes.href ?? "");
