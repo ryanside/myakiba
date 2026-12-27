@@ -136,7 +136,7 @@ Each change was timed against the commit before it. The expected gain comes from
 
 The last one missed its estimate by the most. The largest collectors' query stopped being the slowest, and another query took its place.
 
-The times in this table and in every section below come from an earlier version of the load test, which sent only a third of the paths. The rows ran on runners of different speeds, so compare "before" with "after" in one row and nothing else.
+The times in this table and in "What failed" come from an earlier version of the load test, which sent only a third of the paths. The rows ran on runners of different speeds, so compare "before" with "after" in one row and nothing else.
 
 ### What failed
 
@@ -171,7 +171,7 @@ Four larger changes were tried next. One was kept. Each timed run used three run
 - A connection pooler such as PgBouncer may refuse the setting. Nothing here uses one.
 - The Calendar's items were in this run too and were taken out after it. Their p99 fell, but their p95 rose from about 9 to 13 ms.
 
-**Rejected: a covering index on `collection`.** It cut the pages a section reads, but its p99 did not improve on any runner, and the median of `GET /api/analytics/relationships` rose by 0.7 ms.
+**Rejected: a covering index on `collection`.** It cut the pages a section reads, but its p99 did not improve on any runner, and the median of `GET /api/analytics/:section/relationships` rose by 0.7 ms.
 
 **Not built: a table of each collector's entry counts.** In a trial the overview's main read took about 9 ms against 22 to 30. But an edit of 500 items took about a third longer, and one Order can change 1,135 counts. Every write to Collection Items, Orders and entry links would have to keep the counts right, and take its locks in the order the other writes do. That is a high price for a delay only the largest collectors see.
 

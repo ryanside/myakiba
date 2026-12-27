@@ -93,7 +93,7 @@ const entriesRead = (node: PlanNode): number => {
 
 const literal = (value: string | number) => `'${String(value).replaceAll("'", "''")}'`;
 
-test("a section reads the links of its own category alone", async () => {
+test("under the plan Postgres keeps for every user, a section reads its own category's links alone", async () => {
   const sent = spyOn(customPlanDb.$client, "unsafe");
   const response = await app.handle(new Request("http://localhost/api/analytics/companies"));
   const statements = [...sent.mock.calls];
@@ -104,8 +104,8 @@ test("a section reads the links of its own category alone", async () => {
 
   const reads: number[] = [];
   for (const [statement, values = []] of statements) {
-    // The page plans each call. This plan for every user reads too much without the owner filter,
-    // whatever the size of the collection.
+    // Not the page's plan, which is made per call. On data this small only the plan for every
+    // user reads more when the owner filter is missing.
     await planner.unsafe(`PREPARE section_read AS ${statement}`);
     const [explained] = await planner.unsafe(
       `EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE section_read(${values.map(literal).join(", ")})`,

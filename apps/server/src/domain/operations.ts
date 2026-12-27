@@ -65,9 +65,7 @@ export type ReadScope = {
 /** The values a prepared read binds to its `sql.placeholder(name)` slots. */
 export type Placeholders = Readonly<Record<string, string | number | boolean | Date | null>>;
 export type Statement<T> = { readonly execute: (placeholders?: Placeholders) => Promise<T> };
-/** How Postgres plans a pool read. Each has a pool of its own in the kernel. */
 export type Plan = "auto" | "custom";
-/** The statement on each pool. The query that reads it picks the pool, so the two never disagree. */
 export type Prepared<T> = Readonly<Record<Plan, Statement<T>>>;
 
 /** A query without `snapshot` reads from the pool, so it can also run reads built once by `prepared()`. */
@@ -132,9 +130,8 @@ type QueryConfig<M extends string, O extends Operational> = OpConfig<M, O> &
     | {
         readonly snapshot?: undefined;
         /**
-         * Plans every read again on each call, prepared ones included. Without it Postgres may keep
-         * one plan for every collector, which suits an average collection and is slow for the
-         * largest. Planning costs time too, and some reads get slower, so measure before you set it.
+         * Plans every read again on each call, prepared ones included, where Postgres may otherwise
+         * keep one plan for every collector. Some reads get slower, so measure first.
          */
         readonly plan?: "custom";
       }

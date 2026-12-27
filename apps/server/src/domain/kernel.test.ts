@@ -9,7 +9,8 @@ import { createTestDatabase } from "../../test/database";
 initLogger({ enabled: false });
 
 const db = await createTestDatabase();
-const { command, prepared, query, run, serve } = await import("./kernel");
+const { customPlanDb } = await import("@myakiba/db/client");
+const { command, ping, prepared, query, run, serve } = await import("./kernel");
 const { Failure } = await import("./failure");
 const { tagged } = await import("./tagged");
 const { Viewer } = await import("./viewer");
@@ -135,6 +136,21 @@ test("a snapshot query reads one repeatable-read, read-only snapshot", async () 
     isolation: "read committed",
     readOnly: "off",
   });
+});
+
+test.each([
+  ["the shared pool", () => db],
+  ["the pool with custom plans", () => customPlanDb],
+])("the readiness check fails when %s does", async (_name, pool) => {
+  await ping();
+  const refused = spyOn(pool().$client, "unsafe").mockImplementation(() => {
+    throw new Error("too many connections");
+  });
+  try {
+    expect(await Result.tryPromise(ping)).toMatchObject({ status: "error" });
+  } finally {
+    refused.mockRestore();
+  }
 });
 
 describe("a query's plan", () => {
@@ -309,26 +325,33 @@ describe("a prepared read", () => {
       .from(user)
       .where(eq(user.id, sql.placeholder("id")));
   });
-  const readCreatedAt = query(
-    { action: "test.prepared", failure: "Failed to read" },
-    async (scope, input: { readonly id: string }) => {
-      const [found] = await scope.read(createdAt, { id: input.id });
-      return found ? Result.ok(found) : Result.err(new NoSuchUser());
+  const readCreatedAt = (plan?: "custom") =>
+    query(
+      { action: "test.prepared", failure: "Failed to read", plan },
+      async (scope, input: { readonly id: string }) => {
+        const [found] = await scope.read(createdAt, { id: input.id });
+        return found ? Result.ok(found) : Result.err(new NoSuchUser());
+      },
+    );
+
+  test.each([
+    ["the shared pool", undefined],
+    ["the pool with custom plans", "custom"],
+  ] as const)(
+    "on %s builds its SQL once, binds each call's values and keeps drizzle's column mapping",
+    async (_pool, plan) => {
+      const ids = [`prepared-${plan}-1`, `prepared-${plan}-2`] as const;
+      for (const id of ids) await run(viewer, writeThen("ok"), { id }, log);
+      const read = readCreatedAt(plan);
+
+      const one = await valueOf(run(viewer, read, { id: ids[0] }, log));
+      const two = await valueOf(run(viewer, read, { id: ids[1] }, log));
+
+      expect(builds).toBe(2);
+      expect([one.id, two.id]).toEqual([...ids]);
+      expect(one.createdAt).toBeInstanceOf(Date);
     },
   );
-
-  test("builds its SQL before any call, binds each call's values and keeps drizzle's column mapping", async () => {
-    const builtAtLoad = builds;
-    await run(viewer, writeThen("ok"), { id: "prepared-1" }, log);
-    await run(viewer, writeThen("ok"), { id: "prepared-2" }, log);
-
-    const one = await valueOf(run(viewer, readCreatedAt, { id: "prepared-1" }, log));
-    const two = await valueOf(run(viewer, readCreatedAt, { id: "prepared-2" }, log));
-
-    expect(builds).toBe(builtAtLoad);
-    expect([one.id, two.id]).toEqual(["prepared-1", "prepared-2"]);
-    expect(one.createdAt).toBeInstanceOf(Date);
-  });
 
   test("only a query without a snapshot can run one, because it reads from the pool", () => {
     query({ action: "test.snapshot", failure: "Failed to read", snapshot: true }, async (scope) => {

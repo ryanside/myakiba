@@ -16,11 +16,8 @@ const client = new SQL({
 export const db = drizzle({ client, schema });
 
 /**
- * Postgres plans each statement again for the values it is called with, instead of keeping one
- * plan for every collector. The kernel sends it the reads of a query with `plan: "custom"`.
- *
- * Seven connections, because the Dashboard sends seven reads at once and fewer would make one
- * request wait for itself. Bun opens them all on first use, beside the ten of `db`.
+ * The Dashboard sends seven reads at once, and with fewer connections one request would wait for
+ * itself. Bun opens all seven on first use, beside the ten of `db`.
  */
 const customPlanClient = new SQL({
   url: env.DATABASE_URL,

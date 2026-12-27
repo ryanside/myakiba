@@ -36,9 +36,13 @@ test.each([
   ["/analytics/characters", 1],
   ["/dashboard", 7],
   ["/vocabulary", 6],
-])("every read of %s gets a plan of its own", async (path, statements) => {
-  expect(await sentBy(path)).toEqual({ shared: 0, custom: statements });
-});
+])(
+  "every read of %s gets a plan of its own and a connection of its own",
+  async (path, statements) => {
+    expect(await sentBy(path)).toEqual({ shared: 0, custom: statements });
+    expect(customPlanDb.$client.options.max).toBeGreaterThanOrEqual(statements);
+  },
+);
 
 test.each([
   ["/analytics/shops/items?match=AmiAmi"],

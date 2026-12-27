@@ -61,9 +61,9 @@ export function prepared<T>(
   };
 }
 
-/** Runs `select 1` on the pool, for the readiness check. */
+/** Runs `select 1` on both pools, for the readiness check. */
 export async function ping(): Promise<void> {
-  await db.execute(sql`select 1`);
+  await Promise.all([db.execute(sql`select 1`), customPlanDb.execute(sql`select 1`)]);
 }
 
 type FailureResponse<F> = F extends {
