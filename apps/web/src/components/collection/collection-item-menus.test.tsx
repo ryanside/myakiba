@@ -109,9 +109,7 @@ const MENUS: readonly (readonly [string, () => ReactNode])[] = [
 
 // An open dialog hides the page behind it, so the menu is looked up among hidden nodes too.
 const waitForNo = (role: "menu" | "dialog") =>
-  waitFor(() => {
-    if (screen.queryByRole(role, { hidden: true })) throw new Error(`${role} still open`);
-  });
+  waitFor(() => expect(screen.queryByRole(role, { hidden: true })).toBeNull());
 
 const ACTIONS = [
   { action: "Assign order", dialog: "Assign Order" },

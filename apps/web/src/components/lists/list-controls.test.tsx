@@ -34,9 +34,7 @@ function renderControls(
 
 // An open dialog hides the page behind it, so the menu is looked up among hidden nodes too.
 const waitForNo = (role: "menu" | "dialog") =>
-  waitFor(() => {
-    if (screen.queryByRole(role, { hidden: true })) throw new Error(`${role} still open`);
-  });
+  waitFor(() => expect(screen.queryByRole(role, { hidden: true })).toBeNull());
 
 test("choosing Edit in a List's actions menu closes the menu behind its dialog", async () => {
   const user = renderControls();

@@ -937,7 +937,6 @@ test("Fill all offers an Order only what its Items can hold", async () => {
 });
 
 test("arrow keys walk the row's controls and keep the column, and Enter moves on", async () => {
-  HTMLElement.prototype.checkVisibility = () => true;
   HTMLElement.prototype.scrollIntoView = () => {};
   draft(ITEM_ID, OTHER_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
