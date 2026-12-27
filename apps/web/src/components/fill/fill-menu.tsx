@@ -3,6 +3,7 @@ import type { OrderStatus, Currency } from "@myakiba/contracts/shared/types";
 import type { Result } from "better-result";
 import { Fragment, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
+import { flushSync } from "react-dom";
 import { AmountInput, EnumSelect, LabeledField, TagsField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -315,10 +316,8 @@ export function FillMenu<Field extends FillFieldId>({
               className="w-fit"
               disabled={status === "loading"}
               onClick={() => {
-                setChosen(null);
-                setTimeout(() => {
-                  document.querySelector<HTMLElement>("[data-fill-list] button:enabled")?.focus();
-                }, 50);
+                flushSync(() => setChosen(null));
+                document.querySelector<HTMLElement>("[data-fill-list] button:enabled")?.focus();
               }}
             >
               <HugeiconsIcon icon={PreviousIcon} data-icon="inline-start" aria-hidden="true" />
@@ -351,14 +350,12 @@ export function FillMenu<Field extends FillFieldId>({
                   className="justify-start font-normal"
                   disabled={selected === 0}
                   onClick={() => {
-                    setChosen({ group: key, field });
-                    setTimeout(() => {
-                      const target =
-                        document.querySelector<HTMLElement>(`[id="fill-${field}"]`) ??
-                        document.querySelector<HTMLElement>('[id="fill-back"]');
-                      target?.focus();
-                      if (target instanceof HTMLInputElement) target.select();
-                    }, 50);
+                    flushSync(() => setChosen({ group: key, field }));
+                    const target =
+                      document.querySelector<HTMLElement>(`[id="fill-${field}"]`) ??
+                      document.querySelector<HTMLElement>('[id="fill-back"]');
+                    target?.focus();
+                    if (target instanceof HTMLInputElement) target.select();
                   }}
                 >
                   {FILL_FIELD[field].label}
