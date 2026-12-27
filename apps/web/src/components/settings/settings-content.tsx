@@ -6,7 +6,7 @@ import type { SettingsSectionId } from "./settings-registry";
 
 type SettingsContentProps = {
   readonly section: SettingsSectionId;
-  readonly isSelected: boolean;
+  readonly openedByUser: boolean;
   readonly children: ReactNode;
 };
 
@@ -17,13 +17,13 @@ export function hasLostFocus(): boolean {
   return !(active.checkVisibility?.() ?? active.getClientRects().length > 0);
 }
 
-export function SettingsContent({ section, isSelected, children }: SettingsContentProps) {
+export function SettingsContent({ section, openedByUser, children }: SettingsContentProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { label, description } = SETTINGS_SECTIONS[section];
 
   useEffect(() => {
-    if (isSelected && hasLostFocus()) headingRef.current?.focus({ preventScroll: true });
-  }, [isSelected]);
+    if (openedByUser && hasLostFocus()) headingRef.current?.focus({ preventScroll: true });
+  }, [openedByUser]);
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6">

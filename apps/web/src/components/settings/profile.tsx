@@ -84,7 +84,8 @@ export function Profile({ user }: { user: User }) {
   const updateUser = useResourceMutation(settings.updateUser);
 
   const save = async () => {
-    if (check.kind !== "available" && check.kind !== "failed") {
+    const serverCanDecide = check.kind === "available" || check.kind === "failed";
+    if (!serverCanDecide) {
       inputRef.current?.focus();
       return;
     }

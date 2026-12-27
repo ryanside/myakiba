@@ -53,7 +53,10 @@ export function SettingsSearchField({ query }: { readonly query: string }) {
     setSeenNavigation({ href: location.href, query });
     const queryChanged = query !== seenNavigation.query;
     // The router can publish the next location before this route's query updates.
-    if (queryChanged ? query !== queryOf(settled) : (location.search.q ?? "") === query) {
+    const urlOverridesDraft = queryChanged
+      ? query !== queryOf(settled)
+      : (location.search.q ?? "") === query;
+    if (urlOverridesDraft) {
       setDraft({ text: query, typed: false });
     }
   }

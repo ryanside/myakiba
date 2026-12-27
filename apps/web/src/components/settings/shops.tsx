@@ -171,8 +171,8 @@ function MergeGroup({ spellings }: { readonly spellings: readonly ShopTerm[] }) 
   const [mostUsed] = spellings;
   const keep = spellings.find((shop) => shop.value === chosen) ?? mostUsed;
   if (!keep || !mostUsed) return null;
-  const target = keep.value.trim();
-  const merged = spellings.filter((shop) => shop.value !== target);
+  const savedName = keep.value.trim();
+  const merged = spellings.filter((shop) => shop.value !== savedName);
   const from = merged.map((shop) => shop.value);
   const changes = usesOf(merged);
   const verb = changes.collectionItems + changes.orders === 1 ? "changes" : "change";
@@ -202,29 +202,29 @@ function MergeGroup({ spellings }: { readonly spellings: readonly ShopTerm[] }) 
           <Button
             variant="outline"
             size="sm"
-            title={`Merge into “${target}”`}
+            title={`Merge into “${savedName}”`}
             className="max-w-full min-w-0 shrink self-start sm:max-w-1/2 sm:self-auto"
           >
             <HugeiconsIcon icon={GitMergeIcon} data-icon="inline-start" />
             <span className="truncate">
-              Merge into <QuotedShop shop={target} />
+              Merge into <QuotedShop shop={savedName} />
             </span>
           </Button>
         }
         title={
           <>
-            Merge into <QuotedShop shop={target} />?
+            Merge into <QuotedShop shop={savedName} />?
           </>
         }
         description={
           <>
-            {describeUses(changes)} {verb} from {listed(from)} to <QuotedShop shop={target} />.
+            {describeUses(changes)} {verb} from {listed(from)} to <QuotedShop shop={savedName} />.
           </>
         }
         confirmLabel="Merge"
         variant="default"
         icon={GitMergeIcon}
-        onConfirm={() => rename.run({ from, to: target })}
+        onConfirm={() => rename.run({ from, to: savedName })}
       />
     </div>
   );

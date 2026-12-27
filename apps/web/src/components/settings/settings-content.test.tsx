@@ -31,7 +31,7 @@ function SettingsScreen({ layout }: { readonly layout: "phone" | "desktop" }) {
         </button>
       </nav>
       <div style={isPhone && !selected ? { display: "none" } : undefined}>
-        <SettingsContent key={section} section={section} isSelected={selected !== undefined}>
+        <SettingsContent key={section} section={section} openedByUser={selected !== undefined}>
           <p>{section} rows</p>
         </SettingsContent>
       </div>

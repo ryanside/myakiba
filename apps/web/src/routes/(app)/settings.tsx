@@ -93,7 +93,7 @@ function RouteComponent() {
           {isSearching ? (
             <SettingsSearchResults query={query} />
           ) : (
-            <SettingsContent key={section} section={section} isSelected={selected !== undefined}>
+            <SettingsContent key={section} section={section} openedByUser={selected !== undefined}>
               {SECTION_CONTENT[section](session)}
             </SettingsContent>
           )}
