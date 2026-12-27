@@ -31,14 +31,11 @@ export interface DataGridProps<TData extends object> {
   table: Table<TData>;
   recordCount: number;
   children?: ReactNode;
-  /** A pointer shortcut only: the row stays out of the tab order. */
   onRowPointerClick?: (row: TData, event: MouseEvent<HTMLTableRowElement>) => void;
   isLoading?: boolean;
   skeletonRowCount?: number;
   emptyMessage?: ReactNode | string;
-  /** A row that has no cells to show, such as one with no record behind it, spans the table. */
   fullWidthRow?: (row: TData) => ReactNode;
-  /** The table's accessible name, what describes it, and its row count when only some mount. */
   tableAria?: Pick<ComponentProps<"table">, "aria-label" | "aria-describedby" | "aria-rowcount">;
   tableLayout?: {
     dense?: boolean;

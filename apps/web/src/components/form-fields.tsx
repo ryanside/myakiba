@@ -75,7 +75,6 @@ export function EnumSelect<Value extends string>({
   );
 }
 
-/** An amount held as the text the user typed, so blank stays different from zero. */
 export function AmountInput({
   id,
   value,
@@ -106,7 +105,6 @@ export function AmountInput({
   );
 }
 
-/** Order Status, with the dot it has in the Order form. */
 export function OrderStatusSelect({
   id,
   value,

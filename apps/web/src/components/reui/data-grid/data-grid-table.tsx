@@ -264,7 +264,6 @@ function DataGridTableBodyRowExpandded<TData extends object>({ row }: { row: Row
   );
 }
 
-/** The tinted panel under an expanded row. A click in it stays out of the row. */
 function DataGridExpandedPanel({ className, ...props }: ComponentProps<"div">) {
   return (
     <div

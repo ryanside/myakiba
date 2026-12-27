@@ -44,7 +44,6 @@ function answer(url: URL) {
 
 beforeAll(() => {
   jest.setSystemTime(new Date(2026, 11, 18, 12));
-  // The chart lays out in a 700 by 200 box, and each axis label measures like a short word.
   spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     return this instanceof SVGElement ? new DOMRect(0, 0, 30, 12) : new DOMRect(0, 0, 700, 200);
   });

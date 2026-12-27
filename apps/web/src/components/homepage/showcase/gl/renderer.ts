@@ -2,7 +2,6 @@ import { breathe } from "./breathe";
 import type { Solid } from "./solids";
 
 export type Picture = {
-  /** The renderer empties a canvas once it is sent, so each call must make a new one. */
   readonly source: () => HTMLCanvasElement | ImageBitmap;
   readonly flip: boolean;
 };

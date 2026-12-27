@@ -32,9 +32,9 @@ import * as z from "zod";
 
 const DEFAULT_BAR_RADIUS = 2;
 const LOADING_BAR_DATA_KEY = "loading";
-const LOADING_ANIMATION_DURATION = 2000; // in milliseconds
-const BAR_GROW_DURATION = 0.5; // per-bar grow-in length, in seconds
-const BAR_STAGGER = 0.05; // delay between consecutive bars, in seconds
+const LOADING_ANIMATION_DURATION = 2000;
+const BAR_GROW_DURATION = 0.5;
+const BAR_STAGGER = 0.05;
 const REVEAL_EASE: [number, number, number, number] = [0, 0.7, 0.5, 1];
 
 type BarChartContextValue = {
@@ -119,7 +119,7 @@ export function EvilBarChart<
 }
 
 type BarProps = {
-  dataKey: string; // series key — must exist on the data and config
+  dataKey: string;
   barProps?: ComponentProps<typeof RechartsBar>;
 };
 
@@ -231,10 +231,6 @@ type CustomBarProps = {
   dataLength: number;
 } & BarGeometryProps;
 
-/**
- * Custom bar shape. Renders the visible bar with an invisible full-height
- * rectangle behind it to keep the whole column hoverable and clickable.
- */
 const CustomBar = (props: CustomBarProps) => {
   const {
     x = 0,
@@ -264,9 +260,7 @@ const CustomBar = (props: CustomBarProps) => {
 
   return (
     <g>
-      {/* Transparent bar geometry keeps the painted area interactive during animation */}
       <Rectangle {...props} fill="transparent" />
-      {/* The painted bar grows in from its baseline; the hit rect above stays put */}
       {grow ? (
         <motion.g
           initial={grow.initial}
@@ -283,14 +277,6 @@ const CustomBar = (props: CustomBarProps) => {
   );
 };
 
-/**
- * The intro is anchored to `introStartedAt` (stamped once when the chart
- * mounts) rather than to component mount. Recharts remounts every bar whenever
- * the chart re-renders, so a mount-based animation would replay endlessly.
- * Reading elapsed time instead makes it a true one-shot: a bar past its window
- * renders static, and a bar caught mid-grow resumes from the progress it should
- * already be at.
- */
 const getBarGrowAnimation = (index: number, dataLength: number, introStartedAt: number) => {
   if (index < 0 || dataLength <= 0) return null;
 
@@ -380,13 +366,6 @@ const generateEasedGradientStops = (steps = 17, minOpacity = 0.05, maxOpacity = 
 
 const newLoadingData = () => getLoadingData(12, 20, 80);
 
-/**
- * Hook to manage loading data with pixel-perfect shimmer synchronization.
- *
- * Uses motion.dev's onUpdate callback to ensure chart data is only regenerated
- * when the shimmer has completely exited the visible area. This eliminates
- * timing drift issues from setTimeout/setInterval.
- */
 export function useLoadingData(isLoading: boolean) {
   const [loadingData, setLoadingData] = useState(newLoadingData);
 
@@ -418,14 +397,6 @@ const LoadingBar = ({ chartId, onShimmerExit }: { chartId: string; onShimmerExit
   );
 };
 
-/**
- * Animated shimmer pattern for the loading skeleton.
- *
- * The visible chart area is normalized to 0-1, the shimmer gradient has width 1,
- * and the pattern is 3x wide so the shimmer has buffer on both sides. The motion
- * rect travels x from -1 to 2; onShimmerExit fires as it crosses x=1, letting the
- * data swap happen while the shimmer is off-screen for a seamless loop.
- */
 const LoadingBarPattern = ({
   chartId,
   onShimmerExit,
@@ -436,7 +407,6 @@ const LoadingBarPattern = ({
   const shouldReduceMotion = useMotionPreference().reduce;
   const gradientStops = generateEasedGradientStops();
 
-  // 1 (left buffer) + 1 (visible) + 1 (right buffer)
   const patternWidth = 3;
   const startX = -1;
   const endX = 2;
@@ -481,7 +451,6 @@ const LoadingBarPattern = ({
               const xValue = latestX.success ? latestX.data : startX;
               const lastX = lastXRef.current;
 
-              // Fire once per loop, when the shimmer fully exits the visible area
               if (xValue >= 1 && lastX < 1) {
                 onShimmerExit();
               }

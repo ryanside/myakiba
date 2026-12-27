@@ -73,7 +73,6 @@ const wishlistItem = {
   },
 } satisfies ComponentProps<typeof WishlistItemGrid>["items"][number];
 
-// A link around a missing picture has no text of its own, so each gallery also shows an Item without one.
 const bare = { id: "item-2", externalId: null, title: "Kagamine Rin", image: null } as const;
 const wishlistItems = [
   wishlistItem,
@@ -415,9 +414,6 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
 
 type Surface = "card" | "gallery" | "row" | "panel";
 
-// What hover may change on each surface type: the element it lands on and the properties it
-// changes there. Nothing else, so hover never moves a shadow, ring or transform. A card or a
-// gallery tile strengthens the edge it already has, and a row, which has none, is tinted.
 const LANGUAGE = {
   card: { on: "image", changes: [{ target: "::after", property: "border-color" }] },
   gallery: {

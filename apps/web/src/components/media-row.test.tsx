@@ -229,8 +229,6 @@ test("a middle press on the title link keeps the browser's own middle-click", as
   expect(fireEvent.mouseDown(titleLink(), { button: 1 })).toBe(true);
 });
 
-// Tailwind's ring-N paints N px outside the row and inset-ring-N paints N px inside it, so where
-// two selected rows meet, each side's band is the wider of one row's inside and the other's outside.
 test("consecutive selected rows share one 2 px edge, as wide as a single row's", async () => {
   await renderRows({ selected: true });
   for (const title of ["Miku", "Rin"]) {

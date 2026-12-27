@@ -20,7 +20,6 @@ type MoneyFieldApi = {
   readonly handleBlur: () => void;
 };
 
-/** A form whose field at `Name` holds the text of an amount. */
 type MoneyForm<Name extends string> = {
   readonly Field: (props: {
     readonly name: Name;
@@ -33,14 +32,11 @@ type MoneyFieldProps<Name extends string> = {
   readonly form: MoneyForm<Name>;
   readonly name: Name;
   readonly currency: Currency;
-  /** False for an amount in no one currency: `currency` then decides only how its digits are grouped. */
   readonly showsCurrency?: boolean;
   readonly placeholder?: string;
-  /** A labelled field also names its input, for a form that reads it by id. */
   readonly label?: string;
 };
 
-/** One amount in a form: its mask, the strict `moneyInput` check, the invalid state and its error. */
 export function MoneyField<Name extends string>({
   form,
   name,

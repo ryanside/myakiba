@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 export const LEAD =
   "text-[1.625rem] leading-[1.18] font-medium tracking-[-0.028em] text-pretty md:text-[2.125rem] lg:text-[2.5rem]";
 
-/** With `words`, a wide window sets the heading on that side of the children, not above them. */
 export function Section({
   id,
   title,

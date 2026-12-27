@@ -79,7 +79,6 @@ function renderToolbar(FiltersForm: ComponentType<FiltersFormProps>) {
     await user.click(screen.getByRole("button", { name: "Filters" }));
     return screen.findByRole("dialog");
   };
-  // A failed expect on the open dialog hangs Bun while it prints the React-owned node.
   const waitForClose = () =>
     waitFor(() => {
       if (screen.queryByRole("dialog")) throw new Error("dialog still open");

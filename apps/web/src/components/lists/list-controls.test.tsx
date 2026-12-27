@@ -32,7 +32,6 @@ function renderControls(
   return userEvent.setup({ delay: null });
 }
 
-// A failed expect on an open popup hangs Bun while it prints the React-owned node.
 // An open dialog hides the page behind it, so the menu is looked up among hidden nodes too.
 const waitForNo = (role: "menu" | "dialog") =>
   waitFor(() => {

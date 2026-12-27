@@ -17,12 +17,10 @@ type S = {
   readonly paid: boolean;
   readonly counted: "before" | "paid" | "owned";
   readonly sheet: boolean;
-  /** The Status field in the sheet */
   readonly formStep: number;
   readonly formPaid: boolean;
   readonly formDates: number;
   readonly calendar: boolean;
-  /** The day picked in the calendar, once it is pressed */
   readonly picked: boolean;
 };
 
@@ -30,7 +28,6 @@ type Status = "Ordered" | "Shipped" | "Owned";
 
 type Step = {
   readonly status: Status;
-  /** As the stepper writes it (the user's MM/DD/YYYY) */
   readonly date: string;
 };
 
@@ -65,8 +62,6 @@ const COSTS = [
 ] as const;
 const ORDER_CENTS = COSTS.reduce((sum, cost) => sum + cost.cents, 0);
 
-// The dashboard before this order moves. Unpaid Costs counts this order's
-// $699.36 among three unpaid orders.
 const BEFORE = { items: 96, spent: 621_480, active: 9, unpaid: 3, unpaidCosts: 101_240 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -93,7 +88,6 @@ const poster: S = {
   formDates: 4,
 };
 
-// Where the cursor waits: empty page between the stepper and the costs
 const REST = { wide: { x: 560, y: 352 }, compact: { x: 236, y: 246 } } satisfies Record<
   Layout,
   Point
@@ -130,7 +124,6 @@ async function markPaid(a: Act<S>) {
     await a.wait(160);
     await a.set({ calendar: false });
   } else {
-    // A phone column has no room for the calendar: the picked day lands in the field
     await a.set({ formDates: 2 });
   }
   await a.wait(240);
@@ -140,7 +133,6 @@ async function markPaid(a: Act<S>) {
   await a.set({ sheet: false, paid: true });
 }
 
-/** The same sheet, sped up: months pass between one update and the next. */
 async function lapse(a: Act<S>, step: keyof typeof DATE_TARGET_OF_STEP) {
   await press(a, "edit", { x: 0.78, y: 0.6 }, 440);
   await a.set({ sheet: true });
@@ -454,8 +446,6 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
   );
 }
 
-// July 2026 starts on a Wednesday: the calendar opens on the current month,
-// the day the order was paid
 const JULY: readonly (readonly [number, boolean])[][] = (() => {
   const days: [number, boolean][] = [
     [28, false],

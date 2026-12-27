@@ -3,7 +3,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { StatusButton } from "@/components/ui/status-button";
 import { useOutOfDateReads } from "@/data/out-of-date";
 
-/** Stands in the app's top bar, so it moves nothing on the page. */
 export function OutOfDateSign(): React.JSX.Element {
   const { state, retry } = useOutOfDateReads();
   const isShown = state !== "none";

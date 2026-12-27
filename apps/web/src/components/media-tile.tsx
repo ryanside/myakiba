@@ -11,15 +11,10 @@ import { cn } from "@/lib/utils";
 
 export const TILE_SURFACE_CLASS_NAME = "border border-(--tile-edge) bg-card shadow-(--tile-lift)";
 
-// Hover strengthens the edge a surface already has, instantly. Focus is an outline and selection
-// is a ring, so neither collides.
 export const TILE_HOVER_CLASS_NAME = "hover:border-(--tile-edge-hover)";
 
-// A row has no edge to strengthen, so hover tints it instead.
 export const ROW_HOVER_CLASS_NAME = "hover:bg-(--row-hover)";
 
-// A row that is itself the link sits in a scroll container that clips anything outside it, so its
-// 2 px focus outline is drawn inside.
 export const ROW_LINK_CLASS_NAME = cn(
   ROW_HOVER_CLASS_NAME,
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
@@ -41,7 +36,6 @@ const TILE_FOCUS_CLASS_NAME =
 export type DropGeometry = { readonly before: string; readonly after: string };
 export type DropLines = { readonly beside: DropGeometry; readonly stacked: DropGeometry };
 
-// A 2 px line centred in the gap, so its offset is half the gap plus 1 px.
 export const CARD_DROP = {
   beside: { before: "inset-y-2 -left-[11px] w-0.5", after: "inset-y-2 -right-[11px] w-0.5" },
   stacked: { before: "inset-x-2 -top-[17px] h-0.5", after: "inset-x-2 -bottom-[17px] h-0.5" },
@@ -95,7 +89,6 @@ export function MediaImage({
 
 type TileProps = ComponentProps<"div"> & {
   readonly selected?: boolean;
-  // Drawn before the tile, inside the sortable wrapper that positions both.
   readonly dropIndicator?: "before" | "after";
 };
 
@@ -218,7 +211,6 @@ function followRowLink(event: MouseEvent<HTMLDivElement>): void {
   else link.setAttribute("target", previousTarget);
 }
 
-// A row has one link, its title, and a press anywhere else on the row follows it.
 export function MediaRow({
   selected = false,
   dropIndicator,
@@ -242,7 +234,6 @@ export function MediaRow({
         className={cn(
           "group/item relative min-w-0 flex cursor-pointer items-center [--inset:--spacing(2)] rounded-[calc(var(--radius-md)+var(--inset))]",
           ROW_HOVER_CLASS_NAME,
-          // Half outside and half inside, so adjacent selected rows overlap into one 2 px edge.
           selected && "ring-1 ring-primary inset-ring-1 inset-ring-primary",
           TILE_FOCUS_CLASS_NAME,
           className,
@@ -304,7 +295,6 @@ function MediaRowSkeleton(): React.JSX.Element {
   );
 }
 
-// A gallery tile is only its photo, so hover rims the photo instead of the tile.
 export function MediaGalleryTile({
   selected = false,
   dropIndicator,
@@ -360,7 +350,6 @@ export function MediaGallerySkeleton(): React.JSX.Element {
 
 export const CARD_GRID_GAP_CLASS_NAME = "gap-x-5 gap-y-8";
 
-// Gallery matches Collection's and Orders' square gallery at their default 180 px tile size.
 const MEDIA_VIEWS = {
   grid: {
     collection: `grid grid-cols-2 ${CARD_GRID_GAP_CLASS_NAME} sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]`,
@@ -400,7 +389,6 @@ export function MediaViewSkeletons({
   );
 }
 
-// Wishlist, Item Database and List detail switch between the three views.
 export function MediaViewTile({
   viewMode,
   destination,

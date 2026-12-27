@@ -93,7 +93,6 @@ test("a removal whose refresh fails once keeps the dialog and its unsaved choice
   answerFetch(async ({ url, method }) => {
     if (method === "DELETE" && url.endsWith("/lists/targets")) {
       inGrails = false;
-      // The removal refreshes the page's Lists line and the dialog. Each refresh fails once.
       refreshFailures = 2;
       return Response.json({ listId: "l1", removedCount: 1 });
     }

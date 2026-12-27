@@ -149,7 +149,6 @@ function UnifiedItemMoveFormContent({
         () => onMoveToExisting(value.targetOrder.id, selectedItems.collectionIds, sourceOrderIds),
         closesOnSuccess,
       );
-      // A failed move already rolled back and said why, so the dialog stays open to retry.
       if (moved.isErr()) return;
       clearSelections?.();
       close();

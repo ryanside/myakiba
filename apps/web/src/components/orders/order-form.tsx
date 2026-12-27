@@ -176,7 +176,6 @@ function OrderFormContent(
           { orderId: props.orderData.orderId, ...changed },
           alsoUpdateItems ? cascadeToItems(fields) : [],
         );
-        // A failed write already rolled back and said why, so the form stays open to retry.
         if (saved.isErr()) return;
       } else {
         const saved = await props.callbackFn(base, props.orderIds);
@@ -193,7 +192,6 @@ function OrderFormContent(
         <form.Field
           name="title"
           validators={{
-            // A Title saved blank before must not stop another field from saving.
             onChange: z
               .string()
               .refine(

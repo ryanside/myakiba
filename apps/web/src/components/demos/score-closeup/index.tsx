@@ -10,26 +10,8 @@ import type { DemoItem } from "../items";
 import "../thumb.css";
 import "./score-closeup.css";
 
-// A close-up of the collection table: the collector opens one figure's Score
-// cell and rates it out of ten. The whole window is drawn at 1.4 times its
-// size, chrome and all, running off the bottom, with the scored row whole.
-//
-// What the app does (popover-rating-cell.tsx and ui/rating.tsx): the cell is
-// a ghost button showing an em dash while the score is zero. It opens a
-// popover labeled Score with ten whole stars (no half steps), 4px apart, and
-// the value beside them. Hovering a star previews it: every star up to it
-// fills and the value reads that score. Each star's hit area reaches 2px past
-// it, so the areas touch and the gaps between stars keep the star. A click saves that score at once and the cell shows
-// it, but the popover stays open; nothing in it closes on change. The score
-// can't be cleared from here (a click always sets 1 to 10), so the demo plays
-// once and ends on the result.
-//
-// The Item cell is ItemTitleCell: the title over the category, without the
-// MFC number.
-
 type S = {
   readonly open: boolean;
-  /** The star under the pointer, which the rating previews, or null */
   readonly preview: number | null;
   readonly score: number;
 };
@@ -80,10 +62,8 @@ const BELOW: readonly Row[] = [
   },
 ];
 
-/** A star's hit area reaches this far past it on every side (after:-inset-0.5). */
 const HIT = 2;
 
-/** The star the point is over, as the stars' own hover reports it. */
 function starAt(p: Point, a: Act<S>): number | null {
   const scale = a.rect("star-1").width / 20;
   const reach = HIT * scale;
@@ -105,7 +85,6 @@ async function script(a: Act<S>): Promise<void> {
   const track = (p: Point) => {
     a.put({ preview: starAt(p, a) });
   };
-  // A level run along the stars, the way a hand sweeps a row
   const level = (e: number, from: Point, to: Point): Point => ({
     x: from.x + (to.x - from.x) * e,
     y: from.y + (to.y - from.y) * e,
@@ -118,7 +97,6 @@ async function script(a: Act<S>): Promise<void> {
   await a.click({ at: "score", x: 0.3, y: 0.6 });
   a.put({ open: true });
   await a.wait(650);
-  // Down into the popover, onto the first star
   await a.moveCursor({ at: "star-1", x: 0.5, y: 0.6 }, { duration: 560, onMove: track });
   await a.wait(220);
   a.mark("sweep");
@@ -133,7 +111,6 @@ async function script(a: Act<S>): Promise<void> {
   await a.click({ at: `star-${PICK}`, x: 0.5, y: 0.6 });
   a.put({ score: PICK });
   await a.wait(500);
-  // Off the stars and the cell, so both read
   await a.moveCursor("rest", { duration: 800, onMove: track });
   await a.wait(2600);
 }
@@ -177,7 +154,6 @@ function QuietRow({ row }: { readonly row: Row }): ReactNode {
   );
 }
 
-/** The cell's value: the empty dash rolls up and out as the score rises in. */
 function CellValue({ score }: { readonly score: number }): ReactNode {
   const scored = score > 0;
   return (

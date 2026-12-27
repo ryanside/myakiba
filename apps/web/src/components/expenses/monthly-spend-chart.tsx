@@ -41,7 +41,6 @@ export function spendChart(months: readonly MonthSpend[]) {
       ? spendByYear(months)
       : months.map(({ month, spend }) => ({ period: month, spend })),
     tick: (period: string) => periodLabel(period, oneYear ? "MMM" : "MMM yy"),
-    // The tooltip can hand a label that is not a period, such as the series name: show nothing for it.
     tooltipLabel: (label: ReactNode) => {
       const period = (byYear ? YearPeriod : MonthPeriod).safeParse(label);
       return period.success ? periodLabel(period.data, "MMM yyyy") : "";
@@ -71,10 +70,7 @@ function YearDoor({
   const y = Number(label.y);
   const pitch = Number(label.width) / visibleTicksCount;
   const step = Math.ceil(DOOR_WIDTH / pitch) || 1;
-  // Too many years to label: draw the latest and every step-th before it, so drawn labels never touch.
-  // An undrawn year keeps its door and shows its label only while focused.
   const undrawn = (visibleTicksCount - 1 - index) % step !== 0;
-  // The chart clips at its edges: near one, the label and its ring move inward together, so the ring stays whole.
   const roomRight = pitch * (visibleTicksCount - index - 0.5) + CHART_MARGIN - 1;
   const centre = Math.max(DOOR_WIDTH / 2 + 1, Math.min(x, x + roomRight - DOOR_WIDTH / 2));
   return (

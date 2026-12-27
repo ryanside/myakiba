@@ -33,7 +33,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** Answers reads from `read` and records every write, applying it with `apply` unless writes fail. */
 function serve(read: (path: string) => object, apply: (write: Write) => void) {
   const server = {
     writes: [] as Write[],

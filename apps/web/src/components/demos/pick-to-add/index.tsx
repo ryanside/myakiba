@@ -25,16 +25,6 @@ import type { DemoProps } from "../demo-props";
 import { MADOKA, MIKU_SHAOHUA, MIKU_V3, TETO, priceOf } from "../items";
 import "./pick-to-add.css";
 
-// Truth from apps/extension/lib/mfc-page/ui.ts (labels, note, link),
-// item-page.ts (the toggle goes last in the action bar), and the Add page in
-// components/add (add-page, destination-sentence, commit-input's plan
-// labels, commit-button, commit-toast, add-table, pick-status, empty-state,
-// sentence-fit's narrow faces).
-//
-// Real strings: the figure's title, the toggle, the note, the page title and
-// its count, the sentence and its choices, the row, the commit and the toast.
-// The other site's menu, actions, field names and item number are its own.
-
 type Page = "mfc" | "add" | "collection";
 type Pick = "idle" | "busy" | "picked";
 type Row = "saving" | "item";
@@ -43,13 +33,11 @@ type Commit = "idle" | "loading" | "success";
 type S = {
   readonly page: Page;
   readonly pick: Pick;
-  /** The extension's corner note on the item page */
   readonly note: boolean;
   readonly row: Row;
   readonly menu: boolean;
   readonly collection: boolean;
   readonly commit: Commit;
-  /** The commit answered: the row is gone and the form reset, as clearCommitted does */
   readonly committed: boolean;
   readonly toast: boolean;
 };
@@ -89,10 +77,7 @@ const URLS = { mfc: MFC_URL, add: ADD_URL, collection: COLLECTION_URL } satisfie
   string
 >;
 
-// Where the pointer waits before its first move, and where it comes to rest
 const REST = { wide: { x: 812, y: 300 }, compact: { x: 250, y: 214 } };
-// Where it settles on the collection: on the new row, the one place it rests,
-// past the title's words and short of the next column, so the row shows its hover
 const SETTLE = {
   wide: { at: "new-row", x: 0.5, y: 0.5 },
   compact: { at: "new-row", x: 0.93, y: 0.76 },
@@ -101,10 +86,8 @@ const SETTLE = {
 async function script(a: Act<S>): Promise<void> {
   await a.wait(600);
   a.mark("pick");
-  // Low in the button, under its label
   await a.click({ at: "pick", x: 0.8, y: 0.78 });
   await a.set({ pick: "busy" });
-  // The page and its picture are read before the pick is kept
   await a.wait(750);
   a.mark("picked");
   await a.set({ pick: "picked", note: true });
@@ -112,8 +95,6 @@ async function script(a: Act<S>): Promise<void> {
   a.mark("review");
   await a.click({ at: "review", x: 0.55, y: 0.75 });
   await a.set({ page: "add" });
-  // The Add page saves the pick, then shows its Item; the pointer comes up
-  // toward the sentence meanwhile, onto the clear space beside the title
   await a.wait(250);
   await a.moveCursor({ at: "choose", x: 1.6, y: -0.4 }, { duration: 650 });
   a.mark("saved");
@@ -134,15 +115,12 @@ async function script(a: Act<S>): Promise<void> {
   await a.wait(700);
   a.mark("committed");
   await a.set({ commit: "success", committed: true, collection: false, toast: true });
-  // The check holds 900ms, then the button settles on what it can do now
   await a.wait(900);
   await a.set({ commit: "idle" });
   await a.wait(500);
   a.mark("view");
-  // View closes the toast and opens the collection, filtered to what was just added
   await a.click({ at: "view", x: 0.82, y: 0.78 });
   await a.set({ toast: false });
-  // The toast is on its way out as the collection comes in
   await a.wait(160);
   await a.set({ page: "collection" });
   await a.wait(500);
@@ -229,9 +207,7 @@ function CatalogPage({ s, compact }: { readonly s: S; readonly compact: boolean 
         </div>
         {compact ? null : <Related />}
       </div>
-      {/* A narrow page puts the actions under the picture, where the note leaves room */}
       {compact ? <Actions s={s} compact /> : null}
-      {/* The extension's note, fixed to the page's foot corner, in its own dark surface */}
       <p className={cls("note")} data-show={s.note || undefined} role="status">
         1 picked ·{" "}
         <span className={cls("note-link")} data-target="review" data-cursor="hand">
@@ -316,7 +292,6 @@ const CHOICES: readonly (Choice | "sep")[] = [
   { label: "Item Database", icon: DatabaseIcon },
 ];
 
-/** The select's popup, under its trigger and start-aligned, laid over the page */
 function ChoiceMenu({ s, at }: { readonly s: S; readonly at: Point }) {
   return (
     <Popover
@@ -339,7 +314,6 @@ function ChoiceMenu({ s, at }: { readonly s: S; readonly at: Point }) {
   );
 }
 
-/** What the commit says, from commitPlan: blocked until a choice, then what it will do */
 function commitLabel(s: S): string {
   if (s.committed) return "Select items to add";
   return s.collection ? "Add 1 to collection" : "Choose where these go";
@@ -508,7 +482,6 @@ function Table({ s, compact }: { readonly s: S; readonly compact: boolean }) {
           </>
         )}
       </div>
-      {/* The row leaves as one thing, and the page's own hint takes its place */}
       <div className={cls("body")} data-empty={s.committed || undefined}>
         <div className={cls("body-row")}>
           <ItemRow s={s} compact={compact} />
@@ -577,7 +550,6 @@ function AddPage({
   );
 }
 
-/** Words that change in place: each one in the same cell, crossfading with a small lift */
 function Swap({ texts, on }: { readonly texts: readonly string[]; readonly on: number }) {
   return (
     <span className={cls("swap")}>
@@ -592,7 +564,6 @@ function Swap({ texts, on }: { readonly texts: readonly string[]; readonly on: n
 
 const COLLECTION_HEAD = ["Item", "Scale", "Count", "Price"] as const;
 
-/** The Collection, filtered to what the Add page just added, as View opens it */
 function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boolean }) {
   return (
     <div className={cls("page")} data-show={s.page === "collection" || undefined}>
@@ -651,7 +622,6 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
                 <span className={cls("row-sub")}>MFC #{MFC_ID}</span>
               </span>
             </span>
-            {/* The narrow table shows the Item column; the rest scroll past its edge */}
             {compact ? null : (
               <>
                 <span className={cls("cell")} data-on>
@@ -682,7 +652,6 @@ function Browser({
   readonly rect: (name: string) => Rect;
 }) {
   const compact = layout === "compact";
-  // The trigger's place in the page, so the popup opens 4px under it
   const trigger = rect("choose");
   const content = rect("add-content");
   const menuAt = { x: trigger.x - content.x, y: trigger.y - content.y + trigger.height + 4 };
@@ -691,13 +660,11 @@ function Browser({
   const viewport = (
     <div className={cls("viewport")}>
       <CatalogPage s={s} compact={compact} />
-      {/* The app's header stays put from page to page; only the page under it changes */}
       <div className={cls("app-layer")} data-show={s.page !== "mfc" || undefined}>
         <AppHeader />
       </div>
       <AddPage s={s} compact={compact} menuAt={menuAt} />
       <CollectionPage s={s} compact={compact} />
-      {/* The app's toaster is fixed to the viewport, over whichever page shows */}
       <Toast s={s} />
     </div>
   );
@@ -708,8 +675,6 @@ function Browser({
       </Window>
     );
   }
-  // A phone column has no room for a desktop window's shape: the browser's
-  // address and page, without the lights, whole inside the gutter
   return (
     <div className={`ss-window ${cls("panel")}`}>
       <div className="ss-window__bar">

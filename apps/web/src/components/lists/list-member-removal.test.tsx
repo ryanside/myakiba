@@ -18,7 +18,6 @@ const ListPage = Route.options.component as RouteComponent;
 const RealIntersectionObserver = globalThis.IntersectionObserver;
 const realRect = HTMLElement.prototype.getBoundingClientRect;
 
-/** Reports whatever it watches as on screen, so the page loads the whole List. */
 class AlwaysOnScreen extends RealIntersectionObserver {
   readonly #report: IntersectionObserverCallback;
   #timer: ReturnType<typeof setInterval> | undefined;
@@ -60,7 +59,6 @@ afterEach(() => {
 const namesOf = (count: number) =>
   Array.from({ length: count }, (_, index) => `Figure ${String(index + 1).padStart(2, "0")}`);
 
-/** Lays the tiles out in one row, so the arrow keys can drag a tile past its neighbours. */
 function layTilesInARow() {
   const step = 100;
   const tileOf = (element: HTMLElement): HTMLElement | null => {

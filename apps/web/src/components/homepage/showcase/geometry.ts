@@ -32,7 +32,6 @@ export function starOutline(points: number, outer: number, inner: number): Outli
   return outline;
 }
 
-/** How large a picture is kept, beside the size it is drawn for. */
 const KEPT = 0.5;
 
 export function drawn(

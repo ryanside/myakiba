@@ -34,7 +34,6 @@ afterEach(() => {
   document.querySelector('meta[name="build-id"]')?.remove();
 });
 
-/** Opens Settings' About in the signed-in app, in a tab whose HTML names `tab`, while the server runs `server`. */
 async function openAbout({ tab, server }: { readonly tab?: string; readonly server: string }) {
   if (tab !== undefined) {
     const meta = document.createElement("meta");

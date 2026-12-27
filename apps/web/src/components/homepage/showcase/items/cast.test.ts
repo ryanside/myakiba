@@ -6,10 +6,8 @@ const realFetch = globalThis.fetch;
 const realDecode = Object.getOwnPropertyDescriptor(globalThis, "createImageBitmap");
 
 let visits = 0;
-/** The file as a page that was just opened has it, with nothing loaded yet. */
 const openPage = (): Promise<typeof CastFile> => import(`./cast.ts?visit=${(visits += 1)}`);
 
-/** Answers the figures' file with each of `answers` in turn, and the last one from then on. */
 function answerModels(...answers: (() => Response)[]) {
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL) => {
@@ -27,7 +25,6 @@ const offline = () => {
   throw new TypeError("Failed to fetch");
 };
 
-// The next try comes at once.
 await mock.module("@/lib/pause", () => ({ pause: async () => {} }));
 const logged = spyOn(console, "error");
 

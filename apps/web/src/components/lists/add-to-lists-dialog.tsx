@@ -238,7 +238,6 @@ function ListOptionRow({
               aria-describedby={removeFailed ? errorId : undefined}
               onClick={async () => {
                 onRemoveStarted();
-                // A failed removal shows its inline row error, which stays for a retry.
                 await removeMutation.run(list.id);
               }}
             >
@@ -277,7 +276,6 @@ function AddToListsForm({
     defaultValues: { selectedListIds: [] as string[] },
     onSubmit: async ({ value }) => {
       const added = await run(() => addToLists(value.selectedListIds), closesOnSuccess);
-      // A failed add shows its inline error, and the dialog stays open to retry.
       if (added.isErr()) return;
       close();
       onSuccess?.();

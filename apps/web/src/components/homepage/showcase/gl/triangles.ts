@@ -20,7 +20,6 @@ import type { Flat } from "./outline";
  * THIS SOFTWARE.
  */
 
-// The outlines here never cross themselves, so what earcut has for those is left out.
 class Corner {
   readonly i: number;
   readonly x: number;

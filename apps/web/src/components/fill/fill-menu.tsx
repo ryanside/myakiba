@@ -22,7 +22,6 @@ import type { FillFieldId } from "@/lib/fill-fields";
 import { PreviousIcon } from "@/lib/icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-/** The one value a fill writes, as its editor holds it. */
 export type FillDraft = {
   readonly status: OrderStatus;
   readonly paid: boolean;
@@ -34,29 +33,24 @@ export type FillDraft = {
   readonly tags: readonly string[];
 };
 
-/** What one and several selected rows are called, as in "2 selected items". */
 export type FillNoun = { readonly one: string; readonly other: string };
 
 const selectedRows = (count: number, noun: FillNoun) =>
   `${count} selected ${count === 1 ? noun.one : noun.other}`;
 
-/** Selected rows of one kind, and how a fill of them starts, reads and writes. */
 export type FillGroup<Field extends FillFieldId> = {
   readonly key: string;
-  /** Titles the group's fields when another group also has a selection. */
   readonly heading: string;
   readonly noun: FillNoun;
   readonly count: number;
   readonly fields: readonly Field[];
   readonly seed: (field: Field) => FillDraft;
   readonly hint: (field: Field, draft: FillDraft) => string | null;
-  /** The write for this draft, or the sentence that says why it cannot be written. */
   readonly prepare: (
     field: Field,
     draft: FillDraft,
   ) => Result<{ readonly run: () => Saving }, string>;
   readonly pricePlaceholder: string;
-  /** Why no value can be written to these rows, such as a selection the server will not take. */
   readonly refusal?: string;
 };
 
@@ -280,7 +274,6 @@ function FillEditor({
   }
 }
 
-/** Fill all: choose a field, then write one value to every selected row. */
 export function FillMenu<Field extends FillFieldId>({
   groups,
   currency,

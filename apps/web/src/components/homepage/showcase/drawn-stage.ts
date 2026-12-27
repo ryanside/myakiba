@@ -4,7 +4,6 @@ import { Renderer } from "./gl/renderer";
 import { Scene } from "./gl/scene";
 import { SHADERS } from "./toon";
 
-/** A 3D stage's scene, its renderer, and what it needs to sleep and wake. */
 export abstract class DrawnStage {
   protected readonly renderer: Renderer;
   protected readonly pass: StickerPass;

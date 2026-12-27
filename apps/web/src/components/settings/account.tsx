@@ -313,7 +313,6 @@ function GoogleRow({ linkError }: { readonly linkError: string | undefined }) {
     },
   });
   const google = accounts?.find((account) => account.providerId === "google");
-  // An error that came while Google was connected says nothing about it once it is disconnected.
   const [wasConnected, setWasConnected] = useState(false);
   if (google && !wasConnected) setWasConnected(true);
   const isOnlyMethod = google !== undefined && accounts?.length === 1;

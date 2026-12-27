@@ -98,7 +98,6 @@ async function fetchCast(): Promise<Cast> {
     const plush = await calmly(read());
     return { figure, plush, mecha: await calmly(read()), sheet };
   } catch (error) {
-    // This canvas shows its other items, and the next one to open asks for the figures again.
     cast = undefined;
     reportDefect(error);
     return { figure: NOBODY, plush: NOBODY, mecha: NOBODY, sheet: drawn(1, 1, () => {}) };

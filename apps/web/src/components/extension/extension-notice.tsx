@@ -25,7 +25,6 @@ export const UPDATE_LINK = {
 
 export const BUILD_LINK = { label: "How to build it", href: EXTENSION_BUILD_GUIDE } as const;
 
-/** What a surface needs the extension for, in the words each notice uses. */
 type Task = { readonly installTitle: string; readonly doing: string; readonly does: string };
 
 const REFRESH: Task = {
@@ -54,7 +53,6 @@ export function reviewTitle(store: ExtensionStore): string {
   return `The myakiba extension is in review at ${STORE_NAMES[store]}`;
 }
 
-/** What to do while this browser's store reviews the extension: use another store's, or wait. */
 export function meanwhile(
   task: Task,
   alternative: ExtensionListing | null,
@@ -94,12 +92,10 @@ function noticeCopy(availability: ExtensionAvailability, task: Task): ExtensionN
   }
 }
 
-/** What to tell a visitor without the extension, by where their browser gets it. */
 export function missingExtensionCopy(availability: ExtensionAvailability): ExtensionNoticeCopy {
   return noticeCopy(availability, REFRESH);
 }
 
-/** The same, for a surface that takes new Items by Pick. */
 export function pickExtensionCopy(availability: ExtensionAvailability): ExtensionNoticeCopy {
   return noticeCopy(availability, PICK);
 }

@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import * as React from "react";
 import type { Payload as RechartsPayload } from "recharts/types/component/DefaultTooltipContent";
 
-// Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
 const DEFAULT_INITIAL_DIMENSION = { width: 320, height: 200 } as const;
 

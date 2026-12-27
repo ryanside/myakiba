@@ -71,7 +71,6 @@ export function ListFormDialog({
               setIsSubmitting(true);
               try {
                 const saved = await formProps.onSubmit(input);
-                // A failed write already said why, so the dialog stays open to retry.
                 if (saved.isOk()) setOpen(false);
                 return saved;
               } finally {
@@ -92,7 +91,6 @@ type ListFormProps = {
   readonly onSubmit: (input: ListInput) => Saving;
 };
 
-// Mounted per open, so each open starts from the List's current title and description.
 function ListForm({
   initialTitle = "",
   initialDescription = "",

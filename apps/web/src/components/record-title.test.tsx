@@ -119,7 +119,6 @@ function held() {
   return { response: answered.promise, send: answered.resolve };
 }
 
-/** What the tab shows, and every title the app renders beside index.html's own. */
 const tab = () => ({
   shows: document.title,
   rendered: [...document.querySelectorAll("title")]
