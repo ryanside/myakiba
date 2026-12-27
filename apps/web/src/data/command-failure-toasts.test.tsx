@@ -43,11 +43,7 @@ function wrapperFor(queryClient: QueryClient) {
 async function lastToastAfter<Outcome>(write: () => Promise<Outcome>) {
   const added = spyOn(toast, "add");
   await act(async () => {
-    try {
-      await write();
-    } catch {
-      // Only the toast is under test here.
-    }
+    await write();
   });
   const [options] = added.mock.calls.at(-1) ?? [];
   return options;

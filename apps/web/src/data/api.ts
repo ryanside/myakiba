@@ -86,18 +86,6 @@ export function dataOf<Answer extends EdenAnswer>(request: PromiseLike<Answer>, 
   return call(request, { fallback: failed, empty: failed });
 }
 
-function serverTextOf(failure: ApiFailure): string | undefined {
-  switch (failure._tag) {
-    case "ApiNotFound":
-    case "ApiInvalid":
-      return serverMessage.safeParse(failure.body).data;
-    case "ApiRejected":
-      return failure.status >= 400 ? serverMessage.safeParse(failure.body).data : undefined;
-    default:
-      return undefined;
-  }
-}
-
 function isApiFailure(error: Error): error is ApiFailure {
   return (
     error instanceof ApiUnreachable ||
@@ -109,7 +97,7 @@ function isApiFailure(error: Error): error is ApiFailure {
   );
 }
 
-function isRejection(failure: ApiFailure): boolean {
+function isRejection(failure: ApiFailure): failure is ApiNotFound | ApiInvalid | ApiRejected {
   if (failure._tag === "ApiRejected") return failure.status >= 400;
   return failure._tag === "ApiNotFound" || failure._tag === "ApiInvalid";
 }
@@ -120,7 +108,8 @@ const REJECTED_TEXT = "The server rejected this request.";
 export function shownMessageOf(error: Error | null, fallback?: string): string {
   if (error === null) return fallback ?? NO_ANSWER_TEXT;
   if (isApiFailure(error)) {
-    return serverTextOf(error) ?? fallback ?? (isRejection(error) ? REJECTED_TEXT : NO_ANSWER_TEXT);
+    if (!isRejection(error)) return fallback ?? NO_ANSWER_TEXT;
+    return serverMessage.safeParse(error.body).data ?? fallback ?? REJECTED_TEXT;
   }
   if (isTaggedError(error) && !UnhandledException.is(error)) return error.message;
   return fallback ?? NO_ANSWER_TEXT;
