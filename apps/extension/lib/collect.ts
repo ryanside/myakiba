@@ -43,14 +43,14 @@ export function stopCollector(): void {
 
 export async function runArmed<T>(
   work: (request: CollectRequest, signal: AbortSignal) => Promise<T>,
-): Promise<T | CollectorDefect> {
+): Promise<T | SerializedDefect> {
   const request = collectRequestSchema.parse(globalThis.myakibaCollectRequest);
   globalThis.myakibaCollectRequest = undefined;
   const controller = globalThis.myakibaCollectAbort ?? new AbortController();
   try {
     return await work(request, controller.signal);
   } catch (error) {
-    return reportDefect(error);
+    return serializeDefect(error);
   } finally {
     if (globalThis.myakibaCollectAbort === controller) globalThis.myakibaCollectAbort = undefined;
   }
@@ -112,13 +112,13 @@ export const pictureAnswerCodec = Result.codec({
   deserialize: { ok: portPictureSchema.nullable(), err: pictureFailureSummarySchema },
 });
 
-const collectorDefectSchema = z.strictObject({
+const serializedDefectSchema = z.strictObject({
   defect: z.strictObject({ name: z.string(), message: z.string(), stack: z.string().nullable() }),
 });
 
-export type CollectorDefect = z.output<typeof collectorDefectSchema>;
+export type SerializedDefect = z.output<typeof serializedDefectSchema>;
 
-export function reportDefect(cause: unknown): CollectorDefect {
+export function serializeDefect(cause: unknown): SerializedDefect {
   // better-result wraps a Panic thrown in one of its callbacks, such as a catch handler that rethrows it, in a Panic of
   let defect = cause;
   while (Panic.is(defect) && Panic.is(defect.cause)) defect = defect.cause;
@@ -139,6 +139,17 @@ export type AnswerCodec<Ok extends StandardSchemaV1, Fails extends StandardSchem
   "deserialize"
 >;
 
+function panicAgain(
+  { defect: { name, message, stack } }: SerializedDefect,
+  tabId: number,
+  kind: CollectRequest["kind"],
+): never {
+  const cause = new Error(message);
+  cause.name = name;
+  if (stack !== null) cause.stack = stack;
+  panic(`The collector's ${kind} run in tab ${tabId} hit a defect: ${name}: ${message}`, cause);
+}
+
 type CollectorInjection = { readonly result?: unknown };
 
 export async function readAnswer<Ok extends StandardSchemaV1, Fails extends StandardSchemaV1>(
@@ -147,14 +158,8 @@ export async function readAnswer<Ok extends StandardSchemaV1, Fails extends Stan
   tabId: number,
   kind: CollectRequest["kind"],
 ): Promise<Result<StandardSchemaOutput<Ok>, StandardSchemaOutput<Fails> | CollectorAnswerInvalid>> {
-  const reported = collectorDefectSchema.safeParse(injection?.result);
-  if (reported.success) {
-    const { name, message, stack } = reported.data.defect;
-    const cause = new Error(message);
-    cause.name = name;
-    if (stack !== null) cause.stack = stack;
-    panic(`The collector's ${kind} run in tab ${tabId} hit a defect: ${name}: ${message}`, cause);
-  }
+  const reported = serializedDefectSchema.safeParse(injection?.result);
+  if (reported.success) panicAgain(reported.data, tabId, kind);
   const decoded = await codec.deserialize(injection?.result);
   return decoded.mapError((failure) =>
     ResultDeserializationError.is(failure)
