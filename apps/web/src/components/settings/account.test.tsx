@@ -36,6 +36,7 @@ const UNREACHABLE = [
 
 let isGoogleLinked = false;
 let areReadsFailing = false;
+let areWritesWorking = false;
 let unlinkBodies: unknown[] = [];
 
 const account = (providerId: string) => ({
@@ -72,6 +73,10 @@ answerFetch(async (request) => {
   const { pathname } = new URL(request.url);
   if (pathname.endsWith("/unlink-account")) unlinkBodies.push(await request.json());
   if (UNREACHABLE.some((path) => pathname.endsWith(path))) {
+    if (areWritesWorking) {
+      if (pathname.endsWith("/unlink-account")) isGoogleLinked = false;
+      return Response.json({ status: true });
+    }
     throw new TypeError("Failed to fetch");
   }
   if (areReadsFailing) return new Response("Failed", { status: 500 });
@@ -95,6 +100,7 @@ const { Toaster } = await import("@/components/ui/toast");
 afterEach(() => {
   isGoogleLinked = false;
   areReadsFailing = false;
+  areWritesWorking = false;
   unlinkBodies = [];
 });
 
@@ -185,6 +191,41 @@ test.each([
   expect(alert.textContent).toBe(reason);
   await waitFor(() => expect(router.state.location.search).toEqual({ section: "account" }));
   expect(screen.getByRole("alert").textContent).toBe(reason);
+});
+
+test.each([
+  ["TOKEN_EXPIRED", "That link has expired. Send a new email."],
+  ["INVALID_TOKEN", "That link doesn't work. Send a new email."],
+  ["USER_NOT_FOUND", "That link doesn't work. Send a new email."],
+])("a verification link that failed with %s blames the email, not Google", async (code, reason) => {
+  openAccount({ linkError: code });
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe(reason);
+  expect(screen.queryByText("Couldn’t connect")).toBeNull();
+});
+
+test("a bad verification link is no longer mentioned once a new email is sent", async () => {
+  areWritesWorking = true;
+  openAccount({ linkError: "TOKEN_EXPIRED" });
+  await screen.findByRole("alert");
+
+  fireEvent.click(screen.getByRole("button", { name: "Resend verification email" }));
+
+  await screen.findByText(`Verification email sent to ${user.email}`);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("Disconnect does not bring up a link error that came while Google was connected", async () => {
+  isGoogleLinked = true;
+  areWritesWorking = true;
+  openAccount({ linkError: "state_mismatch" });
+  const button = await screen.findByRole("button", { name: "Disconnect" });
+
+  fireEvent.click(button);
+
+  await screen.findByRole("button", { name: "Connect" });
+  expect(screen.queryByText("Couldn’t connect")).toBeNull();
 });
 
 test("a failed later read keeps the sign-in methods and Delete Account", async () => {

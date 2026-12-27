@@ -60,5 +60,5 @@ export function useResendVerification(email: string, returnTo: string) {
     toast.add({ type: "success", title: `Verification email sent to ${email}` });
   };
 
-  return { resend, isSending, secondsLeft, captcha } as const;
+  return { resend, isSending, isSent: resendAt !== null, secondsLeft, captcha } as const;
 }

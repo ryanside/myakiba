@@ -28,7 +28,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation } from "@/data/client";
 import { Captcha } from "@/components/auth/captcha";
-import { useGoogleError } from "@/hooks/use-google-error";
+import { useErrorInUrl } from "@/hooks/use-google-error";
 import { useResendVerification } from "@/hooks/use-resend-verification";
 import { settings } from "@/data/resources/settings";
 import { authClient, decodeAuth } from "@/lib/auth-client";
@@ -56,13 +56,26 @@ const LINK_ERRORS = new Map([
   ],
 ]);
 
+// It sends a failed verification link back with one of these, in the same place.
+const EMAIL_ERRORS = new Map([
+  ["TOKEN_EXPIRED", "That link has expired. Send a new email."],
+  ["INVALID_TOKEN", "That link doesn't work. Send a new email."],
+  ["USER_NOT_FOUND", "That link doesn't work. Send a new email."],
+]);
+
 export function Account({ user }: { readonly user: User }) {
+  const error = useErrorInUrl(settingsRoute.useSearch({ select: (search) => search.error }));
+  const emailProblem = error === undefined ? undefined : EMAIL_ERRORS.get(error);
   return (
     <>
       <SettingsGroup title="Sign-in">
-        <EmailRow email={user.email} isVerified={user.emailVerified} />
+        <EmailRow
+          email={user.email}
+          isVerified={user.emailVerified}
+          problem={user.emailVerified ? undefined : emailProblem}
+        />
         <PasswordRow />
-        <GoogleRow />
+        <GoogleRow linkError={emailProblem === undefined ? error : undefined} />
       </SettingsGroup>
       <SettingsGroup title="Devices">
         <Devices
@@ -100,8 +113,24 @@ function StatusText({
   );
 }
 
-function EmailRow({ email, isVerified }: { readonly email: string; readonly isVerified: boolean }) {
-  const { resend, isSending, secondsLeft, captcha } = useResendVerification(
+function RowProblem({ children }: { readonly children: string }) {
+  return (
+    <p role="alert" className="text-pretty text-[13px] text-muted-foreground sm:text-right">
+      {children}
+    </p>
+  );
+}
+
+function EmailRow({
+  email,
+  isVerified,
+  problem,
+}: {
+  readonly email: string;
+  readonly isVerified: boolean;
+  readonly problem: string | undefined;
+}) {
+  const { resend, isSending, isSent, secondsLeft, captcha } = useResendVerification(
     email,
     RETURN_TO_ACCOUNT,
   );
@@ -123,6 +152,7 @@ function EmailRow({ email, isVerified }: { readonly email: string; readonly isVe
         </Button>
       )}
       {isVerified ? null : <Captcha captcha={captcha} />}
+      {problem && !isSent ? <RowProblem>{problem}</RowProblem> : null}
     </SettingsRow>
   );
 }
@@ -274,7 +304,7 @@ function showFreshSignInToast() {
   });
 }
 
-function GoogleRow() {
+function GoogleRow({ linkError }: { readonly linkError: string | undefined }) {
   const { data: accounts, isPending, isLoadingError } = useRead(settings.linkedAccounts);
   const [isConnecting, setIsConnecting] = useState(false);
   const unlink = useResourceMutation(settings.unlinkGoogle, {
@@ -282,11 +312,13 @@ function GoogleRow() {
       if (result.kind === "needs-fresh-sign-in") showFreshSignInToast();
     },
   });
-  const linkError = useGoogleError(settingsRoute.useSearch({ select: (search) => search.error }));
   const google = accounts?.find((account) => account.providerId === "google");
+  // An error that came while Google was connected says nothing about it once it is disconnected.
+  const [wasConnected, setWasConnected] = useState(false);
+  if (google && !wasConnected) setWasConnected(true);
   const isOnlyMethod = google !== undefined && accounts?.length === 1;
   const linkProblem =
-    linkError && !google
+    linkError && !wasConnected
       ? (LINK_ERRORS.get(linkError) ?? "Google wasn't connected. Try again.")
       : null;
 
@@ -344,11 +376,7 @@ function GoogleRow() {
   return (
     <SettingsRow setting="google" inline={!linkProblem} status={status}>
       {control}
-      {linkProblem ? (
-        <p role="alert" className="text-pretty text-[13px] text-muted-foreground sm:text-right">
-          {linkProblem}
-        </p>
-      ) : null}
+      {linkProblem ? <RowProblem>{linkProblem}</RowProblem> : null}
     </SettingsRow>
   );
 }
