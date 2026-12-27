@@ -37,7 +37,7 @@ function ordersReleasingIn(userId: string, { month, year, paid }: CalendarMoneyQ
 
 export const Calendar = {
   items: query(
-    { action: "calendar.get", failure: "Failed to get calendar items", plan: "custom" },
+    { action: "calendar.get", failure: "Failed to get calendar items" },
     async (scope, input: CalendarQuery) => {
       scope.log.set({ calendar: { view: input.view, month: input.month, year: input.year } });
 

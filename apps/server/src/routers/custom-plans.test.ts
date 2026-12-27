@@ -36,13 +36,13 @@ test.each([
   ["/analytics/characters", 1],
   ["/dashboard", 7],
   ["/vocabulary", 6],
-  ["/calendar?view=items&month=11&year=2026", 1],
 ])("every read of %s gets a plan of its own", async (path, statements) => {
   expect(await sentBy(path)).toEqual({ shared: 0, custom: statements });
 });
 
 test.each([
   ["/analytics/shops/items?match=AmiAmi"],
+  ["/calendar?view=items&month=11&year=2026"],
   ["/calendar?view=orders&month=11&year=2026"],
   ["/dashboard/monthly?month=11&year=2026"],
   ["/search/items?search=miku"],
