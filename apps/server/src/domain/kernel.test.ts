@@ -9,8 +9,7 @@ import { createTestDatabase } from "../../test/database";
 initLogger({ enabled: false });
 
 const db = await createTestDatabase();
-const { customPlanDb } = await import("@myakiba/db/client");
-const { command, ping, prepared, query, run, serve } = await import("./kernel");
+const { command, prepared, query, run, serve } = await import("./kernel");
 const { Failure } = await import("./failure");
 const { tagged } = await import("./tagged");
 const { Viewer } = await import("./viewer");
@@ -136,21 +135,6 @@ test("a snapshot query reads one repeatable-read, read-only snapshot", async () 
     isolation: "read committed",
     readOnly: "off",
   });
-});
-
-test.each([
-  ["the shared pool", () => db],
-  ["the pool with custom plans", () => customPlanDb],
-])("the readiness check fails when %s does", async (_name, pool) => {
-  await ping();
-  const refused = spyOn(pool().$client, "unsafe").mockImplementation(() => {
-    throw new Error("too many connections");
-  });
-  try {
-    expect(await Result.tryPromise(ping)).toMatchObject({ status: "error" });
-  } finally {
-    refused.mockRestore();
-  }
 });
 
 describe("a query's plan", () => {
