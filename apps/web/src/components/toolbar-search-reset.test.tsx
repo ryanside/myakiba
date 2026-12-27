@@ -74,31 +74,32 @@ async function renderToolbar(url: string) {
       elapseDuring(SESSION_CHECK_MS, () => router.navigate(options)),
     input: () => screen.getByPlaceholderText<HTMLInputElement>("Search"),
     resetButton: () => screen.getByRole("button", { name: "Reset Filters" }),
-    queryResetButton: () => screen.queryByRole("button", { name: "Reset Filters" }),
+    isResetOff: () =>
+      screen.getByRole<HTMLButtonElement>("button", { name: "Reset Filters" }).disabled,
   };
 }
 
 describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
-  test("is hidden while nothing is filtered, sorted or typed", async () => {
-    const { queryResetButton } = await renderToolbar(path);
-    expect(queryResetButton()).toBeNull();
+  test("is off while nothing is filtered, sorted or typed", async () => {
+    const { isResetOff } = await renderToolbar(path);
+    expect(isResetOff()).toBe(true);
   });
 
-  test("stays hidden for a flag that is off", async () => {
-    const { queryResetButton } = await renderToolbar(`${path}?overdue=false&undated=false`);
-    expect(queryResetButton()).toBeNull();
+  test("stays off for a flag that is off", async () => {
+    const { isResetOff } = await renderToolbar(`${path}?overdue=false&undated=false`);
+    expect(isResetOff()).toBe(true);
   });
 
-  test("shows as soon as text is typed before the search commits", async () => {
-    const { user, router, input, queryResetButton } = await renderToolbar(path);
+  test("turns on as soon as text is typed before the search commits", async () => {
+    const { user, router, input, isResetOff } = await renderToolbar(path);
     await user.type(input(), "mi");
 
     expect(router.state.location.search.search).toBeUndefined();
-    expect(queryResetButton()).not.toBeNull();
+    expect(isResetOff()).toBe(false);
   });
 
-  test("hides when an outside change clears a search typed and committed here", async () => {
-    const { user, router, navigate, input, queryResetButton } = await renderToolbar(path);
+  test("turns off when an outside change clears a search typed and committed here", async () => {
+    const { user, router, navigate, input, isResetOff } = await renderToolbar(path);
     await user.type(input(), "mi");
     await elapse(SETTLE_MS);
     expect(router.state.location.search.search).toBe("mi");
@@ -109,12 +110,12 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     expect({
       search: router.state.location.search.search,
       shown: input().value,
-      resetShown: queryResetButton() !== null,
-    }).toEqual({ search: undefined, shown: "", resetShown: false });
+      resetOff: isResetOff(),
+    }).toEqual({ search: undefined, shown: "", resetOff: true });
   });
 
   test("keeps Reset while an outside clear is deferred by the focused search", async () => {
-    const { user, router, navigate, input, queryResetButton } = await renderToolbar(path);
+    const { user, router, navigate, input, isResetOff } = await renderToolbar(path);
     await user.type(input(), "mi");
     await elapse(SETTLE_MS);
     expect(router.state.location.search.search).toBe("mi");
@@ -123,11 +124,11 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     await elapse(SETTLE_MS);
 
     expect(input().value).toBe("mi");
-    expect(queryResetButton()).not.toBeNull();
+    expect(isResetOff()).toBe(false);
   });
 
   test("clears a deferred search and the sort when Reset is clicked", async () => {
-    const { user, router, navigate, input, queryResetButton, resetButton } = await renderToolbar(
+    const { user, router, navigate, input, isResetOff, resetButton } = await renderToolbar(
       `${path}?order=asc`,
     );
     await user.type(input(), "mi");
@@ -144,20 +145,19 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
       search: router.state.location.search.search,
       order: router.state.location.search.order,
       shown: input().value,
-      resetShown: queryResetButton() !== null,
+      resetOff: isResetOff(),
       searchFocused: document.activeElement === input(),
     }).toEqual({
       search: undefined,
       order: undefined,
       shown: "",
-      resetShown: false,
+      resetOff: true,
       searchFocused: true,
     });
   });
 
-  test("clears a deferred search and restores focus when Reset is shown only for its text", async () => {
-    const { user, router, navigate, input, resetButton, queryResetButton } =
-      await renderToolbar(path);
+  test("clears a deferred search and restores focus when Reset is on only for its text", async () => {
+    const { user, router, navigate, input, resetButton, isResetOff } = await renderToolbar(path);
     await user.type(input(), "mi");
     await elapse(SETTLE_MS);
     await navigate({ to: path, search: {} });
@@ -171,26 +171,26 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     expect({
       search: router.state.location.search.search,
       shown: input().value,
-      resetShown: queryResetButton() !== null,
+      resetOff: isResetOff(),
       searchFocused: document.activeElement === input(),
-    }).toEqual({ search: undefined, shown: "", resetShown: false, searchFocused: true });
+    }).toEqual({ search: undefined, shown: "", resetOff: true, searchFocused: true });
   });
 
-  test("hides Reset when blur applies a deferred outside clear", async () => {
-    const { user, navigate, input, queryResetButton } = await renderToolbar(path);
+  test("turns Reset off when blur applies a deferred outside clear", async () => {
+    const { user, navigate, input, isResetOff } = await renderToolbar(path);
     await user.type(input(), "mi");
     await elapse(SETTLE_MS);
     await navigate({ to: path, search: {} });
-    expect(queryResetButton()).not.toBeNull();
+    expect(isResetOff()).toBe(false);
 
     await user.tab();
 
     expect(input().value).toBe("");
-    expect(queryResetButton()).toBeNull();
+    expect(isResetOff()).toBe(true);
   });
 
   test("drops text typed after an outside change when Reset comes within the debounce", async () => {
-    const { user, router, navigate, input, resetButton, queryResetButton } = await renderToolbar(
+    const { user, router, navigate, input, resetButton, isResetOff } = await renderToolbar(
       `${path}?search=Ram`,
     );
     await user.click(input());
@@ -202,13 +202,13 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     expect({
       search: router.state.location.search.search,
       shown: input().value,
-      resetShown: queryResetButton() !== null,
+      resetOff: isResetOff(),
       searchFocused: document.activeElement === input(),
-    }).toEqual({ search: undefined, shown: "", resetShown: false, searchFocused: true });
+    }).toEqual({ search: undefined, shown: "", resetOff: true, searchFocused: true });
   });
 
   test("drops a first search typed just before Reset, though Reset leaves the search unchanged", async () => {
-    const { user, router, input, resetButton, queryResetButton } = await renderToolbar(path);
+    const { user, router, input, resetButton, isResetOff } = await renderToolbar(path);
     await user.type(input(), "mi");
     await user.click(resetButton());
     await elapse(SETTLE_MS);
@@ -216,9 +216,9 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
     expect({
       search: router.state.location.search.search,
       shown: input().value,
-      resetShown: queryResetButton() !== null,
+      resetOff: isResetOff(),
       searchFocused: document.activeElement === input(),
-    }).toEqual({ search: undefined, shown: "", resetShown: false, searchFocused: true });
+    }).toEqual({ search: undefined, shown: "", resetOff: true, searchFocused: true });
   });
 
   test("shows an error and returns focus to the search when Reset's navigation rejects", async () => {

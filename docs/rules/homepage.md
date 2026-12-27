@@ -11,6 +11,7 @@ Enforced by: `apps/server/src/html-headers.test.ts` for the headers, `apps/web/s
 ## Prerender
 
 - The server sends `home.html` for `/` alone, and `index.html` when the build has none. `apps/web/scripts/prerender.ts` writes it after `vite build`: the homepage's markup, the styles and letters of its first paint, and its files in the order a reader misses them, pictures, then code, then the 3D shelf.
+- The code is requested only after the browser's first paint, or after two seconds without one, and the hero's entrance starts at an opacity of 0.01, not 0, or Chrome counts the page's largest paint about a second late.
 - The app's whole stylesheet and the full fonts wait until a reader heads for another page. Until then the page has a stylesheet cut from the app's by the class names in its code, so spell a class out whole; `apps/web/src/lib/app-styles.ts` adds the whole one.
 - The small fonts hold the letters in `apps/web/src/prerender/letters.txt`: when the build names a missing one, add it there and run `apps/web/scripts/cut-fonts.py`. See [Fonts](#fonts).
 - Where the homepage shows something else per browser or width before React runs, the first view's styles in `apps/web/scripts/prerender/styles.ts` must show the same, so nothing moves when React takes over.

@@ -26,6 +26,7 @@ import { formatTimestampForDisplay } from "@/lib/date-display";
 import { cascadeToItems } from "@/lib/order-cascade";
 import type { EditOrderField } from "@/lib/orders";
 import { shownMessageOf } from "@/data/api";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/(app)/orders_/$id")({
   loader: ({ context: { queryClient }, cause, params }) =>
@@ -77,6 +78,7 @@ function RouteComponent(): ReactNode {
   );
 
   const { data: cached, isPending, isError, error: orderError } = useRead(orders.detail, id);
+  const { isLoading: isLoadingLists } = useRead(lists.holding, orderListTargets(id));
   const withWaitingEdits = useWaitingEdits();
   const order = cached && withWaitingEdits(cached);
 
@@ -116,56 +118,62 @@ function RouteComponent(): ReactNode {
         onDeleteOrder={(orderId) => handleDeleteOrders(new Set([orderId]))}
       />
 
-      {order && order.itemCount > 0 ? (
-        <AlsoUpdateItems checked={alsoUpdateItems} onCheckedChange={setAlsoUpdateItems} />
-      ) : null}
+      <div className={cn("flex flex-col gap-8", !order && "max-lg:invisible")}>
+        <div className="min-h-4.25">
+          {order?.itemCount === 0 ? null : (
+            <AlsoUpdateItems
+              checked={alsoUpdateItems}
+              onCheckedChange={setAlsoUpdateItems}
+              disabled={!order}
+            />
+          )}
+        </div>
 
-      <OrderSummary
-        order={order}
-        currency={currency}
-        locale={locale}
-        dateFormat={dateFormat}
-        onEditField={handleEditField}
-        onSetPaid={(paid) => handleSetOrderPaid(id, paid)}
-      />
+        <OrderSummary
+          order={order}
+          currency={currency}
+          locale={locale}
+          dateFormat={dateFormat}
+          onEditField={handleEditField}
+          onSetPaid={(paid) => handleSetOrderPaid(id, paid)}
+        />
 
-      {order ? (
-        <div className="animate-data-in flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <section className="flex max-w-prose flex-col gap-1.5">
             <h2 className="text-base font-medium text-foreground">Notes</h2>
-            <InlineNotesCell
-              value={order.notes}
-              onSubmit={(notes) => handleEditField("notes", notes)}
-            />
+            {order ? (
+              <div className="animate-data-in">
+                <InlineNotesCell
+                  value={order.notes}
+                  onSubmit={(notes) => handleEditField("notes", notes)}
+                />
+              </div>
+            ) : (
+              <div className="flex h-8.75 items-center">
+                <Skeleton className="h-4 w-40" />
+              </div>
+            )}
           </section>
-          <InLists targets={orderListTargets(id)} />
+          {order ? <InLists targets={orderListTargets(id)} /> : null}
         </div>
-      ) : null}
+      </div>
 
       <OrderPendingContext value={pendingContextValue}>
-        <OrderDetailItems
-          orderId={id}
-          order={order}
-          selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
-          setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
-          onEditItem={handleEditItem}
-          onArrangeItems={handleArrangeItems}
-          onDeleteItem={deleteItem}
-        />
+        <div className={cn((!order || isLoadingLists) && "invisible")}>
+          <OrderDetailItems
+            orderId={id}
+            order={order}
+            selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
+            setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
+            onEditItem={handleEditItem}
+            onArrangeItems={handleArrangeItems}
+            onDeleteItem={deleteItem}
+          />
+        </div>
       </OrderPendingContext>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-xs text-muted-foreground">
-        {isPending ? (
-          <>
-            <span className="flex items-center gap-1">
-              Created <Skeleton className="h-3 w-24" />
-            </span>
-            <span className="flex items-center gap-1">
-              Updated <Skeleton className="h-3 w-24" />
-            </span>
-          </>
-        ) : null}
-        {!isPending && order ? (
+        {order && !isLoadingLists ? (
           <>
             <span>
               Created{" "}

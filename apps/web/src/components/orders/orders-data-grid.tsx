@@ -17,6 +17,7 @@ import {
 import type { Saving } from "@/data/client";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { FilterChips } from "@/components/filter-chips";
+import { chipFilters } from "@/components/orders/orders-quick-filters";
 import { OrdersToolbar } from "./orders-toolbar";
 import { OrdersActionBar } from "./orders-action-bar";
 import { OrdersCardGrid } from "./orders-card-grid";
@@ -290,7 +291,7 @@ export default function OrdersDataGrid() {
           />
         }
         add={<AddLink search={{ to: "order-new" }} />}
-        chips={<FilterChips filters={filters} onRemove={setFilters} />}
+        chips={<FilterChips filters={chipFilters(filters)} onRemove={setFilters} />}
       />
       <OrdersActionBar
         selectedOrderIds={selectedOrderIds}
@@ -317,7 +318,7 @@ export default function OrdersDataGrid() {
         isFillingItems={isFillingItems}
       />
       {viewMode === "grid" || viewMode === "gallery" ? (
-        <div className="flex w-full items-center justify-center gap-3">
+        <div className="flex min-h-7 w-full items-center justify-center gap-3">
           <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} />
           {viewMode === "gallery" ? (
             <GalleryLayoutToggle value={galleryLayout} onValueChange={setGalleryLayout} />

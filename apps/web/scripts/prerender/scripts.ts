@@ -10,7 +10,8 @@ export const inOrder = (first: readonly string[], shelf: Themed, strip: Themed) 
 if(w<1024)first.push(w<768?(dark?"${shelf.dark}":"${shelf.light}"):(dark?"${strip.dark}":"${strip.light}"));
 function add(id){var part=d.getElementById(id).content,links=[].slice.call(part.children);var all=links.map(ended);d.head.append(part);return Promise.all(all)}
 function ended(e){return new Promise(function(done){e.onload=e.onerror=done})}
-window.homePictures=Promise.race([Promise.all(first.map(function(src){var i=new Image,end=ended(i);i.fetchPriority="high";i.src=src;return end})),new Promise(function(done){setTimeout(done,2000)})]);
+function painted(){return new Promise(function(done){new PerformanceObserver(function(){requestAnimationFrame(function(){requestAnimationFrame(done)})}).observe({type:"paint",buffered:true})})}
+window.homePictures=Promise.race([Promise.all(first.map(function(src){var i=new Image,end=ended(i);i.fetchPriority="high";i.src=src;return end})).then(painted).catch(function(){}),new Promise(function(done){setTimeout(done,2000)})]);
 window.homePictures.then(function(){return add("home-code")}).then(function(){add("home-extras")})})()`.replaceAll(
     "\n",
     "",

@@ -86,9 +86,10 @@ export function OrdersToolbar({
         onSortChange={handleSortChange}
         unsorted={{ label: "Manual", note: dragBlocked }}
       />
-      {hasActiveFiltersOrSorting(filters) || hasSearchDraft ? (
-        <ToolbarSearchResetButton onReset={resetSearch} />
-      ) : null}
+      <ToolbarSearchResetButton
+        disabled={!hasActiveFiltersOrSorting(filters) && !hasSearchDraft}
+        onReset={resetSearch}
+      />
     </>
   );
 }

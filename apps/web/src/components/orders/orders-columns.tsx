@@ -136,6 +136,7 @@ export function createOrdersColumns({
                 <FixedRows>
                   <OrderItemSubDataGrid
                     orderId={row.orderId}
+                    itemCount={row.itemCount}
                     selectedOrderIdByCollectionId={itemSelection.selectedOrderIdByCollectionId}
                     setSelectedOrderIdByCollectionId={
                       itemSelection.setSelectedOrderIdByCollectionId

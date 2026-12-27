@@ -119,7 +119,7 @@ export function CollectionItemCard({
       aria-busy={!collectionItem}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+        <div className="flex min-h-8 min-w-0 items-center gap-x-2 *:first:shrink-0">
           {collectionItem ? (
             <>
               {collectionItem.orderId ? (

@@ -17,6 +17,7 @@ import { Route as indexRoute } from "./routes/index";
 // Browsers lay text out in a fallback face until its webfont arrives, then move it. Starting
 // Allo here, before the first route renders, lets the first layout use it.
 void loadFont('1em "Allo"');
+if (window.location.pathname !== "/") void loadFont('1em "Orbitron Variable"');
 keepWordsWhole();
 startScrollFadeFallback();
 

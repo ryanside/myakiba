@@ -168,17 +168,21 @@ export function MediaCardTitle({
 
 export function MediaCardSkeleton({
   imageClassName,
+  textHeight = "h-29",
 }: {
   readonly imageClassName?: string;
+  readonly textHeight?: string;
 }): React.JSX.Element {
   return (
     <div className="flex h-full flex-col">
       <Skeleton className={cn("shrink-0", CARD_IMAGE_CLASS_NAME, imageClassName)} />
-      <div className="flex flex-col gap-2 px-1.5 pt-3 pb-1.5">
-        <Skeleton className="h-3 w-1/2" />
-        <Skeleton className="h-3.5 w-full" />
-        <Skeleton className="h-3.5 w-2/3" />
-        <Skeleton className="mt-1.5 h-3.5 w-16" />
+      <div className="px-1.5 pt-3 pb-1.5">
+        <div className={cn("flex flex-col gap-2 overflow-hidden", textHeight)}>
+          <Skeleton className="h-3 w-1/2 shrink-0" />
+          <Skeleton className="h-3.5 w-full shrink-0" />
+          <Skeleton className="h-3.5 w-2/3 shrink-0" />
+          <Skeleton className="mt-auto h-3.5 w-16 shrink-0" />
+        </div>
       </div>
     </div>
   );
@@ -364,16 +368,16 @@ export const CARD_GRID_GAP_CLASS_NAME = "gap-x-5 gap-y-8";
 const MEDIA_VIEWS = {
   grid: {
     collection: `grid grid-cols-2 ${CARD_GRID_GAP_CLASS_NAME} sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]`,
-    skeleton: <MediaCardSkeleton />,
+    skeleton: (textHeight) => <MediaCardSkeleton textHeight={textHeight} />,
   },
-  list: { collection: "flex flex-col", skeleton: <MediaRowSkeleton /> },
+  list: { collection: "flex flex-col", skeleton: () => <MediaRowSkeleton /> },
   gallery: {
     collection: "grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]",
-    skeleton: <MediaGallerySkeleton />,
+    skeleton: () => <MediaGallerySkeleton />,
   },
 } as const satisfies Record<
   MediaViewMode,
-  { readonly collection: string; readonly skeleton: ReactNode }
+  { readonly collection: string; readonly skeleton: (cardTextHeight?: string) => ReactNode }
 >;
 
 export function MediaViewCollection({
@@ -387,14 +391,16 @@ export function MediaViewCollection({
 export function MediaViewSkeletons({
   viewMode,
   count,
+  cardTextHeight,
 }: {
   readonly viewMode: MediaViewMode;
   readonly count: number;
+  readonly cardTextHeight?: string;
 }): React.JSX.Element {
   return (
     <MediaViewCollection viewMode={viewMode} aria-hidden="true">
       {Array.from({ length: count }, (_, index) => (
-        <Fragment key={index}>{MEDIA_VIEWS[viewMode].skeleton}</Fragment>
+        <Fragment key={index}>{MEDIA_VIEWS[viewMode].skeleton(cardTextHeight)}</Fragment>
       ))}
     </MediaViewCollection>
   );

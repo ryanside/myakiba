@@ -25,14 +25,17 @@ export function KPICard({
     <>
       <p className="eyebrow">{title}</p>
       {isLoading ? (
-        <Skeleton className="my-1 h-6 w-24" />
+        <div className="flex flex-col">
+          <Skeleton className="my-1 h-6 w-24" />
+          {subvalueTitle ? <Skeleton className="my-0.5 h-4 w-14 @min-[16rem]/kpi:hidden" /> : null}
+        </div>
       ) : (
-        <div className="flex flex-wrap items-baseline gap-x-2">
+        <div className="flex flex-col gap-x-2 @min-[16rem]/kpi:flex-row @min-[16rem]/kpi:flex-wrap @min-[16rem]/kpi:items-baseline">
           <p className="animate-data-in display text-2xl leading-8 font-medium text-foreground tabular-nums group-hover/kpi:underline">
             {value}
           </p>
           {subvalueTitle && subvalue !== undefined && (
-            <p className="animate-data-in text-[0.8125rem] whitespace-nowrap text-muted-foreground tabular-nums">
+            <p className="animate-data-in text-[0.8125rem] leading-5 whitespace-nowrap text-muted-foreground tabular-nums">
               {subvalue} {subvalueTitle}
             </p>
           )}
@@ -47,7 +50,7 @@ export function KPICard({
     defaultTagName: "div",
     props: {
       className: cn(
-        "flex min-w-0 flex-col gap-0.5",
+        "@container/kpi flex min-w-0 flex-col gap-0.5",
         link &&
           "group/kpi relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       ),
