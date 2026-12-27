@@ -32,16 +32,16 @@ export const SHOPS: readonly ShopRow[] = [
 ];
 
 export const CATEGORIES: readonly CategoryRow[] = [
-  { category: "Prepainted", color: "var(--category-prepainted)", count: 58, spend: 635_837 },
-  { category: "Plushes", color: "var(--category-plushes)", count: 9, spend: 24_618 },
-  { category: "Books", color: "var(--category-books)", count: 8, spend: 22_391 },
-  { category: "Trading", color: "var(--category-trading)", count: 7, spend: 6812 },
-  { category: "Action/Dolls", color: "var(--category-action-dolls)", count: 4, spend: 28_457 },
-  { category: "Model Kits", color: "var(--category-model-kits)", count: 3, spend: 13_540 },
-  { category: "Misc", color: "var(--category-misc)", count: 3, spend: 5215 },
-  { category: "Hanged up", color: "var(--category-hanged-up)", count: 1, spend: 3120 },
-  { category: "Linens", color: "var(--category-linens)", count: 1, spend: 4705 },
-  { category: "Music", color: "var(--category-music)", count: 1, spend: 2394 },
+  { category: "Prepainted", color: "var(--mfc-category-prepainted)", count: 58, spend: 635_837 },
+  { category: "Plushes", color: "var(--mfc-category-plushes)", count: 9, spend: 24_618 },
+  { category: "Books", color: "var(--mfc-category-books)", count: 8, spend: 22_391 },
+  { category: "Trading", color: "var(--mfc-category-trading)", count: 7, spend: 6812 },
+  { category: "Action/Dolls", color: "var(--mfc-category-action-dolls)", count: 4, spend: 28_457 },
+  { category: "Model Kits", color: "var(--mfc-category-model-kits)", count: 3, spend: 13_540 },
+  { category: "Misc", color: "var(--mfc-category-misc)", count: 3, spend: 5215 },
+  { category: "Hanged up", color: "var(--mfc-category-hanged-up)", count: 1, spend: 3120 },
+  { category: "Linens", color: "var(--mfc-category-linens)", count: 1, spend: 4705 },
+  { category: "Music", color: "var(--mfc-category-music)", count: 1, spend: 2394 },
 ];
 
 const LEGEND_ROWS = CATEGORIES.slice(0, 8);
