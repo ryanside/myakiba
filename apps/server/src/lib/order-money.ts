@@ -10,7 +10,6 @@ export const orderIsPaid = sql`${order.paid}`;
 // of both tables, where the id alone makes it read every user's.
 const inOrder = and(eq(collection.orderId, order.id), eq(collection.userId, order.userId));
 
-/** Each Order's Collection Items. */
 export const orderItemsJoin = [collection, inOrder] as const;
 
 /**

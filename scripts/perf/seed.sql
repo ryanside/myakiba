@@ -1,5 +1,3 @@
--- Fills an empty, pushed database with 413 collectors of realistic sizes, the same rows on every run of one UTC day.
--- Dates sit around today, because the Dashboard and Calendar read the months around it.
 SET session_replication_role = replica; -- skips the owner guards and foreign keys: every row below is built to satisfy both
 SET synchronous_commit = off;
 SET work_mem = '256MB';
@@ -30,7 +28,6 @@ SELECT id, 'Perf User ' || n, id || '@example.invalid', true, timestamp '2024-01
 INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at)
 SELECT 'acct' || id, id, CASE WHEN n % 4 = 0 THEN 'google' ELSE 'credential' END, id, CASE WHEN n % 4 = 0 THEN NULL ELSE repeat('f', 160) END, timestamp '2024-01-01', timestamp '2024-01-01' FROM u;
 
--- Orders: the lowest numbers are the newest ones, still on their way.
 CREATE TEMP TABLE o AS SELECT u.n, u.id AS user_id, g, u.n || '-' || g AS key,
   CASE WHEN g <= ceil(u.orders * 0.15) THEN 'Ordered' WHEN g <= ceil(u.orders * 0.2) THEN 'Shipped' ELSE 'Owned' END AS status
   FROM u, generate_series(1, u.orders) g;
@@ -60,7 +57,6 @@ FROM (
     ELSE -30 - floor(pg_temp.r('orel' || key) * 1800)::int END AS released) dates
 ) rows;
 
--- Collection Items: 60% came in an Order, and an early Order number holds more of them.
 CREATE TEMP TABLE c AS SELECT u.n, u.id AS user_id, g, u.n || '-' || g AS key,
   CASE WHEN pg_temp.r('cdup' || u.n || '-' || g) < 0.03 THEN 1 + floor(pg_temp.r('cdupi' || u.n || '-' || g) * u.owned)::int ELSE g END AS item,
   CASE WHEN g <= u.owned * 0.05 THEN 1 WHEN g <= u.owned * 0.6 THEN 1 + floor(power(pg_temp.r('co' || u.n || '-' || g), 1.2) * u.orders)::int END AS o

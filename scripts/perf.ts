@@ -57,7 +57,6 @@ async function record(label: string): Promise<void> {
   console.log(`${Object.keys(lock).length} answers recorded`);
 }
 
-/** With `load`, it asks while other requests keep the server busy. */
 async function check(label: string, underLoad: boolean): Promise<boolean> {
   const side = await serve(label, DATABASE, "asked");
   const all = await paths();
@@ -85,7 +84,6 @@ async function compareLabels(
   return !rows.some(isWorse);
 }
 
-/** Both servers read the same rows. The head's database is a copy with the head's schema pushed. */
 async function ci(baseCheckout: string): Promise<boolean> {
   await Promise.all([start(baseCheckout), build(baseCheckout, "base"), build(ROOT, "head")]);
   await copyDatabase(DATABASE, HEAD_DATABASE);
@@ -133,5 +131,4 @@ async function run(): Promise<boolean> {
   return true;
 }
 
-// The pool in readPaths would keep the process alive.
 process.exit((await run()) ? 0 : 1);

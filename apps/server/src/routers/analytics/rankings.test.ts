@@ -191,7 +191,6 @@ test("the overview ranks five origins and counts the ones it leaves out", async 
   await db
     .insert(entry_to_item)
     .values(origins.map(({ id }) => ({ ...owner, entryId: id, itemId: id })));
-  // The fewer copies of an origin, the more they cost in all.
   await db.insert(collection).values(
     origins.flatMap(({ id, copies }) =>
       Array.from({ length: copies }, (_, copy) => ({

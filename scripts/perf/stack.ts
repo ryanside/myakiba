@@ -43,7 +43,6 @@ export async function down(): Promise<void> {
   await $`docker network rm ${NAME}`.quiet().nothrow();
 }
 
-/** Starts Postgres with production's settings, and Redis with every collector signed in. */
 export async function up(): Promise<void> {
   await down();
   await mkdir(STATE, { recursive: true });
@@ -61,7 +60,6 @@ export async function up(): Promise<void> {
   await $`docker exec -i ${NAME}-redis redis-cli < ${new Response(signInCommands(USERS))}`.quiet();
 }
 
-/** Pushes `checkout`'s schema, as a deploy does. */
 export async function push(checkout: string, database: string): Promise<void> {
   await $`bun run db:push`
     .cwd(path.join(checkout, "packages/db"))
@@ -69,7 +67,6 @@ export async function push(checkout: string, database: string): Promise<void> {
     .quiet();
 }
 
-/** Seeds with `checkout`'s own script when it has one, since the script fits that schema. */
 export async function seed(checkout: string, database: string): Promise<void> {
   const own = Bun.file(path.join(checkout, "scripts/perf/seed.sql"));
   const script = (await own.exists()) ? own : Bun.file(path.join(import.meta.dir, "seed.sql"));
@@ -81,7 +78,6 @@ export async function copyDatabase(from: string, to: string): Promise<void> {
   await psql(to, "VACUUM ANALYZE;");
 }
 
-/** Compiles `checkout`'s server with the flags of apps/server/Dockerfile. */
 export async function build(checkout: string, label: string): Promise<void> {
   const out = path.join(STATE, label);
   await mkdir(path.join(out, "dist/assets"), { recursive: true });
@@ -94,10 +90,8 @@ export async function build(checkout: string, label: string): Promise<void> {
     .quiet();
 }
 
-/** Runs a built server the way the production image does, and waits until it is healthy. */
 export async function serve(label: string, database: string, name: string): Promise<Side> {
   const container = `${NAME}-server-${name}`;
-  // Only a container this script made, whatever else has the name.
   const old = await $`docker ps -aq --filter label=${LABEL} --filter name=^${container}$`.text();
   if (old.trim()) await $`docker rm -f ${old.trim()}`.quiet();
   const env = {
@@ -129,7 +123,6 @@ export async function serve(label: string, database: string, name: string): Prom
   return { label, database, url, host: `http://${container}:3000` };
 }
 
-/** Cookies as a browser holds them, half with the five-minute session copy and half after it lapsed. */
 export async function cookies(side: Side): Promise<(user: string, at: number) => string> {
   const cached = new Map<string, string>();
   // One at a time: Docker's port proxy resets some of 413 connections opened at once.
@@ -165,14 +158,10 @@ export type Scenario = {
   readonly env: Readonly<Record<"FROM" | "COUNT" | "STEP" | "SKIP" | "WARMUP", string>>;
 };
 
-/**
- * Runs load.k6 and answers every request's time, or nothing when k6 could not send them all on
- * time. It throws when a request failed.
- */
 export async function k6(
   scenarios: Readonly<Record<string, Scenario>>,
   requests: readonly Request[],
-): Promise<Sample[] | undefined> {
+): Promise<Sample[] | "late"> {
   const work = await mkdtemp(path.join(STATE, "k6-"));
   await Bun.write(path.join(work, "config.json"), JSON.stringify({ scenarios }));
   await Bun.write(
@@ -217,7 +206,7 @@ export async function k6(
     throw new Error(`k6 reported ${measured.length} times for ${planned} requests`);
   }
   if (failed > 0) throw new Error(`${failed} requests failed`);
-  if (dropped > 0) return undefined;
+  if (dropped > 0) return "late";
   return times
     .filter((cells) => cells[name] !== "warmup")
     .map((cells) => ({

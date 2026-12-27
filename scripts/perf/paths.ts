@@ -2,7 +2,6 @@ import { createHmac } from "node:crypto";
 import { SQL } from "bun";
 import { toDateOnlyString } from "../../packages/utils/src/date-only";
 
-/** One read of the API as one collector. `endpoint` groups the paths that share a route. */
 export type Path = { readonly endpoint: string; readonly user: string; readonly path: string };
 
 const TIERS = [
@@ -12,7 +11,6 @@ const TIERS = [
   { upTo: 1, from: 114, count: 300 },
 ] as const;
 
-/** A fixed sequence of numbers in [0, 1), so every run asks for the same paths in the same order. */
 function sequence(seed: string) {
   let calls = 0;
   return () => Number(Bun.hash(`${seed}-${calls++}`) % 1_000_003n) / 1_000_003;
@@ -38,7 +36,6 @@ type Known = {
   readonly ordered: readonly { readonly order: string; readonly items: readonly string[] }[];
 };
 
-/** Up to 60 ids of each record a user has, spread over all of theirs. */
 async function knownRecords(db: SQL): Promise<Map<string, Known>> {
   const rows = await db`
     SELECT u.id,
@@ -65,7 +62,6 @@ const SECTIONS = {
 
 type Draw = {
   readonly known: Known;
-  /** One value of a list, the same one on every run. */
   readonly one: <T>(values: readonly T[]) => T;
   readonly slice: <T>(values: readonly T[], count: number) => readonly T[];
   readonly month: (
@@ -141,7 +137,6 @@ function expenseFilters(draw: Draw) {
   };
 }
 
-/** Every read-only GET route of the API and how the web app asks for it. */
 const ENDPOINTS = {
   "auth.session": () => "/api/auth/get-session",
   "dashboard.overview": () => "/api/dashboard",
@@ -237,7 +232,6 @@ function monthsAround(random: () => number, now: Date) {
   };
 }
 
-/** `perEndpoint` paths of every endpoint, over users of every size, in one fixed order. */
 export async function readPaths(databaseUrl: string, perEndpoint: number): Promise<Path[]> {
   const db = new SQL({ url: databaseUrl, max: 1 });
   const known = await knownRecords(db);
@@ -268,7 +262,6 @@ export async function readPaths(databaseUrl: string, perEndpoint: number): Promi
   });
 }
 
-/** Requests the API refuses, each as a signed-in user. */
 export const BAD_PATHS: readonly string[] = [
   "/api/dashboard/monthly?month=13&year=2026",
   "/api/dashboard/monthly",
@@ -313,7 +306,6 @@ const COOKIE = "better-auth.session_token";
 
 const sessionToken = (user: string) => `perftoken${user}`;
 
-/** The signed cookie Better Auth sets at sign-in. */
 export function sessionCookie(user: string): string {
   const token = sessionToken(user);
   const signature = createHmac("sha256", AUTH_SECRET).update(token).digest("base64");
@@ -326,7 +318,6 @@ export function clientAddress(user: string) {
   return { "cf-connecting-ip": `198.18.${Math.floor(n / 256)}.${n % 256}` };
 }
 
-/** Redis commands that sign every user in, as `redis-cli` reads them from a file. */
 export function signInCommands(users: readonly string[]): string {
   const at = "2026-01-01T00:00:00.000Z";
   return users

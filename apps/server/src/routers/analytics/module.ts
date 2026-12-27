@@ -103,8 +103,7 @@ function getSectionCollectionFilter(tx: ReadTx, section: AnalyticsSection, match
 }
 
 function entryRankings(tx: ReadTx) {
-  // Counts the links before it reads the entries, so it reads each entry once, not once per link.
-  const usesOfEntry = tx
+  const linkCounts = tx
     .select({
       entryId: entry_to_item.entryId,
       itemCount: count().as("itemCount"),
@@ -122,28 +121,28 @@ function entryRankings(tx: ReadTx) {
       entryId: entry.id,
       name: entry.name,
       category: entry.category,
-      itemCount: usesOfEntry.itemCount,
-      totalSpent: usesOfEntry.totalSpent,
+      itemCount: linkCounts.itemCount,
+      totalSpent: linkCounts.totalSpent,
       uniqueOwned: sql<number>`COUNT(*) OVER (PARTITION BY ${entry.category})`
         .mapWith(Number)
         .as("uniqueOwned"),
       rankByCount: sql<number>`ROW_NUMBER() OVER (
         PARTITION BY ${entry.category}
-        ORDER BY ${usesOfEntry.itemCount} DESC, ${usesOfEntry.totalSpent} DESC,
+        ORDER BY ${linkCounts.itemCount} DESC, ${linkCounts.totalSpent} DESC,
           LOWER(${entry.name}), ${entry.name}, ${entry.id}
       )`
         .mapWith(Number)
         .as("rankByCount"),
       rankBySpend: sql<number>`ROW_NUMBER() OVER (
         PARTITION BY ${entry.category}
-        ORDER BY ${usesOfEntry.totalSpent} DESC, ${usesOfEntry.itemCount} DESC,
+        ORDER BY ${linkCounts.totalSpent} DESC, ${linkCounts.itemCount} DESC,
           LOWER(${entry.name}), ${entry.name}, ${entry.id}
       )`
         .mapWith(Number)
         .as("rankBySpend"),
     })
-    .from(usesOfEntry)
-    .innerJoin(entry, eq(entry.id, usesOfEntry.entryId))
+    .from(linkCounts)
+    .innerJoin(entry, eq(entry.id, linkCounts.entryId))
     .where(eq(entry.ownerId, sql.placeholder("userId")))
     .as("analytics_ranked_entries");
 
@@ -371,7 +370,6 @@ async function getSectionAnalytics(
         : undefined,
     );
 
-    // Read once for the rows and the totals.
     const links = tx.$with("analytics_entry_links").as(
       tx
         .select({

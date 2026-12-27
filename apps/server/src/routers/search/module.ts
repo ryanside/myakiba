@@ -239,8 +239,7 @@ export const Search = {
     { action: "search.entries.suggested", failure: "Failed to load your most used entries" },
     async (scope) => {
       const userId = scope.viewer.userId;
-      // Counts the links before it reads the entries, so it reads each entry once, not once per link.
-      const usesOfEntry = scope.tx
+      const linkCounts = scope.tx
         .select({
           entryId: entry_to_item.entryId,
           uses: sql<number>`COUNT(*)::integer`.as("uses"),
@@ -255,12 +254,12 @@ export const Search = {
           id: entry.id,
           name: entry.name,
           category: entry.category,
-          uses: usesOfEntry.uses,
+          uses: linkCounts.uses,
         })
-        .from(usesOfEntry)
-        .innerJoin(entry, eq(entry.id, usesOfEntry.entryId))
+        .from(linkCounts)
+        .innerJoin(entry, eq(entry.id, linkCounts.entryId))
         .where(and(eq(entry.ownerId, userId), eq(entry.source, "mfc")))
-        .orderBy(desc(usesOfEntry.uses), asc(entry.name), asc(entry.id))
+        .orderBy(desc(linkCounts.uses), asc(entry.name), asc(entry.id))
         .limit(SUGGESTED_ENTRY_LIMIT);
 
       scope.log.set({ result: { count: entries.length } });

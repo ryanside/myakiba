@@ -174,11 +174,6 @@ jobs:
       - name: Test
         run: bun run test tooling
 
-  # Builds the pull request's server and the one it started from, and asks both the same questions.
-  # It fails when an answer changed or when p99 got worse by more than two runs of the same build
-  # differ. When the pull request means to change an answer, or to cost time, its last commit carries
-  # the Git trailer `API-Change-Approved-By: <approver>`, and the comparison does not run. A later
-  # commit needs its own approval.
   api-performance:
     name: API answers and p99
     runs-on: ubuntu-24.04-arm

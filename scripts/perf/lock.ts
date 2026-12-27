@@ -2,8 +2,7 @@ import { BAD_PATHS, clientAddress, sessionCookie, userId } from "./paths";
 import type { Path } from "./paths";
 import type { Side } from "./stack";
 
-/** Headers a client can act on. Dates and lengths say nothing the body does not. */
-const KEY_HEADERS = [
+const COMPARED_HEADERS = [
   "content-type",
   "cache-control",
   "pragma",
@@ -19,10 +18,8 @@ const KEY_HEADERS = [
 ];
 const AT_ONCE = 12;
 
-/** The answer to each request, by who asked: `user path` to a hash of its status, headers and body. */
 export type Lock = Readonly<Record<string, string>>;
 
-/** The signed user, another collector, nobody, and a cookie whose signature is wrong. */
 function lockedRequests(paths: readonly Path[]) {
   const asked = new Map<
     string,
@@ -63,7 +60,7 @@ async function answer(
   const setCookies = response.headers
     .getSetCookie()
     .map((cookie) => cookie.replace(/[=][^;]*/u, ""));
-  const headers = KEY_HEADERS.map((name) => `${name}: ${response.headers.get(name)}`);
+  const headers = COMPARED_HEADERS.map((name) => `${name}: ${response.headers.get(name)}`);
   return [response.status, ...headers, ...setCookies, "", await response.text()].join("\n");
 }
 
