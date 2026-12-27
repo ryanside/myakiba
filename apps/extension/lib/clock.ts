@@ -1,4 +1,5 @@
 import { MfcLoadTimedOut } from "./errors/mfc-load-timed-out";
+import { TurnAbandoned } from "./errors/turn-abandoned";
 
 export type Clock = {
   readonly now: () => number;
@@ -32,6 +33,11 @@ export function timeoutSignal(clock: Clock, ms: number, cancelled: AbortSignal):
     if (!cancelled.aborted) controller.abort(new MfcLoadTimedOut({ timeoutMs: ms }));
   })();
   return controller.signal;
+}
+
+export function stoppedBy(signal: AbortSignal): MfcLoadTimedOut | TurnAbandoned {
+  const cause: unknown = signal.reason;
+  return MfcLoadTimedOut.is(cause) ? cause : new TurnAbandoned({ cause });
 }
 
 export async function unlessAborted<T>(signal: AbortSignal, work: Promise<T>): Promise<T | null> {

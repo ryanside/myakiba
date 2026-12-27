@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { Panic, Result } from "better-result";
+import { Result } from "better-result";
 import { memoryValue } from "../test/fake-browser";
 import { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
 import { remembered, sessionValue } from "./session-value";
@@ -92,10 +92,10 @@ describe("a remembered session value", () => {
       },
       OPEN_THROTTLE,
     );
-    await Promise.all([value.ready(), value.ready()]);
-    const first = value.get();
-    const written = value.set(OPEN_THROTTLE);
-    const second = value.get();
+    const [opened, openedAgain] = await Promise.all([value.ready(), value.ready()]);
+    const first = opened.get();
+    const written = opened.set(OPEN_THROTTLE);
+    const second = openedAgain.get();
     await written;
     await value.ready();
 
@@ -109,9 +109,9 @@ describe("a remembered session value", () => {
       sessionValue(memoryArea(), "throttle", throttleStateSchema),
       OPEN_THROTTLE,
     );
-    await value.ready();
+    const opened = await value.ready();
 
-    expect(value.get()).toEqual(OPEN_THROTTLE);
+    expect(opened.get()).toEqual(OPEN_THROTTLE);
   });
 
   test("starts from its fallback when storage will not read, and logs why", async () => {
@@ -122,9 +122,9 @@ describe("a remembered session value", () => {
     );
     const warn = spyOn(console, "warn").mockImplementation(() => {});
     try {
-      await value.ready();
+      const opened = await value.ready();
 
-      expect(value.get()).toEqual(OPEN_THROTTLE);
+      expect(opened.get()).toEqual(OPEN_THROTTLE);
       expect(warn).toHaveBeenCalledWith(`SessionStorageUnavailable: ${unavailable.message}`);
     } finally {
       warn.mockRestore();
@@ -140,16 +140,10 @@ describe("a remembered session value", () => {
       },
       OPEN_THROTTLE,
     );
-    await value.ready();
-    const written = await value.set(PAUSED);
+    const opened = await value.ready();
+    const written = await opened.set(PAUSED);
 
     expect(written.isErr() && SessionStorageUnavailable.is(written.error)).toBe(true);
-    expect(value.get()).toEqual(PAUSED);
-  });
-
-  test("read before it is ready is a defect", () => {
-    const value = remembered(memoryValue(PAUSED), OPEN_THROTTLE);
-
-    expect(() => value.get()).toThrow(Panic);
+    expect(opened.get()).toEqual(PAUSED);
   });
 });
