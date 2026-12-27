@@ -56,14 +56,15 @@ async function widthInOneFile(page: Page, url: string): Promise<number> {
 const FILES: readonly (readonly [string, readonly string[]])[] = [
   ["Orders (12) “Paid” – ¥1,200…", []],
   ["Pokémon Évoli Façade Über Señor Ærø ×2", []],
-  ["Tōkyō", ["allo-extended"]],
+  ["Tōkyō Shōjo Yūki Ōtsuka", []],
+  ["Łódź", ["allo-extended"]],
   ["₩12,000 ₱5 Nendoroid™", ["allo-extended"]],
   ["(˶˃ ˂˶)", ["inter-marks"]],
   ["Цири", ["allo-rest"]],
 ];
 
 const WORDS: readonly (readonly [string, string])[] = [
-  ["Tōkyō Tété Vérité", "allo-extended"],
+  ["Tőke Tšad Vőlgy", "allo-extended"],
   ["Tuyết Tạ Tōkyō", "allo-rest"],
 ];
 
@@ -147,7 +148,7 @@ describe.each([
     expect(failures).toBeLessThan(5);
     const asked = page.waitForRequest("**/allo-extended-*");
     await page.getByTestId("text").evaluate((text) => {
-      text.textContent = "Tōkyō Tété Vérité";
+      text.textContent = "Tőke Tšad Vőlgy";
     });
     const extended = await asked;
     const href = extended.url();

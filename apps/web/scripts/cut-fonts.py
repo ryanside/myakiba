@@ -89,8 +89,9 @@ CORE = between(0x20, 0x7E) | SPACES | of("‐‑–—‘’“”…·•¥€�
 GRAVE = "\u0300"
 CORE |= of(GRAVE) | {ord(both) for code in between(0x41, 0x7A) if len(both := unicodedata.normalize("NFC", chr(code) + GRAVE)) == 1}
 # Names such as Pokémon and Façade are common, and these letters cost 9 KB here where the extended file costs
-# 111 KB. The signs before them, such as ½, would cost 10 KB more. Orbitron sets no names, so it goes without.
-TEXT_CORE = CORE | between(0xC0, 0xFF)
+# 111 KB. The signs before them, such as ½, would cost 10 KB more. The long vowels of Japanese names, as in
+# Tōkyō, cost 0.7 KB. Orbitron sets no names, so it goes without.
+TEXT_CORE = CORE | between(0xC0, 0xFF) | of("ĀāĒēĪīŌōŪū")
 # An accented letter keeps its distance from its neighbors, and a bracket its height beside a capital, only
 # inside one file, so this one holds the core too.
 EXTENDED = TEXT_CORE | between(0xA1, 0x17F) | between(0x2012, 0x205E) | between(0x2190, 0x21FF)
