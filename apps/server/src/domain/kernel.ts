@@ -60,7 +60,7 @@ type FailureResponse<F> = F extends {
   ? ElysiaCustomStatusResponse<(typeof FAILURE_STATUS)[C], M>
   : never;
 
-class Stop {
+class RollbackWith {
   readonly result: Err<unknown, AnyTaggedError>;
 
   constructor(result: Err<unknown, AnyTaggedError>) {
@@ -123,14 +123,14 @@ async function runInTransaction(
       async (tx) => {
         const scope: CommandScope = { viewer, tx, log };
         const answered = await body(scope as never, handoff as never);
-        if (answered.isErr()) throw new Stop(answered);
+        if (answered.isErr()) throw new RollbackWith(answered);
         return answered;
       },
       snapshots.has(op) ? SNAPSHOT : undefined,
     );
     return settle(result);
   } catch (error) {
-    if (error instanceof Stop) return settle(error.result);
+    if (error instanceof RollbackWith) return settle(error.result);
     throw error;
   }
 }
@@ -277,12 +277,6 @@ export async function paginateBy<
   const rows = source.rows(fields as TFields);
   // Postgres computes windows before DISTINCT, so the totals would count duplicates.
   if (rows["config"].distinct) panic("paginateBy cannot page a DISTINCT source; page a subquery");
-  const cut = (limit: number, offset: number) =>
-    source
-      .rows(fields as TFields)
-      .orderBy(...orderBy)
-      .limit(limit)
-      .offset(offset);
   const page = await rows
     .orderBy(...orderBy)
     .limit(window.limit)
@@ -290,9 +284,13 @@ export async function paginateBy<
   const [first] = page;
   if (first) return pageOf(page, first);
   if (window.offset === 0) return pageOf([], {});
-  const [head] = await cut(1, 0);
-  if (!head) return pageOf([], {});
-  if (Number(head["total_totalCount"]) <= window.offset) return pageOf([], head);
+  const [firstRowWithTotals] = await source
+    .rows(fields as TFields)
+    .orderBy(...orderBy)
+    .limit(1);
+  if (!firstRowWithTotals) return pageOf([], {});
+  const stillPastTheEnd = Number(firstRowWithTotals["total_totalCount"]) <= window.offset;
+  if (stillPastTheEnd) return pageOf([], firstRowWithTotals);
   return paginateBy(window, source);
 
   function pageOf<T>(

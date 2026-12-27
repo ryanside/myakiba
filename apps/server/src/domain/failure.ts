@@ -9,8 +9,8 @@ export type Category =
   | "not_found"
   | "too_many_requests";
 
-type Fixed = { readonly message?: never; readonly category?: never };
-type ArgsOf<P> = keyof P extends never ? [props?: Fixed] : [props: P & Fixed];
+type NoFixedProps = { readonly message?: never; readonly category?: never };
+type ArgsOf<P> = keyof P extends never ? [props?: NoFixedProps] : [props: P & NoFixedProps];
 
 export type AnyFailure = AnyTaggedError & { readonly category: Category };
 

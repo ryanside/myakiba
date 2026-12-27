@@ -79,6 +79,9 @@ test("a page past the end still answers a total that is a value joined to every 
   expect(page).toEqual({ items: [], totalCount: 2, nameCount: 1 });
 });
 
+const EMPTY_PAGE_READ = 1;
+const SECOND_PAGE_READ = 3;
+
 describe("a page past the end, read while rows arrive and leave", () => {
   const source = (tx: ReadTx) => ({
     select: { id: paged.id },
@@ -86,8 +89,8 @@ describe("a page past the end, read while rows arrive and leave", () => {
     orderBy: [[paged.id, "asc"]] as const,
   });
   const arriveThenLeave = async (statement: number) => {
-    if (statement === 1) await writer`insert into paged values (2, 'b')`;
-    if (statement === 3) await writer`delete from paged`;
+    if (statement === EMPTY_PAGE_READ) await writer`insert into paged values (2, 'b')`;
+    if (statement === SECOND_PAGE_READ) await writer`delete from paged`;
   };
   const agrees = (page: { readonly items: readonly unknown[]; readonly totalCount: number }) =>
     expect(page.items.length).toBe(Math.min(1, Math.max(page.totalCount - 1, 0)));
@@ -122,7 +125,7 @@ describe("a page past the end, read while rows arrive and leave", () => {
   test("on the pool, when the second row stays, the re-read returns the page it reaches", async () => {
     await reset([[1, "a"]]);
     afterStatement = async (statement) => {
-      if (statement === 1) await writer`insert into paged values (2, 'b')`;
+      if (statement === EMPTY_PAGE_READ) await writer`insert into paged values (2, 'b')`;
     };
     expect(await paginateBy({ limit: 1, offset: 1 }, source(db))).toEqual({
       items: [{ id: 2 }],

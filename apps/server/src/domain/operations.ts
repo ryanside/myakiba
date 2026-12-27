@@ -76,9 +76,11 @@ export type CommandScope = Omit<ReadScope, "tx"> & {
 type OperationalClass = abstract new (...args: never[]) => AnyTaggedError;
 type Operational = readonly OperationalClass[];
 
+type IsAny<T> = 0 extends 1 & T ? true : false;
+
 type Listable<O extends Operational> = {
   readonly [K in keyof O]: O[K] extends OperationalClass
-    ? 0 extends 1 & InstanceType<O[K]>
+    ? IsAny<InstanceType<O[K]>> extends true
       ? { readonly fix: "list a class declared as extends tagged(tag)<Props>" }
       : InstanceType<O[K]> extends AnyFailure
         ? { readonly fix: "a Failure answers its own status; never list it in operational" }
