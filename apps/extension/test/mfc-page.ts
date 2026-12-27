@@ -21,7 +21,6 @@ type PageWindow = Window & typeof globalThis & { readonly happyDOM: HappyWindow[
 export type MfcTestPage = {
   readonly window: PageWindow;
   readonly document: Document;
-  /** Shadow roots are closed, as on MFC, so a test reaches them only through what attachShadow returned. */
   readonly root: (name: "toggle" | "note") => ShadowRoot;
   readonly toggle: () => HTMLButtonElement;
 };
@@ -30,7 +29,6 @@ export type MfcTestPage = {
 const wrapped = new WeakSet<object>();
 const rootOf = new WeakMap<Element, ShadowRoot>();
 
-/** A page in happy-dom whose scripts do not run, with each shadow root it attaches kept for the test. */
 export function pageAt(html: string, pathname = "/item/98777"): MfcTestPage {
   const window: PageWindow = new HappyWindow({
     url: `${ORIGINS.mfc}${pathname}`,
@@ -70,7 +68,6 @@ export function pageAt(html: string, pathname = "/item/98777"): MfcTestPage {
   };
 }
 
-/** The real background pick host and store behind `runtime.sendMessage`, with what the page sent recorded. */
 export function fakeBackground(options: { localQuota?: number; pathname?: string } = {}) {
   const local = fakeStorageArea(options.localQuota);
   const picks = createPicks({

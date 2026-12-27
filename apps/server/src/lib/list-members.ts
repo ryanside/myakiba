@@ -55,7 +55,6 @@ export function lockListOrder(tx: Tx, userId: string) {
   return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`lists:${userId}`}, 0))`);
 }
 
-/** Locks the viewer's Lists in id order, answering whether the viewer owns every one. */
 export async function lockOwnedLists(tx: Tx, userId: string, listIds: readonly string[]) {
   const owned = await tx
     .select({ id: list.id })

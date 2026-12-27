@@ -24,10 +24,6 @@ export const HEAD = { count: ORDERED_HEAD_ROWS, fields: ["head"] } as const;
 export const utcInstant = (column: AnyPgColumn) =>
   sql<string>`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
-/**
- * A row as one JSON value beside its id, so the id read can carry its first rows. The fields must
- * read as the API sends them, because this skips their decoders.
- */
 export const jsonRow = <TFields extends Record<string, AnyColumn | SQL>>(
   id: AnyPgColumn,
   fields: TFields,

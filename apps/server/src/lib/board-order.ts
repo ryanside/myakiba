@@ -25,11 +25,6 @@ const datePlace = sql`(
 const isWhereDropped = sql`${order.boardPlace} IS NOT NULL AND ${order.boardDatePlace} = ${datePlace}`;
 const cardPlace = sql<string>`CASE WHEN ${isWhereDropped} THEN ${order.boardPlace} ELSE ${datePlace} END`;
 
-/**
- * The Dashboard board's one order. Each column runs by its own date, with undated cards last. A
- * dropped card keeps its `board_place` only while its date place is the one saved beside it, so a
- * write that changes the Order's status or date puts the card back by date and clears nothing.
- */
 export const boardOrder = sql`${cardPlace}, ${order.id}`;
 
 export async function findBoardGap(
@@ -55,7 +50,6 @@ export async function findBoardGap(
 
 type BoardGap = NonNullable<Awaited<ReturnType<typeof findBoardGap>>>;
 
-/** Differs by card, so two cards dropped in one gap at once never share a place. */
 const shareOfGap = sql`(0.5 + hashtext(${order.id}) * 1e-10)`;
 
 function placeIn({ above, below }: BoardGap) {

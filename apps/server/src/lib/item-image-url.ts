@@ -10,11 +10,6 @@ const PICTURE_BASE_URL = (
 // and ORDER BY need. The URL comes from the server's own config.
 const BASE_LITERAL = sql.raw(`'${PICTURE_BASE_URL.replaceAll("'", "''")}/'`);
 
-/**
- * The URL an Item's picture loads from, as SQL, for the `item` row named `alias` in a query. A
- * picture stored by its content has a key, and its URL is the bucket's public URL and the key; an
- * older picture kept its full URL in `image`. Every read builds the URL here, so none returns a key.
- */
 export function itemImageSql(alias = "item"): SQL<string | null> {
   const row = sql.identifier(alias);
   return sql<

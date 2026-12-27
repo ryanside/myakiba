@@ -4,7 +4,6 @@ import { initLogger } from "evlog";
 process.env.DATABASE_URL = "postgres://unused@127.0.0.1:1/unused";
 process.env.REDIS_HOST = "127.0.0.1";
 process.env.REDIS_PORT = "1";
-// A proxy that appends, as nginx's $proxy_add_x_forwarded_for does.
 process.env.CLIENT_IP_HEADER = "X-Forwarded-For";
 
 const storage = new Map<string, string>();
@@ -12,7 +11,6 @@ await mock.module("@myakiba/redis/client", () => ({
   redis: {
     get: async (key: string) => storage.get(key) ?? null,
     set: async (key: string, value: string) => storage.set(key, value),
-    // The auth package's only eval is its rate-limit counter script.
     eval: async (_script: string, _keys: number, key: string) => {
       const count = Number(storage.get(key) ?? 0) + 1;
       storage.set(key, String(count));
@@ -41,7 +39,6 @@ const signIns = async (requests: readonly Record<string, string>[]) => {
   return statuses;
 };
 
-// A sign-in inside the limit answers 400, because it carries no Turnstile token.
 test("each address the proxy names has its own sign-in limit", async () => {
   expect(
     await signIns([

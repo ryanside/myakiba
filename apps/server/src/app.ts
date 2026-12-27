@@ -24,9 +24,7 @@ type AppOptions = {
   readonly authDocs: OpenAPIDocumentation | undefined;
 };
 
-/** Room for an upload's multipart framing, which measured 505 bytes, and long file names. */
 const MULTIPART_SLACK_BYTES = 64 * 1024;
-/** The largest legitimate request is an Item upload: its page and its picture. */
 const MAX_REQUEST_BODY_BYTES = MAX_ITEM_PAGE_BYTES + MAX_ITEM_PICTURE_BYTES + MULTIPART_SLACK_BYTES;
 
 const PUBLIC_PATHS = publicRoutes.routes.map((route) => route.path);
@@ -55,7 +53,6 @@ const resolveServerDistPath = (): string => {
 
 /** The static plugin tests a string pattern with `pattern.includes(file)`, so only a RegExp excludes. */
 const HTML_FILE = /\.html$/u;
-/** The headers of a file whose name holds a hash of its contents, so a browser never asks for it twice. */
 const HASHED_FILE_HEADERS = { "Cache-Control": "public, max-age=31536000, immutable" };
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 /** Cloudflare Web Analytics, which Cloudflare adds to the pages it proxies. It reports to the page's own origin. */
@@ -100,10 +97,6 @@ const serveIndexHtml = async (
   });
 };
 
-/**
- * Whether a request takes HTML: it names no type, or names `text/html`, `text/*` or `*\/*`. Link checkers and crawlers
- * often send `*\/*` or no Accept at all, while a script asking for JSON names only that.
- */
 function acceptsHtml(accept: string | null): boolean {
   if (accept === null || accept.trim() === "") return true;
   return accept.split(",").some((range) => {
@@ -114,7 +107,6 @@ function acceptsHtml(accept: string | null): boolean {
   });
 }
 
-/** The whole server: the API, the auth handler and the web app's files. `index.ts` starts it. */
 export function createApp({ drain, authDocs }: AppOptions) {
   const serverDistPath = resolveServerDistPath();
   const hashedFiles = path.resolve(serverDistPath, "assets");
@@ -158,7 +150,6 @@ export function createApp({ drain, authDocs }: AppOptions) {
             }),
       )
       .use(routes)
-      // Every HTML response comes from serveIndexHtml, which sets the CSP and X-Frame-Options.
       .get("/", () => serveIndexHtml(serverDistPath, homeFile))
       .get("/index.html", () => serveIndexHtml(serverDistPath))
       .use(
@@ -176,7 +167,6 @@ export function createApp({ drain, authDocs }: AppOptions) {
           headers: HASHED_FILE_HEADERS,
         }),
       )
-      // SPA fallback (TanStack Router) for deep links, for any request that takes HTML.
       .get("/*", ({ request, set, status }) => {
         const pathname: string = new URL(request.url).pathname;
         if (pathname.startsWith("/assets/")) {

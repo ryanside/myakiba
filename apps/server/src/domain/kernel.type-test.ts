@@ -1,7 +1,3 @@
-/**
- * Each `@ts-expect-error` is a past mistake rewritten against the kernel, so
- * `tsc -b` fails if one of them compiles.
- */
 import { Elysia, status } from "elysia";
 import type { ElysiaCustomStatusResponse } from "elysia";
 import type { Treaty } from "@elysiajs/eden";
@@ -77,10 +73,8 @@ privateApi("/probe").delete("/:orderId/items/:collectionId", (ctx) =>
 );
 
 type FailuresOf<O> = O extends { readonly "~types"?: { readonly failure: infer F } } ? F : never;
-// A body that never fails gives Eden no failure entry, so the list answers no 404.
 void (true satisfies [FailuresOf<typeof Orders.ids>] extends [never] ? true : false);
 
-// A message body stays a literal, and an object body stays mutable, as a handler's return was.
 void (Result.ok("List order saved" as const).value satisfies "List order saved");
 Result.ok({ listIds: ["l1"] }).value.listIds.push("l2");
 
@@ -252,7 +246,6 @@ void (true satisfies Equal<
 // @ts-expect-error a message computed from props needs those props
 void new PageRefused();
 
-/** The literals Eden reads come from a real Elysia route and the installed Eden client. */
 const Missing = Failure("Missing", "not_found", "Missing row");
 declare const caller: Parameters<typeof serve>[0];
 const answers = command(config, async (_scope, input: { readonly id: string }) =>
@@ -289,7 +282,6 @@ void (true satisfies Equal<Extract<PlainError, { status: 404 }>, never>);
 
 const unreachable = () => new DependencyUnavailable({ message: "Redis is down" });
 
-// An operation that lists an internal error's class answers it with its logged 500.
 const outage = query(
   { ...config, operational: [DependencyUnavailable] },
   async (_scope, input: number) => (input > 0 ? Result.ok(input) : Result.err(unreachable())),

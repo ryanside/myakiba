@@ -17,8 +17,6 @@ function rejectedBy(error: Error): OwnerCheck | undefined {
   return undefined;
 }
 
-// A concurrent write, such as an Item Refresh deleting a release, can make a guard reject a write
-// after the operation's own read passed. Any other rejection is a broken invariant and throws.
 export async function guardedWrite<T, F>(
   write: PromiseLike<T>,
   failures: Partial<Record<OwnerCheck, () => F>>,

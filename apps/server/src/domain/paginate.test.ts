@@ -19,8 +19,6 @@ const writer = new SQL({ url: process.env.DATABASE_URL, max: 1 });
 await writer`create table paged (id integer primary key, name text not null)`;
 const paged = pgTable("paged", { id: integer().primaryKey(), name: text().notNull() });
 
-// Runs a committed write on another connection after the nth statement the kernel reads,
-// in the pool or in any transaction, to place it between two of paginateBy's statements.
 type Prepared = { execute: <T>(...values: never[]) => Promise<T> };
 type Prepare = (this: PgSession, query: Query, ...rest: never[]) => Prepared;
 const sessions: { prepareQuery: Prepare } = Object.getPrototypeOf(db._.session);
@@ -87,8 +85,6 @@ describe("a page past the end, read while rows arrive and leave", () => {
     rows: (fields: { readonly id: typeof paged.id }) => tx.select(fields).from(paged).$dynamic(),
     orderBy: [[paged.id, "asc"]] as const,
   });
-  // One row, then a second arrives after the empty page, then every row leaves after the
-  // next two reads: the page and its totals must still describe one moment.
   const arriveThenLeave = async (statement: number) => {
     if (statement === 1) await writer`insert into paged values (2, 'b')`;
     if (statement === 3) await writer`delete from paged`;

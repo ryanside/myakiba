@@ -6,7 +6,6 @@ import { env } from "@myakiba/env/server";
 export type ReadPicture =
   | {
       readonly kind: "read";
-      /** `items/<sha256>.<ext>`: the same bytes are one object, whoever stores them. */
       readonly key: string;
       readonly body: Uint8Array;
       readonly contentType: string;
@@ -14,7 +13,6 @@ export type ReadPicture =
   | { readonly kind: "rejected"; readonly reason: "not_an_image" | "too_large" };
 
 export type SavedPicture =
-  /** In the bucket, and in the owner's picture ledger. */
   | { readonly kind: "stored"; readonly key: string }
   | {
       readonly kind: "rejected";
@@ -24,12 +22,7 @@ export type SavedPicture =
 export type PictureOutcome = "stored" | "absent" | "rejected" | "over_quota";
 
 export type ItemImages = {
-  /** Sniffs and hashes the picture. It stores nothing. */
   readonly read: (picture: Blob) => Promise<ReadPicture>;
-  /**
-   * Stores a read picture at its key, unless an object is already there, which it never
-   * overwrites. Throws when S3 does not answer within 5 s.
-   */
   readonly store: (picture: Extract<ReadPicture, { readonly kind: "read" }>) => Promise<void>;
 };
 

@@ -25,8 +25,6 @@ export function planPositionOrderMove(
     placement,
   });
   if (!reorderedRows) return { kind: "not_found" } as const;
-  // Each row takes its slot's position, raised past the row before it, so rows that shared a
-  // position read back in the order asked whatever breaks the tie.
   let previousPosition = Number.NEGATIVE_INFINITY;
   const updates = reorderedRows.flatMap((row, index) => {
     const slot = currentRows[index];
@@ -39,7 +37,6 @@ export function planPositionOrderMove(
   return { kind: "moved", updates } as const;
 }
 
-/** Saves each row's new position. `owned` names the rows of the order, so Postgres finds them by its index. */
 export async function writePositions(
   tx: Tx,
   { id, position }: { readonly id: AnyColumn; readonly position: AnyColumn },

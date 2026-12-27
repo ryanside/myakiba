@@ -102,7 +102,6 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
     expect(response.headers.get("cache-control")).toBe(caching);
   });
 
-  // Link checkers, such as the Chrome Web Store's privacy policy check, ask for any type or name none.
   test.each([
     ["GET", "Accept: */*", { accept: "*/*" }],
     ["GET", "no Accept", {}],
@@ -168,7 +167,6 @@ test.each([
   expect(await response.text()).toBe(html);
 });
 
-// Cloudflare tells browsers to keep a 404 with no Cache-Control for hours, and a deploy can make a new file answer one.
 test.each(["/assets/gone-4f2a91bc.js", "/assets/nested/gone.css", "/assets/gone"])(
   "production answers 404 for the missing %s, and no cache may keep it",
   async (pathname) => {

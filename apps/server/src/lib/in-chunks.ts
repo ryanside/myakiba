@@ -1,4 +1,3 @@
-/** Postgres takes 65,535 parameters a statement, and the widest rows written this way have 22 columns. */
 const CHUNK_SIZE = 1000;
 
 export async function inChunks<Row>(

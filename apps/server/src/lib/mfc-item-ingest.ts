@@ -10,7 +10,6 @@ import { reservePicture } from "@/lib/item-database";
 import { itemImages } from "@/lib/item-images";
 import type { PictureOutcome, ReadPicture, SavedPicture } from "@/lib/item-images";
 
-/** A page's picture before it is stored: read and keyed by its bytes, or already left out. */
 type PendingPicture = ReadPicture | Extract<SavedPicture, { readonly kind: "rejected" }> | null;
 
 type Pending = { readonly page: MfcItemPage; readonly picture: PendingPicture };
@@ -33,7 +32,6 @@ export async function readPagePicture(
   return itemImages.read(upload);
 }
 
-/** A save's `reserve`: records a read picture in the viewer's ledger, or leaves it out over the quota. */
 export async function reservePagePicture<T extends Pending>(
   tx: Tx,
   viewer: Viewer,
@@ -49,7 +47,6 @@ export async function reservePagePicture<T extends Pending>(
   return { ...pending, picture: { kind: "rejected", reason: "over_quota" } };
 }
 
-/** A save's `store`: puts a reserved picture in the bucket. */
 export async function storePagePicture<T extends Pending>(
   pending: T,
 ): Promise<Result<WithPicture<T, SavedPicture | null>, StoreItemPictureFailed>> {
@@ -62,7 +59,6 @@ export async function storePagePicture<T extends Pending>(
   return stored.map(() => ({ ...pending, picture: { kind: "stored", key: picture.key } }));
 }
 
-/** What the request log says about a page the parser refused, with the limit and size a too_large page went past. */
 export function refusedPageLog({ mfcItemId, problem }: MfcPageUnreadable) {
   return problem.kind === "too_large"
     ? { itemId: mfcItemId, outcome: problem.kind, limit: problem.limit, measured: problem.measured }

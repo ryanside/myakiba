@@ -29,7 +29,6 @@ type ReleaseContent = {
   readonly barcode: string | null;
 };
 
-// An older parse stored a missing barcode as "", and the page now reads it as null.
 export function releaseKey(release: ReleaseContent): string {
   return JSON.stringify([
     release.date.start,
@@ -40,7 +39,6 @@ export function releaseKey(release: ReleaseContent): string {
   ]);
 }
 
-// entry_to_item.material_percentage is decimal(5,2), so a finer share reads back rounded.
 export function storedPercentage(percentage: number | null): number | null {
   if (percentage === null) return null;
   const [coefficient = "0", exponent = "0"] = Math.abs(percentage).toString().split("e");

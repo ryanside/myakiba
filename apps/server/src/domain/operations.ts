@@ -22,10 +22,8 @@ export const FAILURE_STATUS = {
   too_many_requests: 429,
 } as const satisfies Record<Category, number>;
 
-/** A `before` that hands its value to the body. Only `BeforeScope.proceed` makes one. */
 type Proceed<P> = { readonly "~proceed": P };
 
-/** The handoffs the kernel made, so that a lookalike object is never read as one. */
 const handoffs = new WeakSet<object>();
 
 export const proceeding = <P>(value: P): Proceed<P> => {
@@ -49,30 +47,24 @@ export function isFailure(error: AnyTaggedError): error is AnyFailure {
   );
 }
 
-/** The failures among an Err's errors, which the client may see. */
 export type PublicOf<E> = E extends AnyFailure ? E : never;
 
-/** An Err the client never sees. */
 type InternalOf<E> = E extends AnyFailure ? never : E;
 
 export type ReadScope = {
   readonly viewer: Viewer;
   readonly tx: ReadTx;
-  /** The request's wide event. The kernel sets `action`, `user` and `outcome`. */
   readonly log: RequestLogger;
 };
 
-/** The values a prepared read binds to its `sql.placeholder(name)` slots. */
 export type Placeholders = Readonly<Record<string, string | number | boolean | Date | null>>;
 export type Statement<T> = { readonly execute: (placeholders?: Placeholders) => Promise<T> };
 export type Prepared<T> = { readonly statement: Statement<T> };
 
-/** A query without `snapshot` reads from the pool, so it can also run reads built once by `prepared()`. */
 type PoolScope = ReadScope & {
   readonly read: <T>(statement: Prepared<T>, placeholders?: Placeholders) => Promise<T>;
 };
 
-/** A command's `before`: the pool, plus the one way to hand a value to the body. */
 type BeforeScope = PoolScope & {
   readonly proceed: <P>(value: P) => Ok<Proceed<P>, never>;
 };
@@ -81,17 +73,9 @@ export type CommandScope = Omit<ReadScope, "tx"> & {
   readonly tx: Tx;
 };
 
-/**
- * A tagged error class an operation lists in `operational`: an outage it has no answer
- * for, such as Redis not answering. It is never a Failure, which the client sees.
- */
 type OperationalClass = abstract new (...args: never[]) => AnyTaggedError;
 type Operational = readonly OperationalClass[];
 
-/**
- * A listed Failure fails to compile at its place in the list, and so does a class whose
- * instances TS reads as `any`, such as a bare `tagged("Tag")`, which would list every error.
- */
 type Listable<O extends Operational> = {
   readonly [K in keyof O]: O[K] extends OperationalClass
     ? 0 extends 1 & InstanceType<O[K]>
@@ -101,32 +85,22 @@ type Listable<O extends Operational> = {
         : O[K]
     : O[K];
 };
-/** What a body may leave for the 500. A Panic or an UnhandledException is never answered. */
 type OperationalOf<O extends Operational> = Exclude<
   InstanceType<O[number]>,
   Panic | UnhandledException
 >;
 
 type OpConfig<M extends string, O extends Operational = Operational> = {
-  /** The wide event's `action`, such as "orders.delete_item". */
   readonly action: string;
-  /** The 500 body for a defect, a throw or an operational error. */
   readonly failure: M;
-  /**
-   * Internal errors the operation answers with its logged 500, as if they were thrown.
-   * The log carries the error and its cause.
-   */
   readonly operational?: O & Listable<O>;
 };
 
 type QueryConfig<M extends string, O extends Operational> = OpConfig<M, O> & {
-  /** Reads every statement from one snapshot, for a body whose reads must agree with each other. */
   readonly snapshot?: true;
 };
 
-/** Only `serve` and `run` can execute an operation, because its body lives in `bodies`. */
 export type Op<I, T, F extends AnyFailure, M extends string> = OpConfig<M> & {
-  /** Type-only: carries the operation's types for `serve`. Never set at runtime. */
   readonly "~types"?: {
     readonly input: (input: I) => void;
     readonly value: T;
@@ -134,7 +108,6 @@ export type Op<I, T, F extends AnyFailure, M extends string> = OpConfig<M> & {
   };
 };
 
-/** An Err holds a Failure, an internal tagged error or a Panic. */
 export type AnyResult = Result<unknown, AnyTaggedError>;
 
 /**
@@ -149,12 +122,10 @@ type Literal<T> = [T] extends [never]
       ? { readonly fix: 'write a string answer as Result.ok("…" as const)' }
       : unknown;
 
-/** An internal Err with nowhere to go fails to compile at the body. */
 type Handled<E, D> = [Exclude<InternalOf<E>, D>] extends [never]
   ? unknown
   : { readonly fix: "an internal error needs a class in operational, or must be a Failure" };
 
-/** A defect is thrown with `panic(...)`, so that no hook can mistake it for an expected failure. */
 type NoPanic<E> = [Extract<E, Panic>] extends [never]
   ? unknown
   : { readonly fix: "throw a defect with panic(...); never return a Panic as an Err" };
@@ -175,7 +146,6 @@ export const poolBodies = new WeakMap<
   (scope: PoolScope, input: never) => Promise<AnyResult>
 >();
 export const befores = new WeakMap<AnyOp, Hook>();
-/** A command's declared `reserve` and the `store` that takes what it returned. */
 type Stages<V> = {
   readonly reserve: (tx: Tx, viewer: Viewer, value: never) => Promise<V>;
   readonly store: (reserved: V) => Promise<AnyResult>;
@@ -184,12 +154,6 @@ export const reservations = new WeakMap<AnyOp, Stages<unknown>>();
 
 export const SNAPSHOT = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
 export const snapshots = new WeakSet<AnyOp>();
-/**
- * A read. The body takes the scope and one input object, never positional params, and
- * returns a Result whose errors are all Failures or listed in `operational`. Without
- * `snapshot` it reads the pool, where parallel reads may see different commits; with it, one
- * repeatable-read, read-only snapshot.
- */
 export function query<
   I,
   R extends AnyResult,
@@ -215,18 +179,9 @@ export function query<
 
 type Before<I, B extends AnyResult> = (scope: BeforeScope, input: I) => Promise<B>;
 
-/** What a `before` hands the body. */
 type HandoffOf<B> = B extends Ok<Proceed<infer P>, unknown> ? P : never;
-/** What a `before` answers by itself, without the transaction. */
 type AnswerOf<B> = B extends Ok<Proceed<unknown>, unknown> ? never : B;
 
-/**
- * A write whose `before` needs a record committed before an effect outside the database, such as
- * a picture's ledger row before the picture is stored. Once `before` proceeds, the kernel runs
- * `reserve` once, in a transaction of its own that commits at once, so the body's rollback never
- * undoes it. Then `store` runs outside any transaction with what `reserve` returned: its Ok value
- * is the body's input, and its Err answers without the body.
- */
 export function command<
   I,
   B extends AnyResult,
@@ -246,15 +201,6 @@ export function command<
     input: InferOk<S>,
   ) => Promise<R & Checked<AnswerOf<B> | R, InferErr<B | S | R>, OperationalOf<O>>>,
 ): Op<I, InferOk<AnswerOf<B> | R>, PublicOf<InferErr<B | S | R>>, M>;
-/**
- * A write. Everything the body does through `scope.tx` commits together or not at all:
- * any Err or throw rolls it back. `before` runs first, for work such as parsing or a network call,
- * and reads the pool outside the transaction. It returns `scope.proceed(value)` to run
- * the body with `value`, or a Result that answers without opening a transaction. A row
- * it read can change before the body runs, so the body must re-check inside the
- * transaction anything it writes against. Its effects outside the database, such as a
- * stored file, are never rolled back. An internal error must be listed in `operational`.
- */
 export function command<
   I,
   B extends AnyResult,
@@ -272,7 +218,6 @@ export function command<
     input: HandoffOf<B>,
   ) => Promise<R & Checked<AnswerOf<B> | R, InferErr<B | R>, OperationalOf<O>>>,
 ): Op<I, InferOk<AnswerOf<B> | R>, PublicOf<InferErr<B | R>>, M>;
-// Only the overloads above take a `before`: it reads the pool, so it can never be handed a Tx.
 export function command<
   I,
   R extends AnyResult,
