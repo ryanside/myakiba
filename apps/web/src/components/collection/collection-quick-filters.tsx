@@ -2,6 +2,7 @@ import { useCollectionFilters } from "@/hooks/use-collection";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import { ITEM_CATEGORY_GROUPS } from "@myakiba/contracts/shared/constants";
 import type { Category } from "@myakiba/contracts/shared/types";
+import type { ClearedFilters } from "@/lib/filter-chips";
 import { QuickFilterChips } from "../quick-filter-chips";
 
 type GroupLabel = keyof typeof ITEM_CATEGORY_GROUPS;
@@ -20,7 +21,18 @@ function pressedGroups(categories: readonly Category[] = []) {
 /** The filters no pressed quick filter shows, so pressing one adds no chip and moves nothing. */
 export function withoutQuickFilters(filters: CollectionFilters): CollectionFilters {
   const { pickedAlone } = pressedGroups(filters.category);
-  return pickedAlone.length > 0 ? filters : { ...filters, category: undefined };
+  return { ...filters, category: pickedAlone.length > 0 ? pickedAlone : undefined };
+}
+
+/** What removing a chip changes. The Category chip leaves the pressed quick filters on. */
+export function removedChip(
+  filters: CollectionFilters,
+  cleared: ClearedFilters,
+): CollectionFilters {
+  if (!("category" in cleared)) return cleared;
+  const { labels } = pressedGroups(filters.category);
+  const category = labels.flatMap((label) => ITEM_CATEGORY_GROUPS[label]);
+  return { ...cleared, category: category.length > 0 ? category : undefined };
 }
 
 export function CollectionQuickFilters(): React.ReactElement {

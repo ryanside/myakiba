@@ -76,6 +76,7 @@ function RouteComponent(): ReactElement {
           : {
               tab: nextTab,
             },
+      resetScroll: false,
     });
   }
 

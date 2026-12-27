@@ -118,7 +118,7 @@ export function OverviewTab({
         <ReleaseCalendar currency={currency} />
       </DashboardPanels>
 
-      <DashboardBoard title="In progress">
+      <DashboardBoard title="In progress" isLoading={isLoading}>
         <OrderKanban
           orders={orders}
           columnTotals={columnTotals}

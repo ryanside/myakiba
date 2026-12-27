@@ -7,7 +7,7 @@ A user sees the Items they own in table, grid and gallery views with running tot
 - `collection-add` adds Items from the toolbar's `Add` link, which opens the Add page with the Collection preset.
 - `collection-views` switches between compact table, table, grid and gallery views.
 - `collection-search` filters the list from the search box.
-- `collection-filters` shows each active filter as a chip that removes it, unless a pressed quick filter already shows it, and has the quick filters `All`, `Figures`, `Goods` and `Media`.
+- `collection-filters` shows each active filter as a chip that removes it, unless a pressed quick filter already shows it, and keeps the pressed quick filters when the Category chip is removed. It has the quick filters `All`, `Figures`, `Goods` and `Media`.
 - `collection-order` arranges the rows by hand.
 - `collection-edit` edits a row's fields in the `Edit Item` sheet.
 - `collection-fill` writes one field to every selected row.

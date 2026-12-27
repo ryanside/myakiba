@@ -111,7 +111,7 @@ export function MonthlyTab({
         />
         <ReleaseCalendar currency={currency} month={month} year={year} />
       </DashboardPanels>
-      <DashboardBoard title={`Orders in ${monthName}`}>
+      <DashboardBoard title={`Orders in ${monthName}`} isLoading={isLoading}>
         <OrderKanban
           orders={orders}
           columnTotals={columnTotals}

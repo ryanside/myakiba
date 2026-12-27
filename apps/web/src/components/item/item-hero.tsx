@@ -8,6 +8,7 @@ import { formatRelativeTimeToNow } from "@/lib/date-display";
 import { ItemRefreshButton } from "@/components/item/item-refresh-button";
 import { ItemImageInspector } from "@/components/item/item-image-inspector";
 import type { ItemDetail } from "@/components/item/types";
+import { cn } from "@/lib/utils";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 
@@ -45,6 +46,7 @@ export function ItemHero({
     <div className="flex flex-col gap-6 sm:flex-row" aria-busy={isLoading}>
       <ItemPicture item={item} />
       <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-3">
+        {/* Nobody knows how many lines the title takes, so what is under it waits for it. */}
         <div className="w-full space-y-1.5">
           {item ? (
             <h1 className="animate-data-in text-2xl font-medium tracking-tight leading-tight">
@@ -53,7 +55,7 @@ export function ItemHero({
           ) : (
             <Skeleton className="h-7.5 w-72 max-w-full" />
           )}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", !item && "invisible")}>
             <a
               href={`https://myfigurecollection.net/item/${externalId}`}
               target="_blank"
@@ -75,7 +77,7 @@ export function ItemHero({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={cn("flex flex-wrap items-center gap-2", !item && "invisible")}>
           <ItemRefreshButton
             isPending={isRefreshPending}
             onRequest={onRequestRefresh}

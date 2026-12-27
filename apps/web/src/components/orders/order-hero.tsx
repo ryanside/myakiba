@@ -59,7 +59,7 @@ export function OrderHero({
             <div className="flex h-8 items-center">
               <Skeleton className="h-6 w-52 max-w-full" />
             </div>
-            <div className="flex flex-wrap items-center gap-x-4">
+            <div className="flex flex-wrap items-center gap-x-4 max-lg:invisible">
               {META_SKELETON_WIDTHS.map((width) => (
                 <div key={width} className="flex h-8 items-center">
                   <Skeleton className={cn("h-4", width)} />
@@ -68,7 +68,7 @@ export function OrderHero({
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 self-end lg:self-auto">
+        <div className="flex items-center gap-2 self-end max-lg:invisible lg:self-auto">
           <Button variant="outline" disabled>
             <HugeiconsIcon icon={FolderAddIcon} data-icon="inline-start" />
             Add to List

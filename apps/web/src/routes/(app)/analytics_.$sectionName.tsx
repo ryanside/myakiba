@@ -195,7 +195,9 @@ function RouteComponent(): ReactNode {
                   totalCount={data.totalCount}
                   limit={limit}
                   offset={offset}
-                  onOffsetChange={(newOffset) => setFilters({ offset: newOffset })}
+                  onOffsetChange={(newOffset) =>
+                    setFilters({ offset: newOffset }, { resetScroll: true })
+                  }
                 />
               ) : null}
             </div>

@@ -21,9 +21,12 @@ const LANDMARKS = {
   tabs: '[data-slot="tabs-list"]',
   figures: '[data-slot="tabs-content"] > *:nth-child(1)',
   panels: '[data-slot="tabs-content"] > *:nth-child(2)',
-  calendar: '[data-slot="tabs-content"] button[aria-label="Next month"]',
+  calendar: '[data-slot="tabs-content"] > *:nth-child(2) > *:nth-child(3)',
   board: '[data-slot="kanban"]',
 } as const;
+
+/** Far enough down to show a jump to the top, with the tabs still on screen. */
+const SCROLLED = 10;
 
 declare global {
   interface Window {
@@ -31,7 +34,9 @@ declare global {
   }
 }
 
-/** Notes where each landmark is in every frame, so a jump that lasts one frame counts too. */
+const PANEL_ONLY_IN = { Overview: "Active Orders", Monthly: "Paid Costs" } as const;
+
+/** Notes where each landmark is on screen in every frame, so a jump that lasts one frame counts. */
 async function watch(page: Page): Promise<void> {
   await page.evaluate((landmarks) => {
     const seen = new Map<string, Set<string>>();
@@ -40,10 +45,10 @@ async function watch(page: Page): Promise<void> {
         const shown = [...document.querySelectorAll(selector)].findLast(
           (element) => element.getClientRects().length > 0,
         );
-        if (!shown) continue;
-        const { left, top } = shown.getBoundingClientRect();
+        const { left, top } = shown?.getBoundingClientRect() ?? {};
         const places = seen.get(name) ?? new Set();
-        seen.set(name, places.add(`${Math.round(left)},${Math.round(top + window.scrollY)}`));
+        const place = shown ? `${Math.round(left ?? 0)},${Math.round(top ?? 0)}` : "missing";
+        seen.set(name, places.add(place));
       }
       requestAnimationFrame(look);
     };
@@ -56,19 +61,23 @@ test.each([1440, 768, 390, 360])(
   "at %d px nothing on the Dashboard moves when its tabs change",
   async (browser, width) => {
     const page = await browser.newPage({
-      viewport: { width, height: 1100 },
+      viewport: { width, height: 700 },
       reducedMotion: "reduce",
     });
     await page.goto(`${server.href}dashboard?answersAfterMs=300`);
     await page.locator('[data-slot="kanban-item"]').first().waitFor();
     await page.evaluate(() => document.fonts.ready);
+    await page.evaluate((top) => window.scrollTo(0, top), SCROLLED);
     await watch(page);
 
     // The first visit loads the month, and the later ones already have their figures.
-    for (const tab of ["Monthly", "Overview", "Monthly"]) {
+    for (const tab of ["Monthly", "Overview", "Monthly"] as const) {
       await page.getByRole("tab", { name: tab }).click();
       await page.locator('[data-slot="kanban-item"]').first().waitFor();
+      await page.getByText(PANEL_ONLY_IN[tab], { exact: true }).waitFor();
       await page.waitForTimeout(400);
+      expect(await page.getByRole("tab", { selected: true }).textContent()).toBe(tab);
+      expect(await page.evaluate(() => window.scrollY)).toBe(SCROLLED);
     }
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

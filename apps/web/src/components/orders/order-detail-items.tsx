@@ -31,6 +31,7 @@ import { withoutOrderItems } from "@/hooks/use-selection";
 import { RowHeights } from "@/hooks/use-window-rows";
 import { dragBlockedBy } from "@/lib/filters";
 import { countOf } from "@/lib/list-text";
+import { cn } from "@/lib/utils";
 import {
   ORDER_ITEM_TABLE_LAYOUT,
   OrderItemsFailed,
@@ -112,7 +113,11 @@ export function OrderDetailItems({
   const withWaitingEdits = useWaitingItemEdits();
 
   return (
-    <section className="flex flex-col gap-3" aria-busy={order === undefined}>
+    <section
+      // This follows the notes, whose length nobody knows until the Order loads.
+      className={cn("flex flex-col gap-3", !order && "invisible")}
+      aria-busy={order === undefined}
+    >
       <OrderItemsHeader
         orderId={orderId}
         table={table}

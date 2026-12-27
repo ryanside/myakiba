@@ -78,7 +78,7 @@ export function OrderItemSubDataGrid({
           recordCount={totalCount}
           isLoading={isPending}
           skeletonRowCount={Math.max(
-            1,
+            0,
             Math.min(itemCount - pagination.pageIndex * pagination.pageSize, pagination.pageSize),
           )}
           tableLayout={ORDER_ITEM_TABLE_LAYOUT}

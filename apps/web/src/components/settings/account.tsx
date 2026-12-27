@@ -2,7 +2,7 @@ import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { useForm } from "@tanstack/react-form";
-import { Link, getRouteApi } from "@tanstack/react-router";
+import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import * as z from "zod";
 import { GoogleIcon } from "@/components/auth/google-icon";
@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { DeleteAccount } from "./delete-account";
 import { Devices } from "./devices";
 import { SettingsGroup } from "./settings-group";
+import { settingAnchor } from "./settings-registry";
 import { SettingsRow } from "./settings-row";
 import { RETURN_TO_ACCOUNT, signInAgain } from "./sign-in-again";
 
@@ -67,7 +68,13 @@ const EMAIL_ERRORS = new Map([
 export function Account({ user }: { readonly user: User }) {
   const error = useErrorInUrl(settingsRoute.useSearch({ select: (search) => search.error }));
   const emailProblem = error === undefined ? undefined : EMAIL_ERRORS.get(error);
-  const { isPending: isLoadingDevices } = useRead(settings.devices);
+  const devices = useRead(settings.devices);
+  const isLinked = useLocation({
+    select: ({ hash }) => hash === settingAnchor("delete-account"),
+  });
+  const canShowDanger = isLinked || !devices.isLoading;
+  const [hasShownDanger, setHasShownDanger] = useState(canShowDanger);
+  if (canShowDanger && !hasShownDanger) setHasShownDanger(true);
   return (
     <>
       <SettingsGroup title="Sign-in">
@@ -85,12 +92,13 @@ export function Account({ user }: { readonly user: User }) {
           dateFormat={user.dateFormat as DateFormat}
         />
       </SettingsGroup>
-      {/* Nobody knows how many devices will show, so what is under them waits for them. */}
-      {isLoadingDevices ? null : (
+      {/* Nobody knows how many devices will show, so what is under them waits for them,
+          unless a link leads there. Once shown it stays, so a later read closes no open dialog. */}
+      {canShowDanger || hasShownDanger ? (
         <SettingsGroup title="Danger zone">
           <DeleteAccount />
         </SettingsGroup>
-      )}
+      ) : null}
     </>
   );
 }

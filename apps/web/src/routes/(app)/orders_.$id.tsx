@@ -26,6 +26,7 @@ import { formatTimestampForDisplay } from "@/lib/date-display";
 import { cascadeToItems } from "@/lib/order-cascade";
 import type { EditOrderField } from "@/lib/orders";
 import { shownMessageOf } from "@/data/api";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/(app)/orders_/$id")({
   loader: ({ context: { queryClient }, cause, params }) =>
@@ -116,41 +117,46 @@ function RouteComponent(): ReactNode {
         onDeleteOrder={(orderId) => handleDeleteOrders(new Set([orderId]))}
       />
 
-      {order?.itemCount === 0 ? null : (
-        <AlsoUpdateItems
-          checked={alsoUpdateItems}
-          onCheckedChange={setAlsoUpdateItems}
-          disabled={!order}
-        />
-      )}
-
-      <OrderSummary
-        order={order}
-        currency={currency}
-        locale={locale}
-        dateFormat={dateFormat}
-        onEditField={handleEditField}
-        onSetPaid={(paid) => handleSetOrderPaid(id, paid)}
-      />
-
-      <div className="flex flex-col gap-4">
-        <section className="flex max-w-prose flex-col gap-1.5">
-          <h2 className="text-base font-medium text-foreground">Notes</h2>
-          {order ? (
-            <div className="animate-data-in">
-              <InlineNotesCell
-                value={order.notes}
-                onSubmit={(notes) => handleEditField("notes", notes)}
-              />
-            </div>
-          ) : (
-            <div className="flex h-8.75 items-center">
-              <Skeleton className="h-4 w-40" />
-            </div>
+      {/* In a narrow window the title and the line under it wrap, so the rest waits for them. */}
+      <div className={cn("flex flex-col gap-8", !order && "max-lg:invisible")}>
+        <div className="min-h-4.25">
+          {order?.itemCount === 0 ? null : (
+            <AlsoUpdateItems
+              checked={alsoUpdateItems}
+              onCheckedChange={setAlsoUpdateItems}
+              disabled={!order}
+            />
           )}
-        </section>
-        {/* Keeps a line whether or not a List holds the Order, so the items stay put. */}
-        <div className="min-h-4">{order ? <InLists targets={orderListTargets(id)} /> : null}</div>
+        </div>
+
+        <OrderSummary
+          order={order}
+          currency={currency}
+          locale={locale}
+          dateFormat={dateFormat}
+          onEditField={handleEditField}
+          onSetPaid={(paid) => handleSetOrderPaid(id, paid)}
+        />
+
+        <div className="flex flex-col gap-4">
+          <section className="flex max-w-prose flex-col gap-1.5">
+            <h2 className="text-base font-medium text-foreground">Notes</h2>
+            {order ? (
+              <div className="animate-data-in">
+                <InlineNotesCell
+                  value={order.notes}
+                  onSubmit={(notes) => handleEditField("notes", notes)}
+                />
+              </div>
+            ) : (
+              <div className="flex h-8.75 items-center">
+                <Skeleton className="h-4 w-40" />
+              </div>
+            )}
+          </section>
+          {/* Keeps a line whether or not a List holds the Order, so the items stay put. */}
+          <div className="min-h-4">{order ? <InLists targets={orderListTargets(id)} /> : null}</div>
+        </div>
       </div>
 
       <OrderPendingContext value={pendingContextValue}>

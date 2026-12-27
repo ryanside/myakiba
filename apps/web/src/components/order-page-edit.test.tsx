@@ -289,8 +289,10 @@ test("with the matching-items box unticked, an edit writes the Order and copies 
   );
 });
 
-test("an Order without items offers no matching-items box", async () => {
+test("an Order without items offers no matching-items box, and keeps its line", async () => {
   await openOrderPage({ itemCount: 0 });
+  const kept = document.querySelector(".min-h-4\\.25");
+  expect(kept?.textContent).toBe("");
   expect(screen.queryByRole("checkbox", { name: /matching items/ })).toBeNull();
 });
 

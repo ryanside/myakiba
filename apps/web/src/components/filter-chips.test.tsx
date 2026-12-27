@@ -135,6 +135,18 @@ test.each([
   expect(lastListed()).toEqual({ sort: "manual", order: "desc", ...asked });
 });
 
+test("a Category picked beside a pressed quick filter has its own chip, and its removal keeps the quick filter", async () => {
+  const figures = ITEM_CATEGORY_GROUPS.Figures;
+  const [other] = ITEM_CATEGORY_GROUPS.Goods;
+  const user = await open(`/collection?category=${JSON.stringify([...figures, other])}`);
+  expect(chips()).toEqual([`Category: ${other}`]);
+
+  await user.click(chip(`Category: ${other}`));
+
+  await waitFor(() => expect(row()).toBeNull());
+  await waitFor(() => expect(listed.at(-1)?.getAll("category")).toEqual([...figures]));
+});
+
 test("a search and a sort alone show no chips", async () => {
   await open("/orders?search=miku&sort=total&order=asc");
 
