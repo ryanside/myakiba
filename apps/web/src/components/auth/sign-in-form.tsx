@@ -3,7 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
 import { toast } from "@/components/ui/toast";
 import { z } from "zod";
-import { StatusButton, formSubmitStatus, useButtonStatus } from "../ui/status-button";
+import { StatusButton, loadingWhileSubmitting, useButtonStatus } from "../ui/status-button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Captcha, useCaptcha } from "@/components/auth/captcha";
@@ -22,7 +22,7 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
       password: "",
     },
     onSubmit: async ({ value }) => {
-      const captchaToken = await captcha.token();
+      const captchaToken = await captcha.takeToken();
       if (captchaToken === null) return;
       const signedIn = await run(
         () =>
@@ -136,7 +136,7 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
               type="submit"
               size="lg"
               className="w-full"
-              status={formSubmitStatus(status, state.isSubmitting)}
+              status={loadingWhileSubmitting(status, state.isSubmitting)}
               disabled={!state.canSubmit}
             >
               Sign in

@@ -24,7 +24,7 @@ export function useButtonStatus({
   }, [status, successDuration]);
 
   const run = useCallback(
-    async <T,>(work: () => Promise<T>, succeeded: (value: T) => boolean = () => true) => {
+    async <T,>(work: () => Promise<T>, showsSuccess: (value: T) => boolean = () => true) => {
       setStatus("loading");
       let value: T;
       try {
@@ -33,7 +33,7 @@ export function useButtonStatus({
         setStatus("idle");
         throw error;
       }
-      setStatus(succeeded(value) ? "success" : "idle");
+      setStatus(showsSuccess(value) ? "success" : "idle");
       return value;
     },
     [],
@@ -42,9 +42,9 @@ export function useButtonStatus({
   return { status, run } as const;
 }
 
-export const closesOnSuccess = (): boolean => false;
+export const neverShowsSuccess = (): boolean => false;
 
-export function formSubmitStatus(status: ButtonStatus, isSubmitting: boolean): ButtonStatus {
+export function loadingWhileSubmitting(status: ButtonStatus, isSubmitting: boolean): ButtonStatus {
   return isSubmitting && status === "idle" ? "loading" : status;
 }
 

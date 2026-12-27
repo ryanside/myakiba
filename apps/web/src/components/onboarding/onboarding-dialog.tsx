@@ -27,6 +27,7 @@ import { useOnboarding } from "@/hooks/use-onboarding";
 import { formatDateOnlyForDisplay } from "@/lib/date-display";
 import { localeFormats } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+import { USERNAME_LENGTH } from "@/components/auth/username-length";
 import { ExtensionStep } from "@/components/onboarding/extension-step";
 import {
   ExtensionNotice,
@@ -78,13 +79,12 @@ const STEPS: readonly [StepMeta, ...StepMeta[]] = [
 const FIRST_STEP = 1;
 const LAST_STEP = STEPS.length;
 const EXTENSION_STEP = STEPS.find((meta) => meta.id === "extension")?.step ?? FIRST_STEP;
+const SEEN_WHEN_SESSION_LACKS_FIELD = true;
 const SAVE_FAILED = "Couldn't save onboarding.";
-const MIN_USERNAME = 3;
-const MAX_USERNAME = 30;
 const USERNAME_SCHEMA = z
   .string()
-  .min(MIN_USERNAME, `Username must be at least ${MIN_USERNAME} characters`)
-  .max(MAX_USERNAME, `Username must be at most ${MAX_USERNAME} characters`);
+  .min(USERNAME_LENGTH.min, `Username must be at least ${USERNAME_LENGTH.min} characters`)
+  .max(USERNAME_LENGTH.max, `Username must be at most ${USERNAME_LENGTH.max} characters`);
 const PANEL_MIN_HEIGHT = "min-h-[440px]";
 const EASE_OUT = "ease-[cubic-bezier(0.23,1,0.32,1)]";
 const ENTER_TRANSITION = `transition-[opacity,translate,filter] duration-200 ${EASE_OUT} starting:opacity-0 starting:translate-y-(--rise) starting:blur-[2px]`;
@@ -105,7 +105,8 @@ type OnboardingProviderProps = {
 
 function OnboardingProvider({ children }: OnboardingProviderProps) {
   const { session } = appRouteApi.useRouteContext();
-  const isNewAccount = session.user.hasSeenOnboarding === false;
+  const hasSeenOnboarding = session.user.hasSeenOnboarding ?? SEEN_WHEN_SESSION_LACKS_FIELD;
+  const isNewAccount = !hasSeenOnboarding;
   const { reopenAtExtensionStep, setExtensionStepOpen } = useOnboarding();
   const [open, setOpen] = useState(isNewAccount || reopenAtExtensionStep);
   const [currentStep, setCurrentStep] = useState(
@@ -246,7 +247,10 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
                           asyncDebounceMs={1000}
                           validators={{
                             onChangeAsync: async ({ value }) => {
-                              if (value.length < MIN_USERNAME || value.length > MAX_USERNAME)
+                              if (
+                                value.length < USERNAME_LENGTH.min ||
+                                value.length > USERNAME_LENGTH.max
+                              )
                                 return;
                               if (value === sessionUsername) return;
                               return usernameCheck.problemWith(value);
@@ -271,7 +275,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
                                 value={field.state.value}
                                 onBlur={field.handleBlur}
                                 onChange={(event) => field.handleChange(event.target.value)}
-                                maxLength={MAX_USERNAME}
+                                maxLength={USERNAME_LENGTH.max}
                               />
                               <FieldError className="text-xs" errors={field.state.meta.errors} />
                               <p

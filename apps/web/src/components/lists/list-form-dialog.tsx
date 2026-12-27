@@ -19,8 +19,8 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import {
   StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
+  neverShowsSuccess,
+  loadingWhileSubmitting,
   useButtonStatus,
 } from "@/components/ui/status-button";
 import { Textarea } from "@/components/ui/textarea";
@@ -108,7 +108,7 @@ function ListForm({
     onSubmit: ({ value }) =>
       run(
         () => onSubmit({ title: value.title.trim(), description: value.description.trim() }),
-        closesOnSuccess,
+        neverShowsSuccess,
       ),
   });
 
@@ -166,7 +166,7 @@ function ListForm({
             </DialogClose>
             <StatusButton
               type="submit"
-              status={formSubmitStatus(status, isSubmitting)}
+              status={loadingWhileSubmitting(status, isSubmitting)}
               disabled={!canSubmit}
             >
               {submitLabel}

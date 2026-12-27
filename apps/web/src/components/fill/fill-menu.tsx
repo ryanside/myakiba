@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Rating } from "@/components/ui/rating";
-import { closesOnSuccess, StatusButton, useButtonStatus } from "@/components/ui/status-button";
+import { neverShowsSuccess, StatusButton, useButtonStatus } from "@/components/ui/status-button";
 import type { ButtonStatus } from "@/components/ui/status-button";
 import { SuggestionsHost } from "@/components/ui/suggest-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -83,7 +83,7 @@ function FillForm<Field extends FillFieldId>({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving || group.refusal !== undefined || prepared.isErr()) return;
-    const saved = await run(prepared.value.run, closesOnSuccess);
+    const saved = await run(prepared.value.run, neverShowsSuccess);
     if (saved.isErr()) return;
     onDone();
   };

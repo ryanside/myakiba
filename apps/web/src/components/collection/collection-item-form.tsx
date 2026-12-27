@@ -15,8 +15,8 @@ import {
 import { Button } from "../ui/button";
 import {
   StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
+  neverShowsSuccess,
+  loadingWhileSubmitting,
   useButtonStatus,
 } from "../ui/status-button";
 import { CountInput } from "@/components/ui/count-input";
@@ -111,7 +111,7 @@ function CollectionItemFormContent({
         }
         close();
         return Result.ok();
-      }, closesOnSuccess),
+      }, neverShowsSuccess),
   });
 
   const {
@@ -490,7 +490,7 @@ function CollectionItemFormContent({
             children={([canSubmit, isSubmitting]) => (
               <StatusButton
                 type="submit"
-                status={formSubmitStatus(buttonStatus, isSubmitting)}
+                status={loadingWhileSubmitting(buttonStatus, isSubmitting)}
                 disabled={!canSubmit}
                 className="w-full flex-1"
               >

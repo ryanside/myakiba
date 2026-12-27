@@ -1,5 +1,9 @@
 import type { InferOk } from "better-result";
-import { formSubmitStatus, StatusButton, useButtonStatus } from "@/components/ui/status-button";
+import {
+  loadingWhileSubmitting,
+  StatusButton,
+  useButtonStatus,
+} from "@/components/ui/status-button";
 import { useGlide } from "@/hooks/use-glide";
 import { useCommitAdd } from "@/data/resources/add";
 import { cn } from "@/lib/utils";
@@ -59,7 +63,7 @@ export function CommitButton({
     <div ref={glide} className="ms-auto flex">
       <StatusButton
         type="button"
-        status={formSubmitStatus(status, commit.isPendingOnAnyPage)}
+        status={loadingWhileSubmitting(status, commit.isPendingOnAnyPage)}
         disabled={plan.kind === "blocked" || loading}
         className="w-full min-w-0"
         onClick={handleCommit}

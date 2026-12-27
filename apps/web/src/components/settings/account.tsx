@@ -21,8 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
+  neverShowsSuccess,
+  loadingWhileSubmitting,
   useButtonStatus,
 } from "@/components/ui/status-button";
 import { toast } from "@/components/ui/toast";
@@ -221,7 +221,7 @@ function ChangePasswordDialog() {
         }),
     },
     onSubmit: async ({ value, formApi }) => {
-      const changed = await run(() => changePassword.run(value), closesOnSuccess);
+      const changed = await run(() => changePassword.run(value), neverShowsSuccess);
       if (changed.isErr()) {
         const message = changed.error.message;
         formApi.setFieldMeta("currentPassword", (meta) => ({
@@ -272,7 +272,7 @@ function ChangePasswordDialog() {
           <DialogFooter>
             <form.Subscribe selector={(state) => state.isSubmitting}>
               {(isSubmitting) => (
-                <StatusButton type="submit" status={formSubmitStatus(status, isSubmitting)}>
+                <StatusButton type="submit" status={loadingWhileSubmitting(status, isSubmitting)}>
                   Change password
                 </StatusButton>
               )}
