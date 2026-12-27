@@ -21,11 +21,12 @@ Object.assign(globalThis, { jest });
 setDefaultTimeout(30_000);
 const { configure } = await import("@testing-library/dom");
 const REAL_WAIT = { asyncUtilTimeout: 4000 };
+const FAKE_WAIT = { asyncUtilTimeout: 1000 };
 configure(REAL_WAIT);
 const { useFakeTimers, useRealTimers } = jest;
 Object.assign(jest, {
   useFakeTimers(...options: Parameters<typeof useFakeTimers>) {
-    configure({ asyncUtilTimeout: 1000 });
+    configure(FAKE_WAIT);
     return useFakeTimers.apply(jest, options);
   },
   useRealTimers() {
