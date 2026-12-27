@@ -115,7 +115,7 @@ export function createCollectionColumns({
       size: 280,
       meta: {
         headerTitle: "Item",
-        skeleton: <Skeleton className="h-6 my-1.5 w-2/3" />,
+        skeleton: <Skeleton className="my-1.5 h-6.25 w-2/3" />,
       },
     },
     {

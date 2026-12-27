@@ -160,6 +160,7 @@ const SURFACES: readonly Surface[] = [
     diagnostic: "Failed to get order items",
     ui: () => (
       <OrderItemSubDataGrid
+        itemCount={1}
         orderId="od-1"
         selectedOrderIdByCollectionId={new Map()}
         setSelectedOrderIdByCollectionId={() => {}}

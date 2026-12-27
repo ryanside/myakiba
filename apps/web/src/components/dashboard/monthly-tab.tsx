@@ -6,9 +6,11 @@ import { CostBreakdown } from "@/components/dashboard/cost-breakdown";
 import OrderKanban from "@/components/dashboard/order-kanban";
 import { ReleaseCalendar } from "@/components/dashboard/release-calendar";
 import { ShopBreakdown } from "@/components/dashboard/shop-breakdown";
+import { DashboardBoard, DashboardPanels } from "@/components/dashboard/tab-layout";
 import { KPICard, KPIGroup } from "@/components/ui/kpi-card";
 import type { DateFormat, Currency } from "@myakiba/contracts/shared/types";
 import { LoadError } from "@/components/page-states";
+import { MONTH_NAMES } from "@/lib/date-display";
 import type { MonthlyData } from "@/queries/dashboard";
 
 interface MonthlyTabProps {
@@ -60,6 +62,7 @@ export function MonthlyTab({
     columnTotals: { Ordered: 0, Shipped: 0, Owned: 0 },
   };
   const { start, end } = getDateOnlyMonthBounds(year, month);
+  const monthName = MONTH_NAMES[month - 1] ?? "";
   const releasing = { releaseDateStart: start, releaseDateEnd: end };
 
   return (
@@ -93,7 +96,7 @@ export function MonthlyTab({
           }}
         />
       </KPIGroup>
-      <div className="mt-2 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-3">
+      <DashboardPanels>
         <ShopBreakdown
           data={shopBreakdown}
           currency={currency}
@@ -107,8 +110,8 @@ export function MonthlyTab({
           isLoading={isLoading}
         />
         <ReleaseCalendar currency={currency} month={month} year={year} />
-      </div>
-      <section className="flex flex-col gap-3">
+      </DashboardPanels>
+      <DashboardBoard title={`Orders in ${monthName}`} isLoading={isLoading}>
         <OrderKanban
           orders={orders}
           columnTotals={columnTotals}
@@ -117,11 +120,16 @@ export function MonthlyTab({
             Shipped: { status: ["Shipped"], ...releasing },
             Owned: { status: ["Owned"], colDateStart: start, colDateEnd: end },
           }}
+          scopes={{
+            Ordered: `Releasing in ${monthName}`,
+            Shipped: `Releasing in ${monthName}`,
+            Owned: `Collected in ${monthName}`,
+          }}
           isLoading={isLoading}
           currency={currency}
           dateFormat={dateFormat}
         />
-      </section>
+      </DashboardBoard>
     </>
   );
 }

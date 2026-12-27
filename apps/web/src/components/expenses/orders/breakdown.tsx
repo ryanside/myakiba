@@ -34,7 +34,7 @@ export function Breakdown({
   return (
     <ExpensePanel
       title="Spend by cost type"
-      className="min-h-80"
+      className="min-h-80 max-lg:order-first"
       panelClassName="flex flex-col gap-3"
     >
       <BreakdownChart data={entries} isLoading={isLoading} emptyMessage="No paid order costs.">

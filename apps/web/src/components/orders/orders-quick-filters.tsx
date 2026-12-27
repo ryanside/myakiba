@@ -1,5 +1,6 @@
 import { useOrdersFilters } from "@/hooks/use-orders";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
+import type { OrdersPageSearch } from "@myakiba/contracts/orders/schema";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import { QuickFilterChips } from "../quick-filter-chips";
 
@@ -23,6 +24,16 @@ function newlyPressedPaidChip(
   current: PaidChip | undefined,
 ): PaidChip | undefined {
   return pressed.find((chip) => chip !== current) ?? pressed[0];
+}
+
+export function chipFilters(filters: OrdersPageSearch): OrdersPageSearch {
+  return {
+    ...filters,
+    status: undefined,
+    paid: undefined,
+    overdue: undefined,
+    releaseMonth: filters.releaseMonth === "this" ? undefined : filters.releaseMonth,
+  };
 }
 
 export function OrdersQuickFilters(): React.ReactElement {

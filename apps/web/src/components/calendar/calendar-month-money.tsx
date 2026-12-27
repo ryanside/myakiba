@@ -17,11 +17,12 @@ export function CalendarMonthMoney({
   currency,
   locale,
 }: CalendarMonthMoneyProps): ReactNode {
-  if (isPending) return <Skeleton className="h-5 w-64 max-w-full" />;
-  if (!money || money.orderCount === 0) return null;
+  if (isPending) return <Skeleton className="h-5 w-64 max-w-full max-sm:h-11 max-sm:w-40" />;
+  if (!money || money.orderCount === 0)
+    return <div aria-hidden="true" className="h-5 w-64 max-w-full max-sm:h-11" />;
 
   return (
-    <dl className="animate-data-in flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <dl className="animate-data-in flex gap-x-4 gap-y-1 text-sm max-sm:flex-col">
       <Amount label="Order Total" value={money.orderTotal} currency={currency} locale={locale} />
       <Amount label="Unpaid Costs" value={money.unpaidCosts} currency={currency} locale={locale} />
     </dl>

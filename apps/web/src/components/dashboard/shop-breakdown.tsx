@@ -55,6 +55,7 @@ export function ShopBreakdown({
           data={entries}
           isLoading={Boolean(isLoading)}
           emptyMessage="No orders this month"
+          variant="scrollable"
         >
           {({ item, rowProps, markerProps }) => (
             <div {...rowProps}>

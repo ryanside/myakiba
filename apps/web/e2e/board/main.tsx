@@ -27,7 +27,13 @@ const app = createRoute({
     </main>
   ),
   beforeLoad: () => ({
-    session: { user: { username: "miku", currency: "USD", dateFormat: "MM/DD/YYYY" } },
+    session: {
+      user: {
+        username: "hatsune_miku_collector_since_2007",
+        currency: "USD",
+        dateFormat: "MM/DD/YYYY",
+      },
+    },
   }),
 });
 function placeInApp<TRoute extends AnyRoute>(route: TRoute, path: string): TRoute {

@@ -13,6 +13,7 @@ import { items, refreshItemCommand } from "@/data/resources/item";
 import { itemListTargets, preloadItemLists } from "@/data/resources/lists";
 import { InLists } from "@/components/lists/in-lists";
 import { shownMessageOf } from "@/data/api";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/(app)/item_/$externalId")({
   parseParams: ({ externalId }) => {
@@ -116,7 +117,7 @@ function RouteComponent(): ReactNode {
         isWishlisted={data?.isWishlisted ?? false}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-5">
+      <div className={cn("grid grid-cols-1 lg:grid-cols-5", !item && "max-sm:invisible")}>
         <ItemDetails item={item} isLoading={isPending} />
         <ItemCollection
           item={item}

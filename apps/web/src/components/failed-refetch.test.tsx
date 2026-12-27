@@ -119,6 +119,7 @@ test.each([
         value={{ isOrderPending: () => false, isCollectionItemPending: () => false }}
       >
         <OrderItemSubDataGrid
+          itemCount={1}
           orderId="od-1"
           selectedOrderIdByCollectionId={new Map()}
           setSelectedOrderIdByCollectionId={() => {}}
