@@ -6468,6 +6468,14 @@
         "a write whose own feedback ends after its account went away says and changes nothing more",
         "a write whose own feedback fails after its account went away says and changes nothing more"
       ]
+    },
+    {
+      "fix": "445a5a31c62cd868f0146d35dac9e1b872acd440",
+      "bug": "When a second account signed in and out again before its page opened, the first account's page came back and could show the second one's data.",
+      "test": "apps/web/src/components/auth/shown-account.test.tsx",
+      "fixed": [
+        "Alice's page does not come back with Bob's data when he signs out before his page opens"
+      ]
     }
   ]
 }
