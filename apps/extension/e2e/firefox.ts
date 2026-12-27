@@ -302,9 +302,12 @@ export async function launchFirefox(executable: string) {
     },
 
     async close(): Promise<void> {
-      await send("browser.close", {}, ignored);
-      await Promise.race([firefox.exited, Bun.sleep(5000)]);
-      await quit();
+      try {
+        await send("browser.close", {}, ignored);
+        await Promise.race([firefox.exited, Bun.sleep(5000)]);
+      } finally {
+        await quit();
+      }
     },
   };
 }
