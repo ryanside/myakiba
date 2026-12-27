@@ -200,7 +200,7 @@ const STEPS = {
     }
     await tx.unsafe(`
       CREATE TEMP TABLE ownership_pair ON COMMIT DROP AS
-      SELECT r.user_id, r.item_id, ${copyId("item", "r.user_id", "r.item_id")} AS copy_id
+      SELECT r.user_id, r.item_id, ${repeatableCopyId("item", "r.user_id", "r.item_id")} AS copy_id
       FROM (
         SELECT user_id, item_id FROM collection
         UNION SELECT user_id, item_id FROM wishlist_item
@@ -236,7 +236,7 @@ const STEPS = {
   async copyEntries(tx, run) {
     await tx.unsafe(`
       CREATE TEMP TABLE ownership_entry_pair ON COMMIT DROP AS
-      SELECT DISTINCT p.user_id, l.entry_id, ${copyId("entry", "p.user_id", "l.entry_id")} AS copy_id
+      SELECT DISTINCT p.user_id, l.entry_id, ${repeatableCopyId("entry", "p.user_id", "l.entry_id")} AS copy_id
       FROM ownership_pair p JOIN entry_to_item l ON l.item_id = p.item_id;
       CREATE UNIQUE INDEX ON ownership_entry_pair (user_id, entry_id);
       ANALYZE ownership_entry_pair;
@@ -266,7 +266,7 @@ const STEPS = {
     await tx.unsafe(`
       CREATE TEMP TABLE ownership_release_pair ON COMMIT DROP AS
       SELECT p.user_id, r.item_id, r.id AS release_id, p.copy_id AS copy_item_id,
-        ${copyId("release", "p.user_id", "r.id::text")} AS copy_id
+        ${repeatableCopyId("release", "p.user_id", "r.id::text")} AS copy_id
       FROM ownership_pair p JOIN item_release r ON r.item_id = p.item_id;
       CREATE UNIQUE INDEX ON ownership_release_pair (user_id, release_id);
       ANALYZE ownership_release_pair;
@@ -448,8 +448,13 @@ async function runSteps(tx: SQL, options: MigrationOptions): Promise<Run> {
   return run;
 }
 
-function copyId(kind: "item" | "entry" | "release", ownerId: string, originalId: string): string {
-  const text = `'${kind}:' || length(${ownerId}) || ':' || ${ownerId} || ':' || ${originalId}`;
+function repeatableCopyId(
+  kind: "item" | "entry" | "release",
+  ownerId: string,
+  originalId: string,
+): string {
+  const lengthPrefixedOwner = `length(${ownerId}) || ':' || ${ownerId}`;
+  const text = `'${kind}:' || ${lengthPrefixedOwner} || ':' || ${originalId}`;
   const hash = `encode(sha256(convert_to(${text}, 'UTF8')), 'hex')`;
   // A release id is a version 8 UUID, which `z.uuid()` accepts.
   if (kind === "release") {
