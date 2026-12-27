@@ -28,7 +28,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation } from "@/data/client";
 import { Captcha } from "@/components/auth/captcha";
-import { useErrorInUrl } from "@/hooks/use-google-error";
+import { useErrorTakenFromUrl } from "@/hooks/use-google-error";
 import { useResendVerification } from "@/hooks/use-resend-verification";
 import { settings } from "@/data/resources/settings";
 import { authClient, decodeAuth } from "@/lib/auth-client";
@@ -64,7 +64,7 @@ const EMAIL_ERRORS = new Map([
 ]);
 
 export function Account({ user }: { readonly user: User }) {
-  const error = useErrorInUrl(settingsRoute.useSearch({ select: (search) => search.error }));
+  const error = useErrorTakenFromUrl(settingsRoute.useSearch({ select: (search) => search.error }));
   const emailProblem = error === undefined ? undefined : EMAIL_ERRORS.get(error);
   return (
     <>

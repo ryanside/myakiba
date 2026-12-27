@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 
-export function useErrorInUrl(error: string | undefined) {
+export function useErrorTakenFromUrl(error: string | undefined) {
   const navigate = useNavigate();
   const [taken, setTaken] = useState(error);
   if (error !== undefined && error !== taken) setTaken(error);
@@ -26,5 +26,5 @@ export function useGoogleSignInError(error: string | undefined, failureTitle: st
       title: error === "access_denied" ? "Google sign-in wasn't finished" : failureTitle,
     });
   }, [error, failureTitle]);
-  useErrorInUrl(error);
+  useErrorTakenFromUrl(error);
 }

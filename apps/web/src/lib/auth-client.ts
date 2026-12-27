@@ -87,11 +87,15 @@ export async function endSession(
 ): Promise<Result<void, AuthRequestFailed>> {
   const ended = await decodeAuth(operation);
   if (ended.isErr()) return Result.err(ended.error);
+  staySignedOutUntilReload();
+  return Result.ok();
+}
+
+function staySignedOutUntilReload() {
   sessionStore.listen((state) => {
     if (state.data || state.error) settleSignedOut();
   });
   settleSignedOut();
-  return Result.ok();
 }
 
 function settleSignedOut() {
