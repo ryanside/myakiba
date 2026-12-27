@@ -5,9 +5,9 @@ import { query } from "@/domain/kernel";
 
 export const Settings = {
   accountType: query(
-    { action: "settings.getAccountType", failure: "Failed to check account type" },
+    { action: "settings.getAccountType", internalErrorMessage: "Failed to check account type" },
     async (scope) => {
-      const [credentialAccount] = await scope.tx
+      const [credentialAccount] = await scope.pool
         .select()
         .from(account)
         .where(and(eq(account.userId, scope.viewer.userId), eq(account.providerId, "credential")))

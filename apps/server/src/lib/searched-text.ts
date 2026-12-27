@@ -13,7 +13,7 @@ const ONE_OR_TWO = new RegExp(`^${WORD_CHARACTER}{1,2}$`, "u");
  * Only three letters or digits in a row are sure to give it a trigram of the text itself. For "sa",
  * "a__" or "..." it has none to look up and returns every user's rows.
  */
-export const holdsTrigram = (search: string): boolean => THREE_IN_A_ROW.test(search);
+export const trigramIndexNarrows = (search: string): boolean => THREE_IN_A_ROW.test(search);
 
 /**
  * Whether `%` can only match a text that contains the search. A text without these one or two
@@ -26,4 +26,4 @@ export const withoutTrigramIndex = (column: AnyPgColumn): SQL => sql`(${column} 
 export const containing = (search: string) => `%${search.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`;
 
 export const searchedText = (column: AnyPgColumn, search: string): AnyPgColumn | SQL =>
-  holdsTrigram(search) ? column : withoutTrigramIndex(column);
+  trigramIndexNarrows(search) ? column : withoutTrigramIndex(column);

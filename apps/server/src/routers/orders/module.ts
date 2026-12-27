@@ -13,7 +13,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
+import { advanceReleaseDatesOfLockedOrders } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, listMember, order } from "@myakiba/db/schema/figure";
 import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type {
@@ -200,12 +200,12 @@ async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
 }
 
 const orderItemRows = (
-  { tx, viewer }: { readonly tx: ReadTx; readonly viewer: Viewer },
+  { pool, viewer }: { readonly pool: ReadTx; readonly viewer: Viewer },
   orderId: string,
   fields: typeof orderItemRow,
   among?: SQL,
 ) =>
-  tx
+  pool
     .select(fields)
     .from(collection)
     .innerJoin(item, eq(collection.itemId, item.id))
@@ -345,11 +345,11 @@ async function editOrder(
 
 export const Orders = {
   ids: query(
-    { action: "orders.ids", failure: "Failed to get orders" },
+    { action: "orders.ids", internalErrorMessage: "Failed to get orders" },
     async (scope, input: OrdersQuery) => {
       const userId = scope.viewer.userId;
       const rows = (fields: typeof orderRow) =>
-        scope.tx
+        scope.pool
           .select(fields)
           .from(order)
           .leftJoin(collection, eq(order.id, collection.orderId))
@@ -370,7 +370,7 @@ export const Orders = {
         { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
           select: orderRow,
-          first: HEAD,
+          onlyOnFirst: HEAD,
           rows,
           sortBy: {
             manual: order.manualRank,
@@ -409,22 +409,22 @@ export const Orders = {
   ),
 
   rows: query(
-    { action: "orders.rows", failure: "Failed to get orders" },
+    { action: "orders.rows", internalErrorMessage: "Failed to get orders" },
     async (scope, { ids }: { readonly ids: readonly string[] }) =>
-      Result.ok(await ordersById(scope.tx, scope.viewer.userId, ids)),
+      Result.ok(await ordersById(scope.pool, scope.viewer.userId, ids)),
   ),
 
   get: query(
-    { action: "orders.get", failure: "Failed to get order" },
+    { action: "orders.get", internalErrorMessage: "Failed to get order" },
     async (scope, input: { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
-      const [found] = await ordersById(scope.tx, scope.viewer.userId, [input.orderId]);
+      const [found] = await ordersById(scope.pool, scope.viewer.userId, [input.orderId]);
       return found ? Result.ok(found) : Result.err(new OrderNotFound());
     },
   ),
 
   items: query(
-    { action: "orders.items", failure: "Failed to get order items" },
+    { action: "orders.items", internalErrorMessage: "Failed to get order items" },
     async (scope, input: OrderItemsQuery & { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
       const { items, totalCount } = await paginate(
@@ -443,14 +443,14 @@ export const Orders = {
   ),
 
   itemIds: query(
-    { action: "orders.item_ids", failure: "Failed to get order items" },
+    { action: "orders.item_ids", internalErrorMessage: "Failed to get order items" },
     async (scope, { orderId, ...sorting }: OrderItemIdsQuery & { readonly orderId: string }) => {
       scope.log.set({ order: { id: orderId } });
       const page = await paginate(
         { sort: sorting.sort, order: directionOf(sorting), ...EVERY_MATCH },
         {
           select: orderItemRow,
-          first: HEAD,
+          onlyOnFirst: HEAD,
           rows: (fields) => orderItemRows(scope, orderId, fields),
           sortBy: orderItemSortBy,
           tiebreak: orderItemTiebreak,
@@ -463,7 +463,7 @@ export const Orders = {
   ),
 
   itemRows: query(
-    { action: "orders.item_rows", failure: "Failed to get order items" },
+    { action: "orders.item_rows", internalErrorMessage: "Failed to get order items" },
     async (scope, input: { readonly orderId: string; readonly ids: readonly string[] }) => {
       scope.log.set({ order: { id: input.orderId } });
       const found = await orderItemRows(
@@ -477,10 +477,10 @@ export const Orders = {
   ),
 
   itemReleases: query(
-    { action: "orders.item_releases", failure: "Failed to get order item releases" },
+    { action: "orders.item_releases", internalErrorMessage: "Failed to get order item releases" },
     async (scope, input: { readonly orderId: string }) => {
       scope.log.set({ order: { id: input.orderId } });
-      const releases = await scope.tx
+      const releases = await scope.pool
         .select({
           releaseDate: releaseDateOf(item_release.date, item_release.datePrecision),
           itemImage: itemImageSql().as("item_image"),
@@ -498,10 +498,10 @@ export const Orders = {
   ),
 
   mergeDraft: query(
-    { action: "orders.merge_draft", failure: "Couldn't load the orders to merge." },
+    { action: "orders.merge_draft", internalErrorMessage: "Couldn't load the orders to merge." },
     async (scope, input: { readonly orderIds: string[] }) => {
       scope.log.set({ draft: { orderCount: input.orderIds.length } });
-      const sources = await scope.tx
+      const sources = await scope.pool
         .select({
           shop: order.shop,
           status: order.status,
@@ -528,10 +528,10 @@ export const Orders = {
   ),
 
   newOrderDraft: query(
-    { action: "orders.new_order_draft", failure: "Couldn't load the selected items." },
+    { action: "orders.new_order_draft", internalErrorMessage: "Couldn't load the selected items." },
     async (scope, input: { readonly collectionIds: string[] }) => {
       scope.log.set({ draft: { itemCount: input.collectionIds.length } });
-      const items = await scope.tx
+      const items = await scope.pool
         .select({
           shop: collection.shop,
           status: collection.status,
@@ -559,7 +559,7 @@ export const Orders = {
   ),
 
   merge: command(
-    { action: "orders.merge", failure: "Failed to merge orders" },
+    { action: "orders.merge", internalErrorMessage: "Failed to merge orders" },
     async (
       scope,
       input: {
@@ -597,7 +597,7 @@ export const Orders = {
         .returning({ id: collection.id });
       await repointTrash(scope.tx, userId, input.orderIds, inserted.id);
 
-      await advanceOrderReleaseDatesForCollectionItems(
+      await advanceReleaseDatesOfLockedOrders(
         scope.tx,
         moved.map(({ id }) => id),
       );
@@ -610,7 +610,7 @@ export const Orders = {
   ),
 
   split: command(
-    { action: "orders.split", failure: "Failed to split orders" },
+    { action: "orders.split", internalErrorMessage: "Failed to split orders" },
     async (
       scope,
       input: {
@@ -635,14 +635,14 @@ export const Orders = {
         );
 
       await scope.tx.update(collection).set({ orderId: inserted.id, orderRank: null }).where(items);
-      await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
+      await advanceReleaseDatesOfLockedOrders(scope.tx, input.collectionIds);
 
       return Result.ok("Items split successfully" as const);
     },
   ),
 
   moveItems: command(
-    { action: "orders.move_items", failure: "Failed to move items" },
+    { action: "orders.move_items", internalErrorMessage: "Failed to move items" },
     async (
       scope,
       input: {
@@ -684,13 +684,13 @@ export const Orders = {
           orderRank: sql`CASE WHEN ${collection.orderId} = ${input.targetOrderId} THEN ${collection.orderRank} END`,
         })
         .where(movable);
-      await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
+      await advanceReleaseDatesOfLockedOrders(scope.tx, input.collectionIds);
       return Result.ok("Items moved successfully" as const);
     },
   ),
 
   move: command(
-    { action: "orders.move", failure: "Failed to move orders" },
+    { action: "orders.move", internalErrorMessage: "Failed to move orders" },
     async (scope, input: PositionOrderInput) => {
       scope.log.set({ orders: { movedCount: input.movedIds.length } });
       const rows = await lockInManualOrder(scope.tx, {
@@ -708,7 +708,7 @@ export const Orders = {
   ),
 
   moveOrderItems: command(
-    { action: "orders.move_order_items", failure: "Failed to move order items" },
+    { action: "orders.move_order_items", internalErrorMessage: "Failed to move order items" },
     async (scope, { orderId, ...move }: PositionOrderInput & { readonly orderId: string }) => {
       const userId = scope.viewer.userId;
       scope.log.set({ order: { id: orderId }, orders: { movedCount: move.movedIds.length } });
@@ -734,7 +734,7 @@ export const Orders = {
   ),
 
   update: command(
-    { action: "orders.update", failure: "Failed to update order" },
+    { action: "orders.update", internalErrorMessage: "Failed to update order" },
     async (scope, input: OrderEditInput) => {
       scope.log.set({ order: { id: input.orderId } });
       const edited = await editOrder(scope.tx, scope.viewer.userId, input);
@@ -743,7 +743,7 @@ export const Orders = {
   ),
 
   moveOnBoard: command(
-    { action: "orders.move_on_board", failure: "Failed to move order" },
+    { action: "orders.move_on_board", internalErrorMessage: "Failed to move order" },
     async (
       scope,
       {
@@ -780,7 +780,7 @@ export const Orders = {
   ),
 
   fill: command(
-    { action: "orders.fill", failure: "Failed to fill orders" },
+    { action: "orders.fill", internalErrorMessage: "Failed to fill orders" },
     async (scope, input: FillOrdersBody & { readonly today: string }) => {
       const userId = scope.viewer.userId;
       scope.log.set({ orders: { fill: input.fill.field, orderCount: input.orderIds.length } });
@@ -818,7 +818,7 @@ export const Orders = {
   ),
 
   remove: command(
-    { action: "orders.delete_many", failure: "Failed to delete orders" },
+    { action: "orders.delete_many", internalErrorMessage: "Failed to delete orders" },
     async (scope, input: { readonly orderIds: string[] }) => {
       const userId = scope.viewer.userId;
       scope.log.set({ delete: { orderCount: input.orderIds.length } });
@@ -881,7 +881,7 @@ export const Orders = {
   ),
 
   removeItems: command(
-    { action: "orders.delete_items", failure: "Failed to delete order items" },
+    { action: "orders.delete_items", internalErrorMessage: "Failed to delete order items" },
     async (scope, input: { readonly collectionIds: string[] }) => {
       scope.log.set({ delete: { itemCount: input.collectionIds.length } });
       const removed = await removeItems(scope.tx, scope.viewer.userId, input.collectionIds);
@@ -890,7 +890,7 @@ export const Orders = {
   ),
 
   removeItem: command(
-    { action: "orders.delete_item", failure: "Failed to delete order item" },
+    { action: "orders.delete_item", internalErrorMessage: "Failed to delete order item" },
     async (scope, input: { readonly orderId: string; readonly collectionId: string }) => {
       scope.log.set({ order: { id: input.orderId }, item: { collectionId: input.collectionId } });
       const removed = await removeItems(

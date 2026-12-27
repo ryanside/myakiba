@@ -31,11 +31,11 @@ function ordersReleasingIn(userId: string, { month, year, paid }: CalendarMoneyQ
 
 export const Calendar = {
   items: query(
-    { action: "calendar.get", failure: "Failed to get calendar items" },
+    { action: "calendar.get", internalErrorMessage: "Failed to get calendar items" },
     async (scope, input: CalendarQuery) => {
       scope.log.set({ calendar: { view: input.view, month: input.month, year: input.year } });
 
-      const items = await scope.tx
+      const items = await scope.pool
         .select({
           releaseId: item_release.id,
           itemId: item.id,
@@ -53,7 +53,7 @@ export const Calendar = {
           and(
             releasesIn(input),
             exists(
-              scope.tx
+              scope.pool
                 .select({ collectionId: collection.id })
                 .from(collection)
                 .leftJoin(...itemOrderJoin)
@@ -77,11 +77,11 @@ export const Calendar = {
   ),
 
   orders: query(
-    { action: "calendar.get", failure: "Failed to get calendar orders" },
+    { action: "calendar.get", internalErrorMessage: "Failed to get calendar orders" },
     async (scope, input: CalendarQuery) => {
       scope.log.set({ calendar: { view: input.view, month: input.month, year: input.year } });
 
-      const rows = await scope.tx
+      const rows = await scope.pool
         .select({
           orderId: order.id,
           title: order.title,
@@ -107,11 +107,11 @@ export const Calendar = {
   ),
 
   money: query(
-    { action: "calendar.money.get", failure: "Failed to get the month's costs" },
+    { action: "calendar.money.get", internalErrorMessage: "Failed to get the month's costs" },
     async (scope, input: CalendarMoneyQuery) => {
       scope.log.set({ calendar: { month: input.month, year: input.year } });
       const [totals] = await selectOrderTotals(
-        scope.tx,
+        scope.pool,
         ordersReleasingIn(scope.viewer.userId, input),
       );
       return Result.ok(totals ?? { orderCount: 0, orderTotal: 0, unpaidCosts: 0 });
@@ -119,12 +119,12 @@ export const Calendar = {
   ),
 
   wishlist: query(
-    { action: "calendar.wishlist.get", failure: "Failed to get Wishlist releases" },
+    { action: "calendar.wishlist.get", internalErrorMessage: "Failed to get Wishlist releases" },
     async (scope, input: CalendarMonth) => {
       scope.log.set({ calendar: { month: input.month, year: input.year } });
-      const priced = latestRelease(scope.tx);
+      const priced = latestRelease(scope.pool);
 
-      const releases = await scope.tx
+      const releases = await scope.pool
         .select({
           releaseId: item_release.id,
           itemId: item.id,

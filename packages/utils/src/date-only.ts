@@ -68,15 +68,12 @@ export function normalizeMfcDate(dateStr: string): MfcDate | null {
     : null;
 }
 
-const EARLIEST_MFC_YEAR = 1000;
-
 function mfcDate(
   year: number,
   month: number,
   day: number,
   precision: MfcDate["precision"],
 ): MfcDate | null {
-  if (year < EARLIEST_MFC_YEAR) return null;
   const isoDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   return DATE_ONLY_SCHEMA.safeParse(isoDate).success ? { start: isoDate, precision } : null;
 }

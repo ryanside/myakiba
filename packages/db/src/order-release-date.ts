@@ -40,7 +40,7 @@ export async function lockCollectionItemsAfterTheirOrders(
   }
 }
 
-export async function advanceOrderReleaseDatesForCollectionItems(
+export async function advanceReleaseDatesOfLockedOrders(
   tx: Tx,
   collectionItemIds: readonly string[],
 ): Promise<void> {

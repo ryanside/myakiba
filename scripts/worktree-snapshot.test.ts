@@ -3,7 +3,7 @@ import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
-import { snapshotWorkingTree } from "./worktree-snapshot";
+import { commitWhatGitAddSees } from "./worktree-snapshot";
 
 const repos: string[] = [];
 
@@ -33,7 +33,7 @@ async function repo(files: Record<string, string>) {
 
   async function snapshot() {
     const before = await readIndex();
-    const commit = await snapshotWorkingTree(dir);
+    const commit = await commitWhatGitAddSees(dir);
     expect(await readIndex()).toEqual(before);
     const listing = await git("ls-tree", "-r", "--name-only", commit);
     return {
@@ -120,8 +120,8 @@ test("a snapshot commits on a machine with no Git identity", async () => {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !/^(GIT_|EMAIL$)/.test(name)),
   );
-  const script = `import { snapshotWorkingTree } from ${JSON.stringify(path.join(import.meta.dir, "worktree-snapshot.ts"))};
-console.log(await snapshotWorkingTree(process.cwd()));`;
+  const script = `import { commitWhatGitAddSees } from ${JSON.stringify(path.join(import.meta.dir, "worktree-snapshot.ts"))};
+console.log(await commitWhatGitAddSees(process.cwd()));`;
   const result = await $`bun -e ${script}`
     .cwd(dir)
     .env({ ...env, HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_NOSYSTEM: "1" })

@@ -5,33 +5,37 @@ type TestReplayEntry = {
   test: string;
   fixed: string[];
   testAt?: string;
-  atHead?: string[];
-  head?: { test: string; fixed: string[]; reason: string }[];
+  headTestNames?: string[];
+  renamedHeadCoverage?: { test: string; fixed: string[]; reason: string }[];
   reason?: string;
 };
 
-export type TestReplay = Omit<TestReplayEntry, "base" | "testAt" | "atHead"> & { base: string } & (
-    | { testAt: string; atHead: string[] }
-    | { testAt?: never; atHead?: never }
-  );
+export type TestReplay = Omit<TestReplayEntry, "base" | "testAt" | "headTestNames"> & {
+  base: string;
+} & ({ testAt: string; headTestNames: string[] } | { testAt?: never; headTestNames?: never });
 
 function parseTestReplay(
-  { base, testAt, atHead, ...entry }: TestReplayEntry,
+  { base, testAt, headTestNames, ...entry }: TestReplayEntry,
   index: number,
 ): TestReplay {
   const invalid = (message: string) => new Error(`scripts/replays.json test[${index}]: ${message}`);
-  if (atHead !== undefined && testAt === undefined) {
-    throw invalid("atHead requires testAt");
+  if (headTestNames !== undefined && testAt === undefined) {
+    throw invalid("headTestNames requires testAt");
   }
-  if (atHead !== undefined && (!Array.isArray(atHead) || atHead.length === 0)) {
-    throw invalid("atHead must not be empty and must be a list of test names");
+  if (
+    headTestNames !== undefined &&
+    (!Array.isArray(headTestNames) || headTestNames.length === 0)
+  ) {
+    throw invalid("headTestNames must not be empty and must be a list of test names");
   }
   const parent = entry.fix === "WORKTREE" ? base : `${entry.fix}^`;
   if (!parent) {
     throw invalid("a WORKTREE replay needs a base revision");
   }
   const replay = { ...entry, base: parent };
-  return testAt === undefined ? replay : { ...replay, testAt, atHead: atHead ?? replay.fixed };
+  return testAt === undefined
+    ? replay
+    : { ...replay, testAt, headTestNames: headTestNames ?? replay.fixed };
 }
 
 export function parseReplays({ test }: { test: TestReplayEntry[] }) {

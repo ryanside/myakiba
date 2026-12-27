@@ -317,7 +317,7 @@ const monthlyShopBreakdownRead = prepared("monthly_shop_breakdown", (tx) => {
 
 export const Dashboard = {
   overview: query(
-    { action: "get_dashboard", failure: "Failed to get dashboard data" },
+    { action: "get_dashboard", internalErrorMessage: "Failed to get dashboard data" },
     async (scope) => {
       const userId = scope.viewer.userId;
       const now = new Date();
@@ -421,7 +421,7 @@ export const Dashboard = {
   ),
 
   releaseCalendar: query(
-    { action: "get_release_calendar", failure: "Failed to get release calendar data" },
+    { action: "get_release_calendar", internalErrorMessage: "Failed to get release calendar data" },
     async (scope, input: MonthQuery) => {
       scope.log.set({ query: { month: input.month, year: input.year } });
       const userId = scope.viewer.userId;
@@ -438,7 +438,10 @@ export const Dashboard = {
   ),
 
   monthly: query(
-    { action: "get_monthly_dashboard", failure: "Failed to get monthly dashboard data" },
+    {
+      action: "get_monthly_dashboard",
+      internalErrorMessage: "Failed to get monthly dashboard data",
+    },
     async (scope, input: MonthQuery) => {
       scope.log.set({ query: { month: input.month, year: input.year } });
       const userId = scope.viewer.userId;

@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import { installOwnerGuards } from "../item-ownership/guards";
 import { migrateItemOwnership } from "../item-ownership/migrate";
 import { migratePaid } from "../paid/migrate";
-import { markOrderPaid, migrateOrderPaid } from "../paid/order-paid";
+import { migrateOrderPaid, writeOrderPaidMigratedComment } from "../paid/order-paid";
 import { migrateReleasePrecision } from "../release-precision/migrate";
 
 dotenv.config({
@@ -141,11 +141,15 @@ if (exitCode !== 0 || !completed) {
   ]);
 }
 
+async function addWhatPushCannotDeclare(sql: SQL): Promise<void> {
+  await writeOrderPaidMigratedComment(sql);
+  await installOwnerGuards(sql);
+  console.log("Item owner guards installed.");
+}
+
 const afterPush = new SQL({ url: databaseUrl });
 try {
-  await markOrderPaid(afterPush);
-  await installOwnerGuards(afterPush);
-  console.log("Item owner guards installed.");
+  await addWhatPushCannotDeclare(afterPush);
 } finally {
   await afterPush.close();
 }

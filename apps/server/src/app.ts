@@ -59,7 +59,7 @@ const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 const WEB_ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com/beacon.min.js/";
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gu;
 
-function contentSecurityPolicy(html: string): string {
+function policyAllowingInlineScriptsOf(html: string): string {
   const hashes = [...html.matchAll(INLINE_SCRIPT)].map(
     ([, script = ""]) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`,
   );
@@ -86,17 +86,19 @@ const serveIndexHtml = async (
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-security-policy": contentSecurityPolicy(html),
+      "content-security-policy": policyAllowingInlineScriptsOf(html),
       "x-frame-options": "DENY",
     },
   });
 };
 
+const REFUSED_TYPE_WEIGHT = /^q=0(\.0{0,3})?$/u;
+
 function acceptsHtml(accept: string | null): boolean {
   if (accept === null || accept.trim() === "") return true;
   return accept.split(",").some((range) => {
     const [type = "", ...params] = range.split(";").map((part) => part.trim().toLowerCase());
-    if (params.some((param) => /^q=0(\.0{0,3})?$/u.test(param))) return false;
+    if (params.some((param) => REFUSED_TYPE_WEIGHT.test(param))) return false;
     return type === "text/html" || type === "text/*" || type === "*/*";
   });
 }

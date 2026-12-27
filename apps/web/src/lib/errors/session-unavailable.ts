@@ -1,4 +1,4 @@
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
 export class SessionUnavailable extends tagged("SessionUnavailable")<{
   readonly message: string;

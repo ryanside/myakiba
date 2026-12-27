@@ -20,7 +20,7 @@ import {
   bodies,
   poolBodies,
   befores,
-  reservations,
+  committedStages,
   SNAPSHOT,
   snapshots,
   proceeding,
@@ -31,6 +31,7 @@ import type {
   AnyOp,
   CommandScope,
   Op,
+  PoolScope,
   Prepared,
   Placeholders,
 } from "./operations";
@@ -83,7 +84,8 @@ function bodyOf(op: AnyOp) {
 async function readPool(op: AnyOp, viewer: Viewer, input: never, log: RequestLogger) {
   const body = poolBodies.get(op);
   if (!body) panic(`${op.action} has no pool query body to run`);
-  return settle(await body({ viewer, tx: pool, read: readPrepared, log }, input));
+  const scope: PoolScope = { viewer, pool, read: readPrepared, log };
+  return settle(await body(scope as never, input));
 }
 
 async function runInTransaction(
@@ -98,7 +100,7 @@ async function runInTransaction(
     const first = await before(
       {
         viewer,
-        tx: pool,
+        pool,
         read: readPrepared,
         log,
         proceed: (value) => Result.ok(proceeding(value)),
@@ -108,12 +110,12 @@ async function runInTransaction(
     if (!isProceed(first)) return settle(first);
     handoff = first.value["~proceed"];
   }
-  const reservation = reservations.get(op);
-  if (reservation) {
-    const reserved = await db.transaction((tx) =>
-      reservation.reserve(tx, viewer, handoff as never),
+  const stages = committedStages.get(op);
+  if (stages) {
+    const committed = await db.transaction((tx) =>
+      stages.commitFirst(tx, viewer, handoff as never),
     );
-    const stored = await reservation.store(reserved as never);
+    const stored = await stages.store(committed as never);
     if (stored.isErr()) return settle(stored);
     handoff = stored.value;
   }
@@ -212,7 +214,7 @@ export async function serve<I, T, F extends AnyFailure, M extends string>(
       op.action,
       error instanceof Error ? error : new Error(String(error)),
     );
-    return status(500, op.failure) as ElysiaCustomStatusResponse<500, M>;
+    return status(500, op.internalErrorMessage) as ElysiaCustomStatusResponse<500, M>;
   }
 }
 
@@ -227,7 +229,17 @@ type Total =
   | { readonly value: SortColumn };
 type Totals = Readonly<Record<string, Total>>;
 
-type PageOf<TRows extends PgSelect, TTotals extends Totals> = Page<Awaited<TRows>[number]> & {
+type SortTerm = readonly [SortColumn, Direction];
+
+type NullPastFirst<TRow, TNames extends PropertyKey> = {
+  [K in keyof TRow]: K extends TNames ? TRow[K] | null : TRow[K];
+};
+
+type PageOf<
+  TRows extends PgSelect,
+  TTotals extends Totals,
+  TOnlyOnFirst extends PropertyKey = never,
+> = Page<NullPastFirst<Awaited<TRows>[number], TOnlyOnFirst>> & {
   readonly [K in keyof TTotals]: number;
 };
 
@@ -258,7 +270,8 @@ export async function paginateBy<
 >(
   window: { readonly limit: number; readonly offset: number },
   source: PageSource<TFields, TRows, TTotals> & {
-    readonly orderBy: readonly (readonly [SortColumn, Direction])[];
+    readonly orderBy: readonly SortTerm[];
+    readonly uniqueKey: SortTerm;
   },
 ): Promise<PageOf<TRows, TTotals>> {
   const keys = Object.keys(source.select);
@@ -272,7 +285,9 @@ export async function paginateBy<
   ];
   const totalKeys = totals.map(([key]) => key);
   const totalFields = Object.fromEntries(totals.map(([key, total]) => [`total_${key}`, total]));
-  const orderBy = source.orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by));
+  const orderBy = [...source.orderBy, source.uniqueKey].map(([by, direction]) =>
+    (direction === "asc" ? asc : desc)(by),
+  );
   const fields = { ...source.select, ...totalFields } satisfies Fields;
   const rows = source.rows(fields as TFields);
   // Postgres computes windows before DISTINCT, so the totals would count duplicates.
@@ -311,32 +326,35 @@ export function paginate<
   TFields extends Fields,
   TRows extends PgSelect,
   TTotals extends Totals = Record<never, never>,
+  TOnlyOnFirst extends keyof TFields = never,
 >(
   request: PageRequest<TSort>,
   source: PageSource<TFields, TRows, TTotals> & {
     readonly sortBy: { readonly [K in TSort]: SortColumn };
     readonly tiebreak: readonly [...SortColumn[], AnyPgColumn<{ isPrimaryKey: true }>];
-    readonly first?: { readonly count: number; readonly fields: readonly (keyof TFields)[] };
+    readonly onlyOnFirst?: { readonly count: number; readonly fields: readonly TOnlyOnFirst[] };
   },
-): Promise<PageOf<TRows, TTotals>> {
+): Promise<PageOf<TRows, TTotals, TOnlyOnFirst>> {
   const sort = source.sortBy[request.sort];
   const columns = [sort, ...source.tiebreak.filter((column) => column !== sort)];
-  const { first } = source;
+  const { onlyOnFirst } = source;
   const order = sql.join(columns.map(request.order === "asc" ? asc : desc), sql`, `);
-  const select = first
+  const select = onlyOnFirst
     ? Object.fromEntries(
         Object.entries(source.select).map(([key, field]) => [
           key,
-          first.fields.includes(key)
-            ? sql`CASE WHEN ROW_NUMBER() OVER (ORDER BY ${order}) <= ${first.count} THEN ${field} END`
+          onlyOnFirst.fields.some((name) => name === key)
+            ? sql`CASE WHEN ROW_NUMBER() OVER (ORDER BY ${order}) <= ${onlyOnFirst.count} THEN ${field} END`
             : field,
         ]),
       )
     : source.select;
-  return paginateBy(request, {
+  const page = paginateBy(request, {
     select: select as TFields,
     rows: source.rows,
-    orderBy: columns.map((column) => [column, request.order] as const),
+    orderBy: columns.slice(0, -1).map((column) => [column, request.order] as const),
+    uniqueKey: [columns.at(-1) ?? sort, request.order],
     totals: source.totals,
   });
+  return page as Promise<PageOf<TRows, TTotals, TOnlyOnFirst>>;
 }

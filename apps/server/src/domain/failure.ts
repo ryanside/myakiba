@@ -1,5 +1,5 @@
 import type { AnyTaggedError, TaggedErrorInstance } from "better-result";
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
 export type Category =
   | "bad_request"

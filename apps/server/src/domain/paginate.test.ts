@@ -52,7 +52,8 @@ test("a DISTINCT source panics, since its totals would count duplicates", async 
     {
       select: { name: paged.name },
       rows: (fields) => db.selectDistinct(fields).from(paged).$dynamic(),
-      orderBy: [[paged.name, "asc"]],
+      orderBy: [],
+      uniqueKey: [paged.name, "asc"],
     },
   );
   await expect(page).rejects.toThrow("cannot page a DISTINCT source");
@@ -72,7 +73,8 @@ test("a page past the end still answers a total that is a value joined to every 
     {
       select: { id: paged.id },
       rows: (fields) => db.select(fields).from(paged).crossJoin(names).$dynamic(),
-      orderBy: [[paged.id, "asc"]],
+      orderBy: [],
+      uniqueKey: [paged.id, "asc"],
       totals: { nameCount: { value: names.distinct } },
     },
   );
@@ -86,7 +88,8 @@ describe("a page past the end, read while rows arrive and leave", () => {
   const source = (tx: ReadTx) => ({
     select: { id: paged.id },
     rows: (fields: { readonly id: typeof paged.id }) => tx.select(fields).from(paged).$dynamic(),
-    orderBy: [[paged.id, "asc"]] as const,
+    orderBy: [],
+    uniqueKey: [paged.id, "asc"] as const,
   });
   const arriveThenLeave = async (statement: number) => {
     if (statement === EMPTY_PAGE_READ) await writer`insert into paged values (2, 'b')`;
@@ -110,8 +113,9 @@ describe("a page past the end, read while rows arrive and leave", () => {
   test("in a command's scope", async () => {
     await reset([[1, "a"]]);
     afterStatement = arriveThenLeave;
-    const op = command({ action: "test.page", failure: "Failed to page" }, async (scope) =>
-      Result.ok(await paginateBy({ limit: 1, offset: 1 }, source(scope.tx))),
+    const op = command(
+      { action: "test.page", internalErrorMessage: "Failed to page" },
+      async (scope) => Result.ok(await paginateBy({ limit: 1, offset: 1 }, source(scope.tx))),
     );
     const outcome = await run(
       Viewer.fromSession({ user: { id: "viewer-1" } }),

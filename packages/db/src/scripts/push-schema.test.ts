@@ -1,13 +1,18 @@
 import { expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { snapshot, testDatabases } from "../../test/database";
-import { MAIN_SCHEMA } from "../../test/main-schema";
+import { PRE_OWNERSHIP_MAIN_SCHEMA } from "../../test/main-schema";
 import { PUSH_TIMEOUT, dbPush } from "../../test/push";
 import { ownerGuardsInstalled, ownershipMismatches } from "../../test/ownership";
 import { isItemOwnershipMigrated } from "../item-ownership/migrate";
 import { seedSharedItems } from "../item-ownership/seed";
 
 const databases = testDatabases();
+
+const createTablePushAsksToDrop = async (sql: SQL) => {
+  await sql`CREATE TABLE stray (id integer)`;
+  await sql`INSERT INTO stray VALUES (1)`;
+};
 
 test(
   "db-push skips the migration on a fresh database and installs the guards; a second run changes nothing",
@@ -213,7 +218,10 @@ const migrationReport = (output: string) =>
     ?.replace(/"milliseconds":\d+/, '"milliseconds":0');
 
 const mainTemplate = () =>
-  databases.legacyTemplate((sql) => sql.unsafe(MAIN_SEED).then(() => {}), MAIN_SCHEMA);
+  databases.legacyTemplate(
+    (sql) => sql.unsafe(MAIN_SEED).then(() => {}),
+    PRE_OWNERSHIP_MAIN_SCHEMA,
+  );
 
 test(
   "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
@@ -334,8 +342,7 @@ test(
   async () => {
     const { sql, url } = await databases.create(await mainTemplate());
     const seen = await whatUsersSee(sql);
-    await sql`CREATE TABLE stray (id integer)`;
-    await sql`INSERT INTO stray VALUES (1)`;
+    await createTablePushAsksToDrop(sql);
 
     const failed = await dbPush(url);
     expect(failed.exitCode).toBe(1);
@@ -364,8 +371,7 @@ test(
   "a push that fails after migrating a database without the retired tables says main's Item writes fail, and not that its Import/Export and sync went with them",
   async () => {
     const { sql, url } = await databases.create(await databases.legacyTemplate(seedSharedItems));
-    await sql`CREATE TABLE stray (id integer)`;
-    await sql`INSERT INTO stray VALUES (1)`;
+    await createTablePushAsksToDrop(sql);
 
     const failed = await dbPush(url);
     expect(failed.exitCode).toBe(1);

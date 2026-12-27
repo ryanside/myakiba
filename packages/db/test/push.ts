@@ -37,26 +37,33 @@ export const COLLECTION_KEY_INDEXES = [
 
 export const COVERED_LINK_INDEX = [`DROP INDEX "entry_to_item_item_id_idx"`];
 
-export async function pushSchema(url: string) {
-  const child = Bun.spawn(
-    [
-      "bunx",
-      "drizzle-kit",
-      "push",
-      "--verbose",
-      "--dialect=postgresql",
-      `--schema=${SCHEMA}`,
-      `--url=${url}`,
-      "--schemaFilters=public",
-    ],
-    { cwd: path.join(import.meta.dir, ".."), stdin: "ignore", stdout: "pipe", stderr: "pipe" },
-  );
-  const [stdout, stderr] = await Promise.all([
+async function runFailingAtPrompts(command: readonly string[], env = process.env) {
+  const child = Bun.spawn([...command], {
+    cwd: path.join(import.meta.dir, ".."),
+    env,
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [stdout, stderr, exitCode] = await Promise.all([
     new Response(child.stdout).text(),
     new Response(child.stderr).text(),
     child.exited,
   ]);
-  const output = `${stdout}\n${stderr}`;
+  return { exitCode, output: `${stdout}\n${stderr}` };
+}
+
+export async function pushSchema(url: string) {
+  const { output } = await runFailingAtPrompts([
+    "bunx",
+    "drizzle-kit",
+    "push",
+    "--verbose",
+    "--dialect=postgresql",
+    `--schema=${SCHEMA}`,
+    `--url=${url}`,
+    "--schemaFilters=public",
+  ]);
   const [, executed = ""] = /current statements:\n([\s\S]*?)\n\n\S*\[/.exec(output) ?? [];
   const statements = executed
     .replaceAll("--> statement-breakpoint", "")
@@ -76,17 +83,8 @@ export async function dbPush(url: string) {
   // the server's 100, so push gets three.
   const capped = new URL(url);
   capped.searchParams.set("max", "3");
-  const child = Bun.spawn(["bun", "src/scripts/push-schema.ts"], {
-    cwd: path.join(import.meta.dir, ".."),
-    env: { ...process.env, DATABASE_URL: capped.toString() },
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
+  return runFailingAtPrompts(["bun", "src/scripts/push-schema.ts"], {
+    ...process.env,
+    DATABASE_URL: capped.toString(),
   });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  return { exitCode, output: `${stdout}\n${stderr}` };
 }

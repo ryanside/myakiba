@@ -1,12 +1,12 @@
 import { Parser } from "htmlparser2";
-import { MAX_MFC_ITEM_ID } from "@myakiba/contracts/shared/constants";
+import { MAX_POSTGRES_INTEGER } from "@myakiba/contracts/shared/constants";
 import { isSignInLink } from "./guest";
 import { MFC_PAGE_READS as READS } from "./reads";
 
 export type MfcItemId = number & { readonly __brand: "MfcItemId" };
 
 export function mfcItemId(value: number): MfcItemId | null {
-  return Number.isInteger(value) && value >= 1 && value <= MAX_MFC_ITEM_ID
+  return Number.isInteger(value) && value >= 1 && value <= MAX_POSTGRES_INTEGER
     ? (value as MfcItemId)
     : null;
 }

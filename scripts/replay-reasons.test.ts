@@ -10,10 +10,10 @@ test("pinned replay harnesses and head coverage explain their historical revisio
     ...(entry.testAt && !entry.reason?.trim()
       ? [`${entry.fix} ${entry.test}: harness reason`]
       : []),
-    ...(entry.reason && entry.head?.some((group) => group.reason === entry.reason)
+    ...(entry.reason && entry.renamedHeadCoverage?.some((group) => group.reason === entry.reason)
       ? [`${entry.fix} ${entry.test}: duplicate reason`]
       : []),
-    ...(entry.head ?? [])
+    ...(entry.renamedHeadCoverage ?? [])
       .filter((group) => !group.reason?.trim())
       .map((group) => `${entry.fix} ${group.test}: head reason`),
   ]);

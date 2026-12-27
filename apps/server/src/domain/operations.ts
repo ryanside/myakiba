@@ -61,7 +61,8 @@ export type Placeholders = Readonly<Record<string, string | number | boolean | D
 export type Statement<T> = { readonly execute: (placeholders?: Placeholders) => Promise<T> };
 export type Prepared<T> = { readonly statement: Statement<T> };
 
-type PoolScope = ReadScope & {
+export type PoolScope = Omit<ReadScope, "tx"> & {
+  readonly pool: ReadTx;
   readonly read: <T>(statement: Prepared<T>, placeholders?: Placeholders) => Promise<T>;
 };
 
@@ -94,7 +95,7 @@ type OperationalOf<O extends Operational> = Exclude<
 
 type OpConfig<M extends string, O extends Operational = Operational> = {
   readonly action: string;
-  readonly failure: M;
+  readonly internalErrorMessage: M;
   readonly operational?: O & Listable<O>;
 };
 
@@ -139,16 +140,13 @@ type Body = (scope: never, input: never) => Promise<AnyResult>;
 type Hook = (scope: BeforeScope, input: never) => Promise<AnyResult>;
 
 export const bodies = new WeakMap<AnyOp, Body>();
-export const poolBodies = new WeakMap<
-  AnyOp,
-  (scope: PoolScope, input: never) => Promise<AnyResult>
->();
+export const poolBodies = new WeakMap<AnyOp, Body>();
 export const befores = new WeakMap<AnyOp, Hook>();
 type Stages<V> = {
-  readonly reserve: (tx: Tx, viewer: Viewer, value: never) => Promise<V>;
-  readonly store: (reserved: V) => Promise<AnyResult>;
+  readonly commitFirst: (tx: Tx, viewer: Viewer, value: never) => Promise<V>;
+  readonly store: (committed: V) => Promise<AnyResult>;
 };
-export const reservations = new WeakMap<AnyOp, Stages<unknown>>();
+export const committedStages = new WeakMap<AnyOp, Stages<unknown>>();
 
 export const SNAPSHOT = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
 export const snapshots = new WeakSet<AnyOp>();
@@ -165,12 +163,12 @@ export function query<
     input: I,
   ) => Promise<R & Checked<R, InferErr<R>, OperationalOf<O>>>,
 ): Op<I, InferOk<R>, PublicOf<InferErr<R>>, M> {
-  const op = { action: config.action, failure: config.failure };
+  const op = { action: config.action, internalErrorMessage: config.internalErrorMessage };
   if (config.snapshot) {
     bodies.set(op, body as Body);
     snapshots.add(op);
   } else {
-    poolBodies.set(op, body);
+    poolBodies.set(op, body as Body);
   }
   return op;
 }
@@ -191,8 +189,8 @@ export function command<
 >(
   config: OpConfig<M, O> & {
     readonly before: Before<I, B>;
-    readonly reserve: (tx: Tx, viewer: Viewer, value: HandoffOf<B>) => Promise<V>;
-    readonly store: (reserved: V) => Promise<S>;
+    readonly commitFirst: (tx: Tx, viewer: Viewer, value: HandoffOf<B>) => Promise<V>;
+    readonly store: (committed: V) => Promise<S>;
   },
   body: (
     scope: CommandScope,
@@ -208,7 +206,7 @@ export function command<
 >(
   config: OpConfig<M, O> & {
     readonly before: Before<I, B>;
-    readonly reserve?: never;
+    readonly commitFirst?: never;
     readonly store?: never;
   },
   body: (
@@ -224,7 +222,7 @@ export function command<
 >(
   config: OpConfig<M, O> & {
     readonly before?: never;
-    readonly reserve?: never;
+    readonly commitFirst?: never;
     readonly store?: never;
   },
   body: (scope: CommandScope, input: I) => Promise<R & Checked<R, InferErr<R>, OperationalOf<O>>>,
@@ -233,11 +231,14 @@ export function command<V>(
   config: OpConfig<string> & { readonly before?: Before<never, AnyResult> } & Partial<Stages<V>>,
   body: (scope: CommandScope, input: never) => Promise<AnyResult>,
 ): AnyOp {
-  const op = { action: config.action, failure: config.failure };
+  const op = { action: config.action, internalErrorMessage: config.internalErrorMessage };
   bodies.set(op, body as Body);
   if (config.before) befores.set(op, config.before);
-  if (config.reserve && config.store) {
-    reservations.set(op, { reserve: config.reserve, store: config.store } as Stages<unknown>);
+  if (config.commitFirst && config.store) {
+    committedStages.set(op, {
+      commitFirst: config.commitFirst,
+      store: config.store,
+    } as Stages<unknown>);
   }
   return op;
 }

@@ -36,12 +36,12 @@ export const MfcItems = {
   ingest: command(
     {
       action: "mfc_items.ingest",
-      failure: "Failed to save item",
+      internalErrorMessage: "Failed to save item",
       operational: [StoreItemPictureFailed],
       before: async (scope, input: ItemUpload) => {
         const id = input.mfcItemId as MfcItemId;
-        const held = await findMfcItem(scope.tx, scope.viewer, id);
-        if (!held && (await itemDatabaseIsFull(scope.tx, scope.viewer))) {
+        const held = await findMfcItem(scope.pool, scope.viewer, id);
+        if (!held && (await itemDatabaseIsFull(scope.pool, scope.viewer))) {
           scope.log.set({ mfc: { itemId: id, outcome: "database_full" } });
           return Result.err(new ItemDatabaseFull());
         }
@@ -53,7 +53,7 @@ export const MfcItems = {
         const page = read.value;
         return scope.proceed({ page, picture: await readPagePicture(page, input.picture) });
       },
-      reserve: (tx, viewer, pending) => reservePagePicture(tx, viewer, pending),
+      commitFirst: (tx, viewer, pending) => reservePagePicture(tx, viewer, pending),
       store: (reserved) => storePagePicture(reserved),
     },
     async (scope, { page, picture }) => {

@@ -3,7 +3,7 @@ import path from "node:path";
 
 const AGENTS_PATH = "AGENTS.md";
 const RULES_DIR = "docs/rules";
-const MAX_BYTES = 32_768;
+const CODEX_PROJECT_DOC_MAX_BYTES = 32_768;
 const TABLE_HEADING = "## Rules";
 const HEADER = ["Rule", "Enforced by"];
 const LINT_CONFIG = "oxlint.config.ts";
@@ -219,9 +219,9 @@ if (!table.ok) {
 
 const failures: string[] = [];
 const bytes = Buffer.byteLength(agents);
-if (bytes > MAX_BYTES)
+if (bytes > CODEX_PROJECT_DOC_MAX_BYTES)
   failures.push(
-    `${AGENTS_PATH} is ${bytes.toLocaleString("en-US")} bytes, and Codex drops everything after byte ${MAX_BYTES.toLocaleString("en-US")}. Move the detail of its longest rows to a section in ${RULES_DIR}/ and link each row to it.`,
+    `${AGENTS_PATH} is ${bytes.toLocaleString("en-US")} bytes, and Codex drops everything after byte ${CODEX_PROJECT_DOC_MAX_BYTES.toLocaleString("en-US")}. Move the detail of its longest rows to a section in ${RULES_DIR}/ and link each row to it.`,
   );
 failures.push(...(await linkProblems(AGENTS_PATH, agents)));
 let judgmentRows = 0;
@@ -264,7 +264,7 @@ for (const file of [...new Bun.Glob(`${RULES_DIR}/**/*.md`).scanSync()].toSorted
 }
 
 console.log(
-  `${AGENTS_PATH}: ${table.rows.length} rules (${judgmentRows} judgment), ${referenceCount} named checks, ${bytes.toLocaleString("en-US")} of ${MAX_BYTES.toLocaleString("en-US")} bytes, ${failures.length} problems.`,
+  `${AGENTS_PATH}: ${table.rows.length} rules (${judgmentRows} judgment), ${referenceCount} named checks, ${bytes.toLocaleString("en-US")} of ${CODEX_PROJECT_DOC_MAX_BYTES.toLocaleString("en-US")} bytes, ${failures.length} problems.`,
 );
 if (failures.length > 0) {
   console.error(

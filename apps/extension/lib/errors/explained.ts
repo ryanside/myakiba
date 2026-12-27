@@ -1,5 +1,5 @@
 import type { TaggedErrorClass, TaggedErrorInstance } from "better-result";
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
 type ExplainedClass<Tag extends string, Props> = Pick<TaggedErrorClass<Tag>, "is"> &
   (new (props: Props) => TaggedErrorInstance<Tag, Props & { readonly message: string }>);

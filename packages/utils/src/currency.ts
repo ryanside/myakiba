@@ -1,13 +1,16 @@
 import { Result } from "better-result";
 import { MoneyInputInvalid } from "./errors/money-input-invalid";
 
+const DECIMALS_STORED_IN_EVERY_CURRENCY = 2;
+const MINOR_UNITS_PER_MAJOR_UNIT = 10 ** DECIMALS_STORED_IN_EVERY_CURRENCY;
+
 export function formatCurrencyFromMinorUnits(
   valueMinorUnits: number,
   currency: string,
   locale: Intl.LocalesArgument,
   options: { readonly compact?: boolean } = {},
 ): string {
-  const amountMajorUnits = valueMinorUnits / 100;
+  const amountMajorUnits = valueMinorUnits / MINOR_UNITS_PER_MAJOR_UNIT;
 
   const formatOptions: Intl.NumberFormatOptions = { style: "currency", currency };
   if (options.compact) {
@@ -37,8 +40,11 @@ export function parseMoneyInputToMinorUnits(input: string): Result<number, Money
     return Result.err(new MoneyInputInvalid(input, "format"));
   }
   const [whole = "", fraction = ""] = text.split(".");
-  if (fraction.length > 2) return Result.err(new MoneyInputInvalid(input, "precision"));
-  const minorUnits = Number(`${whole.replaceAll(",", "")}${fraction.padEnd(2, "0")}`);
+  if (fraction.length > DECIMALS_STORED_IN_EVERY_CURRENCY)
+    return Result.err(new MoneyInputInvalid(input, "precision"));
+  const minorUnits = Number(
+    `${whole.replaceAll(",", "")}${fraction.padEnd(DECIMALS_STORED_IN_EVERY_CURRENCY, "0")}`,
+  );
   return Number.isSafeInteger(minorUnits)
     ? Result.ok(minorUnits)
     : Result.err(new MoneyInputInvalid(input, "unsafe_integer"));
@@ -47,8 +53,8 @@ export function parseMoneyInputToMinorUnits(input: string): Result<number, Money
 export function minorUnitsToMajorString(valueMinorUnits: number): string {
   const isNegative = valueMinorUnits < 0;
   const absValue = Math.abs(valueMinorUnits);
-  const whole = Math.floor(absValue / 100);
-  const fraction = absValue % 100;
-  const major = `${whole}.${fraction.toString().padStart(2, "0")}`;
+  const whole = Math.floor(absValue / MINOR_UNITS_PER_MAJOR_UNIT);
+  const fraction = absValue % MINOR_UNITS_PER_MAJOR_UNIT;
+  const major = `${whole}.${fraction.toString().padStart(DECIMALS_STORED_IN_EVERY_CURRENCY, "0")}`;
   return isNegative ? `-${major}` : major;
 }

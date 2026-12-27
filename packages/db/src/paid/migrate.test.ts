@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { snapshot, testDatabases } from "../../test/database";
-import { MAIN_SCHEMA } from "../../test/main-schema";
+import { PRE_OWNERSHIP_MAIN_SCHEMA } from "../../test/main-schema";
 import { PUSH_TIMEOUT, dbPush } from "../../test/push";
 
 const databases = testDatabases();
@@ -112,7 +112,7 @@ test(
       `;
       await sql.unsafe(ORDERS);
       await sql.unsafe(COLLECTION("item-a", "item-b"));
-    }, MAIN_SCHEMA);
+    }, PRE_OWNERSHIP_MAIN_SCHEMA);
     const { sql, url } = await databases.create(template);
     const before = await columnsBothMigrationsKeep(sql);
 

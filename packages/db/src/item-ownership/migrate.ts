@@ -161,7 +161,7 @@ const STEPS = {
     }
   },
 
-  async createListTables(tx) {
+  async createListTablesForPushToComplete(tx) {
     await tx.unsafe(`
       CREATE TABLE IF NOT EXISTS list (id text PRIMARY KEY, user_id text NOT NULL);
       CREATE TABLE IF NOT EXISTS list_member (id text PRIMARY KEY, list_id text NOT NULL,
