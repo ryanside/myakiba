@@ -12,6 +12,7 @@ import {
   ITEM_ID,
   rowsLoaded,
 } from "../../../test/add-app";
+import { forgetLastKeyPress } from "../../../test/key-press";
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -155,9 +156,7 @@ test("the destination menu opens without motion from the keyboard, and with it f
   const destination = within(sentence()).getByRole("combobox", { name: "Where these go" });
   const menu = () => document.querySelector<HTMLElement>('[data-slot="select-content"]');
 
-  await new Promise((resolve) => {
-    setTimeout(resolve, 600);
-  });
+  forgetLastKeyPress();
   await user.click(destination);
   await screen.findByRole("listbox");
   expect(menu()?.dataset.instant).toBeUndefined();

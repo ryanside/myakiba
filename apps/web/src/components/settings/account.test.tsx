@@ -9,6 +9,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { mockViteOnlyChangelog } from "../../../test/changelog";
 import { signedInSession } from "../../../test/session";
 import { PassingTurnstile } from "../../../test/turnstile";
 import { answerFetch } from "../../../test/fetch";
@@ -19,11 +20,7 @@ await mock.module("@/lib/auth-redirect-url", () => ({
   getAuthRedirectUrl: (path: string) => `http://localhost:3001${path}`,
 }));
 
-await mock.module("@/lib/changelog", () => ({
-  changelogEntries: [],
-  formatChangelogDate: (value: string) => value,
-  loadChangelogEntry: () => null,
-}));
+await mockViteOnlyChangelog();
 
 const UNREACHABLE = [
   "/send-verification-email",

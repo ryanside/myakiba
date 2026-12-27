@@ -15,6 +15,7 @@ import {
   startDrag,
   stopDrags,
   stubKanbanLayout,
+  untilClicksLandAfterDrop,
 } from "../../../test/kanban-drag";
 import { countByStatus, order, uncutColumns } from "../../../test/kanban-columns";
 import { ApiServerError } from "@/lib/errors/api-server-error";
@@ -677,7 +678,7 @@ describe("a card's changes save in the order they were made", () => {
   const clearShippingDate = () => pickDate("miku", "Shipped", /March 12th, 2026/);
   const dropOnShipped = async () => {
     await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
-    await elapse(60);
+    await untilClicksLandAfterDrop();
   };
   const paymentDateSaved = { orderId: "miku", change: { paymentDate: "2026-03-20" } };
   const shippingDateCleared = { orderId: "miku", change: { shippingDate: null } };

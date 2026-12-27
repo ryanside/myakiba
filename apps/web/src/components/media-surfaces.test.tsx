@@ -430,31 +430,41 @@ const LANGUAGE = {
 const SCREENS: readonly {
   readonly name: string;
   readonly surface: Surface;
+  readonly hasFloatingControls: boolean;
   readonly ui: () => ReactNode;
   readonly storage?: Readonly<Record<string, string>>;
   readonly select?: string;
 }[] = [
-  { name: "Wishlist grid", surface: "card", ui: () => wishlist("grid") },
+  { name: "Wishlist grid", surface: "card", hasFloatingControls: true, ui: () => wishlist("grid") },
   {
     name: "Item Database grid",
     surface: "card",
+    hasFloatingControls: false,
     ui: () => <ItemDatabase />,
     storage: { "item-database:viewMode": "grid" },
   },
-  { name: "List detail grid", surface: "card", ui: () => listDetail("grid") },
+  {
+    name: "List detail grid",
+    surface: "card",
+    hasFloatingControls: true,
+    ui: () => listDetail("grid"),
+  },
   {
     name: "Collection cards",
     surface: "card",
+    hasFloatingControls: true,
     ui: () => <CollectionCardGrid {...collectionProps} cardWidth={200} locale="en-US" />,
   },
   {
     name: "Orders cards",
     surface: "card",
+    hasFloatingControls: true,
     ui: () => <OrdersCardGrid {...ordersProps} cardWidth={200} locale="en-US" />,
   },
   {
     name: "Dashboard order card",
     surface: "panel",
+    hasFloatingControls: false,
     ui: () => (
       <OrderKanban
         orders={[kanbanOrder]}
@@ -466,18 +476,30 @@ const SCREENS: readonly {
     ),
     select: '[data-slot="kanban-item-handle"] > *',
   },
-  { name: "Wishlist gallery", surface: "gallery", ui: () => wishlist("gallery") },
+  {
+    name: "Wishlist gallery",
+    surface: "gallery",
+    hasFloatingControls: true,
+    ui: () => wishlist("gallery"),
+  },
   {
     name: "Item Database gallery",
     surface: "gallery",
+    hasFloatingControls: false,
     ui: () => <ItemDatabase />,
     storage: { "item-database:viewMode": "gallery" },
   },
-  { name: "List detail gallery", surface: "gallery", ui: () => listDetail("gallery") },
+  {
+    name: "List detail gallery",
+    surface: "gallery",
+    hasFloatingControls: true,
+    ui: () => listDetail("gallery"),
+  },
   ...(["square", "masonry"] as const).flatMap((galleryLayout) => [
     {
       name: `Collection ${galleryLayout} gallery`,
       surface: "gallery" as const,
+      hasFloatingControls: true,
       ui: () => (
         <CollectionGalleryGrid {...collectionProps} tileSize={180} galleryLayout={galleryLayout} />
       ),
@@ -485,17 +507,20 @@ const SCREENS: readonly {
     {
       name: `Orders ${galleryLayout} gallery`,
       surface: "gallery" as const,
+      hasFloatingControls: true,
       ui: () => <OrdersGalleryGrid {...ordersProps} tileSize={180} galleryLayout={galleryLayout} />,
     },
   ]),
   {
     name: "Analytics section items",
     surface: "gallery",
+    hasFloatingControls: false,
     ui: () => <ExpandedRowContent row={analyticsRow} sectionName={analyticsItems.sectionName} />,
   },
   {
     name: "Analytics shared item previews",
     surface: "gallery",
+    hasFloatingControls: false,
     ui: () => (
       <SectionRelationships match={analyticsRow.id} sectionName={analyticsItems.sectionName} />
     ),
@@ -503,6 +528,7 @@ const SCREENS: readonly {
   {
     name: "Expenses recent owned items",
     surface: "gallery",
+    hasFloatingControls: false,
     ui: () => (
       <ShopTableRowExpansion
         row={expenseShop}
@@ -513,41 +539,52 @@ const SCREENS: readonly {
       />
     ),
   },
-  { name: "Wishlist list", surface: "row", ui: () => wishlist("list") },
+  { name: "Wishlist list", surface: "row", hasFloatingControls: false, ui: () => wishlist("list") },
   {
     name: "Item Database list",
     surface: "row",
+    hasFloatingControls: false,
     ui: () => <ItemDatabase />,
     storage: { "item-database:viewMode": "list" },
   },
-  { name: "List detail list", surface: "row", ui: () => listDetail("list") },
+  {
+    name: "List detail list",
+    surface: "row",
+    hasFloatingControls: false,
+    ui: () => listDetail("list"),
+  },
   {
     name: "Lists list",
     surface: "row",
+    hasFloatingControls: false,
     ui: () => (ListsScreen ? <ListsScreen /> : null),
     storage: { "lists:viewMode": "list" },
   },
   {
     name: "Calendar item row",
     surface: "row",
+    hasFloatingControls: false,
     ui: () => <CalendarItemRow item={calendarItem} currency="JPY" />,
     select: "a",
   },
   {
     name: "Calendar order row",
     surface: "row",
+    hasFloatingControls: false,
     ui: () => <CalendarOrderRow order={calendarOrder} currency="JPY" locale="en-US" />,
     select: "a",
   },
   {
     name: "Dashboard release row",
     surface: "row",
+    hasFloatingControls: false,
     ui: () => <ReleaseCalendar currency="JPY" month={1} year={2026} />,
     select: 'a[href^="/item/"]',
   },
   {
     name: "Expenses order row",
     surface: "row",
+    hasFloatingControls: false,
     ui: () => (
       <ExpenseOrderRow order={expenseOrder} currency="JPY" locale="en-US" dateFormat="MM/DD/YYYY" />
     ),
@@ -556,12 +593,14 @@ const SCREENS: readonly {
   {
     name: "Analytics and expenses table row",
     surface: "row",
+    hasFloatingControls: false,
     ui: () => <TableRow />,
     select: "tbody tr",
   },
   {
     name: "Collection, Orders and order item table row",
     surface: "row",
+    hasFloatingControls: false,
     ui: () => <GridRow />,
     select: "tbody tr",
   },
@@ -747,12 +786,7 @@ test.each([
   for (const element of container.querySelectorAll("*")) expect(hoverClasses(element)).toEqual([]);
 });
 
-const SCREENS_WITH_BARS = SCREENS.filter(
-  (screen) =>
-    !["Item Database", "Analytics", "Expenses", "Dashboard"].some((prefix) =>
-      screen.name.startsWith(prefix),
-    ) && screen.surface !== "row",
-);
+const SCREENS_WITH_BARS = SCREENS.filter((screen) => screen.hasFloatingControls);
 
 test.each(SCREENS_WITH_BARS)("$name control bars take no backdrop filter", async (screen) => {
   const { container } = await renderScreen(screen.ui(), screen.storage);

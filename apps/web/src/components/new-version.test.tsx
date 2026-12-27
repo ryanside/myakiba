@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 import type { RouterAppContext } from "@/routes/__root";
 import { stubFetch } from "../../test/app-route";
+import { mockViteOnlyChangelog } from "../../test/changelog";
 import { signedInSession } from "../../test/session";
 
 await mock.module("@/lib/page-background", () => ({
@@ -18,7 +19,7 @@ await mock.module("@/lib/page-background", () => ({
   preparePageBackground: () => {},
   getPageBackground: () => {},
 }));
-await mock.module("@/lib/changelog", () => ({ changelogEntries: [], formatChangelogDate: String }));
+await mockViteOnlyChangelog();
 
 const { Route: appRoute } = await import("@/routes/(app)/route");
 const { About } = await import("@/components/settings/about");

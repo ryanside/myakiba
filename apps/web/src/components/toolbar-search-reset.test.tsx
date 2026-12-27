@@ -14,6 +14,7 @@ import type { NavigateOptions } from "@tanstack/react-router";
 import { collectionSearchSchema } from "@myakiba/contracts/collection/schema";
 import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
 import { CollectionToolbar } from "./collection/collection-toolbar";
+import { SEARCH_DEBOUNCE_MS } from "./debounced-input";
 import { OrdersToolbar } from "./orders/orders-toolbar";
 import { toast } from "./ui/toast";
 import { elapse, elapseDuring, stopFakeTime } from "../../test/fake-time";
@@ -26,7 +27,7 @@ afterEach(() => {
   mock.restore();
 });
 
-const SESSION_CHECK_MS = 250;
+const SESSION_CHECK_MS = SEARCH_DEBOUNCE_MS + 50;
 const SETTLE_MS = 1000;
 
 async function renderToolbar(url: string) {

@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
+import { forgetLastKeyPress } from "../../../test/key-press";
 import { Swap, useSlide, WORDS } from "./destination-motion";
 
 type Flight = {
@@ -51,6 +52,7 @@ const pressKey = () => window.dispatchEvent(new Event("keydown"));
 
 afterEach(() => {
   MotionGlobalConfig.skipAnimations = false;
+  forgetLastKeyPress();
 });
 
 test("the table slides by transform from where it was to its new place", () => {
