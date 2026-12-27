@@ -10,7 +10,6 @@ export interface BreakdownChartData {
   readonly label: string;
   readonly color: string;
   readonly percentage: number;
-  /** With it, the item's segment gets a tooltip of its label, this text and its percentage. */
   readonly detail?: string;
 }
 

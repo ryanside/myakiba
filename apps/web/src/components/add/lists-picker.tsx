@@ -18,17 +18,11 @@ import type { ChosenList } from "./commit-input";
 import { APART, FOLDED, ICONS, ICON_WORDS, WORDS_ONLY } from "./sentence-fit";
 import { useWordsTip, WordsTip } from "./words-tip";
 
-/** Whether the Wishlist is chosen, for the trigger that holds it with the Lists. */
 type WishlistChoice = {
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
 };
 
-/**
- * Several Lists at once. "New list…" opens the existing form and chooses the List it creates. The
- * narrowest sentence has room for one control, so there the trigger folds the Wishlist in with the
- * Lists, and the popup offers it too.
- */
 export function ListsPicker({
   chosen,
   disabled,
@@ -85,8 +79,6 @@ export function ListsPicker({
                   disabled={disabled}
                   className="max-w-56 min-w-0 shrink justify-between press-none pr-2"
                 >
-                  {/* One trigger with a face for each width, so the popup it opened stays with it.
-                  The stylesheet shows one face, and the name is the words of the face it shows. */}
                   <span className={cn("contents", APART)}>
                     <span
                       ref={setWords}
@@ -109,8 +101,6 @@ export function ListsPicker({
                     <span ref={setWords} aria-hidden={!folded || undefined} className="sr-only">
                       {heldName}
                     </span>
-                    {/* The trigger keeps one padding, so a resize has nothing to animate, and this
-                    face makes up the end it has without the chevron. */}
                     <span
                       ref={setFoldedFace}
                       aria-hidden="true"
@@ -223,7 +213,6 @@ export function ListsPicker({
   );
 }
 
-/** The Lists' state in an icon and how many are chosen, for a trigger too narrow for their words. */
 function ListsCount({ chosen }: { readonly chosen: readonly ChosenList[] }) {
   return (
     <>

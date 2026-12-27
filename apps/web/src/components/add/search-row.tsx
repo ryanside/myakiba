@@ -6,12 +6,6 @@ import { ExternalIcon } from "@/lib/icons";
 import type { AddController } from "./add-controller";
 import { AddSearch, NARROW_HIDDEN } from "./add-search";
 
-/**
- * Where more rows come from, as the table's foot. It sits in the table's frame but not in the table,
- * so the keys, the sort, the selection and a screen reader's row count all leave it out. It mirrors
- * the header: MFC's icon on the Item column's edge, or its words when too narrow for the icon, and the
- * quieter search at the end, as Fill all is.
- */
 export function SearchRow({ controller: c }: { readonly controller: AddController }) {
   return (
     <div className="flex items-center justify-between gap-1 border-t border-border/70 py-1 ps-8.5 pe-2">

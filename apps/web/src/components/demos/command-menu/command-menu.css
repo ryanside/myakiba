@@ -1,7 +1,3 @@
-/* Command menu: the app's Cmd+K dialog over the dashboard, then the order it
-   opens. Anatomy from components/command/app-command.tsx, ui/command.tsx,
-   ui/dialog.tsx, the (app) route's header and orders/order-hero.tsx. */
-
 @property --mk-command-menu-fade {
   syntax: "<length-percentage>";
   inherits: false;
@@ -13,12 +9,10 @@
     overflow: hidden;
   }
 
-  /* The keycaps sit in the window's empty title bar, clear of the dialog */
   & .ss-keys[data-at="top"] {
     top: 29px;
   }
 
-  /* The window: inset top and sides, off the bottom */
   & .mk-command-menu-window {
     position: absolute;
     top: 24px;
@@ -28,8 +22,6 @@
     box-shadow: var(--ss-shadow-hero);
   }
 
-  /* The phone column: off the right, a square of the app, so it keeps a
-     desktop window's shape by stopping short of the foot */
   & .ss-stage[data-layout="compact"] .mk-command-menu-window {
     width: 380px;
     height: 334px;
@@ -49,8 +41,6 @@
     font-size: 14px;
     line-height: 20px;
   }
-
-  /* ---- The app's header: sidebar toggle and search, add and the account ---- */
 
   & .mk-command-menu-header {
     display: flex;
@@ -105,8 +95,6 @@
     );
     box-shadow: inset 0 0 0 1px var(--border);
   }
-
-  /* ---- Pages: one body crossfades to the next under the same header ---- */
 
   & .mk-command-menu-pages {
     position: absolute;
@@ -236,7 +224,6 @@
     height: 20px;
   }
 
-  /* Cost rows sit as close as the app's: 10px apart, the heading 12px over them */
   & .mk-command-menu-section.mk-command-menu-costs {
     gap: 10px;
   }
@@ -335,7 +322,6 @@
     gap: 2px 12px;
   }
 
-  /* OrderHero: text-2xl leading-tight, the status inline after it */
   & .mk-command-menu-hero-title {
     font-size: 24px;
     font-weight: 500;
@@ -434,7 +420,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  /* The rail behind the step marks */
   & .mk-command-menu-timeline::before {
     content: "";
     position: absolute;
@@ -478,8 +463,6 @@
     box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 15%, transparent);
   }
 
-  /* ---- The dialog's backdrop: the app dims and softens behind it ---- */
-
   & .mk-command-menu-scrim {
     position: absolute;
     inset: 0;
@@ -496,8 +479,6 @@
     background: rgb(0 0 0 / 0.1);
     backdrop-filter: blur(4px);
   }
-
-  /* ---- The command dialog ---- */
 
   & .mk-command-menu-dialog {
     position: absolute;
@@ -530,7 +511,6 @@
       transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* On dark, the dialog lifts by a lighter surface */
   & .ss-stage[data-theme="dark"] .mk-command-menu-dialog {
     background: var(--popover);
     box-shadow:
@@ -594,13 +574,10 @@
     opacity: 0;
   }
 
-  /* The list: capped, its foot fading while more sits below */
   & .mk-command-menu-list {
     max-height: 281px;
     margin: 0 8px;
     overflow: hidden;
-    /* While more sits below, the list stops 12px short of the dialog's foot,
-       so the cut rows keep an inset; the dialog's height stays the same */
 
     mask-image: linear-gradient(
       to bottom,
@@ -613,7 +590,6 @@
       margin-bottom 0.3s ease;
   }
 
-  /* The app's scroll fade: 12% of the list, at most 40px */
   & .mk-command-menu-list[data-overflow] {
     --mk-command-menu-fade: min(12%, 40px);
     max-height: 269px;
@@ -628,7 +604,6 @@
     max-height: 233px;
   }
 
-  /* A row's text is laid out in the list's width, never its own */
   & .mk-command-menu-collapse {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -645,8 +620,6 @@
     color: var(--muted-foreground);
   }
 
-  /* A search's one loading row, then its groups in the same place, the slot
-     easing from the loading row's height to theirs */
   & .mk-command-menu-slot {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -774,7 +747,6 @@
     color: var(--secondary-foreground);
   }
 
-  /* A search still running: the app's disabled row, its spinner turning */
   & .mk-command-menu-loading {
     opacity: 0.5;
   }
@@ -788,7 +760,6 @@
     color: var(--muted-foreground);
   }
 
-  /* Where the pointer rests: empty space in the dashboard's title row */
   & .mk-command-menu-rest {
     position: absolute;
     top: 150px;

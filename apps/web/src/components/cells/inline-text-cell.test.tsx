@@ -5,7 +5,6 @@ import { Result } from "better-result";
 import { useState } from "react";
 import { InlineTextCell } from "./inline-text-cell";
 
-/** A cell whose save disables it until `finish` runs, as the Orders table's pending rows do. */
 function PendingCell({ onReady }: { readonly onReady: (finish: () => void) => void }) {
   const [saving, setSaving] = useState(false);
   return (

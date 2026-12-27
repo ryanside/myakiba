@@ -26,10 +26,6 @@ export const DATA_TABLE_NUMBER_META = {
   cellClassName: "text-right tabular-nums",
 } as const;
 
-/**
- * `sized` fixes each column to its `size` as a share of all the sizes, so the columns hold still
- * while rows load. A `w-*` class in a column's `headerClassName` overrides the share.
- */
 type DataTableVariant = "default" | "sized";
 
 interface DataTableProps<TData extends RowData> {

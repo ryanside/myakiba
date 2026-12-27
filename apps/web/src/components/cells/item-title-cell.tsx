@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 
 const FOCUS_RING = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** An Item's picture, title and MFC number. What follows the number comes in as `children`. */
 export function ItemTitleCell({
   itemId,
   title,
@@ -21,7 +20,6 @@ export function ItemTitleCell({
   readonly title: string;
   readonly externalId: number | null;
   readonly image: string | null;
-  /** A table the keyboard walks marks focus on its links, and skips the picture's repeat of the title. */
   readonly walkedByKeys?: boolean;
   readonly children?: ReactNode;
 }) {

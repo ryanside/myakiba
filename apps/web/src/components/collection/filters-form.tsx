@@ -175,10 +175,8 @@ function FiltersDraft({
     isPending: isSuggestedPending,
     isError: isSuggestedError,
   } = useRead(searches.suggestedEntries, undefined, { enabled: entriesPopoverOpen });
-  // After a failed refetch the cached counts may no longer match the Collection, so offer none.
   const suggestedEntries = isSuggestedError ? [] : (suggested?.entries ?? []);
 
-  /** The chosen entries after picking or unpicking `entry`, keeping a picked entry's name for its badge. */
   const toggleEntry = (chosen: readonly string[], entry: SearchEntryResult): string[] => {
     if (chosen.includes(entry.id)) return chosen.filter((id) => id !== entry.id);
     onPickEntry(entry);
@@ -502,7 +500,6 @@ function FiltersDraft({
 
 type EntryOptionProps = {
   readonly entry: SearchEntryResult;
-  /** How many Collection Items link to the entry, shown beside a suggestion. */
   readonly uses?: number;
   readonly selected: boolean;
   readonly onToggle: () => void;

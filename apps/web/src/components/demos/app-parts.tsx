@@ -6,7 +6,6 @@ import { ExpandIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import "./app-parts.css";
 
-/** One to four images as one tile. A demo's class gives it another size. */
 export function Thumbs({
   images,
   className,

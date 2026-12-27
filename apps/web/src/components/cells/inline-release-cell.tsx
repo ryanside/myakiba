@@ -21,7 +21,6 @@ interface InlineReleaseCellProps {
   readonly placeholder?: string;
   readonly releaseId: string | null;
   readonly itemId: string;
-  /** The saved release's date, shown until the releases are read. */
   readonly releaseDate: ReleaseDate | null;
   readonly currency: Currency;
   readonly dateFormat?: DateFormat;

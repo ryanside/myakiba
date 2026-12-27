@@ -133,7 +133,6 @@ const sessionAtom = authClient.$store.atoms.session;
 if (!sessionAtom) throw new Error("Missing session atom");
 const listen = sessionAtom.listen.bind(sessionAtom);
 const pageListeners: (() => void)[] = [];
-// Each test starts a new page, including its page-lifetime session listeners.
 spyOn(sessionAtom, "listen").mockImplementation((listener) => {
   const unsubscribe = listen(listener);
   pageListeners.push(unsubscribe);
@@ -201,7 +200,6 @@ function AddDraft({ itemId }: { readonly itemId: string }) {
   return <p>{`${rows.length} to add`}</p>;
 }
 
-/** Every value this tab keeps in sessionStorage, as one string. */
 function tabStorage() {
   return Array.from({ length: sessionStorage.length }, (_, index) =>
     sessionStorage.getItem(sessionStorage.key(index) ?? ""),

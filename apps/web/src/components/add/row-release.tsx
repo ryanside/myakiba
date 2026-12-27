@@ -18,11 +18,6 @@ import type { AddItem } from "./commit-input";
 
 type Release = NonNullable<AddItem["latestRelease"]>;
 
-/**
- * The release each row saves with: its choice once that has loaded, else the Item's latest. Only a
- * row with a choice reads anything, so a hundred untouched rows make no request. Until a choice
- * loads, its Item is in `unreadReleases`.
- */
 export function useRowReleases(
   rows: readonly DraftRow[],
   dropStaleChoice: (itemId: string) => void,
@@ -63,7 +58,6 @@ function releaseFacts(release: Release, c: AddController): readonly string[] {
   ].filter((fact): fact is string => Boolean(fact));
 }
 
-/** A row's release, in the release's own currency. Its options load when the menu first opens. */
 export function ReleaseField({
   row,
   item,

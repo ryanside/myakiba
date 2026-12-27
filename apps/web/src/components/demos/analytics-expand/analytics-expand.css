@@ -1,6 +1,3 @@
-/* Analytics, Characters: a section table whose first row opens in place.
-   The window is pinned a gutter from the top and sides and runs off the
-   bottom, so the rows the opening carries down leave through the crop. */
 .mk-analytics-expand {
   & .ss-stage {
     --gutter: 24px;
@@ -24,10 +21,6 @@
   & .ss-stage[data-layout="compact"] {
     --gutter: 16px;
 
-    /* A phone column is taller than wide, so a window bled off the right
-       and bottom would show as a tall slab. It bleeds off the right, ends
-       square and fades out at its foot, over the rows past the opened one;
-       the content keeps its right inset inside the stage. */
     & .mk-analytics-expand-mask {
       mask-image: linear-gradient(to bottom, #000 300px, transparent 356px);
     }
@@ -50,7 +43,6 @@
     padding: 8px 54px 0 16px;
   }
 
-  /* The section's own heading, set in the app's display face */
   & .mk-analytics-expand-title {
     display: flex;
     align-items: center;
@@ -82,8 +74,6 @@
     color: var(--ss-icon);
   }
 
-  /* One grid template for every row, so the columns line up through the
-     header, the ranked rows and the filler */
   & .mk-analytics-expand-row {
     display: grid;
     grid-template-columns: 44px 40px minmax(0, 1.7fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
@@ -135,7 +125,6 @@
     font-weight: 500;
   }
 
-  /* The ghost icon button: its chevron turns a quarter while the row is open */
   & .mk-analytics-expand-toggle {
     display: inline-flex;
     flex: none;
@@ -174,7 +163,6 @@
     rotate: 90deg;
   }
 
-  /* The opened row: the app's tinted well under a faint rule */
   & .mk-analytics-expand-panel {
     margin: 0 -20px;
     padding: 16px 20px;
@@ -226,7 +214,6 @@
     gap: 6px;
   }
 
-  /* A gallery tile: the skeleton's muted square, the figure fading in over it */
   & .mk-analytics-expand-thumb {
     position: relative;
     aspect-ratio: 1;
@@ -287,8 +274,6 @@
     list-style: none;
   }
 
-  /* Each relationship row holds its skeleton and its content in one cell,
-     so the content resolves in place, top to bottom */
   & .mk-analytics-expand-rel {
     display: grid;
     height: 44px;
@@ -363,8 +348,6 @@
   }
 }
 
-/* One relationship line in the phone column: flat, on the panel's own
-   left edge, so it reads as a line of the opened row and not a card */
 .mk-analytics-expand .ss-stage[data-layout="compact"] {
   & .mk-analytics-expand-rels {
     overflow: visible;

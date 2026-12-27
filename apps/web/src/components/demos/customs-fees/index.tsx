@@ -18,15 +18,12 @@ type S = {
   readonly tariffs: string;
   readonly saved: boolean;
   readonly wash: boolean;
-  /** The Expenses card has the saved fees */
   readonly synced: boolean;
-  /** The card is on screen. In the wide design it always is */
   readonly card: boolean;
 };
 
 const ADDED = { duties: 1840, tariffs: 3200 } as const;
 
-// The order, in cents: two items, Shipping and Taxes already saved
 const ORDER = {
   title: "Autumn preorders",
   items: 2,
@@ -37,14 +34,12 @@ const ORDER = {
 };
 const ORDER_TOTAL = ORDER.itemSpend + ORDER.shipping + ORDER.taxes;
 
-// What each fee field holds when the popover opens, and what the save adds
 const PRESET = new Map<string, number>([
   ["shipping", ORDER.shipping],
   ["taxes", ORDER.taxes],
 ]);
 const ADDED_BY_KEY = new Map<string, number>(Object.entries(ADDED));
 
-// Spend by cost type for every Paid Order, this one included, in cents
 const BEFORE = [
   { key: "orderItems", label: "Order Items", cents: 94_820, color: "var(--chart-1)" },
   { key: "shipping", label: "Shipping", cents: 9640, color: "var(--chart-2)" },
@@ -120,7 +115,6 @@ const initial: S = {
   card: false,
 };
 
-// The result: the Total marked, the card's lines up
 const poster: S = {
   ...initial,
   duties: "18.40",
@@ -133,18 +127,14 @@ const poster: S = {
 
 const cls = (name: string) => `mk-customs-fees-${name}`;
 
-// Percentages in tenths, as the card writes them (toFixed(1))
 const tenths = (n: number) => `${(n / 10).toFixed(1)}%`;
 
 const POPOVER_WIDTH = 288;
 const GUTTER = 24;
 
-/** Above the Total, its left edge on the trigger's, shifted in to stay on screen as the app's popover does. */
 function placement(trigger: Rect, layout: Layout) {
   const stageWidth = layout === "compact" ? 358 : 960;
   const stageHeight = layout === "compact" ? 400 : 440;
-  // The wide window ends a gutter from the stage's right edge; the popover
-  // keeps 12px inside it. The phone column centers it.
   const left =
     layout === "compact"
       ? (stageWidth - POPOVER_WIDTH) / 2
@@ -152,10 +142,7 @@ function placement(trigger: Rect, layout: Layout) {
   return { left, bottom: stageHeight - trigger.y + 4, width: POPOVER_WIDTH };
 }
 
-/** Double-click the amount to select it, then type the new one over it. */
 async function enter(a: Act<S>, field: Field, typed: string) {
-  // Past the end of the amount, so the hand never covers it: a double-click
-  // there selects the last word, the whole figure
   await a.moveCursor({ at: `fee-${field}`, x: 0.66, y: 0.58 }, { duration: 560 });
   await a.wait(160);
   await a.click(undefined, { double: true });
@@ -184,13 +171,11 @@ async function script(a: Act<S>) {
   await a.moveCursor({ at: "save", x: 0.9, y: 0.72 }, { duration: 460 });
   await a.wait(160);
   await a.click();
-  // The popover closes first; the Total takes the saved fees at once
   a.put({ open: false, focus: null, saved: true, wash: true });
   const away = a.moveCursor("rest", { duration: 760 });
   await a.wait(1000);
   a.put({ wash: false });
 
-  // The Expenses data refreshes after the write
   if (a.layout === "compact") {
     a.put({ card: true });
     await a.wait(1000);
@@ -297,7 +282,6 @@ function FeesPopover({
   );
 }
 
-/** The Expenses page's Spend by cost type, as Breakdown draws it. */
 function SpendCard({ s }: { readonly s: S }) {
   const lines = BEFORE.map((line) => {
     const added = s.synced ? (ADDED_BY_KEY.get(line.key) ?? 0) : 0;

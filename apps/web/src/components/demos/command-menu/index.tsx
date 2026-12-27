@@ -18,9 +18,6 @@ import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_V3, SAYA } from "../items";
 import "./command-menu.css";
 
-// Real strings: the placeholder, the query, the group headings, the Navigate
-// rows the typing filters, the results, and the order page.
-
 type View = "dashboard" | "order";
 
 type S = {
@@ -37,8 +34,6 @@ const cls = (name: string) => `mk-command-menu-${name}`;
 
 type NavItem = Pick<AppNavigationItem, "title" | "icon">;
 
-// The Actions group's one row (app-command.tsx): it stands under Navigate on
-// the empty query and drops with the first key of "miku".
 const ADD_ITEMS: NavItem = { title: "Add items", icon: Add01Icon };
 
 const ORDER = {
@@ -51,13 +46,10 @@ const ORDER = {
 
 const ITEM = MIKU_SHAOHUA;
 
-/** The app's rule for the pages above the results: the title starts with the search. */
 function matches(item: NavItem, query: string): boolean {
   return item.title.toLowerCase().startsWith(query.toLowerCase());
 }
 
-// Row geometry, as the app's command items lay out: a 32px lead with 8px
-// above and below, a 28px group heading, 4px of group padding at each end
 const ROW = 52;
 const LOADING_ROW = 48;
 const GROUP = 8 + 28;
@@ -73,7 +65,6 @@ function listHeight(s: S, compact: boolean): number {
   return navigate + actions + search;
 }
 
-/** Which row cmdk highlights: the first enabled row, once there is one. */
 function selectedRow(s: S): string {
   const first = APP_COMMAND_NAVIGATION_ITEMS.find((item) => matches(item, s.query));
   if (first) return `nav-${first.title}`;
@@ -88,7 +79,6 @@ async function script(a: Act<S>) {
   await a.wait(800);
   a.mark("type");
   await a.type("query", "miku", { interval: 100 });
-  // The search waits out its 200ms debounce, then the results come back
   await a.wait(240);
   a.mark("results");
   await a.set({ searched: true });
@@ -97,7 +87,6 @@ async function script(a: Act<S>) {
   await a.key("enter");
   await a.set({ open: false, view: "order" });
   await a.wait(500);
-  // Closing clears the input, as the app does, out of sight
   await a.snap({ query: "", searched: false }, "dialog");
   await a.wait(2000);
   a.mark("back");
@@ -410,8 +399,6 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
             />
           </div>
         </Collapse>
-        {/* Solid: it opens below the fold on the first key, so its rows are
-            already drawn when Navigate drops away and they rise into view */}
         <Collapse className={cls("collapse")} open={s.query.length > 0} solid>
           <div className={cls("slot")} data-searched={s.searched || undefined}>
             <div className={cls("slot-loading")}>
@@ -456,7 +443,6 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
                     </span>
                   }
                 />
-                {/* The phone column's list ends at the item; this row sits below its fold */}
                 {compact ? null : (
                   <CommandRow
                     value="items-all"
@@ -494,7 +480,6 @@ export function CommandMenuDemo({ theme }: DemoProps) {
         return (
           <>
             <Window className={cls("window")}>
-              {/* The page runs on past the window's foot, as a scrolled app does */}
               <div className={cls("app")} data-crop>
                 <AppHeader compact={compact} />
                 <div className={cls("pages")}>

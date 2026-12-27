@@ -22,9 +22,7 @@ import { NextIcon, PreviousIcon } from "@/lib/icons";
 
 interface ReleaseCalendarProps {
   readonly currency: Currency;
-  /** 1-12. When provided, the calendar is controlled by the parent. */
   readonly month?: number;
-  /** Full year (e.g. 2026). Paired with `month`. */
   readonly year?: number;
 }
 

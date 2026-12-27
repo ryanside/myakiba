@@ -108,7 +108,6 @@ function OrderPicture({ images }: { readonly images: readonly string[] }) {
   );
 }
 
-/** The Order's picture and title, in the shape of a table row's picture and title. */
 function SectionHeading({
   images,
   title,
@@ -136,7 +135,6 @@ const OrderIcon = () => (
 const SECTION = "flex flex-col gap-3";
 const TOTAL = "text-sm font-medium tabular-nums";
 
-/** The Order the sentence names: a new one's fields, or the existing one to join. */
 export function OrderDetails({ controller: c }: { readonly controller: AddController }) {
   const { order } = c.resolvedForm;
   return order.kind === "new" ? (
@@ -154,7 +152,6 @@ function ExistingOrder({ controller: c }: { readonly controller: AddController }
   return (
     <section aria-label="Existing Order" className={SECTION}>
       <SectionHeading
-        // Until an Order is chosen, the sentence's own icon above says what this is.
         images={chosen === null ? null : (order?.images ?? [])}
         title={
           <div className="min-w-0 flex-1">
@@ -181,7 +178,6 @@ function ExistingOrder({ controller: c }: { readonly controller: AddController }
   );
 }
 
-/** A new Order's details, all on screen, so an issue the commit reports is on a visible field. */
 function NewOrderDetails({ controller: c }: { readonly controller: AddController }) {
   const id = useId();
   const form = c.resolvedForm;
@@ -190,7 +186,6 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
   const set = (patch: Partial<OrderFields>) =>
     c.setForm({ ...form, order: { kind: "new", fields: { ...fields, ...patch } } });
   const fees = feeTotal(fields);
-  // The commit moves a blank Release Date to the latest of its rows' releases, so it says so first.
   const latestRelease = latestReleaseDate(
     c.selectedRows.map(({ row, item }) => c.releaseOf(row, item)?.date ?? null),
   );
@@ -206,7 +201,6 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
               value={fields.title?.trim() || c.newOrderTitle}
               previewClassName="text-sm font-medium"
               fitContent
-              // Until the Items load, the default title is about to change, and the icon would jump.
               previewIcon={
                 c.pending && !fields.title?.trim() ? null : (
                   <HugeiconsIcon
@@ -351,7 +345,6 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
   );
 }
 
-/** Searches the viewer's Orders by title, and reads only while it is open. */
 function ExistingOrderPicker({
   order,
   failed,

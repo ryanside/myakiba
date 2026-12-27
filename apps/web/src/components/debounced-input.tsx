@@ -39,7 +39,6 @@ export function DebouncedInput({
 
     if (!inputElement) return;
 
-    // Incoming values can be stale acknowledgements while the user is still typing.
     if (document.activeElement === inputElement) {
       if (pendingLocalAcknowledgementsRef.current.delete(value)) {
         return;

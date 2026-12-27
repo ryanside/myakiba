@@ -1,5 +1,3 @@
-/* Parts of the app that several demos draw: an orders table's cells and the
-   sidebar. One class a rule, so a demo's own rules win. */
 .mk-app-cell {
   min-width: 0;
   padding: 0 12px;
@@ -43,7 +41,6 @@
   }
 }
 
-/* An order: its item images as one tile, then its title */
 .mk-app-order {
   display: flex;
   align-items: center;
@@ -113,7 +110,6 @@
   }
 }
 
-/* The sidebar: chrome under a demo's card, quiet bars only */
 .mk-app-sidebar {
   display: flex;
   flex-direction: column;

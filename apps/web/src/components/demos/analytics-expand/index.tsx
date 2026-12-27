@@ -23,15 +23,6 @@ import { useHalfStage } from "../use-half-stage";
 import "../thumb.css";
 import "./analytics-expand.css";
 
-// Analytics, Characters: one character's row opens in place. The rows below are
-// carried down by the opening space, the owned figures resolve from their
-// skeleton tiles in a stagger, and the relationships resolve with them. The
-// pointer opens their Artists tab, then closes the row, the cause of the reset.
-//
-// Real strings: the section title, the column headers, the ranked rows (the
-// subject), "Items for", and the relationship tabs with their rows. A narrow
-// tile has no room for the tabs and shows its first artist.
-
 type State = {
   open: boolean;
   panel: boolean;
@@ -99,13 +90,9 @@ const TABS = ANALYTICS_SECTIONS.filter((section) => section !== "characters");
 
 const PHONE = { width: 358, height: 400 };
 
-// Where the pointer rests between loops: empty row surface, near the chevron.
 const REST = { wide: { x: 260, y: 212 }, compact: { x: 220, y: 160 } } as const;
-// Where it waits while the opened row is read: the blank end of "Items for".
 const READ = { wide: { x: 440, y: 199 }, compact: { x: 250, y: 150 } } as const;
 
-// The figures land a beat after the row opens, the relationships a beat
-// after them, the way the two reads come back in the app.
 async function script(a: Act<State>): Promise<void> {
   await a.wait(500);
   await a.moveCursor({ at: "expand", x: 0.72, y: 0.7 });
@@ -128,15 +115,12 @@ async function script(a: Act<State>): Promise<void> {
     a.put({ related: true });
     await a.wait(900);
   }
-  // Off the chevron while the result is read, onto the opened row's blank
-  // header line, near where it goes back to close it.
   await a.moveCursor(READ[a.layout], { duration: 800 });
   await a.wait(2300);
   a.mark("close");
   await a.click({ at: "expand", x: 0.72, y: 0.7 });
   a.put({ open: false });
   await a.wait(700);
-  // Under the closed row: the next opening loads again from its skeleton.
   await a.snap({ panel: false, items: false, related: false, artists: false });
   await a.moveCursor(REST[a.layout], { duration: 600 });
   await a.wait(300);

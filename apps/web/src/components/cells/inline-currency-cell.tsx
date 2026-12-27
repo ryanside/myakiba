@@ -18,7 +18,6 @@ import { CELL_EDITOR_CLASS_NAME, CELL_TRIGGER_CLASS_NAME } from "./cell-trigger"
 import { EmptyValue } from "./empty-value";
 
 interface InlineCurrencyCellProps {
-  /** What the cell holds, such as "Price", for its accessible name. */
   label: string;
   value: number;
   currency: string;
@@ -86,7 +85,6 @@ export function InlineCurrencyCell({
               }}
               onKeyDown={async (event) => {
                 if (isComposingKey(event)) return;
-                // An amount that does not read keeps the cell open, with the hint, rather than saving nothing.
                 if (event.key === "Enter" && draft !== "" && amountOf(draft) === null) {
                   setInvalid(true);
                   return;
