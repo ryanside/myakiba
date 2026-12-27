@@ -23,6 +23,9 @@ function subscribe(listener: () => void) {
 
 export const useSignedInAccount = () => useSyncExternalStore(subscribe, signedInAccount);
 
+/** The account signed in last, still so after its sign-out, which is the one requests go out for. */
+export const useLastSignedInAccount = () => useSyncExternalStore(subscribe, () => lastShown);
+
 const ShownAccount = createContext<string | null>(null);
 
 /** Says whose pages these are. The `(app)` layout sets it, and mounts again for another account. */

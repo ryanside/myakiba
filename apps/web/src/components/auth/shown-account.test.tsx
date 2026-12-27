@@ -480,6 +480,16 @@ test("a form opened in a page that is being signed out does not write for who si
   await expectAliceLeftAlone(page);
 });
 
+test("Alice's page does not come back with Bob's data when he signs out before his page opens", async () => {
+  using page = await openWhileLoginLoads();
+  hear(sessionOf("bob"));
+  await waitFor(() => expect(screen.queryByText("Page of alice")).toBeNull());
+  hear(null);
+  signInAsBobElsewhere();
+  await expectAliceLeftAlone(page);
+  expect(screen.queryByText("Page of alice")).toBeNull();
+});
+
 test.each(["Change password", "Rename", "Resend"])(
   "%s pressed just before this window hears of Bob is not sent for him",
   async (name) => {

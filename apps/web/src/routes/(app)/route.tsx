@@ -25,7 +25,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { SessionUnavailable } from "@/lib/errors/session-unavailable";
 import type { Session } from "@/lib/session";
-import { ShownAccountProvider, useSignedInAccount } from "@/lib/signed-in-account";
+import { ShownAccountProvider, useLastSignedInAccount } from "@/lib/signed-in-account";
 
 export const Route = createFileRoute("/(app)")({
   component: RouteComponent,
@@ -75,9 +75,10 @@ function AppRouteError(props: ErrorComponentProps) {
 
 function RouteComponent() {
   const { queryClient, session } = Route.useRouteContext();
-  const signedIn = useSignedInAccount();
-  // The last account's page goes before the router knows of the new one, so it never shows its data.
-  if (signedIn !== null && signedIn !== session.user.id) return null;
+  const lastSignedIn = useLastSignedInAccount();
+  // The last account's page goes before the router knows of the new one, and stays gone if that one
+  // signs out again, so it never shows its data.
+  if (lastSignedIn !== null && lastSignedIn !== session.user.id) return null;
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
