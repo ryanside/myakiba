@@ -27,43 +27,43 @@ const BACK_PATH = [
 ].join(" ");
 
 type PaperSlot = {
-  readonly x: number;
-  readonly y: number;
-  readonly r: number;
-  readonly arc: number;
+  readonly xCqw: number;
+  readonly yCqw: number;
+  readonly degrees: number;
+  readonly extraLiftCqw: number;
   readonly z: number;
 };
 
 const PAPER_SLOTS = [
-  [{ x: 0, y: 0, r: -2, arc: 4, z: 1 }],
+  [{ xCqw: 0, yCqw: 0, degrees: -2, extraLiftCqw: 4, z: 1 }],
   [
-    { x: -12, y: 3, r: -7, arc: 1, z: 1 },
-    { x: 12, y: 1, r: 6, arc: 3, z: 2 },
+    { xCqw: -12, yCqw: 3, degrees: -7, extraLiftCqw: 1, z: 1 },
+    { xCqw: 12, yCqw: 1, degrees: 6, extraLiftCqw: 3, z: 2 },
   ],
   [
-    { x: -20, y: 5, r: -10, arc: 0, z: 1 },
-    { x: 20, y: 4, r: 9, arc: 0, z: 2 },
-    { x: 0, y: 0, r: 1, arc: 5, z: 3 },
+    { xCqw: -20, yCqw: 5, degrees: -10, extraLiftCqw: 0, z: 1 },
+    { xCqw: 20, yCqw: 4, degrees: 9, extraLiftCqw: 0, z: 2 },
+    { xCqw: 0, yCqw: 0, degrees: 1, extraLiftCqw: 5, z: 3 },
   ],
   [
-    { x: -24, y: 7, r: -12, arc: 0, z: 1 },
-    { x: 24, y: 6, r: 11, arc: 0, z: 2 },
-    { x: -8, y: 2, r: -4, arc: 4, z: 3 },
-    { x: 9, y: 0, r: 4, arc: 5, z: 4 },
+    { xCqw: -24, yCqw: 7, degrees: -12, extraLiftCqw: 0, z: 1 },
+    { xCqw: 24, yCqw: 6, degrees: 11, extraLiftCqw: 0, z: 2 },
+    { xCqw: -8, yCqw: 2, degrees: -4, extraLiftCqw: 4, z: 3 },
+    { xCqw: 9, yCqw: 0, degrees: 4, extraLiftCqw: 5, z: 4 },
   ],
 ] as const satisfies readonly (readonly PaperSlot[])[];
 
 const BLANK_SLOTS = [
-  { x: -8, y: 4, r: -6, arc: 2, z: 1 },
-  { x: 7, y: 0, r: 4, arc: 4, z: 2 },
+  { xCqw: -8, yCqw: 4, degrees: -6, extraLiftCqw: 2, z: 1 },
+  { xCqw: 7, yCqw: 0, degrees: 4, extraLiftCqw: 4, z: 2 },
 ] as const satisfies readonly PaperSlot[];
 
 function paperStyle(slot: PaperSlot, index: number): CSSProperties {
   return {
-    "--x": slot.x,
-    "--y": slot.y,
-    "--r": slot.r,
-    "--arc": slot.arc,
+    "--x": slot.xCqw,
+    "--y": slot.yCqw,
+    "--r": slot.degrees,
+    "--extra-lift": slot.extraLiftCqw,
     "--delay": `${index * 34}ms`,
     zIndex: slot.z,
   } as CSSProperties;

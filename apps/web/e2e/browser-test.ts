@@ -79,7 +79,8 @@ type EachRow = {
 
 export function testIn(type: BrowserType, limitMs: number, { alone = false } = {}) {
   const start = alone ? test.serial : test.concurrent;
-  const options = { timeout: 10 * limitMs };
+  const bunLimitWithLaneWait = 10 * limitMs;
+  const options = { timeout: bunLimitWithLaneWait };
   const each: EachRow =
     (rows: readonly unknown[]) =>
     (name: string, body: Body<never>): void => {

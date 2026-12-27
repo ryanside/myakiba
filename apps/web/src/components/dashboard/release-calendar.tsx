@@ -20,11 +20,10 @@ import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { shownMessageOf } from "@/data/api";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
 
-interface ReleaseCalendarProps {
-  readonly currency: Currency;
-  readonly month?: number;
-  readonly year?: number;
-}
+type ReleaseCalendarProps = { readonly currency: Currency } & (
+  | { readonly month: number; readonly year: number }
+  | { readonly month?: never; readonly year?: never }
+);
 
 const CALENDAR_MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -38,7 +37,7 @@ function ReleaseCalendar({
 }: ReleaseCalendarProps): React.ReactNode {
   const [internalMonth, setInternalMonth] = useState(() => startOfMonth(new Date()));
 
-  const isControlled = controlledMonth != null && controlledYear != null;
+  const isControlled = controlledMonth !== undefined;
   const { month: apiMonth, year: apiYear } = isControlled
     ? { month: controlledMonth, year: controlledYear }
     : monthOf(internalMonth);

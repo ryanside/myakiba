@@ -55,7 +55,7 @@ interface FocusContextValue {
   onFocusableItemRemove: () => void;
   onItemRegister: (item: ItemData) => void;
   onItemUnregister: (id: string) => void;
-  getItems: () => ItemData[];
+  getItemsInPageOrder: () => ItemData[];
 }
 
 const FocusContext = React.createContext<FocusContextValue | null>(null);
@@ -279,7 +279,7 @@ function ActionBarGroup(props: DivProps) {
     itemsRef.current.delete(id);
   }, []);
 
-  const getItems = React.useCallback(() => {
+  const getItemsInPageOrder = React.useCallback(() => {
     const items = [...itemsRef.current.values()];
     return [...(groupRef.current?.querySelectorAll("*") ?? [])].flatMap(
       (element) => items.find((item) => item.ref.current === element) ?? [],
@@ -299,7 +299,7 @@ function ActionBarGroup(props: DivProps) {
 
     const isKeyboardFocus = !isClickFocusRef.current;
     if (event.target === event.currentTarget && isKeyboardFocus && !isTabbingBackOut) {
-      const items = getItems().filter((item) => !item.disabled);
+      const items = getItemsInPageOrder().filter((item) => !item.disabled);
       const currentItem = items.find((item) => item.id === tabStopId);
 
       const candidateItems = [currentItem, ...items].filter(Boolean) as ItemData[];
@@ -325,7 +325,7 @@ function ActionBarGroup(props: DivProps) {
       onFocusableItemRemove,
       onItemRegister,
       onItemUnregister,
-      getItems,
+      getItemsInPageOrder,
     }),
     [
       tabStopId,
@@ -335,7 +335,7 @@ function ActionBarGroup(props: DivProps) {
       onFocusableItemRemove,
       onItemRegister,
       onItemUnregister,
-      getItems,
+      getItemsInPageOrder,
     ],
   );
 
@@ -435,7 +435,7 @@ function ActionBarItem(props: React.ComponentProps<typeof Button>) {
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       event.preventDefault();
 
-      const items = focusContext.getItems().filter((item) => !item.disabled);
+      const items = focusContext.getItemsInPageOrder().filter((item) => !item.disabled);
       let candidateRefs = items.map((item) => item.ref);
 
       if (focusIntent === "last") {

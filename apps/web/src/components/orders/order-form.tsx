@@ -186,18 +186,15 @@ function OrderFormContent(
     },
   });
 
+  const isUnchangedOrFilled = (title: string) => title === initial.title || title.trim() !== "";
+
   const formFields = (
     <div className="flex flex-col gap-3 p-2">
       <FormSection title="Basics">
         <form.Field
           name="title"
           validators={{
-            onChange: z
-              .string()
-              .refine(
-                (title) => title === initial.title || title.trim() !== "",
-                "Title is required",
-              ),
+            onChange: z.string().refine(isUnchangedOrFilled, "Title is required"),
           }}
           children={(field) => (
             <div className="grid gap-1.5">

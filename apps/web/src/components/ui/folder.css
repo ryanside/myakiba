@@ -113,7 +113,7 @@
      depends on layout. Firefox's first style pass resolves cqw against the viewport, and the
      translate transition then flew every paper in from the screen edge. */
   translate: calc((var(--x) * (1 + var(--peek) * 0.2) / var(--paper-span) - 0.5) * 100%)
-    calc((var(--y) - var(--peek) * (var(--lift) + var(--arc))) / var(--paper-span) * 75%);
+    calc((var(--y) - var(--peek) * (var(--lift) + var(--extra-lift))) / var(--paper-span) * 75%);
   rotate: calc(var(--r) * (1 + var(--peek) * 0.55) * 1deg);
   --paper-radius: calc(var(--paper-w) * 0.07);
   --paper-inset: calc(var(--paper-w) * 0.045);

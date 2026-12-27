@@ -101,12 +101,14 @@ function Header() {
   );
 }
 
+const DESKTOP_BACKGROUND_HEIGHT = 120;
+
 export function AppShell({ children }: { readonly children: ReactNode }) {
   return (
     <div className="flex h-full w-full">
       <Sidebar />
       <div className="page-background-surface relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        <div className="page-background" style={{ height: 120 }}>
+        <div className="page-background" style={{ height: DESKTOP_BACKGROUND_HEIGHT }}>
           <img src={getPageBackground("/dashboard")} alt="" />
         </div>
         <Header />
