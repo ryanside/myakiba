@@ -64,6 +64,9 @@ const WORDS = [
   ["Tuyết Tạ Tōkyō", "allo-rest"],
 ] as const;
 
+const SPLIT_PX = 1;
+const SAME_PX = 0.1;
+
 describe.each([
   ["Chromium", chromium],
   ["Firefox", firefox],
@@ -92,12 +95,60 @@ describe.each([
     const url = files.get(name);
     if (!url) throw new Error(`The page fetched no ${name}`);
     const whole = await widthInOneFile(page, url);
-    expect(Math.abs((await widthIn(page, "Allo")) - whole)).toBeGreaterThan(1);
+    const fromWhole = async () => Math.abs((await width(page)) - whole);
+    expect(Math.abs((await widthIn(page, "Allo")) - whole)).toBeGreaterThan(SPLIT_PX);
 
-    expect(Math.abs((await width(page)) - whole)).toBeLessThan(0.1);
+    expect(await fromWhole()).toBeLessThan(SAME_PX);
     await page.setViewportSize({ width: 700, height: 1200 });
     await page.screenshot({ fullPage: true });
-    expect(Math.abs((await width(page)) - whole)).toBeLessThan(0.1);
+    expect(await fromWhole()).toBeLessThan(SAME_PX);
+    await page.close();
+  });
+
+  test.each(WORDS)("%s keeps it when the fonts come from the cache", async (text, name) => {
+    const { page, files } = await open(browser, text);
+    const url = files.get(name);
+    if (!url) throw new Error(`The page fetched no ${name}`);
+    const whole = await widthInOneFile(page, url);
+    for (const visit of [() => page.reload(), () => page.goto(page.url())]) {
+      await visit();
+      await page.waitForTimeout(500);
+      expect(Math.abs((await width(page)) - whole)).toBeLessThan(SAME_PX);
+    }
+    await page.close();
+  });
+
+  test("a letter with a grave accent of its own keeps the distance of the accented letter", async () => {
+    const { page, files } = await open(browser, "Tè Wì Tò".normalize("NFD"));
+    expect([...files.keys()]).toEqual(["allo-core"]);
+    const decomposed = await width(page);
+    await page.getByTestId("text").evaluate((text) => {
+      text.textContent = "Tè Wì Tò".normalize("NFC");
+    });
+    expect(Math.abs((await width(page)) - decomposed)).toBeLessThan(SAME_PX);
+    await page.close();
+  });
+
+  test("a failed larger file leaves the next one to set the text", async () => {
+    const page = await browser.newPage();
+    let failures = 0;
+    await page.route("**/allo-rest-*", async (route) => {
+      failures += 1;
+      await route.abort();
+    });
+    await page.goto(`${server.href}?text=${encodeURIComponent("Цири")}`);
+    await page.getByTestId("text").waitFor();
+    await page.waitForTimeout(500);
+    expect(failures).toBeLessThan(5);
+    const asked = page.waitForRequest("**/allo-extended-*");
+    await page.getByTestId("text").evaluate((text) => {
+      text.textContent = "Tōkyō Tété Vérité";
+    });
+    const extended = await asked;
+    const href = extended.url();
+    await page.waitForTimeout(500);
+    const whole = await widthInOneFile(page, href);
+    expect(Math.abs((await width(page)) - whole)).toBeLessThan(SAME_PX);
     await page.close();
   });
 });

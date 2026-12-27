@@ -46,7 +46,12 @@ export async function serveHarness(name: string, mode: "production" | "test" = "
       const picture = /^\/pictures\/(\d+)/u.exec(pathname);
       if (picture) return await latePicture(Number(picture[1]));
       const file = Bun.file(path.join(out, pathname));
-      if (await file.exists()) return new Response(file);
+      if (await file.exists()) {
+        const kept = pathname.startsWith("/assets/")
+          ? "public, max-age=31536000, immutable"
+          : "no-cache";
+        return new Response(file, { headers: { "cache-control": kept } });
+      }
       if (path.extname(pathname)) return new Response("", { status: 404 });
       return new Response(Bun.file(path.join(out, "index.html")));
     },

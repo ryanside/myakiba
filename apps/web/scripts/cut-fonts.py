@@ -33,6 +33,8 @@ FIRST = WEB / "src/prerender"
 # On by default in every browser, so the text changes without them, and tabular-nums, the only one the styles
 # turn on.
 FEATURES = ["kern", "mark", "mkmk", "ccmp", "liga", "clig", "calt", "tnum"]
+LICENSE_URL = "https://openfontlicense.org"
+LICENSE = f"This Font Software is licensed under the SIL Open Font License, Version 1.1. It is at {LICENSE_URL}"
 BOX = ("xMin", "yMin", "xMax", "yMax")
 
 
@@ -78,7 +80,11 @@ def of(text: str) -> set[int]:
 
 SPACES = {code for code in between(0xA0, 0x206F) if unicodedata.category(chr(code)) in ("Zs", "Cf")}
 # Allo makes arrows of "->" and "=>", so a file with ASCII holds their drawings anyway.
-CORE = between(0x20, 0x7E) | SPACES | of("‐‑–—‘’“”…·•\u0300¥€£−←↑→↓↔↵⇐⇒⇔⌘")
+CORE = between(0x20, 0x7E) | SPACES | of("‐‑–—‘’“”…·•¥€£−←↑→↓↔↵⇐⇒⇔⌘")
+# A greeting has a grave accent of its own. A browser draws a letter and that accent as one accented letter, so
+# this file holds those too.
+GRAVE = "\u0300"
+CORE |= of(GRAVE) | {ord(both) for code in between(0x41, 0x7A) if len(both := unicodedata.normalize("NFC", chr(code) + GRAVE)) == 1}
 # An accented letter keeps its distance from its neighbors, and a bracket its height beside a capital, only
 # inside one file, so this one holds the core too.
 EXTENDED = CORE | between(0xA1, 0x17F) | between(0x2012, 0x205E) | between(0x2190, 0x21FF)
@@ -181,7 +187,9 @@ def cut_font(cut: Cut) -> bytes:
         font["fvar"].instances = []
     names = font["name"]
     names.removeUnusedNames(font)
-    for name_id, name in ((1, cut.source.name), (4, cut.source.name), (6, cut.source.name.replace(" ", ""))):
+    # Each copy of a font must carry its copyright, which name 0 holds, and its license.
+    texts = {1: cut.source.name, 4: cut.source.name, 6: cut.source.name.replace(" ", ""), 13: LICENSE, 14: LICENSE_URL}
+    for name_id, name in texts.items():
         names.setName(name, name_id, 3, 1, 0x409)
     font.recalcBBoxes = False
     for side, value in box.items():
@@ -218,6 +226,8 @@ class Shaper:
             left += at.x_advance
         return [*lines, (left,)]
 
+
+JOINED = ["ff", "fi", "ffi", "fl", "tt", "ft", "tf", "->", "<-", "=>", "<->", "<=>", "(A)", "[B]", "{C}", "A-B", "10x20", "1/7", "10:30"]
 
 DRAW = hb.DrawFuncs()
 DRAW.set_move_to_func(lambda x, y, lines: lines.append((x, y)))
@@ -260,6 +270,11 @@ def check(cut: Cut, made: bytes) -> list[int]:
     reserved = "Orbitron"
     if any(reserved in str(name) for name in font["name"].names if name.nameID != 0):
         problems.append(f"carries the reserved name {reserved}")
+    if not all(font["name"].getDebugName(name_id) for name_id in (0, 13, 14)):
+        problems.append("lost its copyright or license")
+    axes = {axis.axisTag for axis in font["fvar"].axes} if "fvar" in font else set()
+    if axes != {axis.axisTag for axis in source["fvar"].axes if not isinstance(cut.axes.get(axis.axisTag), (int, float))}:
+        problems.append(f"varies in {axes or 'nothing'}")
     for axis in font["fvar"].axes if "fvar" in font else []:
         limit = cut.axes.get(axis.axisTag)
         if isinstance(limit, tuple) and (axis.minValue, axis.maxValue) != limit:
@@ -273,6 +288,11 @@ def check(cut: Cut, made: bytes) -> list[int]:
     dice = random.Random(0)
     texts = [chr(code) for code in letters]
     texts += ["".join(map(chr, dice.choices(letters, k=12))) for _ in range(200)]
+    # What the features join, move or swap, and each letter with an accent of its own, after a T that draws near.
+    texts += [text for text in JOINED if of(text) <= set(letters)]
+    accents = [chr(code) for code in letters if unicodedata.combining(chr(code))]
+    if ord("T") in letters:
+        texts += [f"T{chr(code)}{accent}" for code in between(0x41, 0x7A) for accent in accents if code in letters]
     worst = max(
         furthest(ours.drawn(text, place, features), theirs.drawn(text, place, features)) / len(text)
         for text in texts
