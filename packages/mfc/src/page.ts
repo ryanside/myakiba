@@ -33,19 +33,15 @@ export type MfcPicture = {
   readonly url: string;
 };
 
-/** MFC's canonical origins, which its pages link to whatever origin served them. */
 export const MFC_ORIGIN = "https://myfigurecollection.net";
 export const MFC_STATIC_ORIGIN = "https://static.myfigurecollection.net";
 
-/** Cloudflare marks the challenge it serves with a `cf-mitigated: challenge` header. */
 export function isCloudflareChallenge(cfMitigated: string | null): boolean {
   return cfMitigated?.trim().toLowerCase() === "challenge";
 }
 
-/** What MFC shows in place of an NSFW item's picture while the viewer's SFW mode is on. */
 const SFW_PLACEHOLDER = `${MFC_STATIC_ORIGIN}/ressources/icons/nsfw.png`;
 
-/** Only pictures under this path on the static origin are item pictures. */
 export function isItemPicturePath(pathname: string): boolean {
   return pathname.startsWith("/upload/items/");
 }
@@ -79,11 +75,6 @@ function canonicalItemId(href: string | null): MfcItemId | null {
   return match?.[1] ? mfcItemId(Number(match[1])) : null;
 }
 
-/**
- * The og:image address with nothing in it that `readMfcEnvelope` does not read: the picture as it
- * reads it, or a rejected address without its query or fragment, which still reads rejected. Null
- * when the canonical link names no Item, since nothing reads the picture of such a page.
- */
 export function ogImageToKeep(raw: string, canonicalHref: string | null): string | null {
   const id = canonicalItemId(canonicalHref);
   if (id === null) return null;

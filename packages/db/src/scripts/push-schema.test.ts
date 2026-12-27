@@ -28,8 +28,6 @@ test(
   PUSH_TIMEOUT * 2,
 );
 
-// A database that ran the per-item import work also has this table, which references
-// data_transfer_import, so the drop order matters.
 const MAIN_SEED = `
 CREATE TABLE "data_transfer_import_item" (
   "user_id" text NOT NULL,
@@ -134,8 +132,6 @@ const paidModel = (row: string) => `jsonb_build_object(
   'status', CASE ${row}->>'status' WHEN 'Paid' THEN 'Ordered' ELSE ${row}->>'status' END,
   'paid', coalesce((${row}->>'paid')::boolean, ${row}->>'status' <> 'Ordered'))`;
 
-// Users reach Items only through their Collection, Wishlist and List Members, so this is what each
-// user sees of the Item Database, without the ids the migration gives each user's copy.
 async function whatUsersSee(sql: SQL) {
   const [view] = await sql.unsafe<[{ rows: unknown }]>(`
     WITH item_view AS (

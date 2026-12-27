@@ -13,7 +13,6 @@ export type PageRequest<TSort extends string> = {
   readonly order: z.infer<typeof sortDirectionSchema>;
 };
 
-/** A server-paginated list response. `totalCount` counts the whole filtered set, not the page. */
 export type Page<T> = {
   readonly items: readonly T[];
   readonly totalCount: number;

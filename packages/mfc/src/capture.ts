@@ -8,8 +8,6 @@ const SIGN_IN_PATH = "/session/signin/";
 
 const DOCUMENT_SKELETON = new Set(["html", "head", "body"]);
 
-// A kept element under any other name takes this one, so its name carries nothing out. No
-// reader selects on it, so it matches no reader the original name did not.
 const UNKNOWN_ELEMENT = "x-unknown";
 
 const HTML_ELEMENTS = new Set(
@@ -26,7 +24,6 @@ const HTML_ELEMENTS = new Set(
   ].flatMap((names) => names.split(" ")),
 );
 
-// Inside a field every element keeps its text, except these, whose content is not text.
 const NON_TEXT_ELEMENTS = new Set(
   [
     "script style template noscript noembed noframes plaintext title meta link base",
@@ -48,12 +45,6 @@ type Scrub = {
   releasesParent: Element | null;
 };
 
-/**
- * Serializes only the parts of an MFC page that `MFC_PAGE_READS` names, so the page can leave
- * the MFC tab with nothing else of the signed-in user. Every other element becomes a bare
- * ancestor of a kept part or is dropped, so the readers see the kept parts in the same order
- * and under the same siblings as on the page.
- */
 export function scrubMfcPage(doc: Document): string {
   const out = doc.implementation.createHTMLDocument("");
   const firsts = new Map<Element, (source: Element) => Element | null>();
@@ -137,11 +128,6 @@ function isGuestMenu(menu: Element): boolean {
   );
 }
 
-/**
- * Copies a field a reader reads, or a further release, whole. Of a field no reader reads, it keeps
- * only the label, so the parser still warns of it, and it drops a field with no label that no
- * release continues.
- */
 function copyItemField(field: Element, scrub: Scrub): Element | null {
   const copy = copyField(field, scrub.out);
   if (!copy) return null;

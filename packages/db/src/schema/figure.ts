@@ -53,7 +53,6 @@ export const item = pgTable(
     height: integer("height"),
     width: integer("width"),
     depth: integer("depth"),
-    // Unused. Removing it needs a DROP COLUMN step, because push stops to ask about lost data.
     mfcMetadataVersion: integer("mfc_metadata_version").notNull().default(0),
     contentLabel: text("content_label", { enum: CONTENT_LABELS }),
     mfcRatingId: integer("mfc_rating_id"),
@@ -68,13 +67,6 @@ export const item = pgTable(
   ],
 );
 
-/**
- * Every picture each user stored, by key. A save writes its row before it stores the picture,
- * so the rows bound what an account stores, whether or not an Item still shows the picture.
- * Every reservation stamps `reserved_at`, even of a key the owner already recorded, so a future
- * deleter can spare a key a save reserved recently. Deletion will only ever consider
- * `items/<64 hex>.<ext>` keys.
- */
 export const picture = pgTable(
   "picture",
   {
@@ -149,7 +141,6 @@ export const entry_to_item = pgTable(
     itemId: text("item_id")
       .notNull()
       .references(() => item.id, { onDelete: "cascade" }),
-    // Rows from before `roles` hold their role only here, with `roles` empty. New rows leave it null.
     role: text("role"),
     roles: text("roles")
       .array()
@@ -377,7 +368,6 @@ export const wishlistItem = pgTable(
   ],
 );
 
-/** One Add commit's answer, written in the commit's own transaction, so it exists only if the commit does. */
 export const addCommit = pgTable(
   "add_commit",
   {

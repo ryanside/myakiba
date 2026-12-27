@@ -12,7 +12,6 @@ const OWNERSHIP_MIGRATION_FILES = new Set([
 ]);
 
 const ALLOWED_WRITES: ReadonlyMap<string, Write> = new Map([
-  // Drizzle takes the whole schema.
   ["packages/db/src/client.ts", { verb: "import", table: "*" }],
   ["packages/db/src/release-precision/migrate.ts", { verb: "update", table: "item_release" }],
 ]);
@@ -37,7 +36,6 @@ const TABLE = `"?(?:public"?\\."?)?(${TABLES.join("|")})"?`;
 // PostgreSQL's relation_expr: `t`, `t *`, `ONLY t` or `ONLY (t)`.
 const RELATION = `(?:only\\s*\\(\\s*${TABLE}\\s*\\)|(?:only\\s+)?${TABLE}(?:\\s*\\*)?)`;
 const ALIAS = `(?:\\s+(?:as\\s+)?(?:"(?:[^"]|"")+"|\\w+))?`;
-// An alias with nothing after it must follow AS or be quoted: "delete from item list" is prose.
 const STATED_ALIAS = `(?:\\s+as\\s+(?:"(?:[^"]|"")+"|\\w+)|\\s+"(?:[^"]|"")+")?`;
 const RAW_WRITES = [
   new RegExp(
@@ -97,7 +95,6 @@ function unwrapped(node: Node): Node {
   }
 }
 
-/** The values an expression can take: either branch, either side, or a sequence's last. */
 function operands(node: Node): Node[] {
   switch (node.type) {
     case "ConditionalExpression":
@@ -119,7 +116,6 @@ const nameOf = (node: Node): string | undefined => {
   return undefined;
 };
 
-/** The property a member expression reads: `a.b`, `a["b"]` or ``a[`b`]``. */
 const keyOf = (node: Node): string | undefined => {
   if (node.type !== "MemberExpression") return undefined;
   if (!node.computed) return node.property.type === "Identifier" ? node.property.name : undefined;
@@ -250,7 +246,6 @@ function itemWrites(file: string, text: string): ItemWrite[] {
       }
     },
   });
-  // The first walk learns the imported names. The second reports, so a write above the import is found.
   const { program } = parseSync(file, text);
   visitor.visit(program);
   writes.length = 0;

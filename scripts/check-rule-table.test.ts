@@ -234,7 +234,6 @@ describe("scripts/check-rule-table.ts", () => {
   test("fails above the 32,768 bytes Codex reads and says where detail goes", async () => {
     const repo = await fixture();
     const start = `# Agent instructions\n\n${HEADER}${ROWS.join("\n")}\n\n`;
-    // An é is two bytes, so a count of characters would pass the longer file.
     const fill = "é".repeat((32_768 - Buffer.byteLength(start)) / 2 - 1);
     const pad = "x".repeat(32_768 - Buffer.byteLength(start + fill));
     await repo.write("AGENTS.md", start + fill + pad);

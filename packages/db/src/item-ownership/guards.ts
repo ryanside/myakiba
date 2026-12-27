@@ -6,7 +6,6 @@ import type { SQL } from "bun";
  */
 export const OWNER_MISMATCH = "23M01";
 
-/** The checks a guard can fail, as the error's constraint field names them. */
 export const OWNER_CHECKS = {
   collection_item_owner: "a Collection Item must point at an Item its user owns",
   collection_release_of_item:
@@ -39,7 +38,6 @@ function literal(text: string): string {
   return `'${text.replaceAll("'", "''")}'`;
 }
 
-/** True on INSERT, and on an UPDATE that changes any of these columns. */
 function written(columns: readonly string[]): string {
   return `(TG_OP = 'INSERT' OR ${columns.map((c) => `NEW.${c} IS DISTINCT FROM OLD.${c}`).join(" OR ")})`;
 }
@@ -102,10 +100,6 @@ const CHILD_GUARDS = {
     END IF;`,
 } as const;
 
-/**
- * A parent's owner column never changes, so a child guard's check stays true for the row's life.
- * A Collection Item is a parent too, and its own guard keeps its user.
- */
 const FIXED_OWNERS = [
   { table: "item", column: "owner_id", check: "item_owner_fixed" },
   { table: "entry", column: "owner_id", check: "entry_owner_fixed" },

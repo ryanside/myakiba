@@ -202,7 +202,6 @@ test("a pinned replay fails when an explicit HEAD alias is missing", async () =>
   expect(output).toContain("not passed at head: missing guarding test");
 }, 30_000);
 
-/** A test body that writes a file named after its process, then waits for `count` such files. */
 const meet = (dir: string, count: number) => `
   const { mkdir, readdir } = await import("node:fs/promises");
   await mkdir(${JSON.stringify(dir)}, { recursive: true });

@@ -439,7 +439,6 @@ function nodesOf(html: string): number {
   return count(parseDocument(html));
 }
 
-/** Exactly `count` empty elements, none with more than 400 element children. */
 function elements(count: number): string {
   const groups: string[] = [];
   for (let left = count; left > 0; left -= 401) {

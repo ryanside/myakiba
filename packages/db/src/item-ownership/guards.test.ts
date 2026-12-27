@@ -18,7 +18,6 @@ const RELEASE_OF_U1 = "11111111-1111-4111-8111-111111111111";
 const OTHER_RELEASE_OF_U1 = "11111111-1111-4111-8111-222222222222";
 const RELEASE_OF_U2 = "22222222-2222-4222-8222-222222222222";
 
-/** The migrated seed with an Item, two releases and an Item Entry owned by u1, and the same for u2. */
 async function migrated() {
   const database = await databases.create(seeded);
   await migrateItemOwnership(database.sql);
@@ -33,7 +32,6 @@ async function migrated() {
   return database;
 }
 
-/** migrated() with an Order and a Collection Item each for u1 and u2, and for u1 a second of each and of the Item. */
 async function withTargets() {
   const database = await migrated();
   await database.sql.unsafe(`

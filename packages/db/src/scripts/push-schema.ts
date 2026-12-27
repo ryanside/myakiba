@@ -32,7 +32,6 @@ async function attempt<T>(work: () => PromiseLike<T>, failed: string): Promise<T
   }
 }
 
-// The pushed schema declares per-owner indexes, so pre-ownership Items get their owners first.
 const database = new SQL({ url: databaseUrl });
 const integerItemIds = await attempt(
   () => database`
@@ -142,7 +141,6 @@ if (exitCode !== 0 || !completed) {
   ]);
 }
 
-// Push does not read triggers, so the owner guards are installed after every push.
 const afterPush = new SQL({ url: databaseUrl });
 try {
   await markOrderPaid(afterPush);

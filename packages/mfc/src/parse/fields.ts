@@ -183,11 +183,8 @@ function readBarcode(value: Cheerio<Element>, $: CheerioAPI, fields: ItemFields)
     }
   }
   if (after.length === 0) {
-    // With no bullet, only a link that reads like a JAN, EAN, UPC or ISBN is the barcode, so a shop,
-    // region or second date link is not stored as one.
     const link = value.children("a").not(".time").last().text().trim();
     if (looksLikeBarcode(link)) return link;
-    // A long link with a digit that fails the barcode pattern is worth a look, as after a bullet.
     if (link.length >= 8 && hasDigit(link))
       fields.warnings.push(`unreadable barcode ${clippedQuote(link)}`);
     return null;
@@ -325,7 +322,6 @@ function longest(values: readonly string[]): number {
   return length;
 }
 
-/** The elements of `selection` that no other element of it contains, so nested matches never repeat text. */
 function outermost<T extends AnyNode>(selection: Cheerio<T>): Cheerio<T> {
   const matched = new Set<AnyNode>(selection.toArray());
   return selection.filter((_index, element) => {
@@ -358,12 +354,6 @@ function valueText(field: Cheerio<Element>, $: CheerioAPI): string {
   return find($, field, ".data-value").first().text().replaceAll(/\s+/g, " ").trim();
 }
 
-/**
- * `selection.find(selector)` for a selection of one element. cheerio's find hands css-select the
- * element's children as an array, and css-select runs domutils' removeSubsets over that array,
- * which costs children² × depth. One element's children hold no duplicates and none contains
- * another, so searching from the element itself finds the same nodes without that pass.
- */
 function find($: CheerioAPI, selection: Cheerio<AnyNode>, selector: string): Cheerio<Element> {
   const [element, ...rest] = selection.toArray();
   if (!element || rest.length > 0) return selection.find(selector);

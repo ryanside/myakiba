@@ -59,7 +59,6 @@ export async function pushSchema(url: string) {
   ]);
   const output = `${stdout}\n${stderr}`;
   const [, executed = ""] = /current statements:\n([\s\S]*?)\n\n\S*\[/.exec(output) ?? [];
-  // Push orders a migrated database's tables differently from a fresh one's.
   const statements = executed
     .replaceAll("--> statement-breakpoint", "")
     .split(/;\n/)

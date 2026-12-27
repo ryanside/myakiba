@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Usage: scripts/ci-test-services.sh <postgres|redis|minio>...
-# Starts throwaway services for a CI test job, all at once, and returns when each one answers.
-# Postgres skips its disk flushes: the tests create and drop a database per file or per test, each
-# drop waits for a checkpoint, and nothing outlives the runner.
 set -euo pipefail
 
 minio=cgr.dev/chainguard/minio@sha256:ad134b2dd572ae0d989d6807c3e45516cc75a34883a8021db2ff04be5d1d496a

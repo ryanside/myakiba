@@ -19,7 +19,6 @@ type TestRun = {
 type Worktree = { dir: string; installedManifests: string };
 
 const root = path.resolve(import.meta.dir, "..");
-/** Enough for all three runs of one entry, HEAD included, with room left for other work on the machine. */
 const MAX_TEST_RUNS = 3;
 const ROOT_TEST_COMMAND = "bun test";
 const { test: replays } = parseReplays(
@@ -52,7 +51,6 @@ const env = {
 $.env(env);
 
 const running = new Set<number>();
-/** Runs a command in a process group of its own, so an interrupt can stop all of it. */
 async function runCommand(command: string[], cwd: string) {
   const child = Bun.spawn(command, { cwd, env, detached: true, stdout: "pipe", stderr: "pipe" });
   running.add(child.pid);
@@ -157,15 +155,12 @@ const signalRunning = (signal: "SIGTERM" | "SIGKILL") => {
     }
   }
 };
-/** Synchronous, so no other replay step runs between the stop and the exit and writes a worktree back. */
 const cleanUp = () => {
   if (running.size > 0) {
     signalRunning("SIGTERM");
     Bun.sleepSync(200);
     signalRunning("SIGKILL");
   }
-  // Deleting takes seconds, so it starts when this process ends and closes the pipe. A moved
-  // worktree is named after the process that deletes it, so a later replay removes it if that dies.
   const deleter = Bun.spawn(["sh", "-c", 'read -r _; exec /bin/rm -rf "$0/$$-"*', replayDir], {
     detached: true,
     stdin: "pipe",
@@ -191,11 +186,6 @@ for (const [signal, exitCode] of [
   });
 }
 
-/**
- * Installs once per set of manifests. The key covers every package.json as well as bun.lock,
- * because a commit can declare a dependency without touching the lockfile, and reusing the
- * last revision's node_modules would then leave that dependency unlinked.
- */
 async function install(worktree: Worktree, revision: string) {
   const tree = await $`git ls-tree -r ${revision}`.cwd(worktree.dir).text();
   const manifests = tree
@@ -323,7 +313,6 @@ function judgeReplay(replay: TestReplay, before: TestRun, after: TestRun) {
 
 try {
   const worktreeCount = Math.max(1, Math.min(MAX_TEST_RUNS, 2 * selected.length));
-  // One at a time: git worktree add reads the records of the other worktrees, even half-written ones.
   for (let count = 0; count < worktreeCount; count++) {
     const dir = await mkdtemp(path.join(replayDir, `${process.pid}-`));
     worktrees.push({ dir, installedManifests: "" });
@@ -357,15 +346,12 @@ try {
       after: at(replay.fix === "WORKTREE" && snapshot ? snapshot : replay.fix),
     };
   });
-  // The HEAD runs share this checkout, so they go one after another and take one of the test runs.
   const headDone = runJobs(headJobs, { dir: root, installedManifests: "" });
   const lanes = worktrees.map(async (lane, index) => {
     if (index === MAX_TEST_RUNS - 1) await headDone;
     await runJobs(jobs, lane);
   });
 
-  // Runs at the same time slow each other down, which can break a test with a time limit. So a
-  // mismatch only counts when it also happens with nothing else running.
   const idle = Promise.all([headDone, ...lanes]);
   for (const { testFile, result } of headRuns) {
     let verdict = judgeHead(testFile, await result());

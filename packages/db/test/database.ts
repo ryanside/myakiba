@@ -2,7 +2,6 @@ import { afterAll, afterEach } from "bun:test";
 import { SQL } from "bun";
 import { MAIN_SCHEMA } from "./main-schema";
 
-/** staging's schema before Items had owners: main's without the retired tables, with the Add commits. */
 const LEGACY_SCHEMA: readonly string[] = [
   ...MAIN_SCHEMA.filter((statement) => !/"(sync_session|data_transfer_import)/.test(statement)),
   `ALTER TABLE "item" ADD COLUMN "content_label" text, ADD COLUMN "mfc_rating_id" integer`,
@@ -22,11 +21,6 @@ export const DATABASE_HOOK_TIMEOUT = 60_000;
 
 type TestDatabase = { readonly name: string; readonly url: string; readonly sql: SQL };
 
-/**
- * Databases on the TEST_DATABASE_URL server. A database from `create` is dropped after the test
- * that made it, and a template after the file. Each DROP DATABASE waits for a checkpoint, which
- * grows with every database still on disk.
- */
 export function testDatabases() {
   const serverUrl = process.env.TEST_DATABASE_URL;
   if (!serverUrl) {

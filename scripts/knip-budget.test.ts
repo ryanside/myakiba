@@ -24,7 +24,6 @@ type ManifestFields = {
   workspaces?: string[];
 };
 
-// The tests run at the same time, so each one owns its directory and removes it when it ends.
 async function temporaryDirectory(prefix: string) {
   const dir = await mkdtemp(path.join(tmpdir(), prefix));
   return { dir, [Symbol.asyncDispose]: () => rm(dir, { recursive: true, force: true }) };

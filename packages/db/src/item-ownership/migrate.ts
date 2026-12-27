@@ -9,7 +9,6 @@ export type MigrationReport =
       readonly pairs: number;
       readonly copied: Counts<"items" | "entries" | "links" | "releases">;
       readonly foreignReleasesCleared: number;
-      /** Expected 0. The run counts them and leaves them; the owner guards reject them only on a later write. */
       readonly otherUsersListTargets: number;
       readonly repointed: Counts<
         "collection" | "wishlistItem" | "listMemberItem" | "listMemberOwner"
@@ -366,12 +365,6 @@ const STEPS = {
   },
 } satisfies Record<string, (tx: SQL, run: Run) => Promise<void>>;
 
-/**
- * Gives every user their own copy of each pre-ownership Item they reference, with its Item
- * Releases, Item Entries and links, re-points their references to it, deletes every row without an
- * owner, and installs the owner guards. One transaction: a crash or a failed check leaves the database as it was. A fresh database
- * and a migrated one are left alone.
- */
 export async function migrateItemOwnership(
   sql: SQL,
   options: MigrationOptions = {},
@@ -455,8 +448,6 @@ async function runSteps(tx: SQL, options: MigrationOptions): Promise<Run> {
   return run;
 }
 
-// A hash of the owner and the original, so a run after a crash writes the ids a clean run would.
-// The owner's length comes first, so no two pairs hash the same text even when an id holds a colon.
 function copyId(kind: "item" | "entry" | "release", ownerId: string, originalId: string): string {
   const text = `'${kind}:' || length(${ownerId}) || ':' || ${ownerId} || ':' || ${originalId}`;
   const hash = `encode(sha256(convert_to(${text}, 'UTF8')), 'hex')`;

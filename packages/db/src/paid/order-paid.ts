@@ -41,8 +41,6 @@ export async function migrateOrderPaid(sql: SQL): Promise<OrderPaidReport> {
     const unlocked = await itemPaidState(tx);
     if (!unlocked.hasItemPaid) return { status: "already-migrated" };
 
-    // The order the app's own writes lock them in. Another db-push may have dropped the column
-    // while this one waited, so look again under the locks.
     await tx`LOCK TABLE "order" IN EXCLUSIVE MODE`;
     await tx`LOCK TABLE collection IN ACCESS EXCLUSIVE MODE`;
     const { hasItemPaid, converted } = await itemPaidState(tx);

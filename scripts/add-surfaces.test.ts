@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import path from "node:path";
 import { Glob } from "bun";
 
-// What a hand-written surface would have to use instead of the shared components.
 const TABLE_TAG = "(?:table|thead|tbody|tr|th|td)";
 const RAW_TABLE = new RegExp(String.raw`<${TABLE_TAG}(?=[\s/>])`, "gu");
 const CREATED_TABLE = new RegExp(String.raw`createElement\(\s*["'\x60]${TABLE_TAG}["'\x60]`, "gu");

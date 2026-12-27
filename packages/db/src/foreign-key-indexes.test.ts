@@ -11,11 +11,6 @@ import {
 
 const databases = testDatabases();
 
-/**
- * Foreign keys that a delete of the row they point at can check only by reading their whole table.
- * An index serves one when it starts with the key's columns and holds every row that has a value
- * there, so a partial index counts only as `WHERE <column> IS NOT NULL`.
- */
 async function foreignKeysWithoutIndex(sql: SQL): Promise<string[]> {
   const rows = await sql<{ key: string }[]>`
     SELECT format('%s (%s)', k.conrelid::regclass, string_agg(a.attname, ', ' ORDER BY a.attnum)) AS key

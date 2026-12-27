@@ -8,10 +8,6 @@ const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1"]);
 const isLoopback = (url: URL): boolean =>
   LOOPBACK_HOSTS.has(url.hostname) || url.hostname.endsWith(".localhost");
 
-/**
- * Why a CORS_ORIGIN entry cannot be trusted, or null. A production build that itself runs on
- * loopback, such as the image smoke, may list a loopback http origin too.
- */
 function corsOriginProblem(entry: string, allowLoopbackHttp: boolean): string | null {
   const url = URL.parse(entry);
   if (!url || url.origin !== entry) return `${entry} is not an origin such as https://myakiba.app`;
@@ -33,7 +29,6 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string().min(32, "Use a random secret of at least 32 characters"),
     BETTER_AUTH_URL: z.url(),
     BETTER_AUTH_API_KEY: z.string().min(1).optional(),
-    // The header in which the proxy in front of the server names the client's address.
     CLIENT_IP_HEADER: z
       .string()
       .regex(/^[a-z0-9-]+$/i, "Use a header name such as x-real-ip")

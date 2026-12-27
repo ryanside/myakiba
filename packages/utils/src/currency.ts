@@ -1,7 +1,6 @@
 import { Result } from "better-result";
 import { MoneyInputInvalid } from "./errors/money-input-invalid";
 
-/** Formats a stored amount, which is times 100 in every currency: 5000 JPY is "¥50". `compact` is for chart axes. */
 export function formatCurrencyFromMinorUnits(
   valueMinorUnits: number,
   currency: string,
@@ -22,7 +21,6 @@ export function formatCurrencyFromMinorUnits(
     .replaceAll("\uFFE5", "\u00A5");
 }
 
-/** How many decimals a currency is written with: 2 for USD, 0 for JPY. Stored amounts have 2 for both. */
 export function currencyFractionDigits(currency: string): number {
   const { maximumFractionDigits = 2 } = new Intl.NumberFormat("en", {
     style: "currency",
@@ -31,7 +29,6 @@ export function currencyFractionDigits(currency: string): number {
   return maximumFractionDigits;
 }
 
-/** Parses nonnegative decimal money with optional comma thousands groups into safe minor units. */
 export function parseMoneyInputToMinorUnits(input: string): Result<number, MoneyInputInvalid> {
   const text = input.trim();
   if (text === "") return Result.ok(0);
@@ -47,7 +44,6 @@ export function parseMoneyInputToMinorUnits(input: string): Result<number, Money
     : Result.err(new MoneyInputInvalid(input, "unsafe_integer"));
 }
 
-/** Writes a stored amount as major units with 2 decimals: 5000 is "50.00". */
 export function minorUnitsToMajorString(valueMinorUnits: number): string {
   const isNegative = valueMinorUnits < 0;
   const absValue = Math.abs(valueMinorUnits);

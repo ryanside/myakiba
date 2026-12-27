@@ -4,16 +4,12 @@ type TestReplayEntry = {
   bug: string;
   test: string;
   fixed: string[];
-  /** The revision to take the test file and its harness from, on both sides of the fix. */
   testAt?: string;
   atHead?: string[];
-  /** Current coverage when the historical harness uses names or files that HEAD renamed. */
   head?: { test: string; fixed: string[]; reason: string }[];
-  /** Why historical coverage was partially retired or its harness pinned. */
   reason?: string;
 };
 
-/** `base` is the revision the test fails at: the given one for WORKTREE, else the fix's parent. */
 export type TestReplay = Omit<TestReplayEntry, "base" | "testAt" | "atHead"> & { base: string } & (
     | { testAt: string; atHead: string[] }
     | { testAt?: never; atHead?: never }
