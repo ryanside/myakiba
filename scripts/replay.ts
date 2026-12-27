@@ -169,7 +169,6 @@ const cleanUp = () => {
   });
   deleter.unref();
   for (const { dir } of worktrees) {
-    // A stopped git worktree add removes its own directory.
     if (!existsSync(dir)) continue;
     renameSync(dir, path.join(replayDir, `${deleter.pid}-${path.basename(dir)}`));
     Bun.spawnSync(["git", "-C", root, "worktree", "remove", "--force", dir]);
