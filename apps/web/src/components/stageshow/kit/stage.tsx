@@ -24,38 +24,66 @@ import { isDev, warn } from "./util";
 
 declare global {
   interface Window {
+    /** film.mjs can slow every stage down (--slow) and film any stage dark (--dark). */
     __stageshow?: { slow?: number; theme?: Theme };
   }
 }
 
+// The stage: fits a design-size scene into its container, runs the script
+// while it is on screen, and draws the cursor and keycaps over the scene.
+// The script API is act.ts, the cursor cursor.tsx and measuring measure.ts.
+
+/** loop: repeats while on screen. once: plays when first seen, then holds the end. */
 type Play = "loop" | "once";
 
 export interface StageProps<S> {
+  /** Design size. The stage scales down to fit its container. Inside a host marked data-ss-fill it also grows past it (up to 2x). */
   width: number;
   height: number;
+  /** Scene state at the start of each loop. Statics can leave it out. */
   initial?: S;
+  /** Loops while on screen. Leave out for a static illustration. */
   script?: Script<S>;
+  /** The still frame shown under reduced motion or with no script. Defaults to initial. */
   poster?: S;
+  /**
+   * Where the cursor rests at the start of each loop, or where it sits in a
+   * still. Leave out to hide it. Animated demos hide it in their reduced-motion
+   * poster. `at` can differ by layout: { wide: ..., compact: ... }, for a stage
+   * with a compact design.
+   */
   cursor?: {
     at: Target | { wide: Target; compact: Target };
     style?: CursorStyle;
   };
   play?: Play;
+  /**
+   * A second, smaller design for narrow containers. Below `below` px of
+   * container width the stage uses this size, the render's `layout` argument
+   * and data-layout become 'compact', and the script restarts. Build the
+   * compact scene as a tighter crop around the story, never the wide scene
+   * shrunk.
+   */
   compact?: { below: number; width: number; height: number };
+  /** Where keycaps from act.key appear. */
   keys?: KeysAt;
   theme?: Theme;
   className?: string;
+  /** `layout` is 'wide' or 'compact' (see `compact`). */
   children: (s: S, rect: (name: string) => Rect, layout: Layout) => ReactNode;
 }
 
 const NONE = {};
 const CENTER = { x: 0.5, y: 0.5 };
 
+// More than half a window away, a stage gives up its layers (stage.css).
 const markFar = (fit: Element, stage: Element) => {
   const { top, bottom } = fit.getBoundingClientRect();
   stage.toggleAttribute("data-far", bottom < -innerHeight / 2 || top > 1.5 * innerHeight);
 };
 
+// Where a target is, in stage pixels, for the layout showing. A name aims at
+// its element's center, an anchor at a fraction of its box, a point is itself.
 function aimAt(
   root: HTMLElement | null,
   target: Target,
@@ -63,6 +91,7 @@ function aimAt(
   scale: number,
   fallback: Point,
 ): Point {
+  // One target per layout, as cursor.at takes it
   const t = isPerLayout(target) ? target[layout] : target;
   const name = nameOf(t);
   if (name === null) return t as Point;
@@ -115,13 +144,20 @@ export function Stage<S extends object>({
   const [lastKeys, setLastKeys] = useState<Keys | null>(null);
   const keysRef = useRef(keys);
   const pos = useRef<Point>({ x: 0, y: 0 });
+  // The cursor's kind follows what's under it after every commit too, so a
+  // hand doesn't linger when the link it was over slides away. Not mid-drag:
+  // the drag owns the kind until release.
   const autoRef = useRef<((p: Point) => void) | null>(null);
   const [inset, setInset] = useState(0);
   const autoUsed = useRef(false);
   const dragging = useRef(false);
   const hovered = useRef<HTMLElement | null>(null);
+  // The props a running script reads. They are read when a run or a reset
+  // needs them, so a parent that passes a new but equal object each render
+  // never restarts the loop.
   const live = useRef({ cursor, initial });
 
+  // The latest render, for the script, the timers it starts and the effects below
   useLayoutEffect(() => {
     layoutRef.current = layout;
     stateRef.current = state;
@@ -131,22 +167,28 @@ export function Stage<S extends object>({
     live.current = { cursor, initial };
   });
 
+  // Fit: pick the layout from the container width, then scale its design
+  // size into it.
   const compactBelow = compact?.below;
   const compactWidth = compact?.width;
   useLayoutEffect(() => {
     const fit = fitRef.current;
     if (!fit) return;
     const measure = () => {
+      // A demo shown after it was hidden gets its place here, without a scroll
       if (rootRef.current) markFar(fit, rootRef.current);
       const w = fit.clientWidth;
       const narrow = compactBelow !== undefined && w < compactBelow;
       const next: Layout = narrow ? "compact" : "wide";
       setLayout(next);
+      // A host wrapper marked data-ss-fill lets the stage grow past its design size, within reason
       const grow = !!fit.parentElement?.closest("[data-ss-fill]");
       setGrows(grow);
       const dw = narrow ? (compactWidth ?? width) : width;
       const s = Math.min(grow ? 2 : 1, w / dw);
       setScale(s);
+      // A design narrower than its box (a compact layout, or a stage that has
+      // stopped at its design size) sits in the middle of it, not at its left
       setInset(Math.max(0, (w - dw * s) / 2));
     };
     measure();
@@ -155,6 +197,7 @@ export function Stage<S extends object>({
     return () => ro.disconnect();
   }, [width, compactBelow, compactWidth]);
 
+  // Rects of every data-target, in stage pixels, refreshed after each commit.
   const [rects, setRects] = useState<Record<string, Rect>>({});
   const measureAll = useCallback(() => {
     const root = rootRef.current;
@@ -169,6 +212,8 @@ export function Stage<S extends object>({
     });
     return out;
   }, []);
+  // Something placed from rect() can itself be a target, and the two can
+  // chase each other. Allow a few passes per frame, then wait for the next.
   const passes = useRef({ n: 0, frame: 0, owed: false });
   const remeasure = useCallback(() => {
     const p = passes.current;
@@ -197,6 +242,8 @@ export function Stage<S extends object>({
     },
     [],
   );
+  // Things that slide or scale into place move after the commit that started
+  // them, so measure again once they settle.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -209,6 +256,9 @@ export function Stage<S extends object>({
   }, [remeasure]);
   const rectFor = useCallback((name: string) => rects[name] ?? EMPTY, [rects]);
 
+  // Placing: until the first measurements (after fonts load) have painted,
+  // and again after a wide/compact switch, nothing transitions. Otherwise
+  // anything placed from rect() would visibly travel from 0,0 into place.
   const [placed, setPlaced] = useState<Layout | null>(null);
   const settling = placed !== layout;
   useLayoutEffect(() => {
@@ -234,7 +284,11 @@ export function Stage<S extends object>({
     };
   }, [layout]);
 
+  // When the cursor last did something; while a script plays, a cursor that
+  // has sat still for longer than IDLE fades out until its next move
   const active = useRef(0);
+  // Each loop: when it began, whether the cursor has moved yet, and (learned
+  // from the first run) how long it waits before its first move
   const loopAt = useRef(0);
   const moved = useRef(false);
   const firstMove = useRef<number | null>(null);
@@ -261,12 +315,15 @@ export function Stage<S extends object>({
     [],
   );
 
+  // Rest the cursor at its start point, unless a script is running: then the
+  // cursor is mid-story, and a resize must not send it back to rest
   useLayoutEffect(() => {
     const rest = live.current.cursor?.at;
     if (rest !== undefined && !loopAt.current)
       place(aimAt(rootRef.current, rest, layout, scale, pos.current));
   }, [scale, layout, place]);
 
+  // Back to the start. Everything jumps, since nobody is watching.
   const resetFrame = useRef(0);
   const cancelReset = useCallback(() => {
     cancelAnimationFrame(resetFrame.current);
@@ -297,6 +354,7 @@ export function Stage<S extends object>({
     });
   }, [cancelReset, place, resolve]);
 
+  // Run the loop only while the stage is on screen and the tab is visible.
   useEffect(() => {
     const stage = rootRef.current;
     const root = fitRef.current;
@@ -306,11 +364,17 @@ export function Stage<S extends object>({
       delete stage.dataset.offscreen;
       return cancelReset;
     }
+    // A changed script, layout or motion preference starts a fresh scene.
+    // Cleanup only releases resources; it never schedules another reset.
     reset();
     let ctrl: AbortController | null = null;
     let onScreen = false;
     let done = false;
 
+    // Idle: a cursor waiting to start reads as a stuck one, so before its
+    // first move it steps out of the shot. Once it has acted, resting to
+    // watch the result is part of the story: only a long stillness fades it,
+    // and never while it holds a press or rests on what it hovers.
     const IDLE = 4000;
     const LEAD = 1200;
     let idleTimer = 0;
@@ -324,6 +388,7 @@ export function Stage<S extends object>({
         if (!el) return;
         const now = performance.now();
         if (!moved.current) {
+          // Later loops know when it moves and handle it in beginLoop
           if (firstMove.current === null && now - active.current > LEAD) el.dataset.idle = "";
           return;
         }
@@ -339,6 +404,7 @@ export function Stage<S extends object>({
       const el = cursorRef.current;
       const wait = firstMove.current;
       if (!el || wait === null || wait <= LEAD) return;
+      // A long opening wait: out now, back in just before the first move
       el.dataset.idle = "";
       revealTimer = window.setTimeout(() => delete el.dataset.idle, wait - 400);
     };
@@ -352,6 +418,9 @@ export function Stage<S extends object>({
     const finishIdle = () => {
       window.clearInterval(idleTimer);
       window.clearTimeout(revealTimer);
+      // A completed once scene cannot move again. Keep a hovered/pressed
+      // cursor visible, or finish its existing idle delay with one timeout.
+      // There is no reason to poll the held ending forever.
       const el = cursorRef.current;
       const held = () => (el && "pressed" in el.dataset) || stage.querySelector("[data-hover]");
       if (!live.current.cursor || !el || "idle" in el.dataset || held()) return;
@@ -372,6 +441,8 @@ export function Stage<S extends object>({
       ctrl = new AbortController();
       const signal = ctrl.signal;
       watchIdle();
+      // Each run gets its own act (act.ts), bound to its own signal, so a
+      // canceled run can never pick up the next run's signal and keep going.
       const act = createAct<S>(signal, {
         rootRef,
         cursorRef,
@@ -392,6 +463,7 @@ export function Stage<S extends object>({
         setKeys,
         setLastKeys,
       });
+      // Every error is caught inside, so void loses nothing here
       const run = async () => {
         for (;;) {
           beginLoop();
@@ -399,6 +471,8 @@ export function Stage<S extends object>({
             await script(act);
           } catch (error) {
             if (error instanceof StoppedError) return;
+            // A real error in the script: report it once and stand the stage
+            // down, so a later start() can run it again
             console.error("[stageshow] script error", error);
             ctrl = null;
             unwatchIdle();
@@ -411,6 +485,7 @@ export function Stage<S extends object>({
           }
           if (signal.aborted) break;
         }
+        // Once holds its end state for good
         if (play === "once" && !signal.aborted) {
           done = true;
           finishIdle();
@@ -435,6 +510,7 @@ export function Stage<S extends object>({
     const io = new IntersectionObserver(([entry]) => {
       if (!entry) return;
       onScreen = entry.isIntersecting;
+      // Off screen its CSS animations pause too, so nothing runs out of view
       markOffscreen();
       if (onScreen) start();
       else stop();
@@ -462,6 +538,8 @@ export function Stage<S extends object>({
     };
   }, [still, script, play, layout, speed, reset, cancelReset, place, resolve]);
 
+  // After a commit with new scene state, the cursor's kind follows what is
+  // under it now
   const seen = useRef(state);
   useLayoutEffect(() => {
     if (seen.current === state) return;
@@ -469,6 +547,7 @@ export function Stage<S extends object>({
     if (live.current.cursor && !still && !dragging.current) autoRef.current?.(pos.current);
   });
 
+  // A still shows its poster; a script plays the scene state
   const scene = still ? (poster ?? initial) : state;
 
   return (

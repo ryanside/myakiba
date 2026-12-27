@@ -1,5 +1,8 @@
 import { DEV } from "@myakiba/env/dev";
 
+// Small helpers shared by the stage and its script API.
+
+// Development only: a production build never warns.
 export const isDev = () => DEV;
 
 export function warn(msg: string) {

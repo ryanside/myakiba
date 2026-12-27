@@ -1,6 +1,11 @@
+/* Row */
+
 @layer stageshow {
+  /* A grid: the lead sits beside the title and subtitle and is centered on
+     exactly those two lines, whatever their size */
   .ss-row {
     --ss-row-pad: 12px;
+    /* The type scale */
     --ss-row-title: 12px;
     --ss-row-subtitle: 11.5px;
     --ss-row-line: 16px;
@@ -21,6 +26,8 @@
     grid-template-columns: auto minmax(0, 1fr);
   }
 
+  /* Anything else in the row (a toggle, a chevron, a badge) trails on the
+     first line's row, at the end, centered on the pair */
   .ss-row > :not(.ss-row__lead):not(.ss-row__body) {
     grid-row: 1;
     align-self: center;
@@ -34,6 +41,10 @@
     align-items: center;
   }
 
+  /* The two lines are one item: 2px between 16px line boxes gives the ink
+     4 to 6px of air; the row's padding carries the rest. A title on its own
+     is one line: the row is the title plus its padding, with no second line
+     reserved (a file list, a settings list), so one-line rows don't read fat */
   .ss-row__body {
     grid-row: 1;
     display: flex;
@@ -43,6 +54,8 @@
     justify-content: center;
   }
 
+  /* With a subtitle the body holds the two-line pitch even when a line is
+     shorter type, so rows in one list line up */
   .ss-row:has(.ss-row__subtitle) .ss-row__body {
     min-height: calc(var(--ss-row-line) + var(--ss-row-line-2) + var(--ss-row-gap));
   }

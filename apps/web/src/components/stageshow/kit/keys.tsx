@@ -1,7 +1,13 @@
 import "./keys.css";
 
+// Keystrokes shown as keycaps (act.key): the caps for a combo, and the rows
+// the stage draws them in.
+
+/** Where keycaps show. */
 export type KeysAt = "bottom" | "top";
 
+// Each keystroke is its own row of caps, so one still fading out never
+// changes or recenters when the next arrives
 export type Keys = { id: number; caps: string[]; show: boolean; down: boolean };
 
 const KEYCAPS = new Map([
@@ -21,9 +27,11 @@ const KEYCAPS = new Map([
   ["backspace", "⌫"],
 ]);
 
+/** 'cmd+k' as caps: ['⌘', 'K']. */
 export const capsOf = (combo: string) =>
   combo.split("+").map((k) => KEYCAPS.get(k.trim().toLowerCase()) ?? k.trim().toUpperCase());
 
+/** The last row (fading out) and the current one. */
 export function Keycaps({ rows, at }: { rows: (Keys | null)[]; at: KeysAt }) {
   return (
     <>

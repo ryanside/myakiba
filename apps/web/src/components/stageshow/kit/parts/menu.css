@@ -1,3 +1,5 @@
+/* Menu */
+
 @layer stageshow {
   .ss-menu {
     display: flex;
@@ -16,6 +18,7 @@
     transition: background-color 0.15s ease;
   }
 
+  /* The item under the cursor highlights, as in a real menu; fast in, eased out */
   .ss-menu__item[data-hover] {
     background-color: var(--ss-ink-2);
     transition-duration: 0s;

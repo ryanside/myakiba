@@ -6,7 +6,13 @@ import "./roll.css";
 type RollProps = {
   children: string;
   stagger?: number;
+  /** The side the text is pinned to. Found from the layout when left out: a
+   * right-aligned value (text-align right, or last in a space-between or
+   * flex-end row) changes against its right edge, so it never drifts. */
   align?: "start" | "end";
+  /** 'roll' slides text up through the line, for numbers and inline text. 'fade'
+   * crossfades in place with a small lift, for labels on buttons and other
+   * controls, where a full roll shows two lines at once. */
   variant?: "roll" | "fade";
   className?: string;
   style?: CSSProperties;
@@ -31,6 +37,7 @@ type View = {
   old: string;
   key: number;
   numeric: boolean;
+  /** The rendered width before this partition, measured as the change began. */
   from: number | null;
 };
 
@@ -44,6 +51,15 @@ const settled = (text: string): View => ({
   from: null,
 });
 
+/**
+ * Text that rolls when it changes. Only the part that differs moves: in
+ * "$0.01 per 1,000" to "$0.0098 per 1,000", "$0.0" and " per 1,000" hold still
+ * while the old digits slide up and out and the new ones rise in one by one.
+ * Words move whole: "Checking calendars" to "Everyone can make it" rolls word
+ * by word, and a change never splits a word.
+ * The changing part eases to its new width, so the text after it moves with it.
+ * For prices, counts in words, statuses and labels.
+ */
 export function Roll({
   children,
   stagger = 45,
@@ -62,6 +78,8 @@ export function Roll({
     if (align) return;
     const el = root.current;
     if (!el?.parentElement) return;
+    // Look through wrappers that only hold the roll (a <b>, a value span):
+    // they size to it, so where the wrapper sits is where the text pins
     let box: HTMLElement = el;
     while (
       box.parentElement &&
@@ -75,6 +93,8 @@ export function Roll({
     if (!parent) return;
     const p = getComputedStyle(parent);
     const flex = /flex/.test(p.display) && p.flexDirection.startsWith("row");
+    // Pushed to the right edge by an auto margin (or anything else) reads the
+    // same from the layout: flush with the row's end, slack before it
     const pushed = () => {
       const prev = box.previousElementSibling;
       const r = box.getBoundingClientRect();
@@ -98,7 +118,9 @@ export function Roll({
         (/space-between|flex-end|^end/.test(p.justifyContent) || pushed()));
     setMeasuredSide(end ? "end" : "start");
   }, [align]);
+  // Under reduced motion the text is settled at once, and a later roll starts from it
   if (reduced && (view.key !== 0 || view.text !== children)) setView(settled(children));
+  // Partition the change against what is showing now
   useEffect(() => {
     if (reduced || view.text === children) return;
     const a = view.text;
@@ -112,6 +134,8 @@ export function Roll({
       a[a.length - 1 - tail] === b[b.length - 1 - tail]
     )
       tail++;
+    // Digits can change one at a time; words can't. Snap a wordy change out to
+    // whole words.
     const numeric = /^[\d.,$€£%+\-−\s]*$/.test(
       a.slice(head, a.length - tail) + b.slice(head, b.length - tail),
     );
@@ -127,15 +151,23 @@ export function Roll({
       old: a.slice(head, a.length - tail),
       key: view.key + 1,
       numeric,
+      // Capture the rendered width before repartitioning head/middle/tail.
+      // During interruption this is between endpoints, not the old target.
       from: rootWidthOf(root.current, mid.current),
     });
   }, [children, reduced, view.text, view.key]);
+  // The old text goes once it has rolled out
   useEffect(() => {
     if (!view.old) return;
     const key = view.key;
     const id = setTimeout(() => setView((v) => (v.key === key ? { ...v, old: "" } : v)), 700);
     return () => clearTimeout(id);
   }, [view.key, view.old]);
+  // While the old and new text swap, the box starts at the old text's width,
+  // opens to the wider of the two so neither runs into what follows, then
+  // settles to the new width. Set on the element directly so the starting
+  // width never animates from a stale value. Settled, the box sizes to its
+  // text on its own.
   useLayoutEffect(() => {
     const el = mid.current;
     const live = el?.querySelector<HTMLElement>("[data-live]");
@@ -147,6 +179,8 @@ export function Roll({
       return;
     }
     const next = widthOf(live);
+    // Repartitioning moves unchanged text out of the grid. Subtract its new
+    // width from the old rendered total so that move itself changes no room.
     const affixes = rootWidthOf(root.current, el) - widthOf(el);
     const previous = view.from;
     let start = out ? widthOf(out) : 0;
@@ -155,6 +189,8 @@ export function Roll({
     el.style.width = `${start}px`;
     void el.offsetWidth;
     el.style.transition = "";
+    // A control's label: the box and the crossfade are one move, straight to
+    // the new width, and the box clips the old label as it goes
     if (variant === "fade") {
       el.style.width = `${next}px`;
       return;
@@ -167,8 +203,11 @@ export function Roll({
     }, 360);
     return () => clearTimeout(id);
   }, [view.key, view.from, reduced, variant]);
+  // The settled render must not wait for an effect: a Stage poster can
+  // arrive in the same commit that disables its CSS animations.
   const { text, head, tail, old, key, numeric } = reduced ? settled(children) : view;
   const now = text.slice(head, text.length - tail);
+  // Characters for numbers, whole words (with their spaces) for text
   const units = numeric ? [...now] : now.split(/(?<=\s)/);
   let live: ReactNode = now;
   if (key > 0 && variant === "fade") live = <span className="ss-roll__char">{now}</span>;

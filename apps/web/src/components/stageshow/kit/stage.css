@@ -1,34 +1,52 @@
+/* Stageshow kit: the stage. Tokens, the two themes, the still and placing
+   switches, the keyframes more than one part shares, and the guards against
+   host CSS. Imported by stage.tsx; every other component imports its own file. */
+
 @layer stageshow {
   .ss-fit {
     position: relative;
     width: 100%;
+    /* Stopped at its design size in a wider slot, a stage sits in the middle
+       of it, not against its left edge */
     margin-inline: auto;
   }
 
   .ss-stage {
+    /* Surfaces */
     --ss-canvas: #f6f5f4;
     --ss-surface: #fff;
     --ss-chrome: #fff;
 
+    /* Placeholder ink, lightest to darkest. Faux UI lives in these five. */
     --ss-ink-1: rgba(0, 0, 0, 0.04);
     --ss-ink-2: rgba(0, 0, 0, 0.06);
     --ss-ink-3: rgba(0, 0, 0, 0.08);
     --ss-ink-4: rgba(0, 0, 0, 0.1);
     --ss-ink-5: rgba(0, 0, 0, 0.15);
 
+    /* Lines and real text */
     --ss-line: rgba(0, 0, 0, 0.06);
     --ss-line-faint: rgba(0, 0, 0, 0.04);
+    /* Opaque, so icons that inherit them are one solid color (a translucent
+       color paints darker wherever strokes meet) */
     --ss-text: #7a7a7d;
     --ss-text-strong: #262628;
     --ss-text-faint: #9a9a9d;
+    /* Icons: opaque, so strokes that overlap or meet never paint darker. Never
+       color an icon with a translucent ink or text token. */
     --ss-icon: #707074;
 
+    /* Depth */
     --ss-shadow-window: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.08);
     --ss-shadow-float:
       0 0 0 1px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.08);
+    /* Framing depth: the hero window on the stage, satellites over the hero */
+    /* The ring gives every edge a line: the drop falls downward, so the top and
+       a light sidebar on a light ground would otherwise vanish */
     --ss-shadow-hero:
       0 0 0 1px rgba(0, 0, 0, 0.06), 0 30px 60px -12px rgba(50, 50, 93, 0.25),
       0 18px 36px -18px rgba(0, 0, 0, 0.3);
+    /* Tight on purpose: a wide blur over a white window reads as a gray smear */
     --ss-raised: #fff;
     --ss-shadow-satellite:
       0 0 0 1px rgba(0, 0, 0, 0.04), 0 14px 32px -8px rgba(50, 50, 93, 0.24),
@@ -36,11 +54,14 @@
 
     --ss-font: system-ui, -apple-system, sans-serif;
 
-    --ss-radius-sm: 6px;
-    --ss-radius-lg: 10px;
-    --ss-radius-window: 12px;
+    /* Shape: the radius scale the product's own parts use. A look sets these
+       to its design system's values; each rounded part reads one */
+    --ss-radius-sm: 6px; /* a menu row */
+    --ss-radius-lg: 10px; /* a popover, a toast */
+    --ss-radius-window: 12px; /* the product window */
 
-    --ss-row: 26px;
+    /* Density: the heights the parts are built on */
+    --ss-row: 26px; /* a menu row, a segment */
 
     position: absolute;
     top: 0;
@@ -49,6 +70,8 @@
     font-family: var(--ss-font);
     -webkit-font-smoothing: antialiased;
     user-select: none;
+    /* The baseline every demo is designed against, pinned here so the host
+       page's type (a blog's 15px body, its letter-spacing) never reaches in */
     font-size: 16px;
     font-weight: 400;
     font-style: normal;
@@ -82,12 +105,15 @@
       0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 16px rgba(0, 0, 0, 0.4),
       0 12px 32px rgba(0, 0, 0, 0.3);
     --ss-shadow-hero: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 60px -12px rgba(0, 0, 0, 0.6);
+    /* On dark, depth comes mostly from a lighter surface: put satellites on
+       --ss-raised. A wide blur on a dark window barely registers. */
     --ss-shadow-satellite:
       0 0 0 1px rgba(255, 255, 255, 0.1), 0 14px 32px -8px rgba(0, 0, 0, 0.7),
       0 4px 10px -4px rgba(0, 0, 0, 0.5);
     --ss-raised: #26262a;
   }
 
+  /* Transitions off for one patch (act.snap), stage-wide or in one target */
   .ss-stage [data-instant],
   .ss-stage[data-instant] *,
   .ss-stage [data-instant] *,
@@ -102,6 +128,7 @@
     }
   }
 
+  /* A text caret, run with steps(1) */
   @keyframes ss-blink {
     50% {
       opacity: 0;
@@ -116,6 +143,8 @@
     }
   }
 
+  /* A still (reduced motion, or no script) is the poster, settled: nothing in
+     it transitions or animates, so it never shows a frame caught mid-fade */
   .ss-stage[data-still] *,
   .ss-stage[data-still] *::before,
   .ss-stage[data-still] *::after {
@@ -123,6 +152,9 @@
     animation: none !important;
   }
 
+  /* Offscreen resets settle immediately. Pausing keyframes alone leaves
+     newly-created CSS transitions running after the story clock stops.
+     Visible hover exits keep their normal glide; completed once scenes hold. */
   .ss-stage[data-offscreen],
   .ss-stage[data-offscreen] *,
   .ss-stage[data-offscreen] *::before,
@@ -131,10 +163,16 @@
     animation-play-state: paused !important;
   }
 
+  /* Nothing moves in a stage far off screen, so nothing in it needs a layer of
+     its own, and every layer on the page costs time in each frame a demo draws.
+     Near the window they are back: text without one sits a hair differently.
+     The cursor keeps its layer: without it, what is around it redraws too. */
   .ss-stage[data-offscreen][data-far] :not(.ss-cursor) {
     will-change: auto !important;
   }
 
+  /* Settling (first paint, a layout switch): things placed from measurements
+     arrive in place instead of traveling there. Entrance animations still play. */
   .ss-stage[data-placing] *,
   .ss-stage[data-placing] *::before,
   .ss-stage[data-placing] *::after {
@@ -147,11 +185,31 @@
     box-sizing: border-box;
   }
 
+  /* The auto cursor's hit test (act.ts): for that one read, what has
+     pointer-events off counts as hittable too */
   .ss-stage [data-hit] {
     pointer-events: auto !important;
   }
 }
 
+/* Outside the layer, on purpose. Everything above is in @layer stageshow so
+   a demo's own (unlayered) CSS always wins over the kit. These few rules are
+   different: they exist to beat the host page's CSS, and an unlayered host
+   rule (a blog's `p { margin }`, `img { max-width: 100% }`) would beat
+   anything in a layer. So they stay unlayered.
+
+   Their specificity is pitched between the two: three type selectors'
+   worth (`:where()` adds nothing, each `:not(html)`-style test adds one
+   type), so they beat a host's element rules (`p`, `article p`) but lose to
+   any class, which keeps a demo's own class rules winning whatever order the
+   files load in. A bundler can load the kit's CSS again after a demo's (one
+   copy per lazily loaded chunk), so order can't be relied on here. */
+
+/* A host page's element rules (a blog's p margins, link colors, list
+   bullets) roll back to the browser's defaults inside a stage, which is what
+   every demo is designed against. A host that styles prose through a class
+   (.article p) out-ranks this: exclude stages there with
+   :not(:where(.ss-stage *)). */
 :where(.ss-stage)
   :is(
     p,
@@ -184,6 +242,12 @@
   all: revert;
 }
 
+/* A universal reset (Tailwind v3's preflight: `* { border-width: 0;
+   box-sizing: border-box }`) is unlayered, so it would beat the kit's own
+   borders, box model and spacing (a bare `* { padding: 0 }` put window
+   lights flush against the edge on a blog). revert-layer hands each property back to the kit's
+   layer. One type selector's worth, so it beats `*` but not a host's element
+   rules, which the guard above already handles */
 :where(.ss-stage, .ss-stage *, .ss-stage ::before, .ss-stage ::after):not(html) {
   border-width: revert-layer;
   border-style: revert-layer;
@@ -193,6 +257,9 @@
   margin: revert-layer;
 }
 
+/* Hosts often cap images and SVGs at their container (max-width: 100%),
+   which squeezes an icon or ring drawn larger than its slot off-center.
+   Tailwind v3 also aligns them to the middle */
 :where(.ss-stage) :is(svg, img):not(html):not(body) {
   max-width: none;
   vertical-align: revert-layer;

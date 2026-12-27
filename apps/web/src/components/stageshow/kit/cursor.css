@@ -1,3 +1,5 @@
+/* The cursor (cursor.tsx): glyphs, the two styles, press, idle. */
+
 @layer stageshow {
   .ss-cursor {
     position: absolute;
@@ -9,6 +11,8 @@
     transition: opacity 0.25s ease;
   }
 
+  /* Sat still too long while the script plays: it steps out of the shot, and
+     comes back the moment it moves */
   .ss-cursor[data-idle] {
     opacity: 0;
     transition-duration: 0.6s;
@@ -16,7 +20,9 @@
 
   .ss-cursor__press {
     display: grid;
+    /* The glyphs' hotspots meet at 0,0; pressing keeps that contact fixed. */
     transform-origin: 0 0;
+    /* Lets go softly, as a finger lifting */
     transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -39,6 +45,8 @@
     opacity: 1;
   }
 
+  /* Into and out of a resize cursor, the arrow and the triangles cross over
+     rather than pop: neither shrinks to nothing, and the ease is softer */
   .ss-cursor__glyph[data-glyph^="resize"] {
     transform: scale(calc(var(--ss-cursor-size, 1) * 0.5));
   }
@@ -58,6 +66,7 @@
     transform: scale(var(--ss-cursor-size, 1));
   }
 
+  /* What it was leaves quickly, so no ghost of it trails the new shape */
   .ss-cursor[data-kind^="resize"] .ss-cursor__glyph:not([data-active="true"]),
   .ss-cursor:not([data-kind^="resize"]) .ss-cursor__glyph[data-glyph^="resize"] {
     transition:
@@ -65,6 +74,7 @@
       opacity 0.1s ease;
   }
 
+  /* The hand closes in place at the bottom of the press dip, never growing in */
   .ss-cursor[data-kind="grab"] .ss-cursor__glyph[data-glyph="grab"] {
     transform: scale(var(--ss-cursor-size, 1));
     transition: opacity 0.08s linear;
@@ -74,6 +84,7 @@
     --ss-cursor-size: 1.5;
   }
 
+  /* The I-beam marks a text line, so it stays near the text's size */
   .ss-cursor[data-style="large"] .ss-cursor__glyph[data-glyph="ibeam"] {
     --ss-cursor-size: 1.15;
   }
@@ -83,6 +94,7 @@
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
   }
 
+  /* Line cursors (I-beam, resize) invert on a dark surface, as macOS's do */
   .ss-stage[data-theme="dark"] .ss-cursor {
     --ss-cursor-line: #fff;
     --ss-cursor-edge: rgba(0, 0, 0, 0.75);

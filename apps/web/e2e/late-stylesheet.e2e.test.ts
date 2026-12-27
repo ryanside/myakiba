@@ -14,6 +14,10 @@ const out = mkdtempSync(path.join(tmpdir(), "late-stylesheet-"));
 const ANSWER_MS = 100;
 const ROWS_MS = 1000;
 const STYLESHEET_MS = 2500;
+/**
+ * By then a page has its rows and every stylesheet. The check only waits: reading a page's layout
+ * while a stylesheet loads makes WebKit give the new rows their height.
+ */
 const LOADED_MS = 5000;
 let server: ReturnType<typeof Bun.serve>;
 
