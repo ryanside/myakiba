@@ -42,6 +42,7 @@ export interface DataGridProps<TData extends object> {
     columnsVisibility?: boolean;
     columnsResizable?: boolean;
     columnsPinnable?: boolean;
+    opaquePinnedCells?: boolean;
     columnsMovable?: boolean;
   };
   tableClassNames?: {

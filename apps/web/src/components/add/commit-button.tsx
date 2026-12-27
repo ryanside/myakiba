@@ -69,13 +69,10 @@ export function CommitButton({
         onClick={handleCommit}
       >
         <span className={cn(FULL_LABEL, "max-w-[min(70vw,26rem)]")}>
-          <span
-            aria-hidden="true"
-            className={cn(SIZER, "whitespace-normal [overflow-wrap:anywhere]")}
-          >
+          <span aria-hidden="true" className={PREFERRED_WIDTH_SIZER}>
             {plan.label}
           </span>
-          <span aria-hidden="true" className={SIZER}>
+          <span aria-hidden="true" className={LEAST_WIDTH_SIZER}>
             {plan.verb}…
           </span>
           <span className="col-start-1 row-start-1 w-0 min-w-full truncate" title={plan.label}>
@@ -94,4 +91,5 @@ export function CommitButton({
   );
 }
 
-const SIZER = "invisible col-start-1 row-start-1 h-0 overflow-hidden";
+const LEAST_WIDTH_SIZER = "invisible col-start-1 row-start-1 h-0 overflow-hidden";
+const PREFERRED_WIDTH_SIZER = cn(LEAST_WIDTH_SIZER, "whitespace-normal [overflow-wrap:anywhere]");

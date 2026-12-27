@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { mfcSearchUrl } from "@myakiba/contracts/add/constants";
 import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";
 import { useRef, useState } from "react";
-import type { RefObject } from "react";
+import type { MouseEvent, RefObject } from "react";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Command, CommandItem, CommandList, CommandPageInput } from "@/components/ui/command";
@@ -21,6 +21,8 @@ import { ItemBadges } from "./item-badges";
 import { THUMBNAIL } from "./row-fields";
 
 const SEARCH_DEBOUNCE_MS = 250;
+
+const keepFocusInSearch = (event: MouseEvent) => event.preventDefault();
 
 export const NARROW_HIDDEN = "@max-[26rem]/grid:sr-only";
 
@@ -107,7 +109,7 @@ export function AddSearch({
             <div
               role="presentation"
               className="flex max-h-[min(26rem,55dvh)] flex-col overflow-hidden"
-              onMouseDown={(event) => event.preventDefault()}
+              onMouseDown={keepFocusInSearch}
             >
               {showResults ? (
                 <CommandList

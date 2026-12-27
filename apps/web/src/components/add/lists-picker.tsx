@@ -38,7 +38,7 @@ export function ListsPicker({
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [foldedFace, setFoldedFace] = useState<HTMLElement | null>(null);
-  const folded = useShown(foldedFace);
+  const folded = useShownByContainerQuery(foldedFace);
   const { setWords, open: tipOpen, handleOpenChange: handleTip } = useWordsTip();
   const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useListsQuery();
@@ -236,7 +236,7 @@ function triggerLabel(chosen: readonly ChosenList[]): string {
   return chosen.length === 1 ? first.title : `${chosen.length} Lists`;
 }
 
-function useShown(element: HTMLElement | null): boolean {
+function useShownByContainerQuery(element: HTMLElement | null): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (!element) return;

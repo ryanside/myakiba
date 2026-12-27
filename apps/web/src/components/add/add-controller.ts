@@ -178,15 +178,16 @@ export function useAddController(search: AddSearchParams) {
     for (const itemId of itemIds) dispatch({ type: "edit", itemId, overrides });
   };
 
-  const handleRemove = (itemId: string) => {
-    const buttons = [...document.querySelectorAll<HTMLElement>(`[id^="${removeButtonId("")}"]`)];
-    const index = buttons.findIndex(({ id }) => id === removeButtonId(itemId));
-    const next = buttons[index + 1] ?? buttons[index - 1];
+  const handleRemove = (itemId: string, neighbourId: string | undefined) => {
     flushSync(() => {
       dispatch({ type: "remove", itemIds: [itemId] });
       setEmptied(rows.length === 1);
     });
-    (next ?? searchTrigger.current)?.focus();
+    const neighbour =
+      neighbourId === undefined
+        ? null
+        : document.querySelector<HTMLElement>(`[id="${removeButtonId(neighbourId)}"]`);
+    (neighbour ?? searchTrigger.current)?.focus();
     landedPicks.current.delete(itemId);
     setAnnouncement(`Removed ${items.get(itemId)?.title ?? "the row"}`);
   };
