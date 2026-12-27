@@ -157,20 +157,23 @@ function RouteComponent(): ReactNode {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <CalendarMonthMoney
-          money={money.data}
-          isPending={money.isPending}
-          currency={currency}
-          locale={locale}
-        />
-        <div className="sm:ml-auto">
-          <CalendarFilters
-            paid={paid}
-            showsWishlist={showsWishlist}
-            onChangePaid={(nextPaid) => updateSearch({ paid: nextPaid })}
-            onChangeShowsWishlist={(nextShows) => updateSearch({ wishlist: nextShows })}
+      <div className="@container">
+        {/* The width alone decides whether these share a row, because the amounts change with the month. */}
+        <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:gap-x-6">
+          <CalendarMonthMoney
+            money={money.data}
+            isPending={money.isPending}
+            currency={currency}
+            locale={locale}
           />
+          <div className="sm:self-end @3xl:ml-auto @3xl:self-auto">
+            <CalendarFilters
+              paid={paid}
+              showsWishlist={showsWishlist}
+              onChangePaid={(nextPaid) => updateSearch({ paid: nextPaid })}
+              onChangeShowsWishlist={(nextShows) => updateSearch({ wishlist: nextShows })}
+            />
+          </div>
         </div>
       </div>
 
