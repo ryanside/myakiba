@@ -223,7 +223,7 @@ seed_items() {
 reset_link() {
   load "$1"
   local email=${2:-verify@example.com} id key
-  id=$(psql_run "select id from \"user\" where email = '$email'")
+  id=$(psql_run "select id from \"user\" where email = '$(sed "s/'/''/g" <<<"$email")'")
   [ -n "$id" ] || die "no user $email"
   for key in $(docker exec "$prefix-redis" redis-cli --scan --pattern 'verification:reset-password:*'); do
     if docker exec "$prefix-redis" redis-cli get "$key" | grep -qF "$id"; then
