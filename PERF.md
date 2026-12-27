@@ -159,21 +159,24 @@ Four larger changes were tried next. One was kept. Each timed run used three run
 
 **Kept: a plan per call for four reads.** Postgres now plans these reads again for each collector, in a small connection pool of their own. Times are p99 in milliseconds, on the build that was live and on the new one.
 
-| Endpoint                      | Runner 1             | Runner 2             | Runner 3             |
-| ----------------------------- | -------------------- | -------------------- | -------------------- |
-| `GET /api/analytics/:section` | 106.0 / 59.0 to 39.8 | 104.4 / 73.2 to 39.8 | 78.2 / 108.0 to 42.0 |
-| `GET /api/analytics`          | 57.7 / 58.0 to 44.5  | 55.6 / 56.0 to 43.6  | 59.7 / 59.7 to 45.7  |
-| `GET /api/dashboard`          | 31.2 / 32.2 to 15.7  | 30.8 / 30.3 to 15.5  | 33.7 / 32.9 to 16.1  |
-| `GET /api/vocabulary`         | 23.8 / 25.0 to 11.0  | 22.3 / 22.9 to 10.7  | 24.6 / 24.4 to 11.3  |
+| Endpoint                      | Runner 1            | Runner 2             | Runner 3            |
+| ----------------------------- | ------------------- | -------------------- | ------------------- |
+| `GET /api/analytics/:section` | 70.6 / 50.5 to 27.2 | 110.6 / 61.0 to 42.3 | 78.0 / 61.7 to 42.0 |
+| `GET /api/analytics`          | 41.5 / 42.6 to 33.2 | 59.2 / 59.0 to 45.7  | 59.2 / 59.7 to 45.9 |
+| `GET /api/dashboard`          | 21.7 / 21.4 to 11.4 | 33.4 / 31.0 to 17.0  | 34.1 / 33.9 to 16.5 |
+| `GET /api/vocabulary`         | 17.2 / 16.2 to 7.6  | 24.9 / 25.6 to 10.9  | 24.0 / 25.2 to 11.3 |
+| All endpoints                 | 13.7 / 13.4 to 12.1 | 19.9 / 19.2 to 17.7  | 19.0 / 18.6 to 17.2 |
 
-- It costs planning time on every call. The median of `GET /api/analytics` rose by 0.4 to 0.6 ms and the dashboard's by 0.2 to 0.4 ms.
+- The section's p99 differed a lot between two servers of the same build. Its p95 is steadier, and it fell from about 58 to 25 ms on runners 2 and 3 and from 38 to 17 on runner 1.
+- It costs planning time on every call. The median of `GET /api/analytics` rose by 0.3 to 0.5 ms and the dashboard's by 0.2 to 0.4 ms. By the strict rule that nothing may get worse, those two are a trade and not a free gain.
+- The p99 of `GET /api/analytics/:section/items` was 0.7 to 1.4 ms above the slower old server on each runner. An earlier run of nearly the same code did not show it, so it may be noise.
 - Each server process can hold 17 database connections in place of 10.
-- A connection pooler such as PgBouncer may refuse the setting. Nothing here uses one.
-- The Calendar's items were in this run too and were taken out after it. Their p99 fell, but their p95 rose from about 9 to 13 ms.
+- A connection pooler such as PgBouncer may refuse the setting. Nothing here uses one. The health check asks both pools, so a server that cannot open the second one is never ready.
+- The Calendar's items were tried too. Their p99 fell, but their p95 rose from about 9 to 13 ms, so they keep the old plan.
 
-**Rejected: a covering index on `collection`.** It cut the pages a section reads, but its p99 did not improve on any runner, and the median of `GET /api/analytics/:section/relationships` rose by 0.7 ms.
+**Rejected: a covering index on `collection`.** It cut the pages a section reads, but its p99 did not improve by more than the noise on any runner, and the median of `GET /api/analytics/:section/relationships` rose by 0.7 ms.
 
-**Not built: a table of each collector's entry counts.** In a trial the overview's main read took about 9 ms against 22 to 30. But an edit of 500 items took about a third longer, and one Order can change 1,135 counts. Every write to Collection Items, Orders and entry links would have to keep the counts right, and take its locks in the order the other writes do. That is a high price for a delay only the largest collectors see.
+**Not built: a table of each collector's entry counts.** One trial by hand on a laptop put the overview's main read at about 9 ms against 22 to 30, and an edit of 500 items at about a third longer. These are rough. One Order can touch 1,135 counts. Every write to Collection Items, Orders and entry links would have to keep the counts right, and take its locks in the order the other writes do. That is a high price for a delay only the largest collectors see.
 
 **Not built: a Redis cache per user.** This was judged on its design and not timed. An answer must never be old, so each write would have to mark the cache out of date in the same transaction, and a write that forgot would show wrong numbers. The four reads above got faster without that risk.
 
