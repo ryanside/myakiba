@@ -1,6 +1,7 @@
+/* From 0, Chrome would not count the hero as painted until React draws it again. */
 @keyframes home-enter-rise {
   from {
-    opacity: 0;
+    opacity: 0.01;
     transform: translateY(var(--from, 1.25rem));
   }
 }
