@@ -1,5 +1,5 @@
 import { PickHostUnreachable } from "../errors/pick-host-unreachable";
-import { mfcPageAnswerSchema } from "../messages";
+import { PICKS_UNREADABLE, mfcPageAnswerSchema } from "../messages";
 import type { Origins } from "../origins";
 import type { MfcPageAnswer, MfcPageRequest, MfcPageState } from "../pick-host";
 import { capturePage } from "./capture";
@@ -59,7 +59,7 @@ function pickOnPage(item: ItemOnPage, deps: MfcPickingDeps): void {
     latestAsk += 1;
     const asked = latestAsk;
     const state = await ask({ type: "mfc-hello" });
-    if (!state || state === "storage_failed" || asked !== latestAsk) return;
+    if (!state || state === PICKS_UNREADABLE || asked !== latestAsk) return;
     update({ picked: state.picked, count: state.count, full: state.full });
   }
 
@@ -78,14 +78,14 @@ function pickOnPage(item: ItemOnPage, deps: MfcPickingDeps): void {
     }
     const state = await ask({ type: "mfc-pick", capture: captured.value });
     if (!state) return { refusal: "failed" };
-    if (state === "storage_failed") return { refusal: state };
+    if (state === PICKS_UNREADABLE) return { refusal: state };
     return answered(state, state.refused);
   }
 
   async function unpick(): Promise<Partial<PickView>> {
     const state = await ask({ type: "mfc-unpick", mfcItemId: item.mfcItemId });
     if (!state) return { refusal: "failed" };
-    if (state === "storage_failed") return { refusal: state };
+    if (state === PICKS_UNREADABLE) return { refusal: state };
     return answered(state, state.picked ? "storage_failed" : null);
   }
 

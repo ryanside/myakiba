@@ -21,7 +21,7 @@ import type { Origins } from "../lib/origins";
 import type { OwnedTab } from "../lib/owned-tab";
 import type { PickArea } from "../lib/picks";
 import { pictureToRead } from "../lib/picture";
-import { storedBytes } from "../lib/stored-bytes";
+import { approximateStoredBytes } from "../lib/stored-bytes";
 import type { Stored } from "../lib/stored-bytes";
 import type { Tab, TabsApi, WindowsApi } from "../lib/tabs";
 import type { Requester, RunKey, TabContext } from "../lib/queue";
@@ -151,7 +151,7 @@ export function fakeStorageArea(quotaBytes = Number.POSITIVE_INFINITY) {
       setImmediate(resolve);
     });
   const size = (entries: Iterable<[string, Stored]>) =>
-    [...entries].reduce((sum, [key, value]) => sum + storedBytes(key, value), 0);
+    [...entries].reduce((sum, [key, value]) => sum + approximateStoredBytes(key, value), 0);
   const area: PickArea = {
     get: async (keys) => {
       await later();
@@ -236,13 +236,13 @@ const WINDOWS = new Map([
   [OTHER_WINDOW, NORMAL],
 ]);
 
-export type CommitStyle = "chrome" | "firefox" | "firefox-late";
+export type CommitStyle = "shows-pending-url" | "shows-old-url" | "completes-on-old-url-first";
 
 export const COMMIT_STYLES: readonly (readonly [string, CommitStyle | undefined])[] = [
   ["at once", undefined],
-  ["Chrome-style", "chrome"],
-  ["Firefox-style", "firefox"],
-  ["Firefox-style, complete before it starts", "firefox-late"],
+  ["Chrome-style", "shows-pending-url"],
+  ["Firefox-style", "shows-old-url"],
+  ["Firefox-style, complete before it starts", "completes-on-old-url-first"],
 ];
 
 const IDLE_POLLS = 3;
@@ -285,7 +285,8 @@ function fakeTabs(
   const shownByExtension: number[] = [];
   let nextId = 100;
   const showsPending =
-    options.deferNavigationCommit === undefined || options.deferNavigationCommit === "chrome";
+    options.deferNavigationCommit === undefined ||
+    options.deferNavigationCommit === "shows-pending-url";
 
   function status(tab: FakeTab): string {
     return clock.now() >= tab.completesAt ? "complete" : "loading";
@@ -303,7 +304,7 @@ function fakeTabs(
     const shown = style === undefined ? tab.url : tab.previousUrl;
     let shownTab: Tab = { ...seen(tab), status: loading ? "loading" : "complete" };
     if (readable(shown)) shownTab = { ...shownTab, url: shown, title: tab.title };
-    if (style === "chrome" && readable(tab.destination)) {
+    if (style === "shows-pending-url" && readable(tab.destination)) {
       shownTab = { ...shownTab, pendingUrl: tab.destination };
     }
     return shownTab;
@@ -314,7 +315,7 @@ function fakeTabs(
     return readable(tab.previousUrl) ? { ...idle, url: tab.previousUrl } : idle;
   }
 
-  function started(tab: FakeTab): Tab {
+  function viewBeforeCommit(tab: FakeTab): Tab {
     let answer: Tab = { ...seen(tab), status: "loading" };
     if (readable(tab.previousUrl)) answer = { ...answer, url: tab.previousUrl };
     if (showsPending && readable(tab.destination)) {
@@ -353,7 +354,8 @@ function fakeTabs(
       url: dropped ? previousUrl : destination,
       title: dropped ? tab.title : title,
       completesAt: at + loadMs,
-      idlePolls: options.deferNavigationCommit === "firefox-late" && !byUser ? IDLE_POLLS : 0,
+      idlePolls:
+        options.deferNavigationCommit === "completes-on-old-url-first" && !byUser ? IDLE_POLLS : 0,
     });
     loads.push({ tabId: tab.id, url, at, byUser, endedAt: at + loadMs });
   }
@@ -396,7 +398,7 @@ function fakeTabs(
       const tab = add("about:blank", windowId, cookieStoreId);
       log.push(`create ${active ? "active" : "inactive"} ${url}`);
       load(tab, url, options.navigationMs());
-      const answer = started(tab);
+      const answer = viewBeforeCommit(tab);
       if (active) activate(tab.id);
       options.created(tab.id);
       return answer;
@@ -406,7 +408,7 @@ function fakeTabs(
       if (!tab) throw new Error(`No tab with id: ${tabId}`);
       if (active && dragged.size > 0) throw new Error(DRAGGING);
       if (url !== undefined) load(tab, url, options.navigationMs());
-      const answer = url === undefined ? view(tab) : started(tab);
+      const answer = url === undefined ? view(tab) : viewBeforeCommit(tab);
       log.push(`update ${tabId}${url === undefined ? "" : ` ${url}`}${active ? " active" : ""}`);
       if (active) {
         shownByExtension.push(tabId);

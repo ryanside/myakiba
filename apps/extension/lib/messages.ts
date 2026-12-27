@@ -23,4 +23,6 @@ export const mfcPageStateSchema = z.strictObject({
   refused: z.enum(["full", "storage_failed"]).nullable(),
 });
 
-export const mfcPageAnswerSchema = z.union([mfcPageStateSchema, z.literal("storage_failed")]);
+export const PICKS_UNREADABLE = "storage_failed";
+
+export const mfcPageAnswerSchema = z.union([mfcPageStateSchema, z.literal(PICKS_UNREADABLE)]);
