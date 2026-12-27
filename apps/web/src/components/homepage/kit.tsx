@@ -19,13 +19,13 @@ export function Section({
   id,
   title,
   line,
-  words,
+  headingSide,
   children,
 }: {
   readonly id: string;
   readonly title: string;
   readonly line?: string;
-  readonly words?: "left" | "right";
+  readonly headingSide?: "left" | "right";
   readonly children: ReactNode;
 }) {
   return (
@@ -34,9 +34,9 @@ export function Section({
       aria-labelledby={`${id}-title`}
       className={cn(
         "home-section",
-        words !== undefined && "xl:grid xl:items-start xl:gap-10",
-        words === "left" && "xl:grid-cols-[minmax(0,1fr)_min(40rem,100%-22rem)]",
-        words === "right" &&
+        headingSide !== undefined && "xl:grid xl:items-start xl:gap-10",
+        headingSide === "left" && "xl:grid-cols-[minmax(0,1fr)_min(40rem,100%-22rem)]",
+        headingSide === "right" &&
           "xl:grid-cols-[min(40rem,100%-22rem)_minmax(0,1fr)] xl:[&>:first-child]:order-1",
       )}
     >

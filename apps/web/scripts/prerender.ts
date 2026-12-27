@@ -73,7 +73,7 @@ if (entryTag === undefined) throw new Error("prerender: index.html has no script
 // one.
 const appSheets = [...entry.styles].map((file) => sheet(file, " disabled")).join("");
 
-const ADDRESS = [
+const HOMEPAGE_ONLY_TAGS = [
   '<meta data-site property="og:url" content="https://myakiba.app" />',
   '<link data-site rel="canonical" href="https://myakiba.app" />',
   '<link data-site rel="alternate" hreflang="en" href="https://myakiba.app" />',
@@ -87,7 +87,7 @@ html = once(
   '<meta charset="utf-8" />',
   `<meta charset="utf-8" />${await firstStyles(home.html, firstCss)}${shelfLetters(shelfFont, fullFont)}${appSheets}<script>${FIRST_SCRIPT}</script>`,
 );
-html = once(html, "</head>", `${ADDRESS}</head>`);
+html = once(html, "</head>", `${HOMEPAGE_ONLY_TAGS}</head>`);
 html = once(
   html,
   '<div id="app"></div>',

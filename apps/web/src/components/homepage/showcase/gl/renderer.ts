@@ -2,7 +2,7 @@ import { breathe } from "./breathe";
 import type { Solid } from "./solids";
 
 export type Picture = {
-  readonly source: () => HTMLCanvasElement | ImageBitmap;
+  readonly makeSource: () => HTMLCanvasElement | ImageBitmap;
   readonly flip: boolean;
 };
 
@@ -190,7 +190,7 @@ export class Renderer {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, picture.flip);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    const source = picture.source();
+    const source = picture.makeSource();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
     // An empty canvas gives its memory back now, not when the page next clears its waste.
     if (source instanceof HTMLCanvasElement) source.width = 0;

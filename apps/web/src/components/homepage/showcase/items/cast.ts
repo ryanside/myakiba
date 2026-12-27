@@ -58,7 +58,7 @@ async function fetchSheet(): Promise<Picture> {
       colorSpaceConversion: "none",
     },
   );
-  return { source: () => source, flip: false };
+  return { makeSource: () => source, flip: false };
 }
 
 const FIRST_WAIT_MS = 250;

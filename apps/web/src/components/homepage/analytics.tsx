@@ -4,7 +4,7 @@ import { Booth, Section } from "@/components/homepage/kit";
 export function Analytics() {
   return (
     <Section
-      words="right"
+      headingSide="right"
       id="analytics"
       title="See which artists and characters you collect most."
       line="Ranked by count and by spend."

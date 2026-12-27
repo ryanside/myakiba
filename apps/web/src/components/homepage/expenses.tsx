@@ -4,7 +4,7 @@ import { Booth, Section } from "@/components/homepage/kit";
 export function Expenses() {
   return (
     <Section
-      words="left"
+      headingSide="left"
       id="expenses"
       title="What you’ve spent, and what’s still unpaid."
       line="Break down spend by month, shop, category and shipping method."

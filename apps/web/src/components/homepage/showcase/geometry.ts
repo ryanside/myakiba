@@ -32,17 +32,17 @@ export function starOutline(points: number, outer: number, inner: number): Outli
   return outline;
 }
 
-const KEPT = 0.5;
+const KEPT_SCALE = 0.5;
 
 export function drawn(
   width: number,
   height: number,
   draw: (pen: CanvasRenderingContext2D) => void,
 ): Picture {
-  const source = () => {
+  const makeSource = () => {
     const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(width * KEPT);
-    canvas.height = Math.ceil(height * KEPT);
+    canvas.width = Math.ceil(width * KEPT_SCALE);
+    canvas.height = Math.ceil(height * KEPT_SCALE);
     const pen = canvas.getContext("2d");
     if (pen) {
       pen.scale(canvas.width / width, canvas.height / height);
@@ -50,7 +50,7 @@ export function drawn(
     }
     return canvas;
   };
-  return { source, flip: true };
+  return { makeSource, flip: true };
 }
 
 export const FONT = '"Inter Variable", system-ui, sans-serif';
