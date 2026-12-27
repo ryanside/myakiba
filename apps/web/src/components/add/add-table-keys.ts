@@ -54,55 +54,71 @@ function nextDataCell(from: HTMLElement): HTMLElement | undefined {
   return undefined;
 }
 
+type CellKey = {
+  readonly grid: HTMLElement;
+  readonly row: HTMLElement;
+  readonly target: HTMLElement;
+  readonly claimKey: () => void;
+};
+
+function walkRowControls({ row, target, claimKey }: CellKey, key: "ArrowLeft" | "ArrowRight") {
+  if (isTextEntry(target) && !caretAtEdge(target, key)) return;
+  claimKey();
+  const inRow = focusablesIn(row);
+  const step = key === "ArrowLeft" ? -1 : 1;
+  focusCell(inRow[inRow.indexOf(target) + step]);
+}
+
+function moveWithinColumn({ grid, row, target, claimKey }: CellKey, key: "ArrowUp" | "ArrowDown") {
+  claimKey();
+  const column = target.closest<HTMLElement>("[data-col]")?.dataset.col;
+  if (column === undefined) return;
+  const rows = [...grid.querySelectorAll<HTMLElement>("tr[data-row]")];
+  const step = key === "ArrowUp" ? -1 : 1;
+  for (let index = rows.indexOf(row) + step; rows[index]; index += step) {
+    const cell = rows[index]?.querySelector(`[data-col="${column}"]`);
+    const [first] = cell ? focusablesIn(cell) : [];
+    if (first) {
+      focusCell(first);
+      return;
+    }
+  }
+}
+
+function moveOnFromInputOrClosedSelect({ target, claimKey }: CellKey) {
+  const isClosedSelect =
+    target.getAttribute("role") === "combobox" && target.getAttribute("aria-expanded") !== "true";
+  if (!(isTextEntry(target) || isClosedSelect) || !target.closest(EDITABLE_CELLS)) return;
+  claimKey();
+  focusCell(nextDataCell(target));
+}
+
 export function onTableKeys(event: KeyboardEvent<HTMLElement>) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const grid = event.currentTarget;
   const target = event.target as HTMLElement;
-  if (!grid.contains(target)) return;
+  const isFromPortaledPopup = !grid.contains(target);
+  if (isFromPortaledPopup) return;
   const row = target.closest<HTMLElement>("tr[data-row]");
   if (!row) return;
 
-  const stop = () => {
+  const claimKey = () => {
     event.preventDefault();
     event.stopPropagation();
   };
+  const pressed = { grid, row, target, claimKey };
 
   switch (event.key) {
     case "ArrowLeft":
-    case "ArrowRight": {
-      if (isTextEntry(target) && !caretAtEdge(target, event.key)) return;
-      stop();
-      const inRow = focusablesIn(row);
-      const step = event.key === "ArrowLeft" ? -1 : 1;
-      focusCell(inRow[inRow.indexOf(target) + step]);
+    case "ArrowRight":
+      walkRowControls(pressed, event.key);
       return;
-    }
     case "ArrowUp":
-    case "ArrowDown": {
-      stop();
-      const column = target.closest<HTMLElement>("[data-col]")?.dataset.col;
-      if (column === undefined) return;
-      const rows = [...grid.querySelectorAll<HTMLElement>("tr[data-row]")];
-      const step = event.key === "ArrowUp" ? -1 : 1;
-      for (let index = rows.indexOf(row) + step; rows[index]; index += step) {
-        const cell = rows[index]?.querySelector(`[data-col="${column}"]`);
-        const [first] = cell ? focusablesIn(cell) : [];
-        if (first) {
-          focusCell(first);
-          return;
-        }
-      }
+    case "ArrowDown":
+      moveWithinColumn(pressed, event.key);
       return;
-    }
-    case "Enter": {
-      const moves =
-        isTextEntry(target) ||
-        (target.getAttribute("role") === "combobox" &&
-          target.getAttribute("aria-expanded") !== "true");
-      if (!moves || !target.closest(EDITABLE_CELLS)) return;
-      stop();
-      focusCell(nextDataCell(target));
-    }
+    case "Enter":
+      moveOnFromInputOrClosedSelect(pressed);
   }
 }
 

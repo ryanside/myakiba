@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Result } from "better-result";
-import { StatusButton, closesOnSuccess, useButtonStatus } from "@/components/ui/status-button";
+import { StatusButton, neverShowsSuccess, useButtonStatus } from "@/components/ui/status-button";
 import { reportDefect } from "@/lib/as-panic";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +68,7 @@ export function ConfirmDialog({
 
   const handleConfirm = async (): Promise<void> => {
     try {
-      const confirmed = await run(onConfirm, closesOnSuccess);
+      const confirmed = await run(onConfirm, neverShowsSuccess);
       if (confirmed.isOk()) closeDialog();
     } catch (error) {
       reportDefect(error);

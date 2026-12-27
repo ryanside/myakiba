@@ -1,16 +1,13 @@
-import { expect, mock, test } from "bun:test";
+import { expect, test } from "bun:test";
 import {
   createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
+import { mockViteOnlyChangelog } from "../../../test/changelog";
 
-await mock.module("@/lib/changelog", () => ({
-  changelogEntries: [],
-  formatChangelogDate: (value: string) => value,
-  loadChangelogEntry: () => null,
-}));
+await mockViteOnlyChangelog();
 
 const { Route } = await import("@/routes/(app)/settings");
 

@@ -12,7 +12,7 @@ export function VerifyEmailNotice({ email }: { readonly email: string }) {
   return (
     <Alert
       role="note"
-      className="sm:has-data-[slot=alert-action]:pr-54 max-sm:has-data-[slot=alert-action]:pr-2.5"
+      className="sm:[--action-room:--spacing(54)] max-sm:[--action-room:--spacing(2.5)]"
     >
       <HugeiconsIcon icon={Mail01Icon} className="text-muted-foreground" aria-hidden="true" />
       <AlertDescription className="text-foreground">

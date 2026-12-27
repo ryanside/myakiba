@@ -3,6 +3,7 @@ import type { OrderStatus, Currency } from "@myakiba/contracts/shared/types";
 import type { Result } from "better-result";
 import { Fragment, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
+import { flushSync } from "react-dom";
 import { AmountInput, EnumSelect, LabeledField, TagsField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Rating } from "@/components/ui/rating";
-import { closesOnSuccess, StatusButton, useButtonStatus } from "@/components/ui/status-button";
+import { neverShowsSuccess, StatusButton, useButtonStatus } from "@/components/ui/status-button";
 import type { ButtonStatus } from "@/components/ui/status-button";
 import { SuggestionsHost } from "@/components/ui/suggest-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -83,7 +84,7 @@ function FillForm<Field extends FillFieldId>({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving || group.refusal !== undefined || prepared.isErr()) return;
-    const saved = await run(prepared.value.run, closesOnSuccess);
+    const saved = await run(prepared.value.run, neverShowsSuccess);
     if (saved.isErr()) return;
     onDone();
   };
@@ -315,10 +316,8 @@ export function FillMenu<Field extends FillFieldId>({
               className="w-fit"
               disabled={status === "loading"}
               onClick={() => {
-                setChosen(null);
-                setTimeout(() => {
-                  document.querySelector<HTMLElement>("[data-fill-list] button:enabled")?.focus();
-                }, 50);
+                flushSync(() => setChosen(null));
+                document.querySelector<HTMLElement>("[data-fill-list] button:enabled")?.focus();
               }}
             >
               <HugeiconsIcon icon={PreviousIcon} data-icon="inline-start" aria-hidden="true" />
@@ -351,14 +350,12 @@ export function FillMenu<Field extends FillFieldId>({
                   className="justify-start font-normal"
                   disabled={selected === 0}
                   onClick={() => {
-                    setChosen({ group: key, field });
-                    setTimeout(() => {
-                      const target =
-                        document.querySelector<HTMLElement>(`[id="fill-${field}"]`) ??
-                        document.querySelector<HTMLElement>('[id="fill-back"]');
-                      target?.focus();
-                      if (target instanceof HTMLInputElement) target.select();
-                    }, 50);
+                    flushSync(() => setChosen({ group: key, field }));
+                    const target =
+                      document.querySelector<HTMLElement>(`[id="fill-${field}"]`) ??
+                      document.querySelector<HTMLElement>('[id="fill-back"]');
+                    target?.focus();
+                    if (target instanceof HTMLInputElement) target.select();
                   }}
                 >
                   {FILL_FIELD[field].label}

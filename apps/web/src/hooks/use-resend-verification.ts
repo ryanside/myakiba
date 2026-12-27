@@ -30,7 +30,7 @@ export function useResendVerification(email: string, returnTo: string) {
 
   const resend = async () => {
     setIsSending(true);
-    const captchaToken = await captcha.token();
+    const captchaToken = await captcha.takeToken();
     if (captchaToken === null) {
       setIsSending(false);
       return;

@@ -10,6 +10,7 @@ import { searches } from "@/data/resources/search";
 import type { MediaViewMode } from "@/components/ui/view-toggle";
 import { renderAppRoute } from "../../test/app-route";
 import { IDLE_LIST_GRID, IDLE_WISHLIST_GRID } from "../../test/idle-grids";
+import { withoutIcuVariants } from "../../test/money-text";
 
 afterEach(() => {
   localStorage.clear();
@@ -106,7 +107,7 @@ async function renderTiles(ui: ReactNode, viewMode: MediaViewMode) {
   );
 }
 
-const PRICE = /^[¥￥]120$/;
+const PRICE = (text: string) => withoutIcuVariants(text) === "¥120";
 
 function expectTitleLink(title: string, href: string, viewMode: MediaViewMode) {
   const titleLink = screen

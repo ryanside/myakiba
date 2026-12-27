@@ -52,7 +52,7 @@ export function useCaptcha() {
     return () => clearTimeout(limit);
   }, [state]);
 
-  const token = (): Promise<string | null> => {
+  const takeToken = (): Promise<string | null> => {
     const now = current.current;
     if (now.kind === "ready") return Promise.resolve(spend(now.token));
     if (now.kind === "failed") return Promise.resolve(null);
@@ -62,7 +62,7 @@ export function useCaptcha() {
     });
   };
 
-  return { token, state, waiting, challenge, settle, leaveInteractive } as const;
+  return { takeToken, state, waiting, challenge, settle, leaveInteractive } as const;
 }
 
 type CaptchaHandle = ReturnType<typeof useCaptcha>;

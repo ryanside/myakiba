@@ -1,8 +1,9 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
 import { routerOptions } from "@/router-options";
+import { mockViteOnlyChangelog } from "../../test/changelog";
 
 const ENTRY = {
   slug: "new-orders-page",
@@ -11,11 +12,7 @@ const ENTRY = {
   summary: "Orders load as you scroll.",
   cover: { src: "/orders-light.webp", alt: "The Orders page" },
 };
-await mock.module("@/lib/changelog", () => ({
-  changelogEntries: [ENTRY],
-  formatChangelogDate: String,
-  loadChangelogEntry: () => ({ Content: () => null, metadata: ENTRY }),
-}));
+await mockViteOnlyChangelog([ENTRY]);
 
 const { Route: rootRoute } = await import("@/routes/__root");
 const { Route: homeRoute } = await import("@/routes/index");

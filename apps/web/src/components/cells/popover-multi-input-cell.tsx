@@ -18,6 +18,7 @@ import type { Saving } from "@/data/client";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { cn } from "@/lib/utils";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
+import { useCellPopover } from "./use-cell-popover";
 
 interface PopoverInput {
   readonly title: string;
@@ -46,7 +47,7 @@ export function PopoverMultiInputCell({
   title = "Cost Breakdown",
   description,
 }: PopoverMultiInputCellProps): React.JSX.Element {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, setIsOpen, ignoredWhileFadingOut } = useCellPopover();
   const [opening, setOpening] = useState({ formKey: 0, inputs });
   const formattedTotal = formatCurrencyFromMinorUnits(totalAmount, currency, locale);
 
@@ -77,7 +78,7 @@ export function PopoverMultiInputCell({
           onSubmit={onSubmit}
           title={title}
           description={description}
-          isOpen={isOpen}
+          ignoredWhileFadingOut={ignoredWhileFadingOut}
           close={() => setIsOpen(false)}
         />
       </PopoverContent>
@@ -92,7 +93,7 @@ function PopoverMultiInputForm({
   onSubmit,
   title,
   description,
-  isOpen,
+  ignoredWhileFadingOut,
   close,
 }: {
   readonly inputs: readonly PopoverInput[];
@@ -101,22 +102,22 @@ function PopoverMultiInputForm({
   readonly onSubmit: (newValues: Record<string, number>) => Saving;
   readonly title?: string;
   readonly description?: string;
-  readonly isOpen: boolean;
+  readonly ignoredWhileFadingOut: ReturnType<typeof useCellPopover>["ignoredWhileFadingOut"];
   readonly close: () => void;
 }) {
+  const save = ignoredWhileFadingOut(async (typed: Readonly<Record<string, string>>) => {
+    close();
+    const changed = inputs.flatMap(({ name, value: opened }) => {
+      const amount = acceptedMoneyToMinorUnits(typed[name] ?? "");
+      return amount === opened ? [] : [[name, amount] as const];
+    });
+    if (changed.length > 0) await onSubmit(Object.fromEntries(changed));
+  });
   const form = useForm({
     defaultValues: Object.fromEntries(
       inputs.map((input) => [input.name, moneyDraft(input.value, currency)]),
     ),
-    onSubmit: async ({ value }) => {
-      if (!isOpen) return;
-      close();
-      const changed = inputs.flatMap(({ name, value: opened }) => {
-        const amount = acceptedMoneyToMinorUnits(value[name] ?? "");
-        return amount === opened ? [] : [[name, amount] as const];
-      });
-      if (changed.length > 0) await onSubmit(Object.fromEntries(changed));
-    },
+    onSubmit: ({ value }) => save(value),
   });
 
   return (

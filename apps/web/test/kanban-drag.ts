@@ -51,6 +51,8 @@ const pass = (ms: number) =>
 
 export const frame = () => pass(DRAG_FRAME_MS);
 
+export const untilClicksLandAfterDrop = () => pass(CLICKS_SWALLOWED_MS);
+
 const pointer = { isPrimary: true, button: 0, pointerId: 1 };
 
 let dragAbort = new AbortController();
@@ -60,7 +62,7 @@ export async function stopDrags(): Promise<void> {
   dragAbort.abort();
   await dragInFlight.catch(() => {});
   dragAbort = new AbortController();
-  await pass(CLICKS_SWALLOWED_MS);
+  await untilClicksLandAfterDrop();
 }
 
 function track<T>(step: Promise<T>): Promise<T> {

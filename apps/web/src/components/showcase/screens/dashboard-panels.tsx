@@ -24,6 +24,7 @@ const CATEGORIES = [
 ] as const satisfies readonly CategoryShare[];
 
 const VISIBLE_LEGEND_ROWS = 8;
+const OWN_LAYER_LIKE_APP_CHART = "will-change-transform";
 
 const MONTHLY_ORDERS: readonly number[] = [4, 6, 3, 5, 4, 8, 5, 6, 6, 6, 5, 8];
 
@@ -164,7 +165,7 @@ export function OrdersBarChart({ now }: { readonly now: Date }) {
           width={CHART.width}
           height={CHART.height}
           viewBox={`0 0 ${CHART.width} ${CHART.height}`}
-          className="absolute inset-0 block text-xs will-change-transform"
+          className={`absolute inset-0 block text-xs ${OWN_LAYER_LIKE_APP_CHART}`}
         >
           {MONTHLY_ORDERS.map((count, index) => {
             const height = (count / CHART_MAX) * plotHeight;

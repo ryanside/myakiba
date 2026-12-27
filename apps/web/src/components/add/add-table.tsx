@@ -105,9 +105,12 @@ type AddTableState = {
   readonly owned: boolean;
   readonly openRows: ReadonlySet<string>;
   readonly toggleDetails: (itemId: string) => void;
+  readonly removeRow: (itemId: string) => void;
   readonly fields: readonly Field[];
   readonly fieldsHidden: boolean;
 };
+
+type AddTableStateBeforeRows = Omit<AddTableState, "removeRow">;
 
 // Columns are constants that read this, as a column array rebuilt per render would give every cell a
 // new component type, which remounts it and takes focus from the input on every keystroke.
@@ -219,7 +222,7 @@ function ItemName({ row: { id, item } }: { readonly row: ItemRow }) {
 }
 
 function RowActions({ row: { id, item } }: { readonly row: ItemRow }) {
-  const { c, owned, openRows, toggleDetails, fieldsHidden } = useAddTable();
+  const { owned, openRows, toggleDetails, removeRow, fieldsHidden } = useAddTable();
   const open = owned && openRows.has(id);
   return (
     <div className="flex items-center justify-end gap-0.5">
@@ -250,7 +253,7 @@ function RowActions({ row: { id, item } }: { readonly row: ItemRow }) {
         size="icon-sm"
         aria-label={`Remove ${item.title}`}
         className="text-muted-foreground"
-        onClick={() => c.handleRemove(id)}
+        onClick={() => removeRow(id)}
       >
         <HugeiconsIcon icon={Cancel01Icon} aria-hidden="true" />
       </Button>
@@ -318,7 +321,7 @@ function MissingRow({
   readonly id: string;
   readonly lookup: Exclude<AddController["lookup"], "loading">;
 }) {
-  const { c } = useAddTable();
+  const { removeRow } = useAddTable();
   return (
     <div className={cn(FRAME_WIDTH_IN_CELL, ROW_CONTENT, "flex items-center gap-3")}>
       <p className="min-w-0 flex-1 text-sm text-muted-foreground">
@@ -331,7 +334,7 @@ function MissingRow({
         size="icon-sm"
         className="text-muted-foreground"
         aria-label="Remove this row"
-        onClick={() => c.handleRemove(id)}
+        onClick={() => removeRow(id)}
       >
         <HugeiconsIcon icon={Cancel01Icon} aria-hidden="true" />
       </Button>
@@ -449,7 +452,6 @@ const COLUMNS: ColumnDef<AddRow>[] = [
     enablePinning: true,
     meta: {
       skeleton: <Skeleton className="ms-auto h-6 w-24" />,
-      cellClassName: "data-pinned:bg-background!",
     },
   },
 ];
@@ -472,7 +474,7 @@ function useFrameWidth(frame: RefObject<HTMLElement | null>): number {
   return width;
 }
 
-function useAddTableState(c: AddController): AddTableState {
+function useAddTableState(c: AddController): AddTableStateBeforeRows {
   const [openRows, setOpenRows] = useState<ReadonlySet<string>>(() => new Set());
   const { kind } = c.resolvedForm;
   return {
@@ -488,6 +490,19 @@ function useAddTableState(c: AddController): AddTableState {
     },
     fields: fieldsFor(kind),
     fieldsHidden: kind === "none",
+  };
+}
+
+function withRowRemoval(state: AddTableStateBeforeRows, table: Table<AddRow>): AddTableState {
+  return {
+    ...state,
+    removeRow: (itemId) => {
+      const removable = table
+        .getRowModel()
+        .rows.filter(({ original }) => original.kind === "item" || original.kind === "missing");
+      const index = removable.findIndex(({ id }) => id === itemId);
+      state.c.handleRemove(itemId, (removable[index + 1] ?? removable[index - 1])?.id);
+    },
   };
 }
 
@@ -537,8 +552,10 @@ export function AddItems({ controller: c }: { readonly controller: AddController
     getSortedRowModel: heldSortedRowModel,
   });
 
+  const tableContext = withRowRemoval(tableState, table);
+
   return (
-    <AddTableContext value={tableState}>
+    <AddTableContext value={tableContext}>
       <div
         ref={frame}
         role="presentation"
@@ -564,6 +581,7 @@ export function AddItems({ controller: c }: { readonly controller: AddController
             dense: true,
             columnsResizable: true,
             columnsPinnable: table.getTotalSize() > frameWidth,
+            opaquePinnedCells: true,
           }}
           tableClassNames={{
             bodyRow: cn("animate-none", owned && "cursor-pointer"),

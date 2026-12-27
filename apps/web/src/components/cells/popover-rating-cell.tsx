@@ -2,12 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Rating } from "../ui/rating";
-import { useState } from "react";
 import { editLabel } from "@/hooks/use-inline-edit";
 import type { Saving } from "@/data/client";
 import { cn } from "@/lib/utils";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
+import { useCellPopover } from "./use-cell-popover";
 
 interface PopoverRatingCellProps {
   label?: string;
@@ -24,13 +24,12 @@ export function PopoverRatingCell({
   disabled = false,
   placeholder,
 }: PopoverRatingCellProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, setIsOpen, ignoredWhileFadingOut } = useCellPopover();
   const shownText = Number(value) === 0 ? "" : value;
 
-  const handleSubmit = async (newValue: string) => {
-    if (!isOpen || Number(newValue) === Number(value)) return;
-    await onSubmit(newValue);
-  };
+  const handleSubmit = ignoredWhileFadingOut(async (newValue: string) => {
+    if (Number(newValue) !== Number(value)) await onSubmit(newValue);
+  });
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
