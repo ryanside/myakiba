@@ -15,7 +15,7 @@ const LARGER_FILES = [extendedFile, restFile];
 /** Changes after `document.fonts.ready`, so code that measures text must measure it again. */
 export const wholeFont = new EventTarget();
 
-/** Once for each file, since a request that fails is one more request to hear of. */
+/** Each file once, though every face that starts to load asks for it again. */
 const asked = new Set<number>();
 
 let whole: { readonly at: number; readonly face: FontFace } | undefined;
@@ -54,17 +54,10 @@ function followFaces() {
  * Whole", which the styles name before "Allo". It cannot be one more face of "Allo", because Safari goes back
  * to the stylesheet's faces when the window changes size.
  *
- * Two signals say that the page has the file. Firefox and Safari record no request for a font they take from
- * their cache. Safari replaces the stylesheet's faces when another stylesheet arrives, and then the promise of
- * a face that was downloading never settles.
+ * It reads the faces again each time one starts to load, because the homepage gets the stylesheet that declares
+ * them only later.
  */
 export function keepWordsWhole(): void {
   document.fonts.addEventListener("loading", followFaces);
   followFaces();
-  new PerformanceObserver((list) => {
-    for (const { name } of list.getEntries()) {
-      const at = LARGER_FILES.findIndex((file) => name.endsWith(file));
-      if (at !== -1) void setAllTextIn(at);
-    }
-  }).observe({ type: "resource", buffered: true });
 }
