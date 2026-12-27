@@ -12,9 +12,6 @@ type RollProps = {
   style?: CSSProperties;
 };
 
-// Inline text has no computed width. Use the line box's scale to convert
-// its painted width back to local CSS pixels, including inside a Phone or
-// Camera. offsetWidth rounds away the fractions that keep a suffix still.
 const rootWidthOf = (root: HTMLElement | null, mid: HTMLElement | null) => {
   if (!root || !mid) return 0;
   const height = Number.parseFloat(getComputedStyle(mid).height);

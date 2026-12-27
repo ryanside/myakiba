@@ -5,7 +5,6 @@ import { caretInShown, editBetween, readMoneyEdit, readMoneyText } from "@/lib/m
 import type { MoneyEdit, MoneyStyle } from "@/lib/money-text";
 import { Input } from "@/components/ui/input";
 
-/** ISO 4217's code for an amount in no currency. It shows as a plain number with up to two decimals. */
 export const NO_CURRENCY = "XXX";
 /** The most Intl.NumberFormat takes for minimumIntegerDigits. */
 const MAX_INTEGER_DIGITS = 21;

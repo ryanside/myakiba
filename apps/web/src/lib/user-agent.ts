@@ -6,7 +6,6 @@ export type DeviceDescription = {
   readonly kind: DeviceKind;
 };
 
-// Order matters: Edge and Opera also say Chrome, and Chrome also says Safari.
 const BROWSERS: readonly (readonly [string, RegExp])[] = [
   ["Edge", /Edg(?:e|A|iOS)?\//],
   ["Opera", /OPR\/|Opera/],

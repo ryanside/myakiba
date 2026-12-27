@@ -113,10 +113,6 @@ export function ownedTab(deps: {
     return forgotten.map(() => false);
   }
 
-  /**
-   * Chrome refuses to close a tab while the user drags it, and the drag may claim it before the next try. Whether the
-   * tab is gone, not whether the removal was refused, decides another try.
-   */
   async function closeUntilGone(tabId: number): Promise<Result<void, SessionStorageUnavailable>> {
     for (;;) {
       const left = await stillOursAfterRemoving(tabId);

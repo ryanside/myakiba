@@ -16,7 +16,6 @@ const LEGACY_SCHEMA: readonly string[] = [
   `CREATE UNIQUE INDEX "add_commit_user_id_commit_id_idx" ON "add_commit" USING btree ("user_id","commit_id")`,
 ];
 
-// On a busy machine creating a database, or the checkpoint each DROP DATABASE waits for, takes seconds.
 export const DATABASE_HOOK_TIMEOUT = 60_000;
 
 type TestDatabase = { readonly name: string; readonly url: string; readonly sql: SQL };

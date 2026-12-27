@@ -36,7 +36,6 @@ export function useAddController(search: AddSearchParams) {
   const { emailVerified, email } = session.user;
   const { currency, dateFormat } = useUserPreferences();
   const navigate = useNavigate();
-  // The browser keeps an entry's state through a reload, and each link makes a new entry.
   const presetTaken = useLocation({ select: ({ state }) => state.presetTaken === true });
   const {
     rows,

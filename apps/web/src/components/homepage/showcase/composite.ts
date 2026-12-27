@@ -216,7 +216,6 @@ export class StickerPass {
     }
     page();
     gl.bindVertexArray(null);
-    // A picture that is still bound cannot be drawn on in the next frame.
     for (const i of read.keys()) {
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, null);
