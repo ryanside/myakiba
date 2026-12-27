@@ -371,37 +371,39 @@ async function getSectionAnalytics(
         : undefined,
     );
 
-    const matchedCollections = tx
-      .selectDistinct({
-        id: collection.id,
-        price: paidItemPrice.as("price"),
-        paid: sql<boolean>`${itemIsPaid}`.as("paid"),
-      })
-      .from(collection)
-      .leftJoin(...itemOrderJoin)
-      .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
-      .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
-      .where(entryFilters)
-      .as("analytics_entry_matched_collections");
+    // Read once for the rows and the totals.
+    const links = tx.$with("analytics_entry_links").as(
+      tx
+        .select({
+          entryId: entry.id,
+          name: entry.name,
+          collectionId: sql<string>`${collection.id}`.as("collection_id"),
+          price: paidItemPrice.as("price"),
+          paid: sql<boolean>`${itemIsPaid}`.as("paid"),
+        })
+        .from(collection)
+        .leftJoin(...itemOrderJoin)
+        .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
+        .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
+        .where(entryFilters),
+    );
 
     const entrySummary = tx
       .select({
-        id: entry.id,
-        name: entry.name,
-        itemCount: sql<number>`COUNT(DISTINCT ${collection.id})`.mapWith(Number).as("itemCount"),
-        totalSpent: sql<number>`COALESCE(SUM(${paidItemPrice}), 0)`
-          .mapWith(Number)
-          .as("totalSpent"),
+        id: links.entryId,
+        name: links.name,
+        itemCount: count().as("itemCount"),
+        totalSpent: sql<number>`COALESCE(SUM(${links.price}), 0)`.mapWith(Number).as("totalSpent"),
       })
-      .from(collection)
-      .leftJoin(...itemOrderJoin)
-      .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
-      .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
-      .where(entryFilters)
-      .groupBy(entry.id, entry.name)
+      .from(links)
+      .groupBy(links.entryId, links.name)
       .as("analytics_entries_page_summary");
 
     // An item with two of these entries is in both rows, so the rows cannot add up to its totals.
+    const matchedCollections = tx
+      .selectDistinct({ id: links.collectionId, price: links.price, paid: links.paid })
+      .from(links)
+      .as("analytics_entry_matched_collections");
     const matchedTotals = tx
       .select({
         itemCount: count().as("matchedItemCount"),
@@ -422,7 +424,8 @@ async function getSectionAnalytics(
           itemCount: entrySummary.itemCount,
           totalSpent: entrySummary.totalSpent,
         },
-        rows: (fields) => tx.select(fields).from(entrySummary).crossJoin(matchedTotals).$dynamic(),
+        rows: (fields) =>
+          tx.with(links).select(fields).from(entrySummary).crossJoin(matchedTotals).$dynamic(),
         orderBy: getSectionOrderBy(entrySummary, sort, order),
         totals: {
           totalItemCount: { value: matchedTotals.itemCount },
