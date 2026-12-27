@@ -55,6 +55,7 @@ async function widthInOneFile(page: Page, url: string): Promise<number> {
 const FILES = [
   ["Orders (12) “Paid” – ¥1,200…", []],
   ["Tōkyō", ["allo-extended"]],
+  ["₩12,000 ₱5 Nendoroid™", ["allo-extended"]],
   ["(˶˃ ˂˶)", ["inter-marks"]],
   ["Цири", ["allo-rest"]],
 ] as const;
@@ -99,6 +100,8 @@ describe.each([
     expect(Math.abs((await widthIn(page, "Allo")) - whole)).toBeGreaterThan(SPLIT_PX);
 
     expect(await fromWhole()).toBeLessThan(SAME_PX);
+    const measured = await page.getByTestId("text").getAttribute("data-measured");
+    expect(Math.abs(Number(measured) - whole)).toBeLessThan(SAME_PX);
     await page.setViewportSize({ width: 700, height: 1200 });
     await page.screenshot({ fullPage: true });
     expect(await fromWhole()).toBeLessThan(SAME_PX);

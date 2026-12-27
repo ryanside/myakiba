@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { wholeFont } from "@/lib/load-font";
 import { cn } from "@/lib/utils";
 
 export const LIST_HEADING_CLASS_NAME = "flex min-h-18 min-w-0 flex-1 flex-col justify-center";
@@ -33,7 +34,11 @@ export function ListHeading({
     const observer = new ResizeObserver(measure);
     for (const line of lines) observer.observe(line);
     void measureAfterFonts();
-    return () => observer.disconnect();
+    wholeFont.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      wholeFont.removeEventListener("change", measure);
+    };
   }, [expanded]);
 
   const toggle =

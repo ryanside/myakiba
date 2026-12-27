@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { wholeFont } from "@/lib/load-font";
 import { ListHeading } from "./list-heading";
 
 Object.defineProperty(document, "fonts", {
@@ -44,4 +45,32 @@ test("a lone carriage return needs no expansion toggle", async () => {
     render(<ListHeading title="Shopping" description={"Buy first\rBuy later"} count="2 items" />);
   });
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("a line that fits once a larger font file sets it needs no expansion toggle", async () => {
+  let textWidth = 101;
+  const real = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+  Object.defineProperty(Element.prototype, "scrollWidth", {
+    configurable: true,
+    get: () => textWidth,
+  });
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get: () => 100,
+  });
+  try {
+    await act(async () => {
+      render(<ListHeading title="Tōkyō" description="Buy first" count="2 items" />);
+    });
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeNull();
+
+    textWidth = 100;
+    act(() => {
+      wholeFont.dispatchEvent(new Event("change"));
+    });
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  } finally {
+    if (real) Object.defineProperty(Element.prototype, "scrollWidth", real);
+    Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
+  }
 });

@@ -24,7 +24,7 @@ const OTHER_FONTS = ["pick-to-add.css", "homepage/home.css"];
 test("no style asks for a weight outside the 400 to 600 of the cut fonts", () => {
   expect(
     found(
-      /font-weight:(?!\s*(?:400|500|600|inherit|normal)\b)[^;]+|\bfontWeight[=:](?!\s*[{"']*(?:400|500|600)\b)\s*[{"']*\d+|\bfont-(?:thin|extralight|light|bold|extrabold|black)\b/gu,
+      /font-weight:(?!\s*(?:400|500|600|inherit|normal)\b)[^;]+|\bfontWeight[=:](?!\s*[{"']*(?:400|500|600)\b)\s*[{"']*\d+|\bfontWeight\b[^,;\n]*\b(?:[1237-9]00|bold)\b|\bfont:[^;]*\b(?:[1237-9]00|bold)\b|\bfont-\[|\bfont-(?:thin|extralight|light|bold|extrabold|black)\b/gu,
       OTHER_FONTS,
     ),
   ).toEqual([]);

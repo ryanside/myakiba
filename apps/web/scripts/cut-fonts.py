@@ -33,6 +33,9 @@ FIRST = WEB / "src/prerender"
 # On by default in every browser, so the text changes without them, and tabular-nums, the only one the styles
 # turn on.
 FEATURES = ["kern", "mark", "mkmk", "ccmp", "liga", "clig", "calt", "tnum"]
+# Browsers turn these on for the digits around this slash.
+FRACTION_SLASH = "\u2044"
+FRACTIONS = ["frac", "numr", "dnom"]
 LICENSE_URL = "https://openfontlicense.org"
 LICENSE = f"This Font Software is licensed under the SIL Open Font License, Version 1.1. It is at {LICENSE_URL}"
 BOX = ("xMin", "yMin", "xMax", "yMax")
@@ -88,7 +91,10 @@ CORE |= of(GRAVE) | {ord(both) for code in between(0x41, 0x7A) if len(both := un
 # An accented letter keeps its distance from its neighbors, and a bracket its height beside a capital, only
 # inside one file, so this one holds the core too.
 EXTENDED = CORE | between(0xA1, 0x17F) | between(0x2012, 0x205E) | between(0x2190, 0x21FF)
-EXTENDED |= between(0x2500, 0x27BF)
+# The signs of the currencies a collector can choose.
+EXTENDED |= between(0x2500, 0x27BF) | of("₩₱₹₫₺₽₪™")
+# Its features cost 3 KB, and few pages show it.
+EXTENDED -= of(FRACTION_SLASH)
 PRIVATE = between(0xE000, 0xF8FF)
 EVERYTHING = between(0x20, 0xFFFF) - PRIVATE
 
@@ -165,11 +171,15 @@ def opened(source: Source) -> TTFont:
     return TTFont(io.BytesIO(fetch(source)))
 
 
+def features_of(cut: Cut) -> list[str]:
+    return FEATURES + FRACTIONS if of(FRACTION_SLASH) <= cut.letters else FEATURES
+
+
 def cut_font(cut: Cut) -> bytes:
     font = opened(cut.source)
     box = {side: getattr(font["head"], side) for side in BOX}
     options = subset.Options()
-    options.layout_features = FEATURES
+    options.layout_features = features_of(cut)
     options.hinting = False
     options.name_IDs = [0]
     options.notdef_outline = True
@@ -227,7 +237,7 @@ class Shaper:
         return [*lines, (left,)]
 
 
-JOINED = ["ff", "fi", "ffi", "fl", "tt", "ft", "tf", "->", "<-", "=>", "<->", "<=>", "(A)", "[B]", "{C}", "A-B", "10x20", "1/7", "10:30"]
+JOINED = ["ff", "fi", "ffi", "fl", "tt", "ft", "tf", "->", "<-", "=>", "<->", "<=>", "(A)", "[B]", "{C}", "A-B", "10x20", "1/7", "10:30", f"1{FRACTION_SLASH}2"]
 
 DRAW = hb.DrawFuncs()
 DRAW.set_move_to_func(lambda x, y, lines: lines.append((x, y)))
@@ -265,7 +275,7 @@ def check(cut: Cut, made: bytes) -> list[int]:
         problems.append("lost its STAT table")
     for table in ("GSUB", "GPOS"):
         found = font[table].table.FeatureList if table in font else None
-        if extra := {record.FeatureTag for record in found.FeatureRecord} - set(FEATURES) if found else set():
+        if extra := {record.FeatureTag for record in found.FeatureRecord} - set(features_of(cut)) if found else set():
             problems.append(f"has other features: {extra}")
     reserved = "Orbitron"
     if any(reserved in str(name) for name in font["name"].names if name.nameID != 0):

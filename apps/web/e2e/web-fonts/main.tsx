@@ -1,8 +1,12 @@
 import "../../src/fonts/fonts.css";
 import "./web-fonts.css";
 import ReactDOM from "react-dom/client";
-import { keepWordsWhole } from "@/lib/load-font";
+import { keepWordsWhole, wholeFont } from "@/lib/load-font";
 
+wholeFont.addEventListener("change", () => {
+  const text = document.querySelector<HTMLElement>("[data-testid=text]");
+  if (text) text.dataset.measured = String(text.getBoundingClientRect().width);
+});
 keepWordsWhole();
 
 const root = document.querySelector("#app");

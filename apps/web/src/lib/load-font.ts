@@ -12,6 +12,9 @@ export async function loadFont(font: string, letters?: string): Promise<void> {
 /** In the order of fonts.css, after the core. Each holds every letter of the files before it. */
 const LARGER_FILES = [extendedFile, restFile];
 
+/** Changes after `document.fonts.ready`, so code that measures text must measure it again. */
+export const wholeFont = new EventTarget();
+
 /** Once for each file, since a request that fails is one more request to hear of. */
 const asked = new Set<number>();
 
@@ -29,6 +32,7 @@ async function setAllTextIn(at: number, loaded?: Promise<unknown>) {
     document.fonts.add(face);
     if (whole) document.fonts.delete(whole.face);
     whole = { at, face };
+    wholeFont.dispatchEvent(new Event("change"));
   } catch {
     // Each letter stays with the file that has it.
   }
