@@ -119,6 +119,7 @@ export type SerializedDefect = z.output<typeof serializedDefectSchema>;
 
 export function serializeDefect(cause: unknown): SerializedDefect {
   // better-result wraps a Panic thrown in one of its callbacks, such as a catch handler that rethrows it, in a Panic of
+  // its own.
   let defect = cause;
   while (Panic.is(defect) && Panic.is(defect.cause)) defect = defect.cause;
   return {
