@@ -19,7 +19,6 @@ const SEARCH_FIELD_ID = "settings-search";
 const RESULT_SELECTOR = "[data-settings-result]";
 const SEARCH_DEBOUNCE_MS = 120;
 
-/** The arrow keys walk from the field into the results and back, past the nav between them. */
 function focusNextResult(from: Element, step: 1 | -1) {
   const results = [...document.querySelectorAll<HTMLElement>(RESULT_SELECTOR)];
   const next = results.indexOf(from as HTMLElement) + step;
@@ -37,12 +36,10 @@ function describeResults(query: string): string {
   return `${count === 0 ? "No" : count} ${count === 1 ? "setting matches" : "settings match"} “${query.trim()}”`;
 }
 
-/** The `?q` a field's text stands for. Blank text clears the search. */
 function queryOf(text: string): string {
   return text.trim() ? text : "";
 }
 
-/** `typed` text goes to `?q` once it settles. Text from the URL, or cleared on Escape or Enter, does not. */
 type SearchDraft = { readonly text: string; readonly typed: boolean };
 
 export function SettingsSearchField({ query }: { readonly query: string }) {
@@ -52,7 +49,6 @@ export function SettingsSearchField({ query }: { readonly query: string }) {
   const [seenNavigation, setSeenNavigation] = useState({ href: location.href, query });
   const settled = useDebouncedValue(draft.text, SEARCH_DEBOUNCE_MS);
 
-  // A section link can leave the query unchanged while typing is still pending.
   if (location.href !== seenNavigation.href || query !== seenNavigation.query) {
     setSeenNavigation({ href: location.href, query });
     const queryChanged = query !== seenNavigation.query;

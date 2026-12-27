@@ -51,7 +51,6 @@ function setSession(next: User) {
   for (const listener of sessionListeners) listener();
 }
 
-/** The session reaches the route after the server has saved, as Better Auth refetches it. */
 function sessionCatchesUp() {
   act(() => setSession({ ...user, ...server }));
 }
@@ -71,7 +70,6 @@ afterEach(() => {
 
 let renderAgain = () => {};
 
-/** Settings as the route shows it, with a session that still holds the formats it loaded with. */
 function SettingsScreen() {
   const [, setRenders] = useState(0);
   useEffect(() => {

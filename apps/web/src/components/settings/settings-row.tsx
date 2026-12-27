@@ -10,10 +10,6 @@ const ANCHOR_CLASS_NAME =
 
 const focusedArrivals = new Map<SettingId, string>();
 
-/**
- * Props for the element a search result jumps to. When the URL hash names the setting,
- * the element takes focus and flashes.
- */
 export function useSettingAnchor<T extends HTMLElement>(setting: SettingId) {
   const arrival = useLocation({
     select: (location) =>
@@ -42,7 +38,6 @@ type SettingsRowProps = {
   readonly setting: SettingId;
   readonly htmlFor?: string;
   readonly status?: ReactNode;
-  /** Keeps a small control, like a switch, beside the text on a phone too. */
   readonly inline?: boolean;
   readonly children: ReactNode;
 };

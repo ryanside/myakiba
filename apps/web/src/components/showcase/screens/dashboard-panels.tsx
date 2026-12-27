@@ -23,7 +23,6 @@ const CATEGORIES = [
   { name: "Music", color: "var(--category-music)", count: 1, value: 23.94 },
 ] as const satisfies readonly CategoryShare[];
 
-/** The legend rows above the list's clipped edge. */
 const VISIBLE_LEGEND_ROWS = 8;
 
 const MONTHLY_ORDERS: readonly number[] = [4, 6, 3, 5, 4, 8, 5, 6, 6, 6, 5, 8];
@@ -161,7 +160,6 @@ export function OrdersBarChart({ now }: { readonly now: Date }) {
       }
     >
       <div className="relative min-h-56 flex-1">
-        {/* The app's chart is its own compositing layer, which rounds the faded bars' colour. */}
         <svg
           width={CHART.width}
           height={CHART.height}

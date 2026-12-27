@@ -84,7 +84,6 @@ export function Profile({ user }: { user: User }) {
   const updateUser = useResourceMutation(settings.updateUser);
 
   const save = async () => {
-    // After a check that got no answer, the server checks the username as it saves.
     if (check.kind !== "available" && check.kind !== "failed") {
       inputRef.current?.focus();
       return;

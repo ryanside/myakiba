@@ -5,22 +5,14 @@ import "./count.css";
 
 export interface CountProps extends HTMLAttributes<HTMLSpanElement> {
   value: number;
-  /** How a number is written, e.g. n => `$${n.toFixed(2)}` */
   format?: (n: number) => string;
-  /** ms for a digit to roll from the old figure to the new one. */
   duration?: number;
 }
 
-// Three decades of figures, so a digit can roll on past 9 into 0 (or back
-// past 0 into 9) without ever running off the end of the strip
 const STRIP = [..."012345678901234567890123456789"];
 const MIDDLE = 10;
-// ms between one digit starting and the next, from the right
 const STAGGER = 45;
 
-// A unit after the figure ("21°", "240ms", "40%"): the run of letters or signs
-// right after the last digit. It gets a box of its own, a hair from the digits,
-// so the pair reads as one figure without the unit sitting on the last digit
 const unitOf = (text: string) => {
   const [, head = text, unit = ""] = /^(.*\d)([^\d\s.,]+)$/.exec(text) ?? [];
   return { head, unit };
@@ -35,22 +27,8 @@ const digitsFromRight = (text: string) => {
   return out;
 };
 
-/**
- * A number whose digits roll to each new value, the way a counter does:
- * each changed digit turns from the old figure to the new one, the last digit
- * first, so a total settles from the right. A rise rolls the figures up, a
- * fall rolls them down, and a digit passing 9 carries on into 0 rather than
- * spinning back. Unchanged digits and the punctuation hold still. Tabular
- * figures keep every column the same width. A unit the format writes after
- * the figure ("21°", "240ms", "40%") sits in a box of its own
- * (`.ss-count__unit`), a hair from the last digit; restyle it there for a
- * smaller or lighter unit, and set `--ss-count-unit-gap` to widen the hair. Inside an `act.snap` or an
- * offscreen reset it jumps to the value, so unseen resets stay unseen.
- */
 const wholeNumber = (n: number) => Math.round(n).toLocaleString("en-US");
 
-// Where each column's strip sits, by column from the right, and whether this
-// is the snap back to the middle decade after a roll
 type Strips = { idx: number[]; homing: boolean };
 
 export function Count({
@@ -67,9 +45,6 @@ export function Count({
   const { head, unit } = unitOf(text);
   const chars = [...head];
   const digits = digitsFromRight(text);
-  // Starts in the middle decade; a change moves each strip by the shortest
-  // turn in the value's direction, and it is put back in the middle once the
-  // roll has settled
   const [strips, setStrips] = useState<Strips>(() => ({
     idx: digits.map((d) => MIDDLE + d),
     homing: false,
@@ -103,8 +78,6 @@ export function Count({
     setStrips({ idx: shown.current.idx, homing: false });
   }, [text, value, reduced, duration]);
 
-  // Once every digit has landed, put the strips back in the middle decade
-  // without a transition, and drop the rolling mark a still waits on
   const landed = useEffectEvent(() => duration + STAGGER * digits.length + 60);
   const goHome = useEffectEvent((node: HTMLSpanElement) => {
     node.dataset.snap = "";
@@ -120,9 +93,6 @@ export function Count({
     return () => window.clearTimeout(id);
   }, [strips]);
 
-  // The snap comes off only after the home transforms are in the DOM (a
-  // frame callback could run before React commits them, and the strips
-  // would then roll a whole decade back to the middle)
   useLayoutEffect(() => {
     const node = el.current;
     if (!node || !strips.homing) return;
@@ -131,8 +101,6 @@ export function Count({
     delete node.dataset.snap;
   }, [strips]);
 
-  // Columns are keyed from the right, so a total that gains a digit keeps the
-  // digits it already had rolling in place and only the new leading one appears
   let fromRight = digits.length;
   return (
     <span

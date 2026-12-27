@@ -28,7 +28,6 @@ afterEach(() => {
 
 const { user } = signedInSession();
 
-/** Renders a settings screen on the Settings route, counting route data reloads. */
 function renderSettings(settings: () => ReactNode) {
   const root = createRootRoute();
   const app = createRoute({ getParentRoute: () => root, id: "(app)" });
@@ -54,7 +53,6 @@ function renderSettings(settings: () => ReactNode) {
   );
 }
 
-/** Answers the reads the settings screens make, and every write with `answer`. */
 function serve(answer: (request: AuthRequest) => Response) {
   return answerAuth((request) => {
     if (request.path.endsWith("/account-type"))
@@ -203,7 +201,6 @@ test.each([
       throw new TypeError("Failed to fetch");
     });
     if (name === "profile") {
-      // The profile saves only a username the server called available.
       answerAuth((request) => {
         if (request.path === "/is-username-available") return Response.json({ available: true });
         throw new TypeError("Failed to fetch");

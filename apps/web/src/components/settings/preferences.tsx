@@ -20,7 +20,6 @@ import { SettingsRow } from "./settings-row";
 
 export function Preferences({ user }: { user: User }) {
   const session: Formats = {
-    // Better Auth types additional fields as strings, and the server only stores these enums.
     currency: user.currency as Currency,
     dateFormat: user.dateFormat as DateFormat,
   };
@@ -33,8 +32,6 @@ export function Preferences({ user }: { user: User }) {
   const changes = changesFrom(saved, draft);
   const dirty = Object.keys(changes).length > 0;
 
-  // The session catches up with this form's own save a render late, so only a change to the
-  // session itself, like a save from another tab, moves the formats the user hasn't edited.
   if (!sameFormats(session, seenSession)) {
     setSeenSession(session);
     setSaved(session);
@@ -112,7 +109,6 @@ function sameFormats(a: Formats, b: Formats): boolean {
   return a.currency === b.currency && a.dateFormat === b.dateFormat;
 }
 
-/** The formats in `draft` that differ from `saved`, which is all a save sends. */
 function changesFrom(saved: Formats, draft: Formats): Partial<Formats> {
   return {
     ...(draft.currency !== saved.currency && { currency: draft.currency }),
@@ -127,7 +123,6 @@ const PREVIEW_DATES = [
   { label: "Payment", daysFromToday: -9 },
 ] as const;
 
-/** An example order, as it reads with the formats not yet saved. */
 function FormatPreview({ currency, dateFormat }: Formats) {
   const today = parseDateOnly(useToday()) ?? new Date();
 

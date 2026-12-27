@@ -15,7 +15,6 @@ await mock.module("@/lib/changelog", () => ({
 
 const { Route } = await import("@/routes/(app)/settings");
 
-/** Opens a Settings URL in a router that reads its search the way the Settings route does. */
 async function openSettings(url: string) {
   const root = createRootRoute();
   const settings = createRoute({

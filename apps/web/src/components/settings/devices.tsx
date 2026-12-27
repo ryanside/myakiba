@@ -88,7 +88,6 @@ export function Devices({ dateFormat }: { readonly dateFormat: DateFormat }) {
   );
 }
 
-// The server renews a session at most once a day, so its last update dates activity to the day.
 function lastActive(updatedAt: Date): string {
   return Date.now() - updatedAt.getTime() < DAY_MS
     ? "Active in the last day"

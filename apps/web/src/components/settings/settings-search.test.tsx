@@ -44,7 +44,6 @@ function openSearch(query: string) {
 
 const SEARCH_DEBOUNCE_MS = 120;
 
-/** Types into the field and hands back before the search reaches the URL. */
 async function typeQuickly(text: string) {
   const field = await screen.findByRole<HTMLInputElement>("searchbox", { name: "Search settings" });
   field.focus();

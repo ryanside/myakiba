@@ -13,7 +13,6 @@ export function SettingsNav({
   selected,
 }: {
   readonly current: SettingsSectionId | null;
-  /** The section the URL names, if any. */
   readonly selected: SettingsSectionId | undefined;
 }) {
   return (
@@ -68,7 +67,6 @@ function NavItem({
   const ref = useRef<HTMLAnchorElement>(null);
   const wasSelected = useRef(isSelected);
 
-  // Back from a section on a phone, the section's back link is gone, so focus returns here.
   useEffect(() => {
     if (wasSelected.current && !isSelected && hasLostFocus()) ref.current?.focus();
     wasSelected.current = isSelected;

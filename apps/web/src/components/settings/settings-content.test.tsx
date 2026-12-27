@@ -16,10 +16,6 @@ afterEach(() => {
   Element.prototype.checkVisibility = checkVisibility;
 });
 
-/**
- * Settings with the nav beside the open section, as on a desktop. On a phone they are
- * separate screens, so opening a section hides the nav and showing the list hides the section.
- */
 function SettingsScreen({ layout }: { readonly layout: "phone" | "desktop" }) {
   const [selected, setSelected] = useState<SettingsSectionId>();
   const section = selected ?? "preferences";
@@ -43,7 +39,6 @@ function SettingsScreen({ layout }: { readonly layout: "phone" | "desktop" }) {
   );
 }
 
-/** Opens Settings, then focuses a nav item and selects it. */
 async function openSection(layout: "phone" | "desktop", name: string) {
   const root = createRootRoute({ component: () => <SettingsScreen layout={layout} /> });
   const router = createRouter({

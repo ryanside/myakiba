@@ -36,10 +36,6 @@ import { SettingsGroup } from "./settings-group";
 import { useSettingAnchor } from "./settings-row";
 import { SETTINGS } from "./settings-registry";
 
-/**
- * A shop name whose every space shows. A space at either end, in a run inside, or other than a plain
- * space keeps its width and gets a dot over it, so spellings that differ only in spacing look different.
- */
 function ShopName({ shop }: { readonly shop: string }) {
   const parts = shop.split(/(\s+)/);
   return parts.map((part, index) => {
@@ -175,7 +171,6 @@ function MergeGroup({ spellings }: { readonly spellings: readonly ShopTerm[] }) 
   const [mostUsed] = spellings;
   const keep = spellings.find((shop) => shop.value === chosen) ?? mostUsed;
   if (!keep || !mostUsed) return null;
-  // The server trims the name it saves, so a kept spelling with outer spaces merges into its trimmed self.
   const target = keep.value.trim();
   const merged = spellings.filter((shop) => shop.value !== target);
   const from = merged.map((shop) => shop.value);

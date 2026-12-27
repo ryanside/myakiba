@@ -6,12 +6,10 @@ import type { SettingsSectionId } from "./settings-registry";
 
 type SettingsContentProps = {
   readonly section: SettingsSectionId;
-  /** The user opened this section, rather than landing on the default one beside the list. */
   readonly isSelected: boolean;
   readonly children: ReactNode;
 };
 
-/** Focus sits on the body, or on an element that a layout change just hid. */
 export function hasLostFocus(): boolean {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || active === document.body) return true;
@@ -23,8 +21,6 @@ export function SettingsContent({ section, isSelected, children }: SettingsConte
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { label, description } = SETTINGS_SECTIONS[section];
 
-  // On a phone the section replaces the nav, which hides the link that opened it. The default
-  // section is already mounted behind the phone's list, so selecting it shows it without a remount.
   useEffect(() => {
     if (isSelected && hasLostFocus()) headingRef.current?.focus({ preventScroll: true });
   }, [isSelected]);

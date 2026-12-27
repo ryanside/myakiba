@@ -44,7 +44,6 @@ export const CATEGORIES: readonly CategoryRow[] = [
   { category: "Music", color: "var(--category-music)", count: 1, spend: 2394 },
 ];
 
-/** The rows the legend shows above the window's bottom edge; the rest are scrolled out of view. */
 const LEGEND_ROWS = CATEGORIES.slice(0, 8);
 
 type Column = { readonly label: string; readonly size: number; readonly numeric: boolean };

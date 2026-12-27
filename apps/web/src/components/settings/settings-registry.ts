@@ -18,7 +18,6 @@ export const SETTINGS_NAV_GROUPS = [
 
 export type SettingsSectionId = (typeof SETTINGS_NAV_GROUPS)[number]["sections"][number];
 
-/** Nav order. Search results group in this order too. */
 export const SETTINGS_SECTION_IDS: readonly SettingsSectionId[] = SETTINGS_NAV_GROUPS.flatMap(
   (group) => group.sections,
 );
@@ -75,7 +74,6 @@ type SettingEntry = {
   readonly keywords: readonly string[];
 };
 
-/** Every setting a row shows and search finds. A row reads its title and description from here. */
 export const SETTINGS = {
   currency: {
     section: "preferences",
@@ -244,10 +242,6 @@ export const SETTINGS = {
 export type SettingId = keyof typeof SETTINGS;
 type Setting = (typeof SETTINGS)[SettingId];
 
-/**
- * The row's DOM id and the URL hash that jumps to it. The prefix keeps it clear of form
- * field ids, such as a `password` input in a dialog.
- */
 export function settingAnchor(id: SettingId): string {
   return `setting-${id}`;
 }
@@ -288,7 +282,6 @@ function score(setting: Setting, terms: readonly string[]): number {
   return total;
 }
 
-/** Settings that match every term, grouped by section in nav order, best match first. */
 export function searchSettings(query: string): readonly SettingsSearchGroup[] {
   const terms = searchTerms(query);
   if (terms.length === 0) return [];

@@ -14,7 +14,6 @@ const ACTIVE_NAV = 1;
 const CARD = { x: 50, y: 58, width: 56, height: 76, gap: 8, inset: 3 } as const;
 const IMAGE = CARD.width - CARD.inset * 2;
 
-/** Title widths of the mock cards, so the lines don't repeat in lockstep. */
 const CARD_LINES = [
   [36, 22],
   [30, 18],
@@ -28,7 +27,6 @@ const CARD_LINES = [
 
 const HAIRLINE = { strokeWidth: 1, vectorEffect: "non-scaling-stroke" } as const;
 
-/** A small drawing of the app shell in one scheme's neutral tokens. It scales with its frame. */
 export function ThemePreview({
   scheme,
   className,
