@@ -170,17 +170,22 @@ function itemWrites(file: string, text: string): ItemWrite[] {
     const table = tables.get(local);
     if (table) write(offset, "re-export", table);
   };
-  const visitor = new Visitor({
+  const importCollector = new Visitor({
     ImportDeclaration(node) {
       if (!SCHEMA.test(node.source.value)) return;
       for (const specifier of node.specifiers) {
-        if (specifier.type === "ImportNamespaceSpecifier") {
-          namespaces.add(specifier.local.name);
-          write(node.start, "import", "*");
-        }
+        if (specifier.type === "ImportNamespaceSpecifier") namespaces.add(specifier.local.name);
         if (specifier.type !== "ImportSpecifier") continue;
         const imported = nameOf(specifier.imported);
         if (imported && isTable(imported)) tables.set(specifier.local.name, imported);
+      }
+    },
+  });
+  const writeReporter = new Visitor({
+    ImportDeclaration(node) {
+      if (!SCHEMA.test(node.source.value)) return;
+      for (const specifier of node.specifiers) {
+        if (specifier.type === "ImportNamespaceSpecifier") write(node.start, "import", "*");
       }
     },
     ExportNamedDeclaration(node) {
@@ -247,9 +252,8 @@ function itemWrites(file: string, text: string): ItemWrite[] {
     },
   });
   const { program } = parseSync(file, text);
-  visitor.visit(program);
-  writes.length = 0;
-  visitor.visit(program);
+  importCollector.visit(program);
+  writeReporter.visit(program);
   return writes;
 }
 

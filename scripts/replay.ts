@@ -352,11 +352,11 @@ try {
     await runJobs(jobs, lane);
   });
 
-  const idle = Promise.all([headDone, ...lanes]);
+  const everyQueuedRun = Promise.all([headDone, ...lanes]);
   for (const { testFile, result } of headRuns) {
     let verdict = judgeHead(testFile, await result());
     if (!verdict.pass) {
-      await idle;
+      await everyQueuedRun;
       verdict = judgeHead(testFile, await runTest(root, testFile));
     }
     report(verdict.pass, verdict.label, verdict.details);
@@ -364,12 +364,12 @@ try {
   for (const { replay, before, after } of testRuns) {
     let verdict = judgeReplay(replay, await before.result(), await after.result());
     if (!verdict.pass) {
-      await idle;
+      await everyQueuedRun;
       verdict = judgeReplay(replay, await before.start(worktree), await after.start(worktree));
     }
     report(verdict.pass, verdict.label, verdict.details);
   }
-  await idle;
+  await everyQueuedRun;
 } finally {
   cleanUp();
 }
