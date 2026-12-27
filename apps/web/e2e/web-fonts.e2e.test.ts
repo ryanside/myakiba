@@ -1,11 +1,12 @@
 // The cut fonts in real browsers: which files a text fetches, and whether its letters stand where they
 // do when one file sets them all. A DOM without fonts shows neither.
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect } from "bun:test";
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, Page } from "playwright";
+import { testIn } from "./browser-test";
 import { serveHarness } from "./serve";
 
-setDefaultTimeout(60_000);
+const LIMIT_MS = 60_000;
 
 let server: Awaited<ReturnType<typeof serveHarness>>;
 
@@ -52,19 +53,19 @@ async function widthInOneFile(page: Page, url: string): Promise<number> {
   return await widthIn(page, '"One File"');
 }
 
-const FILES = [
+const FILES: readonly (readonly [string, readonly string[]])[] = [
   ["Orders (12) “Paid” – ¥1,200…", []],
-  ["Pokémon Évoli", []],
+  ["Pokémon Évoli Façade Über Señor Ærø ×2", []],
   ["Tōkyō", ["allo-extended"]],
   ["₩12,000 ₱5 Nendoroid™", ["allo-extended"]],
   ["(˶˃ ˂˶)", ["inter-marks"]],
   ["Цири", ["allo-rest"]],
-] as const;
+];
 
-const WORDS = [
+const WORDS: readonly (readonly [string, string])[] = [
   ["Tōkyō Tété Vérité", "allo-extended"],
   ["Tuyết Tạ Tōkyō", "allo-rest"],
-] as const;
+];
 
 const SPLIT_PX = 1;
 const SAME_PX = 0.1;
@@ -74,17 +75,11 @@ describe.each([
   ["Firefox", firefox],
   ["WebKit", webkit],
 ] satisfies [string, BrowserType][])("%s", (_name, type) => {
-  let browser: Browser;
-
-  beforeAll(async () => {
-    browser = await type.launch();
-  });
-
-  afterAll(() => browser.close());
+  const test = testIn(type, LIMIT_MS);
 
   test.each(FILES)(
     "%s fetches, beside the core, only the files with its letters",
-    async (text, names) => {
+    async (browser, text, names) => {
       const { page, files } = await open(browser, text);
       const fetched = [...files.keys()].filter((name) => name !== "allo-core");
       expect(fetched).toEqual([...names]);
@@ -92,37 +87,43 @@ describe.each([
     },
   );
 
-  test.each(WORDS)("%s keeps one file's spacing, and after a resize", async (text, name) => {
-    const { page, files } = await open(browser, text);
-    const url = files.get(name);
-    if (!url) throw new Error(`The page fetched no ${name}`);
-    const whole = await widthInOneFile(page, url);
-    const fromWhole = async () => Math.abs((await width(page)) - whole);
-    expect(Math.abs((await widthIn(page, "Allo")) - whole)).toBeGreaterThan(SPLIT_PX);
+  test.each(WORDS)(
+    "%s keeps one file's spacing, and after a resize",
+    async (browser, text, name) => {
+      const { page, files } = await open(browser, text);
+      const url = files.get(name);
+      if (!url) throw new Error(`The page fetched no ${name}`);
+      const whole = await widthInOneFile(page, url);
+      const fromWhole = async () => Math.abs((await width(page)) - whole);
+      expect(Math.abs((await widthIn(page, "Allo")) - whole)).toBeGreaterThan(SPLIT_PX);
 
-    expect(await fromWhole()).toBeLessThan(SAME_PX);
-    const measured = await page.getByTestId("text").getAttribute("data-measured");
-    expect(Math.abs(Number(measured) - whole)).toBeLessThan(SAME_PX);
-    await page.setViewportSize({ width: 700, height: 1200 });
-    await page.screenshot({ fullPage: true });
-    expect(await fromWhole()).toBeLessThan(SAME_PX);
-    await page.close();
-  });
+      expect(await fromWhole()).toBeLessThan(SAME_PX);
+      const measured = await page.getByTestId("text").getAttribute("data-measured");
+      expect(Math.abs(Number(measured) - whole)).toBeLessThan(SAME_PX);
+      await page.setViewportSize({ width: 700, height: 1200 });
+      await page.screenshot({ fullPage: true });
+      expect(await fromWhole()).toBeLessThan(SAME_PX);
+      await page.close();
+    },
+  );
 
-  test.each(WORDS)("%s keeps it when the fonts come from the cache", async (text, name) => {
-    const { page, files } = await open(browser, text);
-    const url = files.get(name);
-    if (!url) throw new Error(`The page fetched no ${name}`);
-    const whole = await widthInOneFile(page, url);
-    for (const visit of [() => page.reload(), () => page.goto(page.url())]) {
-      await visit();
-      await page.waitForTimeout(500);
-      expect(Math.abs((await width(page)) - whole)).toBeLessThan(SAME_PX);
-    }
-    await page.close();
-  });
+  test.each(WORDS)(
+    "%s keeps it when the fonts come from the cache",
+    async (browser, text, name) => {
+      const { page, files } = await open(browser, text);
+      const url = files.get(name);
+      if (!url) throw new Error(`The page fetched no ${name}`);
+      const whole = await widthInOneFile(page, url);
+      for (const visit of [() => page.reload(), () => page.goto(page.url())]) {
+        await visit();
+        await page.waitForTimeout(500);
+        expect(Math.abs((await width(page)) - whole)).toBeLessThan(SAME_PX);
+      }
+      await page.close();
+    },
+  );
 
-  test("a letter with a grave accent of its own keeps the distance of the accented letter", async () => {
+  test("a letter with a grave accent of its own keeps the distance of the accented letter", async (browser) => {
     const { page, files } = await open(browser, "Tè Wì Tò".normalize("NFD"));
     expect([...files.keys()]).toEqual(["allo-core"]);
     const decomposed = await width(page);
@@ -133,7 +134,7 @@ describe.each([
     await page.close();
   });
 
-  test("a failed larger file leaves the next one to set the text", async () => {
+  test("a failed larger file leaves the next one to set the text", async (browser) => {
     const page = await browser.newPage();
     let failures = 0;
     await page.route("**/allo-rest-*", async (route) => {
