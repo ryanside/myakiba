@@ -19,6 +19,14 @@ import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { accessSessionStore } from "./session-store";
 import { sendAuthEmail } from "./send-auth-email";
 
+const SESSIONLESS_PASSWORD_AND_MAIL_ENDPOINTS = [
+  "/sign-up/email",
+  "/sign-in/email",
+  "/sign-in/username",
+  "/request-password-reset",
+  "/send-verification-email",
+];
+
 const resend = new Resend(env.RESEND_API_KEY);
 
 /** Better Auth leaves a user's name and image unbounded, and every session read loads them. */
@@ -159,13 +167,7 @@ export const auth = betterAuth({
     captcha({
       provider: "cloudflare-turnstile",
       secretKey: env.TURNSTILE_SECRET_KEY,
-      endpoints: [
-        "/sign-up/email",
-        "/sign-in/email",
-        "/sign-in/username",
-        "/request-password-reset",
-        "/send-verification-email",
-      ],
+      endpoints: SESSIONLESS_PASSWORD_AND_MAIL_ENDPOINTS,
     }),
     username(),
     emailHarmony({}),
@@ -224,8 +226,7 @@ export const auth = betterAuth({
 export const hasSessionCookie = (headers: Headers): boolean => getSessionCookie(headers) !== null;
 
 type OpenAPISchema = Awaited<ReturnType<typeof auth.api.generateOpenAPISchema>>;
-type OpenAPIOperation = { tags?: string[] };
-type OpenAPIPaths = Record<string, Record<string, OpenAPIOperation>>;
+type OpenAPIPaths = OpenAPISchema["paths"];
 type OpenAPIComponents = NonNullable<OpenAPISchema["components"]>;
 
 let schemaPromise: ReturnType<typeof auth.api.generateOpenAPISchema> | undefined;
@@ -236,14 +237,10 @@ export const OpenAPI = {
     const { paths } = await getSchema();
     const reference: OpenAPIPaths = Object.create(null);
 
-    for (const path of Object.keys(paths)) {
-      const key = prefix + path;
-      const pathItem = paths[path] as Record<string, OpenAPIOperation>;
-      reference[key] = pathItem;
+    for (const [path, pathItem] of Object.entries(paths)) {
+      reference[prefix + path] = pathItem;
 
-      for (const method of Object.keys(pathItem)) {
-        const operation = pathItem[method];
-
+      for (const operation of Object.values(pathItem)) {
         if (operation) operation.tags = ["Better Auth"];
       }
     }
