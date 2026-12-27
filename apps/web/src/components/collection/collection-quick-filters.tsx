@@ -18,14 +18,12 @@ function pressedGroups(categories: readonly Category[] = []) {
   return { labels, pickedAlone: [...active].filter((category) => !inGroup.has(category)) };
 }
 
-/** The filters no pressed quick filter shows, so pressing one adds no chip and moves nothing. */
-export function withoutQuickFilters(filters: CollectionFilters): CollectionFilters {
+export function chipFilters(filters: CollectionFilters): CollectionFilters {
   const { pickedAlone } = pressedGroups(filters.category);
   return { ...filters, category: pickedAlone.length > 0 ? pickedAlone : undefined };
 }
 
-/** What removing a chip changes. The Category chip leaves the pressed quick filters on. */
-export function removedChip(
+export function withoutChip(
   filters: CollectionFilters,
   cleared: ClearedFilters,
 ): CollectionFilters {

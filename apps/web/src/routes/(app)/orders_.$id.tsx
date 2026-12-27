@@ -118,7 +118,6 @@ function RouteComponent(): ReactNode {
         onDeleteOrder={(orderId) => handleDeleteOrders(new Set([orderId]))}
       />
 
-      {/* In a narrow window the title and the line under it wrap, so the rest waits for them. */}
       <div className={cn("flex flex-col gap-8", !order && "max-lg:invisible")}>
         <div className="min-h-4.25">
           {order?.itemCount === 0 ? null : (
@@ -160,7 +159,6 @@ function RouteComponent(): ReactNode {
       </div>
 
       <OrderPendingContext value={pendingContextValue}>
-        {/* This follows the notes and the Lists, whose length nobody knows until they load. */}
         <div className={cn((!order || isLoadingLists) && "invisible")}>
           <OrderDetailItems
             orderId={id}

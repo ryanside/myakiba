@@ -112,8 +112,6 @@ export function ItemDetails({
     }
   }
 
-  // While the page loads only the releases show. Nobody knows how many there are, nor which other
-  // fields the Item has, so headings under them would move once it loads.
   const specifications = [
     {
       label: "Scale",

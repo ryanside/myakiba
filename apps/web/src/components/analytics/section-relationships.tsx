@@ -73,7 +73,6 @@ export function SectionRelationships({
           </TabsList>
         </div>
 
-        {/* Five rows and their page buttons, so the rows under this one stay put from tab to tab. */}
         <TabsContent value={relatedSection} className="min-h-91.5">
           <RelationshipPage
             data={data}

@@ -106,7 +106,6 @@ function RouteComponent(): ReactElement {
       className="mx-auto flex min-h-[calc(100dvh-6rem)] max-w-[88rem] flex-col gap-8 md:min-h-[calc(100dvh-7rem)]"
     >
       <div className="flex items-center justify-between gap-2 max-[22.4rem]:gap-1 sm:gap-4">
-        {/* A long greeting is cut short, because the tabs would wrap under it on this tab alone. */}
         {activeTab === "overview" ? (
           <h1 className="min-w-0 truncate page-title">
             Welcome back

@@ -17,7 +17,7 @@ import {
 import type { Saving } from "@/data/client";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { FilterChips } from "@/components/filter-chips";
-import { withoutQuickFilters } from "@/components/orders/orders-quick-filters";
+import { chipFilters } from "@/components/orders/orders-quick-filters";
 import { OrdersToolbar } from "./orders-toolbar";
 import { OrdersActionBar } from "./orders-action-bar";
 import { OrdersCardGrid } from "./orders-card-grid";
@@ -291,7 +291,7 @@ export default function OrdersDataGrid() {
           />
         }
         add={<AddLink search={{ to: "order-new" }} />}
-        chips={<FilterChips filters={withoutQuickFilters(filters)} onRemove={setFilters} />}
+        chips={<FilterChips filters={chipFilters(filters)} onRemove={setFilters} />}
       />
       <OrdersActionBar
         selectedOrderIds={selectedOrderIds}

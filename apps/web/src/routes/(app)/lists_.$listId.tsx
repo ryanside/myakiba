@@ -202,7 +202,7 @@ function RouteComponent(): React.JSX.Element {
         <MediaViewSkeletons
           viewMode={viewMode}
           count={viewMode === "list" ? 4 : 5}
-          cardTextClassName="h-15.5"
+          cardTextHeight="h-15.5"
         />
       ) : null}
 

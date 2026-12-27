@@ -32,7 +32,7 @@ export type CollectionTileHandlers = CollectionItemHandlers & {
 
 const CARD_GAP = { x: 20, y: 32 } as const;
 const CARD_TEXT_HEIGHT = 110;
-const CARD_SKELETON = <MediaCardSkeleton imageClassName="aspect-4/5" textClassName="h-23" />;
+const CARD_SKELETON = <MediaCardSkeleton imageClassName="aspect-4/5" textHeight="h-23" />;
 
 export function CollectionCardGrid({
   ids,

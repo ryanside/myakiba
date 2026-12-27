@@ -117,7 +117,6 @@ function RouteComponent(): ReactNode {
         isWishlisted={data?.isWishlisted ?? false}
       />
 
-      {/* On a phone this sits under the title, which may take several lines once it loads. */}
       <div className={cn("grid grid-cols-1 lg:grid-cols-5", !item && "max-sm:invisible")}>
         <ItemDetails item={item} isLoading={isPending} />
         <ItemCollection

@@ -26,8 +26,7 @@ function newlyPressedPaidChip(
   return pressed.find((chip) => chip !== current) ?? pressed[0];
 }
 
-/** The filters no pressed quick filter shows, so pressing one adds no chip and moves nothing. */
-export function withoutQuickFilters(filters: OrdersPageSearch): OrdersPageSearch {
+export function chipFilters(filters: OrdersPageSearch): OrdersPageSearch {
   return {
     ...filters,
     status: undefined,

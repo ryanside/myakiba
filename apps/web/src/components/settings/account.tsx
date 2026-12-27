@@ -92,8 +92,6 @@ export function Account({ user }: { readonly user: User }) {
           dateFormat={user.dateFormat as DateFormat}
         />
       </SettingsGroup>
-      {/* Nobody knows how many devices will show, so what is under them waits for them,
-          unless a link leads there. Once shown it stays, so a later read closes no open dialog. */}
       {canShowDanger || hasShownDanger ? (
         <SettingsGroup title="Danger zone">
           <DeleteAccount />

@@ -158,7 +158,6 @@ function RouteComponent(): ReactNode {
       </div>
 
       <div className="@container">
-        {/* The width alone decides whether these share a row, because the amounts change with the month. */}
         <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:gap-x-6">
           <CalendarMonthMoney
             money={money.data}

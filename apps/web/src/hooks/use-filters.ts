@@ -5,7 +5,6 @@ export function useFilters<T extends RouteIds<RegisteredRouter["routeTree"]>>(ro
   const navigate = useNavigate();
   const filters = useSearch({ from: routeId });
 
-  /** Leaves the page where it is scrolled, unless the caller shows a new page of rows. */
   const setFilters = (partialFilters: Partial<typeof filters>, { resetScroll = false } = {}) =>
     navigate({
       to: ".",

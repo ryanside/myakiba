@@ -60,7 +60,6 @@ export function SpendHeadline({
           {formatCurrencyFromMinorUnits(headline?.spend ?? 0, currency, locale)}
         </p>
       )}
-      {/* The note's room is kept with or without it, so the page below stays put when it comes. */}
       <div className="min-h-8 text-xs sm:min-h-4">
         {headline ? (
           <UndatedSpendNote
@@ -125,7 +124,6 @@ export function KpiStrip({
 }): ReactNode {
   return (
     <Frame className="@container" aria-busy={isLoading}>
-      {/* The tab with the most figures fills three rows, so every tab keeps three until all fit in one. */}
       <FramePanel className="grid grid-cols-2 grid-rows-3 gap-x-10 gap-y-3 pt-0 @3xl:flex @3xl:gap-10">
         {items.map((item) => (
           <div key={item.title} className="flex min-w-0 flex-1 flex-col gap-0.5">

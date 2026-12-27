@@ -32,7 +32,7 @@ export type OrderTileHandlers = OrderHandlers & {
 
 const CARD_GAP = { x: 20, y: 32 } as const;
 const CARD_TEXT_HEIGHT = 112;
-const CARD_SKELETON = <MediaCardSkeleton imageClassName="aspect-8/5" textClassName="h-29.5" />;
+const CARD_SKELETON = <MediaCardSkeleton imageClassName="aspect-8/5" textHeight="h-29.5" />;
 
 export function OrdersCardGrid({
   ids,

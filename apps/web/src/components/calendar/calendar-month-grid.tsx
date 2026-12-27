@@ -12,8 +12,7 @@ import type { CalendarResponse, WishlistRelease } from "@/queries/calendar";
 const MAX_THUMBS = 3;
 const THUMB_STACK_SIZE = "size-9";
 const THUMB_STACK_OVERLAP = "-ml-5";
-// Six weeks hold any month, so what is under the grid stays put from month to month.
-const CELL_COUNT = 6 * 7;
+const MAX_WEEKS_IN_MONTH = 6;
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 interface CalendarDayBucket {
@@ -59,7 +58,7 @@ export function CalendarMonthGrid({
 
   const cells = useMemo(() => {
     const leadingDays = utcDay(year, month - 1, 1).getUTCDay();
-    return Array.from({ length: CELL_COUNT }, (_, idx) => {
+    return Array.from({ length: MAX_WEEKS_IN_MONTH * 7 }, (_, idx) => {
       const date = utcDay(year, month - 1, 1 - leadingDays + idx);
       const y = String(date.getUTCFullYear()).padStart(4, "0");
       const m = String(date.getUTCMonth() + 1).padStart(2, "0");

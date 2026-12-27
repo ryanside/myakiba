@@ -48,7 +48,6 @@ export function ItemCollection({
 
   return (
     <div
-      // In one column this follows the Item's details, whose height nobody knows until they load.
       className={cn("lg:col-span-2 lg:pl-8 pt-8 pb-8", !item && "max-lg:hidden")}
       aria-busy={isPending}
     >

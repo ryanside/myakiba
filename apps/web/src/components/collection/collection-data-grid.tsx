@@ -17,7 +17,7 @@ import { DataGridOrderedTable } from "@/components/reui/data-grid/data-grid-orde
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { CollectionToolbar } from "./collection-toolbar";
 import { FilterChips } from "@/components/filter-chips";
-import { removedChip, withoutQuickFilters } from "@/components/collection/collection-quick-filters";
+import { withoutChip, chipFilters } from "@/components/collection/collection-quick-filters";
 import { CollectionActionBar } from "./collection-action-bar";
 import { CollectionCardGrid } from "./collection-card-grid";
 import { CollectionGalleryGrid } from "./collection-gallery-grid";
@@ -237,8 +237,8 @@ export const CollectionDataGrid = () => {
         add={<AddLink search={{ to: "collection" }} />}
         chips={
           <FilterChips
-            filters={withoutQuickFilters(filters)}
-            onRemove={(cleared) => setFilters(removedChip(filters, cleared))}
+            filters={chipFilters(filters)}
+            onRemove={(cleared) => setFilters(withoutChip(filters, cleared))}
           />
         }
       />

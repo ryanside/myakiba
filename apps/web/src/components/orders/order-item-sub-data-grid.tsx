@@ -30,7 +30,6 @@ export function OrderItemSubDataGrid({
   views,
   ...props
 }: OrderItemTableProps & {
-  /** The Order's own count, which sizes the grid until its items load. */
   readonly itemCount: number;
   readonly views?: Map<string, OrderItemsView>;
 }) {

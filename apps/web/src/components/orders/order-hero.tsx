@@ -26,8 +26,6 @@ import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
 import { cn } from "@/lib/utils";
 
-// Status with its Paid badge, shop, shipping method, item count and release date. They are as wide
-// as usual values, so the line wraps while it loads where it wraps once it has.
 const META_SKELETON_WIDTHS = ["w-34", "w-16", "w-36", "w-11", "w-31"] as const;
 
 export function OrderHero({

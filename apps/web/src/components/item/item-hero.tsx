@@ -46,7 +46,6 @@ export function ItemHero({
     <div className="flex flex-col gap-6 sm:flex-row" aria-busy={isLoading}>
       <ItemPicture item={item} />
       <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-3">
-        {/* Nobody knows how many lines the title takes, so what is under it waits for it. */}
         <div className="w-full space-y-1.5">
           {item ? (
             <h1 className="animate-data-in text-2xl font-medium tracking-tight leading-tight">
