@@ -20,6 +20,7 @@ import { SelectionNotFound } from "./errors/selection-not-found";
 import { itemImageSql } from "@/lib/item-image-url";
 import { listColumns } from "@/lib/trash/snapshot";
 import { moveToTrash } from "@/lib/trash/trash";
+import { collectionItemJoin } from "@/lib/owned-item";
 
 const LIST_SORT = [
   [list.position, "asc"],
@@ -420,7 +421,7 @@ export const Lists = {
                 image: itemImageSql().as("image"),
               })
               .from(collection)
-              .innerJoin(item, eq(collection.itemId, item.id))
+              .innerJoin(...collectionItemJoin)
               .where(and(eq(collection.userId, userId), inArray(collection.id, collectionIds))),
         orderIds.length === 0
           ? Promise.resolve([])

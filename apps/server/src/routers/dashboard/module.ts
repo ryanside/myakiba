@@ -23,6 +23,7 @@ import {
   selectUnpaidCosts,
 } from "@/lib/order-money";
 import { optionalReleaseDateOf, overdueFromOf, releaseDateOf } from "@/lib/release-date";
+import { collectionItemJoin } from "@/lib/owned-item";
 
 const KANBAN_COLUMN_LIMIT = 25;
 const CHART_MONTH_COUNT = 12;
@@ -81,7 +82,7 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
     })
     .from(collection)
     .leftJoin(...itemOrderJoin)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(...collectionItemJoin)
     .where(and(eq(collection.userId, sql.placeholder("userId")), eq(collection.status, "Owned")))
     .groupBy(item.category)
     .orderBy(desc(count()), asc(item.category)),
@@ -120,7 +121,7 @@ function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
       .from(placed)
       .innerJoin(order, eq(order.id, placed.orderId))
       .leftJoin(...orderItemsJoin)
-      .leftJoin(item, eq(collection.itemId, item.id))
+      .leftJoin(...collectionItemJoin)
       .where(lte(placed.place, KANBAN_COLUMN_LIMIT))
       .groupBy(order.id, placed.place)
       .orderBy(asc(placed.place));

@@ -86,6 +86,7 @@ import {
   moveToTrash,
   repointTrash,
 } from "@/lib/trash/trash";
+import { collectionItemJoin } from "@/lib/owned-item";
 
 const itemCount = sql<number>`COUNT(${collection.id})`.mapWith(Number);
 
@@ -209,7 +210,7 @@ const orderItemRows = (
   tx
     .select(fields)
     .from(collection)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(...collectionItemJoin)
     .leftJoin(item_release, eq(collection.releaseId, item_release.id))
     .where(and(eq(collection.userId, viewer.userId), eq(collection.orderId, orderId), among))
     .$dynamic();
@@ -496,7 +497,7 @@ export const Orders = {
           itemImage: itemImageSql().as("item_image"),
         })
         .from(collection)
-        .innerJoin(item, eq(collection.itemId, item.id))
+        .innerJoin(...collectionItemJoin)
         .innerJoin(item_release, eq(collection.releaseId, item_release.id))
         .where(
           and(eq(collection.userId, scope.viewer.userId), eq(collection.orderId, input.orderId)),
