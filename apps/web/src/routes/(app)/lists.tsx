@@ -60,7 +60,7 @@ export const Route = createFileRoute("/(app)/lists")({
 });
 
 const FOLDER_GRID_CLASS_NAME =
-  "-mt-6 grid grid-cols-2 gap-3 transition-none @3xl:grid-cols-3 @3xl:gap-x-6 @3xl:gap-y-0 @6xl:grid-cols-4";
+  "-mt-6 grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-x-6 @3xl:gap-y-0 @6xl:grid-cols-4";
 
 const FOLDER_DROP = {
   before: "inset-y-2 -left-[7px] w-0.5 @3xl:-left-[13px]",
