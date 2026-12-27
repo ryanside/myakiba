@@ -140,6 +140,14 @@ const PAGE = plane(2, 2);
 export const same = (a: readonly number[], b: readonly number[]) =>
   a.length === b.length && a.every((value, i) => value === b[i]);
 
+function unbindSoTheNextFrameCanDraw(gl: WebGL2RenderingContext, pictures: number): void {
+  for (let i = 0; i < pictures; i += 1) {
+    gl.activeTexture(gl.TEXTURE0 + i);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+  gl.activeTexture(gl.TEXTURE0);
+}
+
 export class StickerPass {
   private readonly renderer: Renderer;
   private readonly dark: { readonly value: number };
@@ -216,10 +224,6 @@ export class StickerPass {
     }
     page();
     gl.bindVertexArray(null);
-    for (const i of read.keys()) {
-      gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-    }
-    gl.activeTexture(gl.TEXTURE0);
+    unbindSoTheNextFrameCanDraw(gl, read.length);
   }
 }

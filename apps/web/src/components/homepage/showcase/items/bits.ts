@@ -3,8 +3,8 @@ export type Bits = {
   readonly digits: (count: number, wanted: number) => number;
 };
 
-export const WIDEST = 2 ** 30 - 1;
-export const NARROWEST = 2 ** 22;
+export const WIDEST_RANGE = 2 ** 30 - 1;
+export const NARROWEST_RANGE = 2 ** 22;
 
 const SLOTS = 2 ** 14;
 const RATES = Float64Array.from({ length: 28 }, (_, seen) => 1 / (seen + 1.6));
@@ -30,7 +30,7 @@ export class Reader implements Bits {
   private readonly odds = oddsOf();
   private readonly bytes: Uint8Array;
   private next = 0;
-  private range = WIDEST;
+  private range = WIDEST_RANGE;
   private point = 0;
 
   constructor(bytes: Uint8Array) {
@@ -60,7 +60,7 @@ export class Reader implements Bits {
   }
 
   private widen(): void {
-    for (; this.range < NARROWEST; this.range *= 256) this.byte();
+    for (; this.range < NARROWEST_RANGE; this.range *= 256) this.byte();
   }
 
   private byte(): void {

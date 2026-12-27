@@ -177,14 +177,14 @@ const sectionsOf = (markdown: string) => {
   const seen = new Map<string, number>();
   for (const part of markdown.split(/^#{1,6} /gmu).slice(1)) {
     const [title = ""] = part.split("\n");
-    const id = title
+    const githubAnchor = title
       .trim()
       .toLowerCase()
       .replaceAll(/[^\p{L}\p{N} _-]/gu, "")
       .replaceAll(" ", "-");
-    const repeats = seen.get(id) ?? 0;
-    seen.set(id, repeats + 1);
-    sections.set(repeats === 0 ? id : `${id}-${repeats}`, part);
+    const repeats = seen.get(githubAnchor) ?? 0;
+    seen.set(githubAnchor, repeats + 1);
+    sections.set(repeats === 0 ? githubAnchor : `${githubAnchor}-${repeats}`, part);
   }
   return sections;
 };

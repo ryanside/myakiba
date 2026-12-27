@@ -107,7 +107,7 @@ class ListPlace {
   }
 }
 
-export function useListPlace(): RefObject<ListPlace | null> {
+function useNoBrowserScrollAnchoring(): void {
   useLayoutEffect(() => {
     const { style } = document.documentElement;
     style.setProperty("overflow-anchor", "none");
@@ -115,6 +115,10 @@ export function useListPlace(): RefObject<ListPlace | null> {
       style.removeProperty("overflow-anchor");
     };
   }, []);
+}
+
+export function useListPlace(): RefObject<ListPlace | null> {
+  useNoBrowserScrollAnchoring();
   const readPlace = useStartingPlace();
   const place = useRef<ListPlace | null>(null);
   place.current ??= new ListPlace(readPlace());

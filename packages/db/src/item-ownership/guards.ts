@@ -1,6 +1,6 @@
 import type { SQL } from "bun";
 
-export const OWNER_MISMATCH = "23M01";
+export const OWNER_MISMATCH_SQLSTATE = "23M01";
 
 export const OWNER_CHECKS = {
   collection_item_owner: "a Collection Item must point at an Item its user owns",
@@ -26,7 +26,7 @@ export const OWNER_CHECKS = {
 export type OwnerCheck = keyof typeof OWNER_CHECKS;
 
 function raise(check: OwnerCheck, detail: string): string {
-  return `RAISE EXCEPTION USING ERRCODE = '${OWNER_MISMATCH}', CONSTRAINT = '${check}',
+  return `RAISE EXCEPTION USING ERRCODE = '${OWNER_MISMATCH_SQLSTATE}', CONSTRAINT = '${check}',
     MESSAGE = ${literal(OWNER_CHECKS[check])}, DETAIL = ${detail}, TABLE = TG_TABLE_NAME, SCHEMA = TG_TABLE_SCHEMA;`;
 }
 

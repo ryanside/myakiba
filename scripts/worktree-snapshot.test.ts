@@ -109,6 +109,8 @@ test("a snapshot keeps a same-size edit made in the second Git last wrote the in
   expect(await show("src/value.ts")).toBe("new\n");
 });
 
+const GIT_MAY_NOT_GUESS_AN_IDENTITY = "[user]\n\tuseConfigOnly = true\n";
+
 test("a snapshot commits on a machine with no Git identity", async () => {
   const { dir, git, write } = await repo({ "src/value.ts": "old\n" });
   await git("config", "--unset", "user.name");
@@ -116,7 +118,7 @@ test("a snapshot commits on a machine with no Git identity", async () => {
   await write("src/value.ts", "new\n");
   const home = await mkdtemp(path.join(tmpdir(), "worktree-snapshot-home-"));
   repos.push(home);
-  await Bun.write(path.join(home, ".gitconfig"), "[user]\n\tuseConfigOnly = true\n");
+  await Bun.write(path.join(home, ".gitconfig"), GIT_MAY_NOT_GUESS_AN_IDENTITY);
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !/^(GIT_|EMAIL$)/.test(name)),
   );

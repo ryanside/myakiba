@@ -6,7 +6,7 @@ export type DeviceDescription = {
   readonly kind: DeviceKind;
 };
 
-const BROWSERS: readonly (readonly [string, RegExp])[] = [
+const BROWSERS_MOST_SPECIFIC_FIRST: readonly (readonly [string, RegExp])[] = [
   ["Edge", /Edg(?:e|A|iOS)?\//],
   ["Opera", /OPR\/|Opera/],
   ["Samsung Internet", /SamsungBrowser\//],
@@ -39,7 +39,7 @@ function kindOf(userAgent: string): DeviceKind {
 export function describeUserAgent(userAgent: string | null | undefined): DeviceDescription {
   if (!userAgent) return { browser: null, system: null, kind: "desktop" };
   return {
-    browser: firstMatch(BROWSERS, userAgent),
+    browser: firstMatch(BROWSERS_MOST_SPECIFIC_FIRST, userAgent),
     system: firstMatch(SYSTEMS, userAgent),
     kind: kindOf(userAgent),
   };

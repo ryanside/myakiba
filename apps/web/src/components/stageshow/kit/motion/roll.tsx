@@ -17,8 +17,8 @@ type RollProps = {
 const rootWidthOf = (root: HTMLElement | null, mid: HTMLElement | null) => {
   if (!root || !mid) return 0;
   const height = Number.parseFloat(getComputedStyle(mid).height);
-  const scale = height > 0 ? mid.getBoundingClientRect().height / height : 1;
-  return root.getBoundingClientRect().width / (scale || 1);
+  const stageScale = height > 0 ? mid.getBoundingClientRect().height / height : 1;
+  return root.getBoundingClientRect().width / (stageScale || 1);
 };
 
 const widthOf = (node: HTMLElement) => Number.parseFloat(getComputedStyle(node).width) || 0;

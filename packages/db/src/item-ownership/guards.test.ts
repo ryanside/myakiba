@@ -3,7 +3,7 @@ import { SQL } from "bun";
 import { DATABASE_HOOK_TIMEOUT, snapshot, testDatabases } from "../../test/database";
 import { PUSH_TIMEOUT, pushSchema } from "../../test/push";
 import { ownerGuardsInstalled, ownershipMismatches } from "../../test/ownership";
-import { OWNER_CHECKS, OWNER_MISMATCH, installOwnerGuards } from "./guards";
+import { OWNER_CHECKS, OWNER_MISMATCH_SQLSTATE, installOwnerGuards } from "./guards";
 import { migrateItemOwnership } from "./migrate";
 import { seedSharedItems } from "./seed";
 
@@ -57,7 +57,7 @@ async function outcome(write: Promise<unknown>): Promise<"written" | Check | str
       constraint?: string;
       message: string;
     };
-    if (errno === OWNER_MISMATCH && constraint !== undefined) {
+    if (errno === OWNER_MISMATCH_SQLSTATE && constraint !== undefined) {
       expect(message).toBe(OWNER_CHECKS[constraint as Check]);
       return constraint;
     }

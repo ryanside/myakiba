@@ -1,10 +1,10 @@
 import { Result } from "better-result";
 import * as z from "zod";
-import { OWNER_CHECKS, OWNER_MISMATCH } from "@myakiba/db/owner-guards";
+import { OWNER_CHECKS, OWNER_MISMATCH_SQLSTATE } from "@myakiba/db/owner-guards";
 import type { OwnerCheck } from "@myakiba/db/owner-guards";
 
 const rejection = z.object({
-  errno: z.literal(OWNER_MISMATCH),
+  errno: z.literal(OWNER_MISMATCH_SQLSTATE),
   constraint: z.enum(Object.keys(OWNER_CHECKS) as [OwnerCheck, ...OwnerCheck[]]),
 });
 
