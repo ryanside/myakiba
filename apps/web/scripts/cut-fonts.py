@@ -84,6 +84,8 @@ def of(text: str) -> set[int]:
 SPACES = {code for code in between(0xA0, 0x206F) if unicodedata.category(chr(code)) in ("Zs", "Cf")}
 # Allo makes arrows of "->" and "=>", so a file with ASCII holds their drawings anyway.
 CORE = between(0x20, 0x7E) | SPACES | of("‐‑–—‘’“”…·•¥€£−←↑→↓↔↵⇐⇒⇔⌘")
+# Pokémon and Café are in many names, and é costs 0.4 KB here where the extended file costs 111 KB.
+CORE |= of("éÉ")
 # A greeting has a grave accent of its own. A browser draws a letter and that accent as one accented letter, so
 # this file holds those too.
 GRAVE = "\u0300"

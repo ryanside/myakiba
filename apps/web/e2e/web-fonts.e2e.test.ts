@@ -54,6 +54,7 @@ async function widthInOneFile(page: Page, url: string): Promise<number> {
 
 const FILES = [
   ["Orders (12) “Paid” – ¥1,200…", []],
+  ["Pokémon Évoli", []],
   ["Tōkyō", ["allo-extended"]],
   ["₩12,000 ₱5 Nendoroid™", ["allo-extended"]],
   ["(˶˃ ˂˶)", ["inter-marks"]],
