@@ -35,6 +35,12 @@ Seed three Items into that user's Item Database. `features/README.md` lists them
 $H seed-items <run>
 ```
 
+Print the password-reset link that the email would hold, after the `Forgot password?` form was sent for that user. `features/sign-in.md` drives it.
+
+```bash
+$H reset-link <run> [email]
+```
+
 ## Doctor
 
 ```bash

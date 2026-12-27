@@ -5,10 +5,11 @@ A user reads their totals on the dashboard, upcoming releases on the calendar, s
 ## Sub-features
 
 - `dashboard-cards` shows total items, total spent, active orders and unpaid costs. Each card opens the page that shows the same number.
+- `dashboard-monthly` shows one month's Items, Orders and costs in the `Monthly` tab.
 - `calendar-releases` shows release dates of Items by month, the month's Order Total and Unpaid Costs, a Paid filter and Wishlist releases.
 - `dashboard-board` shows the Orders that need attention now as cards in `Ordered`, `Shipped` and `Owned` columns: overdue or releasing by the end of the month after next, every Shipped one, and those collected in the last 30 days. A column runs by date, and a dropped card keeps its place while the others follow their dates. A column that leaves Orders out says how many it shows and links to all of them. `orders.md` drives its Paid checkbox.
 - `expenses` shows spend by collection, orders and shipping, with a shops table.
-- `analytics` shows counts and spend by artist, character, origin, company and more.
+- `analytics` shows counts and spend by artist, character, origin, company, shop, scale and more.
 - `item-database` lists every Item in the user's Item Database.
 - `item-page` shows one Item with its releases and the user's Collection Item, and starts adds, the Wishlist toggle and List adds.
 - `command-palette` searches pages, Lists, Orders, the Item Database, characters and Shops from the header.
@@ -17,7 +18,7 @@ A user reads their totals on the dashboard, upcoming releases on the calendar, s
 
 - Sidebar links `Dashboard`, `Calendar`, `Analytics`, `Expenses` and `Item Database`, at `/dashboard`, `/calendar`, `/analytics`, `/expenses` and `/items`.
 - An Item's title anywhere links to `<url>/item/<externalId>`, for example `/item/900001`.
-- The header's `Search` button opens the command palette.
+- The header's `Search` button, or `Meta+k`, opens the command palette.
 
 ## Driving it with preview tools
 
@@ -25,20 +26,20 @@ Preconditions:
 
 - Signed in per `sign-in.md`. `$H seed-items <run>` has run. One Collection Item and one unpaid Order exist per `collection.md` and `orders.md`.
 
-- **Dashboard.** `preview_navigate` to `<url>/dashboard`. The title is `Dashboard - myakiba`. Read `document.querySelector('main').innerText`. With one `Owned` Collection Item and one unpaid `Ordered` Order, `total items` reads `1`, `active orders` reads `1`, and `unpaid costs` reads the Order's total with `1 order`. Click `main a[href^='/orders?paid']`: the Orders page shows the same count and `unpaid costs`. The board's columns are `Ordered`, `Shipped` and `Owned`. `$H logs <run>` has `GET /api/dashboard`.
+- **Dashboard.** `preview_navigate` to `<url>/dashboard`. The title is `Dashboard - myakiba`. Read `document.querySelector('main').innerText`. With one `Owned` Collection Item and one unpaid `Ordered` Order, `total items` reads `1`, `active orders` reads `1`, and `unpaid costs` reads the Order's total with `1 order`. The board's columns are `Ordered`, `Shipped` and `Owned`. `$H logs <run>` has `GET /api/dashboard`. Click `role=tab[name='Monthly']`: the URL gets `tab=monthly`, and the cards are `total items`, `total orders`, `paid costs` and `unpaid costs` for the current month. Click `role=tab[name='Overview']`, then `main a[href^='/orders?paid']`: the Orders page shows the same count and `unpaid costs`.
 - **Calendar.** `preview_navigate` to `<url>/calendar`, then click `role=button[name='Next month']` until the URL's `month` is the seeded release month. The calendar shows a release only when a Collection Item of yours uses it, in an Order or not. With all three seeded Items added, the day's button is named `filter <date> (3 releases)` and the page lists the three titles under that date. With fewer added, it counts and lists only those. When an Order's Order Release Date falls in the month, `Order Total` and `Unpaid Costs` show above the calendar on both tabs. `role=button[name='Unpaid']` puts `paid=false` in the URL and narrows the rows and both amounts. `role=button[name='Wishlist']` puts `wishlist=true` in the URL and adds the month's releases of Wishlist Items, each marked `Wishlist`, without changing the amounts.
-- **Expenses.** `preview_navigate` to `<url>/expenses`. The title is `Expenses - myakiba`. The page has the views `Collection`, `Orders` and `Shipping`, the ranges `3M`, `6M`, `12M`, `24M` and `All time`, and a `Shops` table that names each shop in use. With a range on, a paid Order with no date adds `<amount> in Orders not included (no date)` under `Spend`, and a Collection Item outside an Order with no date adds `<amount> in Collection`. Each opens a page that lists only those.
-- **Analytics.** `preview_navigate` to `<url>/analytics`. The title is `Analytics - myakiba`. Sections `artists`, `characters`, `origins` and `companies` each show `Top by Count` and `Top by Spend`, and link to `/analytics/<section>`. Seeded Items have no entries, so each reads `No data`.
+- **Expenses.** `preview_navigate` to `<url>/expenses`. The title is `Expenses - myakiba`. The page has the views `Collection`, `Orders` and `Shipping`, the ranges `This year`, which it opens on, `Last year` and `All time`, and a `Shops` table for the view and range. That table counts only Paid Orders in the `Orders` view, and an undated Collection Item shows only under `All time`. With a year on, a paid Order with no date and a total above zero adds `<amount> in Orders not included (no date)` under `Spend`, and a priced Collection Item outside an Order with no date adds `<amount> in Collection`. Each opens a page that lists only those.
+- **Analytics.** `preview_navigate` to `<url>/analytics`. The title is `Analytics - myakiba`. Sections `artists`, `characters`, `origins` and `companies` each show `Top by Count` and `Top by Spend`, and link to `/analytics/<section>`. Seeded Items have no entries, so each reads `No data`. The `shops` and `scales` sections need no entries. They list the shops of `Owned` Collection Items that have one, and the scales of the `Prepainted` ones.
 - **Item Database.** `preview_navigate` to `<url>/items`. The title is `Item Database - myakiba`, the page reads `3 Items`, and each seeded title links to its Item page. The search box is `Search the Item Database`.
 - **Item page.** `preview_navigate` to `<url>/item/900002`. The title is `Verify Figure Beta - myakiba`. The page shows `Releases` with the seeded date, `Standard` and `¥25,000`, the category and scale, and under `Your Collection` either the Collection Item or the links `Add to collection` and `Add to an order`.
-- **Item Refresh is gated.** Click `role=button[name='Refresh item details']`. The dialog `Install the myakiba extension first` opens with the link `Install from the Chrome Web Store`, and nothing is fetched.
-- **Command palette.** Click `header >> role=button[name='Search']`. The dialog `Global Command Palette` opens. Type the title of an Item, owned or not, into `role=dialog[name='Global Command Palette'] >> role=combobox`, wait for its option, and click it. The URL becomes that Item's page. An Order's option names its Shop, Acquisition Status and Paid. A Shop's option reads `<n> in Orders` or `<n> in Collection` and opens that page filtered to the Shop. `View all items for “<text>”` opens `/items?query=<text>`.
+- **Item Refresh is gated.** Click `role=button[name='Refresh item details']`. The dialog `Refreshing item details needs the myakiba extension` opens with the link `How to build it`, and nothing is fetched. Click `role=dialog >> role=button[name='Close']`.
+- **Command palette.** Click `header >> role=button[name='Search']`. The dialog `Global Command Palette` opens. Type the title of an Item, owned or not, into `role=dialog[name='Global Command Palette'] >> role=combobox`, wait for its option, and click it. The URL becomes that Item's page. An Order's option names its Shop, Acquisition Status and Paid. A Shop's option reads `<n> in Orders` or `<n> in Collection` and opens that page filtered to the Shop. `View all items for “<text>”` opens `/items?query=<text>`. A setting's name, such as `currency`, finds it under `Settings`.
 - **Proof.** Save a snapshot of each page, the `innerText` that holds the totals, and the SQL that explains them to `evidence/overview/`.
 
 ## Gotchas
 
 - The command palette shows only the groups with a match, 3 results each and 5 Lists, and reads `No results found.` when there is none. Seeded Items have no entries, so a character needs its own `entry` and `entry_to_item` rows.
 - An Item page is addressed by the MFC id. The item's own id, such as `verifyitem2`, appears only in Add links and wishlist routes.
-- An Item page for an owned Item replaces the two Add links with `Add another copy`, `Edit collection item`, `Add collection item to List`, `Assign order` and `Delete collection item`.
+- An Item page for an owned Item replaces the two Add links with `Add another copy`, `Edit collection item`, `Add collection item to List`, `Assign order` and `Delete collection item`. A copy in an Order has `Move item` in place of `Assign order`.
 - The calendar's month and year live in the URL as `?month=12&year=2026`.
 - Totals read in the user's display currency, per `settings.md`.
