@@ -1,9 +1,11 @@
 import { afterAll, afterEach } from "bun:test";
 import { SQL } from "bun";
-import { MAIN_SCHEMA } from "./main-schema";
+import { PRE_OWNERSHIP_MAIN_SCHEMA } from "./main-schema";
 
-const LEGACY_SCHEMA: readonly string[] = [
-  ...MAIN_SCHEMA.filter((statement) => !/"(sync_session|data_transfer_import)/.test(statement)),
+const PRE_OWNERSHIP_STAGING_SCHEMA: readonly string[] = [
+  ...PRE_OWNERSHIP_MAIN_SCHEMA.filter(
+    (statement) => !/"(sync_session|data_transfer_import)/.test(statement),
+  ),
   `ALTER TABLE "item" ADD COLUMN "content_label" text, ADD COLUMN "mfc_rating_id" integer`,
   `CREATE TABLE "add_commit" (
     "user_id" text NOT NULL,
@@ -69,21 +71,18 @@ export function testDatabases() {
     },
     async legacyTemplate(
       fill: (sql: SQL) => Promise<void>,
-      schema: readonly string[] = LEGACY_SCHEMA,
+      schema: readonly string[] = PRE_OWNERSHIP_STAGING_SCHEMA,
     ): Promise<string> {
-      const filled = await createDatabase();
-      templates.push(filled.name);
+      const template = await createDatabase();
+      templates.push(template.name);
       try {
-        await filled.sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
-        for (const statement of schema) await filled.sql.unsafe(statement);
-        await fill(filled.sql);
+        await template.sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
+        for (const statement of schema) await template.sql.unsafe(statement);
+        await fill(template.sql);
       } finally {
-        await filled.sql.close();
+        await template.sql.close();
       }
-      const copy = await createDatabase(filled.name);
-      templates.push(copy.name);
-      await copy.sql.close();
-      return copy.name;
+      return template.name;
     },
   };
 }

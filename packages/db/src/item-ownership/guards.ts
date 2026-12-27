@@ -42,52 +42,49 @@ function written(columns: readonly string[]): string {
   return `(TG_OP = 'INSERT' OR ${columns.map((c) => `NEW.${c} IS DISTINCT FROM OLD.${c}`).join(" OR ")})`;
 }
 
+const LOCKED_AGAINST_DELETE = "FOR KEY SHARE";
+
+function noParentKept(table: string, matchesNewRow: string): string {
+  return `NOT EXISTS
+      (SELECT 1 FROM public.${table} WHERE ${matchesNewRow} ${LOCKED_AGAINST_DELETE})`;
+}
+
 const CHILD_GUARDS = {
   collection: `
     IF TG_OP = 'UPDATE' AND NEW.user_id IS DISTINCT FROM OLD.user_id THEN
       ${raise("collection_owner_fixed", "format('collection %s: %s to %s', OLD.id, OLD.user_id, NEW.user_id)")}
     END IF;
-    IF ${written(["user_id", "item_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item WHERE id = NEW.item_id AND owner_id = NEW.user_id FOR KEY SHARE) THEN
+    IF ${written(["user_id", "item_id"])} AND ${noParentKept("item", "id = NEW.item_id AND owner_id = NEW.user_id")} THEN
       ${raise("collection_item_owner", "format('user %s, Item %s', NEW.user_id, NEW.item_id)")}
     END IF;
-    IF NEW.release_id IS NOT NULL AND ${written(["item_id", "release_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item_release WHERE id = NEW.release_id AND item_id = NEW.item_id FOR KEY SHARE) THEN
+    IF NEW.release_id IS NOT NULL AND ${written(["item_id", "release_id"])} AND ${noParentKept("item_release", "id = NEW.release_id AND item_id = NEW.item_id")} THEN
       ${raise("collection_release_of_item", "format('Item %s, release %s', NEW.item_id, NEW.release_id)")}
     END IF;
-    IF NEW.order_id IS NOT NULL AND ${written(["user_id", "order_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public."order" WHERE id = NEW.order_id AND user_id = NEW.user_id FOR KEY SHARE) THEN
+    IF NEW.order_id IS NOT NULL AND ${written(["user_id", "order_id"])} AND ${noParentKept('"order"', "id = NEW.order_id AND user_id = NEW.user_id")} THEN
       ${raise("collection_order_owner", "format('user %s, Order %s', NEW.user_id, NEW.order_id)")}
     END IF;`,
   wishlist_item: `
-    IF ${written(["user_id", "item_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item WHERE id = NEW.item_id AND owner_id = NEW.user_id FOR KEY SHARE) THEN
+    IF ${written(["user_id", "item_id"])} AND ${noParentKept("item", "id = NEW.item_id AND owner_id = NEW.user_id")} THEN
       ${raise("wishlist_item_item_owner", "format('user %s, Item %s', NEW.user_id, NEW.item_id)")}
     END IF;`,
   list_member: `
-    IF ${written(["user_id", "list_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.list WHERE id = NEW.list_id AND user_id = NEW.user_id FOR KEY SHARE) THEN
+    IF ${written(["user_id", "list_id"])} AND ${noParentKept("list", "id = NEW.list_id AND user_id = NEW.user_id")} THEN
       ${raise("list_member_list_owner", "format('user %s, List %s', NEW.user_id, NEW.list_id)")}
     END IF;
-    IF NEW.item_id IS NOT NULL AND ${written(["user_id", "item_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item WHERE id = NEW.item_id AND owner_id = NEW.user_id FOR KEY SHARE) THEN
+    IF NEW.item_id IS NOT NULL AND ${written(["user_id", "item_id"])} AND ${noParentKept("item", "id = NEW.item_id AND owner_id = NEW.user_id")} THEN
       ${raise("list_member_item_owner", "format('user %s, Item %s', NEW.user_id, NEW.item_id)")}
     END IF;
-    IF NEW.collection_id IS NOT NULL AND ${written(["user_id", "collection_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.collection WHERE id = NEW.collection_id AND user_id = NEW.user_id FOR KEY SHARE) THEN
+    IF NEW.collection_id IS NOT NULL AND ${written(["user_id", "collection_id"])} AND ${noParentKept("collection", "id = NEW.collection_id AND user_id = NEW.user_id")} THEN
       ${raise("list_member_collection_owner", "format('user %s, Collection Item %s', NEW.user_id, NEW.collection_id)")}
     END IF;
-    IF NEW.order_id IS NOT NULL AND ${written(["user_id", "order_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public."order" WHERE id = NEW.order_id AND user_id = NEW.user_id FOR KEY SHARE) THEN
+    IF NEW.order_id IS NOT NULL AND ${written(["user_id", "order_id"])} AND ${noParentKept('"order"', "id = NEW.order_id AND user_id = NEW.user_id")} THEN
       ${raise("list_member_order_owner", "format('user %s, Order %s', NEW.user_id, NEW.order_id)")}
     END IF;`,
   entry_to_item: `
-    IF ${written(["owner_id", "item_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item WHERE id = NEW.item_id AND owner_id = NEW.owner_id FOR KEY SHARE) THEN
+    IF ${written(["owner_id", "item_id"])} AND ${noParentKept("item", "id = NEW.item_id AND owner_id = NEW.owner_id")} THEN
       ${raise("entry_to_item_item_owner", "format('owner %s, Item %s', NEW.owner_id, NEW.item_id)")}
     END IF;
-    IF ${written(["owner_id", "entry_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.entry WHERE id = NEW.entry_id AND owner_id = NEW.owner_id FOR KEY SHARE) THEN
+    IF ${written(["owner_id", "entry_id"])} AND ${noParentKept("entry", "id = NEW.entry_id AND owner_id = NEW.owner_id")} THEN
       ${raise("entry_to_item_entry_owner", "format('owner %s, Item Entry %s', NEW.owner_id, NEW.entry_id)")}
     END IF;`,
 } as const;

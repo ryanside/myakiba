@@ -1,4 +1,4 @@
-export const MAIN_SCHEMA: readonly string[] = [
+export const PRE_OWNERSHIP_MAIN_SCHEMA: readonly string[] = [
   `CREATE TABLE "account" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
