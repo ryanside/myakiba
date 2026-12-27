@@ -87,7 +87,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
   const held = new Map<MfcItemId, { readonly pick: TakenPick; readonly row: PickRow }>();
   const settled = settledCaptures();
   const owned = new Map<MfcItemId, () => void>();
-  const unlisted = new Set<MfcItemId>();
+  const droppedWhileSaving = new Set<MfcItemId>();
   const listeners = new Set<() => void>();
   let rows: readonly PickRow[] = [];
   let pulling = false;
@@ -123,7 +123,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
     if (!context.emailVerified) return fail(pick, UNVERIFIED);
     show(pick, { mfcItemId, title, state: "saving" });
     const saved = await context.save(pick);
-    const unpicked = unlisted.delete(mfcItemId);
+    const unpicked = droppedWhileSaving.delete(mfcItemId);
     if (saved.isErr() && unpicked) {
       held.delete(mfcItemId);
       changed();
@@ -137,7 +137,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
     return Result.ok();
   }
 
-  const own = (mfcItemId: MfcItemId): Promise<boolean> => {
+  const tryOwn = (mfcItemId: MfcItemId): Promise<boolean> => {
     const { locks } = deps;
     if (locks === undefined || owned.has(mfcItemId)) return Promise.resolve(true);
     const granted = Promise.withResolvers<boolean>();
@@ -173,11 +173,11 @@ export function createPickIntake(deps: PickIntakeDeps) {
     }
   };
 
-  const waiting = async (pick: TakenPick) => {
+  const claimForUpload = async (pick: TakenPick) => {
     if (settled.get(pick.captureId) !== undefined) return false;
     const row = held.get(pick.mfcItemId)?.row;
     if (row !== undefined) return row.state === "failed" && row.reason.kind === "unverified";
-    if (!(await own(pick.mfcItemId))) return false;
+    if (!(await tryOwn(pick.mfcItemId))) return false;
     if (settled.get(pick.captureId) === undefined) return true;
     release(pick.mfcItemId);
     return false;
@@ -188,8 +188,8 @@ export function createPickIntake(deps: PickIntakeDeps) {
     const listed = new Set(picks.map((pick) => pick.mfcItemId));
     const dropped: MfcItemId[] = [];
     for (const [mfcItemId, { row }] of held) {
-      if (listed.has(mfcItemId)) unlisted.delete(mfcItemId);
-      else if (row.state === "saving") unlisted.add(mfcItemId);
+      if (listed.has(mfcItemId)) droppedWhileSaving.delete(mfcItemId);
+      else if (row.state === "saving") droppedWhileSaving.add(mfcItemId);
       else if (row.state === "failed") dropped.push(mfcItemId);
     }
     if (dropped.length === 0) return;
@@ -215,7 +215,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
       for (const pick of taken.value) recapture(pick);
       await Promise.all(
         taken.value.map(async (pick) => {
-          if (!(await waiting(pick))) return;
+          if (!(await claimForUpload(pick))) return;
           await save(pick, context);
           release(pick.mfcItemId);
         }),
