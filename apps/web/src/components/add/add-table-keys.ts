@@ -26,7 +26,6 @@ function isTextEntry(element: HTMLElement): element is HTMLInputElement {
   return element instanceof HTMLInputElement && element.type !== "checkbox";
 }
 
-/** Left and Right belong to the caret until it reaches the end of the text. */
 function caretAtEdge(input: HTMLInputElement, key: "ArrowLeft" | "ArrowRight"): boolean {
   const { selectionStart, selectionEnd, value } = input;
   // A number input has no selection API, and its values are short.

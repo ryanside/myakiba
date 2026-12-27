@@ -15,8 +15,6 @@ const appRouteApi = getRouteApi("/(app)");
 
 export function AddPage({ search }: { readonly search: AddSearchParams }) {
   const userId = appRouteApi.useRouteContext().session.user.id;
-  // A sign-in from another tab changes the account without a reload, so the page starts over
-  // instead of showing, or saving under the new account, what the last one left in memory.
   return <AccountAddPage key={userId} search={search} />;
 }
 
@@ -32,12 +30,9 @@ function AccountAddPage({ search }: { readonly search: AddSearchParams }) {
         title={search.from === "mfc" ? "Review your picks" : "Add items"}
         meta={formatCount(c.rowCount, "Item", "Items")}
       />
-      {/* A commit in flight holds what it was sent with, so nothing here can change under it. The
-      button that sent it stays out of that, so it keeps focus while it shows how the commit went. */}
       <div inert={c.sending} className="flex flex-col gap-2 empty:hidden">
         <Notices controller={c} />
       </div>
-      {/* What the Order's fields add is a group of its own, so the table keeps clear of them. */}
       <div className={cn("flex flex-col", orderId === null ? "gap-2.5" : "gap-4")}>
         <div className="relative flex flex-col">
           <div className="@container/sentence">

@@ -7,7 +7,6 @@ import ReactDOM from "react-dom/client";
 import { InlineCurrencyCell } from "@/components/cells/inline-currency-cell";
 import { getCurrencyLocale } from "@/lib/locale";
 
-/** A Price cell in the currency and at the amount the address names, and the last amount it saved. */
 function Page() {
   const query = new URLSearchParams(location.search);
   const currency = CURRENCIES.find((code) => code === query.get("currency")) ?? "USD";

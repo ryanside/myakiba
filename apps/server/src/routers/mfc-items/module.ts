@@ -27,7 +27,6 @@ type Saved = { readonly itemId: string; readonly mfcItemId: MfcItemId };
 type IngestResult =
   | (Saved & { readonly saved: "created"; readonly picture: PictureOutcome })
   | (Saved & {
-      /** `existing` is an Item its sender already held that the page left as it was. */
       readonly saved: "refreshed" | "existing";
       readonly picture: PictureOutcome;
       readonly selections: SelectionCounts;

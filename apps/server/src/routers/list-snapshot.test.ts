@@ -67,7 +67,6 @@ test("a delete committed while a page is read leaves its rows and totals in agre
   await pauseReadsOf("item_release");
 
   const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
-  // The pool keeps one free connection, so a second statement of the request queues behind the first.
   const held = await Promise.all(
     Array.from({ length: 9 }, () => db.$client.reserve({ signal: AbortSignal.timeout(5000) })),
   );
@@ -169,10 +168,8 @@ test.each([
   15_000,
 );
 
-/** What the path answers when `write` commits while its first statement still reads. */
 const answerDuring = async (path: string, write: string) => {
   const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
-  // The pool keeps one free connection, so a second statement of the request queues behind the first.
   const held = await Promise.all(
     Array.from({ length: 9 }, () => db.$client.reserve({ signal: AbortSignal.timeout(5000) })),
   );

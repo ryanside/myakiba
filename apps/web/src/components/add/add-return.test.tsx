@@ -208,7 +208,6 @@ test("a link without a way back, as the sidebar's, stays on the Add page", async
   expect(router.state.location.pathname).toBe("/add");
 });
 
-/** Stands in for an origin page's own read, in the family that page's real read uses. */
 function originRead<F extends Family>(family: F, root: RootOf<F>) {
   const rows: string[] = ["An earlier row"];
   const read = rootedRead(family, {

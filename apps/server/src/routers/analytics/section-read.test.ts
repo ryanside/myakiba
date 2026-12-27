@@ -38,7 +38,6 @@ beforeAll(async () => {
       { id: "company", ownerId: userId, name: "Good Smile", category: "Companies" },
       ...MATERIALS.map((id) => ({ id, ownerId: userId, name: id, category: "Materials" })),
     ]);
-  // Every Item has one company and 20 materials.
   await db
     .insert(entry_to_item)
     .values(
@@ -47,8 +46,6 @@ beforeAll(async () => {
       ),
     );
   await db.insert(collection).values(ITEMS.map((itemId) => ({ id: itemId, userId, itemId })));
-  // 10 other users with 500 Items and Item Entries each, five entries to an Item.
-  // The owner guards would check each of their 25,000 links, which takes seconds.
   await planner`SET session_replication_role = replica`;
   await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
     SELECT 'u' || u, 'u', 'u' || u || '@example.com', 'u' || u, true, now(), now()
@@ -68,7 +65,6 @@ beforeAll(async () => {
   await planner`SET session_replication_role = origin`;
   await planner`VACUUM ANALYZE item, entry, entry_to_item, collection`;
   await planner`SET plan_cache_mode = force_generic_plan`;
-  // A real site has too many links to scan them all, unlike these 25,000.
   await planner`SET enable_seqscan = off`;
 });
 
@@ -81,7 +77,6 @@ type PlanNode = {
   readonly Plans?: readonly PlanNode[];
 };
 
-/** The Item Entries and links a plan read, from the tables and from their indexes. */
 const entriesRead = (node: PlanNode): number => {
   const source = node["Relation Name"] ?? node["Index Name"] ?? "";
   const read = source.startsWith("entry")
@@ -112,9 +107,6 @@ test("a section reads the links of its own category alone", async () => {
     reads.push(entriesRead(explained["QUERY PLAN"][0].Plan));
   }
 
-  // One statement reads them once for its rows and once for its totals.
   expect(reads).toHaveLength(1);
-  // The viewer has 21 Item Entries and 10 company links beside 200 material links, and a plan
-  // may read each from an index and a table.
   expect(Math.max(...reads)).toBeLessThanOrEqual(2 * 62);
 });

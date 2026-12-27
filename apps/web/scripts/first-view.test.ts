@@ -5,7 +5,6 @@ import { FIRST_SCRIPT } from "./prerender/scripts";
 const CHROME =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
-/** The first view the homepage's script picks before React runs. */
 function firstView(origin: string) {
   const dataset: DOMStringMap = {};
   vm.runInNewContext(FIRST_SCRIPT, {

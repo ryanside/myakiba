@@ -26,7 +26,6 @@ export type SharedFields = z.infer<typeof sharedFieldsSchema>;
 
 const orderFieldsSchema = z
   .object({
-    /** Null keeps the title `defaultOrderTitle` writes from the selected rows. */
     title: z.string().nullable(),
     typedTitle: z.string().optional(),
     status: z.enum(ORDER_STATUSES),
@@ -80,13 +79,11 @@ const chosenListSchema = z.object({ id: z.string(), title: z.string() }).readonl
 export type ChosenList = z.infer<typeof chosenListSchema>;
 
 export type Destination = {
-  /** Null until the user or a preset chooses. Nothing remembers an earlier choice. */
   readonly ownership: Ownership | null;
   readonly wishlist: boolean;
   readonly lists: readonly ChosenList[];
 };
 
-/** The destination's state, as a reload reads it. Trying another kind keeps what was typed for the first one. */
 export const destinationFormSchema = z
   .object({
     kind: z.enum(["collection", "order", "none"]).nullable(),
@@ -117,7 +114,6 @@ export function destinationOf(form: DestinationForm): Destination {
   return { ownership: owned(), wishlist, lists };
 }
 
-/** A row the server knows, with what the page knows about its Item. */
 export type CommitRow = {
   readonly row: DraftRow;
   readonly title: string;
@@ -158,10 +154,6 @@ const BLANK_FORM: DestinationForm = {
   lists: [],
 };
 
-/**
- * The form a link's `to` opens. The link says where the rows go, so the Wishlist and Lists chosen
- * before it go too, and what was typed for a Collection or an Order stays.
- */
 export function presetDestination(
   to?: AddSearch["to"],
   form: DestinationForm = BLANK_FORM,
@@ -196,7 +188,6 @@ export function defaultOrderTitle(titles: readonly string[]): string {
   return rest.length === 0 ? first : `${first} + ${rest.length} more`;
 }
 
-/** A value `buildCommitChoices` could not send, with the id of the field that holds it. */
 export type CommitIssue = { readonly fieldId: string; readonly message: string };
 
 export const priceFieldId = (itemId: string) => `add-price-${itemId}`;
@@ -213,7 +204,6 @@ function readAmount(text: string, fieldId: string, issues: CommitIssue[]): numbe
   return null;
 }
 
-/** The details a row always carries when it becomes a Collection Item. */
 function ownedRow({ itemId, overrides }: DraftRow, issues: CommitIssue[]) {
   const { count, condition, score, tags, notes, releaseId, price = "" } = overrides;
   return {
@@ -244,7 +234,6 @@ function collectionRow(row: DraftRow, issues: CommitIssue[]) {
 
 function newOrderInput(fields: OrderFields, titles: readonly string[], issues: CommitIssue[]) {
   const { title, typedTitle: _typedTitle, shop, notes, releaseDate, ...rest } = fields;
-  // A title typed and cleared again falls back to the one the page wrote.
   const orderTitle = title?.trim() || defaultOrderTitle(titles);
   const fees = Object.fromEntries(
     FEE_FIELDS.map((fee) => [fee, readAmount(fields[fee], orderFieldId(fee), issues) ?? 0]),
@@ -259,10 +248,6 @@ function newOrderInput(fields: OrderFields, titles: readonly string[], issues: C
   };
 }
 
-/**
- * The commit for the selected rows, in page order. The same page always builds the same choices,
- * so a retry of a failed click keeps its `commitId` (see `useCommitAdd`).
- */
 export function buildCommitChoices(
   rows: readonly CommitRow[],
   destination: Destination,
@@ -314,21 +299,16 @@ export function buildCommitChoices(
   return Result.ok({ ...built, wishlist, listIds });
 }
 
-/** What a commit does to the rows, as a narrow button says it. */
 type CommitVerb = "Add" | "Create" | "Keep";
 
-export type CommitPlan = { readonly verb: CommitVerb; readonly label: string } &
-  /** The button cannot act yet, and its label says why. */
-  (
-    | { readonly kind: "blocked" }
-    /** Item Database alone: saving the pick already put the Item there. */
-    | { readonly kind: "done" }
-    | { readonly kind: "commit" }
-  );
+export type CommitPlan = { readonly verb: CommitVerb; readonly label: string } & (
+  | { readonly kind: "blocked" }
+  | { readonly kind: "done" }
+  | { readonly kind: "commit" }
+);
 
 export const quoted = (text: string) => `‘${text}’`;
 
-/** The Wishlist and Lists a commit names, or null when it names none. */
 export function namedTargets(wishlist: string | null, lists: readonly ChosenList[]): string | null {
   const [first] = lists;
   let listPart: string | null = null;
@@ -339,7 +319,6 @@ export function namedTargets(wishlist: string | null, lists: readonly ChosenList
   return parts.length > 0 ? parts.join(" and ") : null;
 }
 
-/** The verb a commit to `destination` acts with, whether or not it can act yet. */
 function verbOf({ ownership, wishlist, lists }: Destination): CommitVerb {
   if (ownership?.kind === "order" && ownership.order.kind === "new") return "Create";
   return ownership?.kind === "none" && !wishlist && lists.length === 0 ? "Keep" : "Add";
@@ -390,7 +369,6 @@ export function choose(form: DestinationForm, choice: Choice): DestinationForm {
     case "collection":
     case "none":
       return { ...form, kind: choice };
-    // Trying the other kind of Order must not cost this one's fields.
     case "order-new":
       if (form.order.kind === "new") return { ...form, kind: "order" };
       return {

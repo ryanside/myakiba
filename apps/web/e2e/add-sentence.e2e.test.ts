@@ -1,5 +1,3 @@
-// The Add sentence's fit, laid out by a real browser with the app's stylesheet. Unit tests run in a
-// DOM that applies no CSS, so they cannot see a container query hide a word or a control.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:test";
 import { chromium } from "playwright";
 import type { Browser, Locator, Page } from "playwright";
@@ -19,7 +17,6 @@ beforeAll(async () => {
 
 afterAll(() => server.stop());
 
-/** The sentence's width at each viewport the page is checked at, and at each step between. */
 const VIEWPORTS = [1280, 900, 768, 672, 600, 390, 320] as const;
 const sentenceWidth = (viewport: number) => Math.min(viewport - 32, 1024);
 
@@ -83,7 +80,6 @@ function expectedOf(sentence: SentenceCase): Expected {
   };
 }
 
-/** What the Lists trigger says for `titles`, and how a commit's label names them. */
 function listWords(titles: readonly string[]) {
   const [first] = titles;
   if (first === undefined) return { trigger: "Lists", target: null };
@@ -91,7 +87,6 @@ function listWords(titles: readonly string[]) {
   return { trigger: `${titles.length} Lists`, target: `${titles.length} Lists` };
 }
 
-/** The words each part of the line shows, in order, as a sighted reader sees them. */
 function shownWords(expected: Expected, sentence: SentenceCase, tier: Tier): readonly string[] {
   const count = sentence.lists.length > 0 ? String(sentence.lists.length) : "";
   const label = tier === "full" ? expected.label : expected.verb;
@@ -125,14 +120,12 @@ type Layout = {
   readonly controls: number;
 };
 
-/** Each part of the line that shows, with the words it shows and the box its shown content takes. */
 function measure(): Layout {
   const section = document.querySelector('section[aria-label="Destination"]');
   if (!(section instanceof HTMLElement)) throw new Error("No sentence");
   const shows = (element: Element, top: Element) => {
     for (let at: Element | null = element; at && at !== top.parentElement; at = at.parentElement) {
       const style = getComputedStyle(at);
-      // A box-less wrapper shows what its children show.
       if (style.display === "contents") continue;
       const box = at.getBoundingClientRect();
       if (box.width <= 1 || box.height <= 1 || style.visibility !== "visible") return false;
@@ -194,10 +187,6 @@ async function open(browser: Browser, sentence: SentenceCase) {
   return { page, errors };
 }
 
-/**
- * Gives the sentence the width it has at `viewport`: by that viewport, or by its frame in a wide
- * viewport, as the steps follow the sentence's own width and not the window's.
- */
 async function sizeTo(page: Page, viewport: number, by: "viewport" | "frame") {
   await page.setViewportSize({ width: by === "viewport" ? viewport : 1280, height: 800 });
   await page.evaluate(
@@ -311,7 +300,6 @@ describe("every destination keeps one line, and shows what fits each width", () 
   }
 });
 
-/** The open Lists popup, where it sits against the one control that opened it, and what it offers. */
 async function popupState(page: Page) {
   await page.evaluate(async () => {
     const dialog = document.querySelector("[role=dialog]");
@@ -332,7 +320,6 @@ async function popupState(page: Page) {
       triggers: triggers.length,
       popups: dialogs.length,
       triggerShows: at.width > 1 && at.height > 1,
-      // Below the trigger, and across from it.
       anchored:
         box.top - at.bottom >= 0 &&
         box.top - at.bottom <= 12 &&
@@ -434,7 +421,6 @@ describe("the Lists popup stays with its control across a resize", () => {
   });
 });
 
-/** Whether a click near one end of a control lands on that control. */
 async function hitsItself(control: Locator, end: "start" | "end") {
   return control.evaluate((own, at) => {
     const box = own.getBoundingClientRect();
@@ -464,7 +450,6 @@ describe("a long List title fits the line at every width", () => {
         expectOneLine(layout, context);
         await expectNames(page, expected, tier, context);
 
-        // Each control takes the clicks on its own box, the Lists chevron included.
         const section = page.getByRole("region", { name: "Destination" });
         const lists = section.getByRole("button", {
           name: tier === "folded" ? expected.held : expected.lists,

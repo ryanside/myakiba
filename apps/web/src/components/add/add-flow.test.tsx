@@ -710,7 +710,6 @@ async function fill(user: User, field: string) {
   await user.click(
     within(screen.getByRole("dialog", { name: "Fill all" })).getByRole("button", { name: field }),
   );
-  // The popup holds focus for a moment before the field takes it, and keys typed then are lost.
   await waitFor(() => expect(document.activeElement?.id.startsWith("fill-")).toBe(true));
 }
 
@@ -938,7 +937,6 @@ test("Fill all offers an Order only what its Items can hold", async () => {
 });
 
 test("arrow keys walk the row's controls and keep the column, and Enter moves on", async () => {
-  // happy-dom has no layout, so every control counts as visible.
   HTMLElement.prototype.checkVisibility = () => true;
   HTMLElement.prototype.scrollIntoView = () => {};
   draft(ITEM_ID, OTHER_ID);
@@ -1029,7 +1027,6 @@ test("the toast of a commit dismisses itself", async () => {
   await click(user, "Add 1 to collection");
   await screen.findByText("Added 1 to your collection");
 
-  // waitFor's check on every DOM change starves this with the commit button's animation running.
   await elapse(6500);
   expect(screen.queryByText("Added 1 to your collection")).toBeNull();
 });

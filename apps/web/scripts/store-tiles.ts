@@ -18,14 +18,11 @@ const background = `data:image/webp;base64,${Buffer.from(await Bun.file(BACKGROU
 type Layout = {
   readonly width: number;
   readonly height: number;
-  /** Wordmark width and its left edge; it is centred vertically. */
   readonly logo: { readonly x: number; readonly w: number };
-  /** The picked card: its box and the size unit everything inside it scales with. */
   readonly card: { readonly x: number; readonly y: number; readonly w: number; readonly u: number };
   readonly shade: string;
 };
 
-/** The Akihabara street the app signs in over, the wordmark, and a picked item arriving. */
 function tile({ width, height, logo, card, shade }: Layout): string {
   const { u } = card;
   return `<!doctype html><html><head><style>

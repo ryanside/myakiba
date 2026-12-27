@@ -8,7 +8,6 @@ import { installOwnerGuards } from "@myakiba/db/owner-guards";
 // DROP DATABASE waits for a checkpoint, which takes seconds on a busy machine.
 const DROP_TIMEOUT = 60_000;
 
-/** Creates a fresh database with the app schema, points DATABASE_URL at it and drops it after the file. */
 export async function createTestDatabase() {
   const serverUrl = process.env.TEST_DATABASE_URL;
   if (!serverUrl) {
@@ -45,10 +44,6 @@ export async function createTestDatabase() {
 type Database = Awaited<ReturnType<typeof createTestDatabase>>;
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/**
- * Writes rows the owner guards would reject, as a database could hold from before a guard
- * existed: guards fire only on writes, so installing one leaves such a row in place.
- */
 export async function writeUnguarded(
   db: Database,
   write: (tx: Transaction) => PromiseLike<object>,

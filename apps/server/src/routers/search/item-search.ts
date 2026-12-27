@@ -47,8 +47,6 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
       .where(and(eq(entry.ownerId, userId), eq(entry.source, "mfc"), match));
 
   const hasFoundId = or(hasExternalId(found.externalId), hasExternalIdPrefix(found.externalId));
-  // With an index each match has its own branch, so that each can use one. Without, one read of the
-  // viewer's rows tests them all.
   const matches = holdsTrigram(search)
     ? unionAll(
         itemsWhere(titleContains(found.title)),

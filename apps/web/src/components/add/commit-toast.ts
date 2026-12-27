@@ -15,7 +15,6 @@ type Navigate = (target: NavigateOptions) => void | Promise<void>;
 
 export type CommitOutcome = {
   readonly ownership: Ownership;
-  /** The title the new Order got, or the existing Order's. */
   readonly orderTitle: string | null;
   readonly wishlist: boolean;
   readonly lists: readonly ChosenList[];
@@ -35,7 +34,6 @@ const listView = (lists: readonly ChosenList[], label: string): ViewAction | nul
     : { label, target: { to: "/lists" } };
 };
 
-/** Where the toast's View goes. */
 export function commitView(outcome: CommitOutcome): ViewAction {
   const { ownership, answer, wishlist, lists } = outcome;
   const { committed, orderId } = answer;
@@ -67,7 +65,6 @@ export function commitView(outcome: CommitOutcome): ViewAction {
   }
 }
 
-/** A second action for the List, unless View already goes there. */
 export function commitListView(outcome: CommitOutcome): ViewAction | null {
   const { ownership, wishlist, lists } = outcome;
   if (ownership.kind === "none" && !wishlist) return null;
@@ -103,7 +100,6 @@ export function commitToastTitle(outcome: CommitOutcome): string {
   }
 }
 
-/** The Order's name, then anywhere else the Items went, each on its own line. */
 export function commitToastDescription(outcome: CommitOutcome): string | undefined {
   const { ownership, orderTitle, wishlist, lists } = outcome;
   if (ownership.kind === "none") return undefined;
@@ -120,7 +116,6 @@ export function commitToastDescription(outcome: CommitOutcome): string | undefin
   return lines.length === 0 ? undefined : lines.join("\n");
 }
 
-/** After a route change, so the next Tab starts in the new page and not at the document's top. */
 export function focusMain() {
   document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
 }
@@ -163,7 +158,6 @@ export function showCommitToast(
         title: commitToastTitle(outcome),
         decorative: true,
         showRemainingCount: true,
-        // Concentric with the toast, whose corner and padding around media these are.
         className:
           "size-12 shrink-0 rounded-inner outline-1 -outline-offset-1 outline-black/10 [--inset:--spacing(3)] [--radius-outer:var(--radius-2xl)] dark:outline-white/10",
         fallbackIcon: createElement(HugeiconsIcon, {

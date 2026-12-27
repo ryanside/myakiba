@@ -50,7 +50,6 @@ import { optionalReleaseDateOf } from "@/lib/release-date";
 import { containing } from "@/lib/searched-text";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
 
-/** A Collection Item outside an Order has arrived, so only an Order Item is Ordered or Shipped. */
 const statusFitsOrder = (status: OrderStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
 
@@ -287,11 +286,6 @@ export const Collection = {
     },
   ),
 
-  /**
-   * Writes one field to every listed Collection Item, or to none, and a status fill also dates
-   * each row it moves. It locks the rows in id order, as Orders.fill locks its Order Items after
-   * their Orders, so overlapping fills wait instead of deadlocking.
-   */
   fill: command(
     { action: "collection.fill", failure: "Failed to fill collection items" },
     async (scope, input: FillItemsBody & { readonly today: string }) => {

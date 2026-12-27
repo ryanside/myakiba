@@ -376,7 +376,6 @@ async function getSectionAnalytics(
       .groupBy(entry.id, entry.name)
       .as("analytics_entries_page_summary");
 
-    // An item with two of these entries is in both rows, so the rows cannot add up to its totals.
     const matchedTotals = tx
       .select({
         itemCount: count().as("matchedItemCount"),

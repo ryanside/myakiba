@@ -234,7 +234,6 @@ export const Search = {
     },
   ),
 
-  /** The viewer's Item Entries ranked by how many of their Owned Collection Items, which the Collection page lists, link to each. */
   suggestedEntries: query(
     { action: "search.entries.suggested", failure: "Failed to load your most used entries" },
     async (scope) => {

@@ -20,11 +20,9 @@ import { FRAME_WIDTH } from "./row-fields";
 
 type EmptyMessage = {
   readonly body: string;
-  /** The row under the message holds both searches, so only a link to get the extension is the message's own. */
   readonly link: { readonly label: string; readonly href: string } | null;
 };
 
-/** What an empty Add page says, by the extension's state and where this browser can get it. */
 export function emptyMessage(
   status: ExtensionStatus["kind"],
   availability: ExtensionAvailability,
@@ -55,10 +53,6 @@ export function emptyMessage(
   }
 }
 
-/**
- * The body of an empty table. Until the extension answers, the message for a missing one holds its
- * room unseen, as most pages end there. An installed one's is shorter, so the block settles to it.
- */
 export function EmptyState() {
   const status = useExtensionStatus().kind;
   const availability = extensionAvailability();

@@ -228,11 +228,6 @@ async function cascadeToItems(
     .where(and(eq(collection.userId, userId), inArray(collection.orderId, orderIds)));
 }
 
-/**
- * Locks Orders about to be deleted, in id order. Deleting an Order sets its items' order_id to
- * null, so an item that joined it after its items were read would stay Ordered or Shipped outside
- * any Order.
- */
 function lockOrdersToDelete(tx: Tx, userId: string, orderIds: readonly string[]) {
   return tx
     .select(orderColumns)
@@ -255,10 +250,6 @@ function membersOfDoomedItems(tx: Tx, userId: string, selected: SQL | undefined)
   );
 }
 
-/**
- * Detaches the Owned items and deletes the rest, or answers undefined and touches none when one is
- * missing or in no Order.
- */
 async function removeItems(
   tx: Tx,
   userId: string,
@@ -788,12 +779,6 @@ export const Orders = {
     },
   ),
 
-  /**
-   * Writes one field to every listed Order and, for every field but Paid, cascades it to their
-   * items, or writes nothing. A status or Paid fill also dates each row it moves.
-   * It locks the Orders, then their items, each in id order, the order Collection.fill locks
-   * items in, so overlapping fills wait instead of deadlocking.
-   */
   fill: command(
     { action: "orders.fill", failure: "Failed to fill orders" },
     async (scope, input: FillOrdersBody & { readonly today: string }) => {
@@ -832,11 +817,6 @@ export const Orders = {
     },
   ),
 
-  /**
-   * Deletes the Orders and their not-Owned items, and detaches the Owned ones. It locks the
-   * Orders, then their items, each in id order, so no item turns Ordered or Shipped between the
-   * delete of the not-Owned items and the detach.
-   */
   remove: command(
     { action: "orders.delete_many", failure: "Failed to delete orders" },
     async (scope, input: { readonly orderIds: string[] }) => {

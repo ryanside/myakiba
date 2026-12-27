@@ -23,7 +23,6 @@ const painted = (page: Page) =>
       }),
   );
 
-/** How white, from 0 to 255, the last 3px of a list's last visible white bar paint. */
 async function footBrightness(page: Page, testId: string): Promise<number> {
   await painted(page);
   const clip = await page.getByTestId(testId).evaluate((list) => {

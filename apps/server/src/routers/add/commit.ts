@@ -21,7 +21,6 @@ import { withOrderReleaseColumns } from "@/lib/release-date";
 
 type CollectionInsert = typeof collection.$inferInsert;
 
-/** The fields an owned row takes from where it goes, before its own price, score, tags and notes. */
 type Placement = {
   readonly orderId: string | null;
   readonly fields: (row: AddRow) => Omit<CollectionInsert, "userId" | "itemId">;
@@ -78,7 +77,6 @@ async function placementOf(
           orderDate: row.orderDate,
           paymentDate: row.paymentDate,
           shippingDate: row.shippingDate,
-          // A row's own date wins even when it is null, which clears the shared date for that row.
           collectionDate:
             row.collectionDate === undefined ? shared.collectionDate : row.collectionDate,
           shippingMethod: row.shippingMethod ?? shared.shippingMethod,
@@ -157,7 +155,6 @@ export async function writeCommit(
     picked.push({ row, summary, chosen });
   }
 
-  // Lists lock before the Order, as Lists.addTargets locks Lists before its members' Orders.
   if (choices.listIds.length > 0 && !(await lockOwnedLists(tx, userId, choices.listIds))) {
     return Result.err(new ListOrSelectionNotFound());
   }

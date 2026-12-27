@@ -45,7 +45,6 @@ function itemsPhrase(selected: number, total: number): string {
   return selected === total ? `${selected} ${noun}` : `${selected} of ${total} ${noun}`;
 }
 
-/** The sentence's choice. The menu separates what the rows are from where they only get recorded. */
 function DestinationSelect({
   controller: c,
   disabled,
@@ -74,9 +73,7 @@ function DestinationSelect({
         <SelectTrigger
           aria-label="Where these go"
           className={cn(
-            // The glide's width is the trigger's, so its edge and chevron stay whole as it grows.
             "w-full",
-            // The icon sits as far in as the chevron does, as a pill's icon sits 2px closer than its text.
             chosen && "pl-2.5",
             choice === null &&
               !disabled &&
@@ -126,16 +123,13 @@ function DestinationSelect({
   );
 }
 
-/** The destination, as one sentence that ends with what commits to it. */
 export function DestinationSentence({
   controller: c,
   disabled,
   children,
 }: {
   readonly controller: AddController;
-  /** No rows yet: the page keeps its shape, with nothing to choose for. */
   readonly disabled: boolean;
-  /** The commit, which stays out of the hold a commit in flight puts on the rest. */
   readonly children: ReactNode;
 }) {
   const baseId = useId();
@@ -144,7 +138,6 @@ export function DestinationSentence({
   const phrase = itemsPhrase(c.selectedCount, c.rowCount);
   const lead = choice === "none" ? `Keep ${phrase} in` : `Add ${phrase} to`;
   const glide = useGlide<HTMLSpanElement>(lead, { clip: false });
-  // A commit in flight holds what it was sent with, so nothing here can change under it.
   const held = c.sending;
 
   const {

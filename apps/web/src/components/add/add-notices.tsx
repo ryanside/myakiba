@@ -113,7 +113,6 @@ function MfcHint({ mfcItemId }: { readonly mfcItemId: number }) {
     <Alert role="note" className="color-motion hover:bg-muted">
       <HugeiconsIcon icon={ExternalIcon} className="text-muted-foreground" aria-hidden="true" />
       <AlertDescription className="text-foreground [&_a]:no-underline">
-        {/* The link's box covers the notice, so all of it opens MFC. */}
         <a
           href={mfcItemUrl(mfcItemId)}
           target="_blank"

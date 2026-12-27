@@ -51,13 +51,11 @@ type ItemRow = {
   readonly row: DraftRow;
   readonly item: AddItem;
   readonly release: AddItem["latestRelease"];
-  /** What its sortable columns sort by, which a blank field takes from its default. */
   readonly price: number | undefined;
   readonly count: number;
   readonly condition: string;
 };
 
-/** What one line of the table holds. Only an `item` has fields, so only it can be selected. */
 type AddRow =
   | ItemRow
   | { readonly kind: "loading"; readonly id: string; readonly selected: boolean }
@@ -99,17 +97,14 @@ function tableRows(c: AddController): AddRow[] {
       ? { kind: "loading", id: row.itemId, selected: row.selected }
       : { kind: "missing", id: row.itemId, lookup: c.lookup };
   });
-  // Picks go last, where a saved one's row lands, so saving one moves no other row.
   return [...rows, ...picks];
 }
 
 type AddTableState = {
   readonly c: AddController;
-  /** Details exist only where the rows become something the user owns. */
   readonly owned: boolean;
   readonly openRows: ReadonlySet<string>;
   readonly toggleDetails: (itemId: string) => void;
-  /** What Fill all can fill, which is nothing where a row has no fields to fill. */
   readonly fields: readonly Field[];
   readonly fieldsHidden: boolean;
 };
@@ -124,7 +119,6 @@ function useAddTable(): AddTableState {
   return state;
 }
 
-/** A click on the row itself: not on a control, not in a popup it opened, not ending a selection. */
 function isEmptySpace(event: MouseEvent<HTMLTableRowElement>): boolean {
   const target = event.target as Element;
   return (
@@ -136,10 +130,6 @@ function isEmptySpace(event: MouseEvent<HTMLTableRowElement>): boolean {
   );
 }
 
-/**
- * Sorts when the sort or the set of rows changes, and not on an edit, or the row being typed in
- * would move away from the caret. A row with no fields has nothing to sort by, so it stays on top.
- */
 function heldSortedRowModel(table: Table<AddRow>): () => RowModel<AddRow> {
   const sorted = getSortedRowModel<AddRow>()(table);
   let held: { readonly key: string; readonly order: readonly string[] } | null = null;
@@ -171,7 +161,6 @@ function heldSortedRowModel(table: Table<AddRow>): () => RowModel<AddRow> {
   };
 }
 
-/** A cell an `item` row fills in, and every other row holds its column's skeleton in. */
 function itemCell(Cell: ComponentType<{ readonly row: ItemRow }>) {
   return ({ row, column }: CellContext<AddRow, unknown>) =>
     row.original.kind === "item" ? <Cell row={row.original} /> : column.columnDef.meta?.skeleton;
@@ -271,7 +260,6 @@ function RowActions({ row: { id, item } }: { readonly row: ItemRow }) {
 
 const detailsPanelId = (itemId: string) => `add-details-${itemId}`;
 
-/** Everything the row can hold that has no column: one layout, whatever the destination. */
 function DetailsPanel({ row: { id, row, item, release } }: { readonly row: ItemRow }) {
   const { c } = useAddTable();
   const shared = { row, item, release, c };
@@ -321,7 +309,6 @@ function DetailsPanel({ row: { id, row, item, release } }: { readonly row: ItemR
   );
 }
 
-// Its content starts under the Item column's, so a row keeps its place when it becomes an Item.
 const FRAME_WIDTH_IN_CELL = "sticky start-2 w-[calc(100cqw-1rem)] ps-8.5";
 
 function MissingRow({
@@ -361,7 +348,6 @@ function PickLine({ pick }: { readonly pick: PickRow }) {
   );
 }
 
-/** Fill all heads the column of row actions. */
 function ActionsHeader() {
   const { c, fields, fieldsHidden } = useAddTable();
   return (
@@ -383,7 +369,6 @@ function fullWidthRow(row: AddRow): ReactNode {
 
 const FIELD_SKELETON = <Skeleton className="h-6" />;
 
-/** Its lines hold the title's and the MFC number's heights, so a row keeps its height on load. */
 const ITEM_SKELETON = (
   <div className="flex items-center gap-3">
     <Skeleton className={THUMBNAIL} />
@@ -398,7 +383,6 @@ const ITEM_SKELETON = (
   </div>
 );
 
-/** What takes focus in a column that scrolls stops clear of the pinned row actions. */
 const CLEARS_ACTIONS = "**:scroll-me-34";
 
 const COLUMNS: ColumnDef<AddRow>[] = [
@@ -465,7 +449,6 @@ const COLUMNS: ColumnDef<AddRow>[] = [
     enablePinning: true,
     meta: {
       skeleton: <Skeleton className="ms-auto h-6 w-24" />,
-      // Solid, as a title passing under Details would read through the grid's translucent pin.
       cellClassName: "data-pinned:bg-background!",
     },
   },
@@ -508,7 +491,6 @@ function useAddTableState(c: AddController): AddTableState {
   };
 }
 
-/** Every row, under a header that holds Fill all. */
 export function AddItems({ controller: c }: { readonly controller: AddController }) {
   const hintId = useId();
   const frame = useRef<HTMLDivElement>(null);
@@ -519,8 +501,6 @@ export function AddItems({ controller: c }: { readonly controller: AddController
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
 
   useColumnsFade(frame, fieldsHidden);
-  // What was sized or sorted for other columns says nothing about these, and could sort by something
-  // no longer on screen.
   const [columnsFor, setColumnsFor] = useState(fieldsHidden);
   if (columnsFor !== fieldsHidden) {
     setColumnsFor(fieldsHidden);
@@ -541,7 +521,6 @@ export function AddItems({ controller: c }: { readonly controller: AddController
       columnSizing,
       columnPinning: PINNED,
       columnVisibility: fieldsHidden ? HIDDEN_WITHOUT_FIELDS : SHOW_ALL,
-      // A loading row has its tint from the first paint too, since the draft already knows.
       rowSelection: Object.fromEntries(
         data.flatMap((row) => (isSelected(row) ? [[row.id, true]] : [])),
       ),
@@ -584,13 +563,10 @@ export function AddItems({ controller: c }: { readonly controller: AddController
           tableLayout={{
             dense: true,
             columnsResizable: true,
-            // Only when columns can pass under it does the pin show, so at rest it is any other cell.
             columnsPinnable: table.getTotalSize() > frameWidth,
           }}
           tableClassNames={{
-            // Rows are there from the first paint, so an entrance would only move them on load.
             bodyRow: cn("animate-none", owned && "cursor-pointer"),
-            // An empty page keeps its header's look, with only the searches and its one action working.
             header: cn(data.length === 0 && "pointer-events-none"),
           }}
         >

@@ -27,7 +27,6 @@ function variantsOf({ fromY, toY, inMs, outMs, delayMs }: Move) {
         delay: instant ? 0 : delayMs / 1000,
         ease: motionEase("--ease-out"),
       },
-      // A transform left behind would break the sticky and fixed things inside.
       transitionEnd: { transform: "none" },
     }),
     gone: (instant: boolean) => ({
@@ -38,17 +37,12 @@ function variantsOf({ fromY, toY, inMs, outMs, delayMs }: Move) {
   };
 }
 
-// The old words are nearly gone before the new ones start, so the two never read as one smear.
 export const WORDS = variantsOf({ fromY: 3, toY: -2, inMs: 160, outMs: 60, delayMs: 40 });
 
-// The button's words are centred and its width glides, so old words kept for an exit would sit
-// off-centre and clipped. The delay lets the width get far enough not to cut the new first letter.
 export const BUTTON_WORDS = variantsOf({ fromY: 3, toY: 0, inMs: 150, outMs: 0, delayMs: 30 });
 
-// The table leaves its old place first, so the fields never show through its rows.
 const ORDER = variantsOf({ fromY: -4, toY: -2, inMs: 170, outMs: 90, delayMs: 50 });
 
-/** Words or a control that the destination replaces. What leaves takes no room while it goes. */
 export function Swap({
   move,
   id,
@@ -57,7 +51,6 @@ export function Swap({
   children,
 }: {
   readonly move: ReturnType<typeof variantsOf>;
-  /** Its identity, which changing crossfades, or null for nothing. */
   readonly id: string | null;
   readonly element?: "span" | "div";
   readonly className?: string;
@@ -84,7 +77,6 @@ export function Swap({
   );
 }
 
-/** A leaving Order takes no click or Tab while it fades. The gap is inside, so it leaves with it. */
 function OrderBody({ children }: { readonly children: ReactNode }) {
   const present = useIsPresent();
   return (
@@ -108,17 +100,12 @@ export function OrderSwap({
   );
 }
 
-/**
- * Lets an element reach its new place by transform alone when `change` changes, from wherever an
- * earlier move has it by now. Nothing stays on it after, so sticky and fixed children go on working.
- */
 export function useSlide<T extends HTMLElement>(change: string | null) {
   const ref = useRef<T>(null);
   const settled = useRef<number | null>(null);
   const seen = useRef(change);
   const flight = useRef<Animation | null>(null);
 
-  // On every render, as anything above can move it, and only a change of `change` should glide.
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element?.parentElement) return;
@@ -141,7 +128,6 @@ export function useSlide<T extends HTMLElement>(change: string | null) {
       [{ transform: `translateY(${from}px)` }, { transform: AT_REST }],
       {
         duration: SLIDE_MS,
-        // Going down it must clear the Order fast. Going up it waits for the Order to fade.
         easing: easing(from < 0 ? "--ease-out" : "--ease-in-out"),
       },
     );
@@ -154,7 +140,6 @@ export function useSlide<T extends HTMLElement>(change: string | null) {
   return ref;
 }
 
-/** The header and rows fade back in when the columns change, with no old text to cross. */
 export function useColumnsFade(frame: RefObject<HTMLElement | null>, columnsHidden: boolean) {
   const seen = useRef(columnsHidden);
   useLayoutEffect(() => {

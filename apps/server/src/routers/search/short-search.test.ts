@@ -51,7 +51,6 @@ beforeAll(async () => {
     { id: "c-miku", userId, itemId: "miku" },
     { id: "c-marks", userId, itemId: "marks" },
   ]);
-  // 20 other users with 500 Items, Item Entries and Collection Items each.
   await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
     SELECT 'u' || u, 'u', 'u' || u || '@example.com', 'u' || u, true, now(), now()
     FROM generate_series(1, 20) u`;

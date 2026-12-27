@@ -38,7 +38,6 @@ const app = new Elysia({ prefix: "/api" })
 
 const picture = (name: string) => `https://example.com/${name}.jpg`;
 
-/** Oldest first. The picture "f" is on the oldest item and on a newer one. */
 const PICTURES = ["f", "a", "b", "c", "f", "d", "e"];
 
 beforeAll(async () => {

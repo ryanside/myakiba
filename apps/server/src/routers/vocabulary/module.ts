@@ -115,12 +115,6 @@ export const Vocabulary = {
       return Result.ok(vocabulary);
     },
   ),
-  /**
-   * Renames the shop on every Order and Collection Item that has it. It locks the Orders, then
-   * the items, each in id order, as an Order fill, delete and merge do, so a rename waits for
-   * them instead of deadlocking. It writes the rows it locked, not the shop again, since a restore
-   * may have brought back another Order from that shop.
-   */
   renameShop: command(
     { action: "vocabulary.shops.rename", failure: "Failed to rename the shop" },
     async (scope, { from, to }: RenameShop) => {
@@ -156,7 +150,6 @@ export const Vocabulary = {
 
 type MergedShop = Omit<ShopTerm, "lastUsedAt"> & { readonly lastUsedAt: Date };
 
-/** Each kind of record keeps its own most-used shops, so busy Order shops never crowd out a Collection one. */
 function mergeShopUses(
   collectionShops: readonly CollectionShop[],
   orderShops: readonly OrderShop[],

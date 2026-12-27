@@ -25,7 +25,6 @@ const openAs = async (user: Partial<typeof OTHER_ACCOUNT> = {}, entry = "/add") 
   openAddPage(entry, user);
   await screen.findByRole("button", { name: "Search myakiba" });
 };
-// A boolean, so a failure prints no DOM tree.
 const showsRow = () => screen.queryByRole("checkbox", { name: "Select Hatsune Miku" }) !== null;
 
 test("another account in the same tab opens an empty Add page, and the rows it left are gone", async () => {

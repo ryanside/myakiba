@@ -22,13 +22,8 @@ import { THUMBNAIL } from "./row-fields";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
-/** Words a narrow table's last row leaves to screen readers, so both its actions fit on one line. */
 export const NARROW_HIDDEN = "@max-[26rem]/grid:sr-only";
 
-/**
- * A search of the Items already in myakiba, one small part of what the extension can reach, so it
- * waits behind a button quieter than the way to MFC. Text that looks like an MFC link or id is searched as text.
- */
 export function AddSearch({
   initialQuery,
   draftItemIds,
@@ -56,7 +51,6 @@ export function AddSearch({
   );
   const results = debouncedQuery.length > 0 ? (data?.items ?? []) : [];
   const totalCount = data?.totalCount ?? 0;
-  // Busy from the first keystroke until the answer to the words on screen, even with no earlier list.
   const stale = query !== debouncedQuery || isPlaceholderData || isPending;
   const showResults = query.length > 0;
 
@@ -134,7 +128,6 @@ export function AddSearch({
                         value={item.itemId}
                         disabled={added}
                         onSelect={() => {
-                          // Enter must never add a result of the words typed before the current ones.
                           if (stale) return;
                           onAdd({ itemId: item.itemId, title: item.title });
                           setText("");
@@ -205,10 +198,6 @@ export function AddSearch({
   );
 }
 
-/**
- * A click on the page focuses `main` after the popover has closed, too late for its own return of
- * focus. `main` takes focus without being a place to work from, and a clicked control is one.
- */
 function focusIsOnAControl(): boolean {
   const active = document.activeElement;
   return active instanceof HTMLElement && active.tabIndex >= 0 && active !== document.body;

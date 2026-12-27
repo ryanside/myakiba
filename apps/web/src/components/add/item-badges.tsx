@@ -1,6 +1,5 @@
 import { Badge } from "@/components/reui/badge";
 
-/** What the viewer already has for an Item. */
 export function ItemBadges({
   item: { collectionCount, onOrderCount, wishlisted },
 }: {

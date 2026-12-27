@@ -157,7 +157,6 @@ export const Lists = {
       const userId = scope.viewer.userId;
       scope.log.set({ listCount: movedIds.length });
       await lockListOrder(scope.tx, userId);
-      // Rows lock in id order, as every route that locks several Lists does.
       await scope.tx
         .select({ id: list.id })
         .from(list)

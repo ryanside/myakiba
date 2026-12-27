@@ -171,7 +171,6 @@ const tilesAsPainted = (page: Page) =>
     };
   });
 
-/** The tiles in the window once their rows and pictures have come and two frames paint them alike. */
 const settledTiles = async (page: Page): Promise<readonly ShownTile[]> => {
   const end = Date.now() + 10_000;
   let before = await tilesAsPainted(page);
@@ -183,7 +182,6 @@ const settledTiles = async (page: Page): Promise<readonly ShownTile[]> => {
   throw new Error(`The tiles never settled. Still to come: ${before.late.join(", ") || "nothing"}`);
 };
 
-/** The columns with a wrong gap between two tiles, or with room for one more at either end of the window. */
 const columnsWithHoles = (tiles: readonly ShownTile[], windowHeight: number): number[] =>
   [...Map.groupBy(tiles, ({ left }) => left)].flatMap(([left, column]) => {
     const edges = column.toSorted((a, b) => a.top - b.top);
@@ -270,10 +268,6 @@ const scrollMasonry = (page: Page, step: number, steps: number) =>
     [step, steps] as const,
   );
 
-/**
- * Scrolls until the rows of half the tiles in the window have not come. Those rows come soon
- * after the other tiles' pictures.
- */
 const scrollToLateRows = (page: Page) =>
   page.evaluate(async () => {
     const { fetch } = window;
@@ -506,8 +500,6 @@ describe.each<[string, BrowserType]>([
   ["WebKit", webkit],
 ])("a list loads as you scroll in %s", (_name, type) => {
   const test = testIn(type, 120_000);
-  // In WebKit, 2 of 120 of these land a row off when other tests run beside them, and none of 120 did
-  // alone.
   const inputTest = testIn(type, 120_000, { alone: type === webkit });
 
   test.each(["table", "compact", "grid", "gallery"])(

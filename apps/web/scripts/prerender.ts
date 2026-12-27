@@ -73,7 +73,6 @@ if (entryTag === undefined) throw new Error("prerender: index.html has no script
 // one.
 const appSheets = [...entry.styles].map((file) => sheet(file, " disabled")).join("");
 
-// index.html serves every other page too, so only this file may give the homepage's address as its own.
 const ADDRESS = [
   '<meta data-site property="og:url" content="https://myakiba.app" />',
   '<link data-site rel="canonical" href="https://myakiba.app" />',

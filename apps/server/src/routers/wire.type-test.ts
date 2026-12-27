@@ -1,9 +1,3 @@
-/**
- * What every operation a route serves may answer: each failure's status and message, the 500,
- * and each string. A change to any of them fails `tsc -b` here, and so does a new operation
- * in a module that this file imports.
- */
-
 import type { ElysiaCustomStatusResponse } from "elysia";
 import type { Op, serve } from "@/domain/kernel";
 import type { Add } from "@/routers/add/module";
@@ -25,7 +19,6 @@ import type { Wishlist } from "@/routers/wishlist/module";
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
-/** An answer as Eden types it: a failure as its status and message, a string as itself. */
 type Text<A> = A extends string
   ? A
   : A extends ElysiaCustomStatusResponse<infer Code extends number, infer Message extends string>

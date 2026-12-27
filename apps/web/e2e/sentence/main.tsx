@@ -19,11 +19,9 @@ import { createQueryClient } from "@/data/client";
 import { LISTS } from "./cases";
 import type { SentenceCase } from "./cases";
 
-// Measured layouts must not catch a glide or a crossfade halfway.
 MotionGlobalConfig.skipAnimations = true;
 
 const lists = { items: LISTS, totalCount: LISTS.length };
-// The Lists picker reads the account's Lists, and nothing else here asks the server for anything.
 Object.defineProperty(window, "fetch", {
   value: async (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
@@ -72,7 +70,6 @@ function Sentence() {
     row: { itemId: `item${String(index).padStart(8, "0")}`, overrides: {}, selected: true },
     title: `Item ${index + 1}`,
   }));
-  // The sentence reads only these from the page's controller.
   const controller: Pick<
     AddController,
     "resolvedForm" | "setForm" | "rowCount" | "selectedCount" | "sending"

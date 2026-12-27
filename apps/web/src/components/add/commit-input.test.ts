@@ -39,7 +39,6 @@ const COMMIT_ID = "0b2f1c3e-8a7d-4e6f-9b1a-2c3d4e5f6a7b";
 function built(rows: readonly CommitRow[], destination: Destination) {
   const choices = buildCommitChoices(rows, destination);
   if (choices.isErr()) throw new Error(`issues: ${JSON.stringify(choices.error)}`);
-  // Everything the page builds must pass the server's contract.
   addCommitSchema.parse({ ...choices.value, commitId: COMMIT_ID });
   return choices.value;
 }

@@ -56,7 +56,6 @@ type Node = {
   readonly Plans?: readonly Node[];
 };
 
-/** The rows each read of `table` took from it, whether the read kept them or not. */
 const rowsRead = (node: Node, table: string): number[] => [
   ...(node["Relation Name"] === table
     ? [

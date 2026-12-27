@@ -71,7 +71,6 @@ const field = (label: string) => `<div class="data-field"><div class="data-label
 const entryLink = (entryId: number) =>
   `${slice(page98777, `<div class="item-entries"><a href="/entry/${entryId}"`, "</small></div>")}</small></div>`;
 const [sculptor, illustrator] = [entryLink(9613), entryLink(21_937)];
-// Drops the fields before Artists: a shared first entry would queue one writer behind the other.
 const derivedSharedEntriesPage = edit(
   edit(
     edit(edit(page98777, "/item/98777", "/item/98779"), "objectId=98777", "objectId=98779"),
@@ -413,7 +412,6 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
         return { statuses: answered.map((a) => a.status), counts: await counts() };
       };
       const rounds = [];
-      // Each round is a fresh chance to interleave. A broken lock order deadlocks in some rounds, not all.
       for (let round = 0; round < RACE_ROUNDS; round++) rounds.push(await race());
 
       expect(rounds).toEqual(

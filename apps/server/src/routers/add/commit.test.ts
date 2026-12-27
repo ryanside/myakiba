@@ -797,7 +797,6 @@ test("a commit whose transaction fails at COMMIT leaves no answer, so its retry 
   expect(answerOf(retried).committed[0]?.collectionId).toBe(rows[0]?.id);
 });
 
-/** Holds a List so requests stop inside their transactions, past their claim of the commit id. */
 const holdList = (id = "list-1") =>
   holdOpen((tx) => tx.select({ id: list.id }).from(list).where(eq(list.id, id)).for("update"));
 
@@ -918,7 +917,6 @@ test("two repeats of an expired commit at once write once more and answer alike"
 });
 
 test("a commit to an Order with Lists and adding that Order to the List at once both succeed", async () => {
-  // Holding the Wishlist lock stops the commit after it has locked its Lists and Order.
   const release = await holdOpen((tx) => lockWishlist(tx, userId));
 
   const committing = commit(
@@ -960,7 +958,6 @@ test.each([
     call: () => callLists("DELETE", "/", { listIds: ["list-z", "list-a"] }),
   },
 ])("a commit to several Lists and $route at once both finish", async ({ call }) => {
-  // list-z comes first by position and by table order, so only an id-ordered lock agrees with Add.
   await db.insert(list).values([
     { id: "list-z", userId, title: "Z", position: 0 },
     { id: "list-a", userId, title: "A", position: 1 },

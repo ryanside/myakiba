@@ -188,10 +188,6 @@ const c1 = { collectionId: "c-1" };
 const c2 = { collectionId: "c-2" };
 const oa = { orderId: "order-a" };
 const ob = { orderId: "order-b" };
-/**
- * A target write meets t1's members, then t2's: it takes q, then waits for z, which the test holds.
- * A List write meets p before q, so it takes p and waits for q. No List write here touches z.
- */
 const oneList = (t1: Target, t2: Target): Member[] => [
   { id: "member-z", listId: "list-z", target: t2 },
   { id: "member-p", listId: "list-a", target: t2 },
@@ -259,8 +255,6 @@ const listWrites = {
 } as const;
 
 async function seedTargets() {
-  // A delete meets c-2 and order-b first, whether it reads rows by Item, in table order or newest
-  // first, while a read in id order meets c-1 and order-a first.
   await db.insert(order).values([
     { id: "order-a", userId, title: "AmiAmi preorder", createdAt: new Date("2026-01-01") },
     { id: "order-b", userId, title: "HLJ preorder", createdAt: new Date("2026-01-02") },
@@ -286,7 +280,6 @@ async function seedMembers(members: readonly Member[]) {
   }
 }
 
-/** Holds one row until the first write waits for it and the second waits for the first, or is done. */
 async function race(
   held: Parameters<typeof holding>,
   first: () => Promise<{ status: number; body: string }>,

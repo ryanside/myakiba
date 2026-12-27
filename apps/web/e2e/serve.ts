@@ -11,10 +11,6 @@ async function latePicture(index: number): Promise<Response> {
   );
 }
 
-/**
- * Builds and serves the page in `e2e/<name>/`. A route answers the page, and a missing file 404. The
- * mode "test" keeps React's development warnings, for a check that reads the console.
- */
 export async function serveHarness(name: string, mode: "production" | "test" = "production") {
   const out = mkdtempSync(path.join(tmpdir(), `${name}-`));
   const build = Bun.spawnSync(
