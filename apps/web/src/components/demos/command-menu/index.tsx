@@ -344,7 +344,11 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
   const overflow = listHeight(s, compact) > (compact ? LIST_MAX.compact : LIST_MAX.wide);
   const quoted = `“${s.query}”`;
   return (
-    <div className={cls("dialog")} data-show={s.open || undefined} data-target="dialog">
+    <div
+      className={`${cls("dialog")} mk-steady-text`}
+      data-show={s.open || undefined}
+      data-target="dialog"
+    >
       <div className={cls("input")}>
         <span className={cls("search-icon")}>
           <HugeiconsIcon icon={SearchIcon} size={18} strokeWidth={2} />
@@ -478,10 +482,16 @@ export function CommandMenuDemo({ theme }: DemoProps) {
               <div className={cls("app")}>
                 <AppHeader compact={compact} />
                 <div className={cls("pages")}>
-                  <div className={cls("page")} data-show={s.view === "dashboard" || undefined}>
+                  <div
+                    className={`${cls("page")} mk-steady-text`}
+                    data-show={s.view === "dashboard" || undefined}
+                  >
                     <Dashboard />
                   </div>
-                  <div className={cls("page")} data-show={s.view === "order" || undefined}>
+                  <div
+                    className={`${cls("page")} mk-steady-text`}
+                    data-show={s.view === "order" || undefined}
+                  >
                     <OrderPage compact={compact} />
                   </div>
                 </div>

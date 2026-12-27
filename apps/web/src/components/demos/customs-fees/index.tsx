@@ -284,7 +284,7 @@ function SpendCard({ s, shown }: { readonly s: S; readonly shown: boolean }) {
   });
   const spend = lines.reduce((sum, line) => sum + line.cents, 0);
   return (
-    <div className={cls("card")} data-show={shown || undefined}>
+    <div className={`${cls("card")} mk-steady-text`} data-show={shown || undefined}>
       <div className={cls("card-title")}>Spend by cost type</div>
       <div className={cls("stack")}>
         {lines.map((line) => (

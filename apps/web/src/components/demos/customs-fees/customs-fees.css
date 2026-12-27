@@ -318,7 +318,6 @@
   background: var(--popover);
   color: var(--foreground);
   box-shadow: var(--ss-shadow-satellite);
-  will-change: transform;
   transition:
     opacity 0.28s ease,
     transform 0.9s cubic-bezier(0.25, 0.8, 0.25, 1);
