@@ -28,12 +28,21 @@ const backgrounds: ReadonlyMap<string, string> = new Map([
 const plainDetailSections: ReadonlySet<string> = new Set(["orders"]);
 
 const decodeCap = 50;
-const downloads = new Map<string, HTMLImageElement>();
+const keptInMemory = new Map<string, HTMLImageElement>();
 
 export function getPageBackground(pathname: string) {
   const [, section = "", detail] = pathname.split("/");
   if (detail && plainDetailSections.has(section)) return;
   return backgrounds.get(section);
+}
+
+async function decodeIfPossible(image: HTMLImageElement): Promise<boolean> {
+  try {
+    await image.decode();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function preparePageBackground(pathname: string) {
@@ -44,13 +53,11 @@ export async function preparePageBackground(pathname: string) {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      image.decode(),
+      decodeIfPossible(image),
       new Promise<void>((resolve) => {
         timeout = setTimeout(resolve, decodeCap);
       }),
     ]);
-  } catch {
-    // The page renders without a background that fails to decode.
   } finally {
     clearTimeout(timeout);
   }
@@ -61,5 +68,5 @@ export function downloadPageBackground(pathname: string) {
   if (!source || !pageBackgroundsEnabled()) return;
   const image = new Image();
   image.src = source;
-  downloads.set(source, image);
+  keptInMemory.set(source, image);
 }

@@ -219,7 +219,8 @@ export function useWindowRows({
 
   const spaceBefore = (item: VirtualItem, before: VirtualItem | undefined): number => {
     if (before === undefined) return Math.max(0, item.start - scrollMargin);
-    return item.index === before.index + 1 ? 0 : item.start - before.end;
+    const isNextRow = item.index === before.index + 1;
+    return isNextRow ? 0 : item.start - before.end;
   };
   const rows = mounted.map((item, position) => ({
     key: String(item.key),

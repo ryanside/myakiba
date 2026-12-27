@@ -99,6 +99,10 @@ function statusFromAnnounce(
     : { kind: "outdated", extensionVersion };
 }
 
+function statusAfterSilence(last: ExtensionStatus): ExtensionStatus {
+  return last.kind === "outdated" ? last : { kind: "absent" };
+}
+
 type PicksEvent = Extract<ReceivedEvent, { type: "picks" }>;
 
 function takenPick({
@@ -189,7 +193,7 @@ export function createExtensionBridge(
     const deadline = Date.now() + HELLO_TIMEOUT_MS;
     const hello = () => {
       if (Date.now() >= deadline) {
-        answer(status.kind === "outdated" ? status : { kind: "absent" });
+        answer(statusAfterSilence(status));
         return;
       }
       const requestId = crypto.randomUUID();

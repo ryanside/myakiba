@@ -38,7 +38,7 @@ function fadeEdges(element: HTMLElement): void {
 export function startScrollFadeFallback(): () => void {
   if (CSS.supports("animation-timeline: scroll()")) return () => {};
 
-  const resized = new ResizeObserver((entries) => {
+  const boxOrContentResized = new ResizeObserver((entries) => {
     for (const { target } of entries) {
       const list = target.closest(FADING);
       if (list instanceof HTMLElement) fadeEdges(list);
@@ -47,11 +47,11 @@ export function startScrollFadeFallback(): () => void {
   let frame = 0;
   const track = () => {
     frame = 0;
-    resized.disconnect();
+    boxOrContentResized.disconnect();
     for (const list of document.querySelectorAll(FADING)) {
       if (!(list instanceof HTMLElement)) continue;
-      resized.observe(list);
-      for (const child of list.children) resized.observe(child);
+      boxOrContentResized.observe(list);
+      for (const child of list.children) boxOrContentResized.observe(child);
       fadeEdges(list);
     }
   };
@@ -75,7 +75,7 @@ export function startScrollFadeFallback(): () => void {
   return () => {
     cancelAnimationFrame(frame);
     changed.disconnect();
-    resized.disconnect();
+    boxOrContentResized.disconnect();
     document.removeEventListener("scroll", scrolled, { capture: true });
   };
 }

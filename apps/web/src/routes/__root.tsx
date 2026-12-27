@@ -4,7 +4,7 @@ import { useLayoutEffect } from "react";
 import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { useMotionPreference } from "@/hooks/use-appearance";
-import { useReplacedTags } from "@/hooks/use-replaced-tags";
+import { useDropSiteTags } from "@/hooks/use-drop-site-tags";
 import "../index.css";
 import type { QueryClient } from "@tanstack/react-query";
 import type { SessionCheck } from "@/lib/session";
@@ -20,7 +20,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 
 function RootComponent() {
   const { reduce } = useMotionPreference();
-  useReplacedTags();
+  useDropSiteTags();
 
   // CSS cannot stop Motion, and Motion's own reducedMotion still runs opacity and filter animations.
   // The flag reaches only animations that start after it is set, so loops stop themselves.

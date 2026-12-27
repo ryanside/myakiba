@@ -7,10 +7,12 @@ export function asPanic(cause: unknown): Panic {
   return new Panic({ message: DEFECT_TEXT, cause });
 }
 
+function isDeclaredFailure(cause: unknown): boolean {
+  return isTaggedError(cause) && !Panic.is(cause) && !UnhandledException.is(cause);
+}
+
 export function asFailure<Failure>(cause: Failure): Failure | Panic {
-  return isTaggedError(cause) && !Panic.is(cause) && !UnhandledException.is(cause)
-    ? cause
-    : asPanic(cause);
+  return isDeclaredFailure(cause) ? cause : asPanic(cause);
 }
 
 export function reportDefect(cause: unknown): void {
