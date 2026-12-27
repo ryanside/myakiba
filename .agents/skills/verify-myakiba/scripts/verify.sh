@@ -20,7 +20,9 @@ load() {
   . "$dir/state.env"
 }
 
-fetch() { curl --resolve "v$port.localhost:$port:127.0.0.1" "$@"; }
+host_for_port() { echo "v$1.localhost"; }
+
+fetch() { curl --resolve "$(host_for_port "$port"):$port:127.0.0.1" "$@"; }
 
 wait_for() {
   local limit=$1 start=$SECONDS
@@ -50,7 +52,7 @@ free_port() {
   bun -e 'const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } }); console.log(s.port); s.stop(true)'
 }
 
-stable_port() {
+port_for_build() {
   local ports_in_use
   ports_in_use=$(cat "$home"/*/state.env 2>/dev/null | sed -n 's/^port=//p' || true)
   bun -e 'const [build, portsInUse] = process.argv.slice(1);
@@ -61,9 +63,14 @@ stable_port() {
 }
 
 claim_port() {
-  port=${VERIFY_PORT:-$(stable_port "$1")}
+  port=${VERIFY_PORT:-$(port_for_build "$1")}
   echo "port=$port" >"$dir/state.env"
   [ -n "${VERIFY_PORT:-}" ] || [ "$(cat "$home"/*/state.env | grep -cx "port=$port")" = 1 ] || port=$(free_port)
+}
+
+mc() {
+  docker run --rm --label "$label" --network "$prefix-net" -e MC_HOST_s3="http://verify:verify-password@$prefix-s3:9000" \
+    cgr.dev/chainguard/minio-client:latest "$@" >/dev/null || die "the S3 bucket was not set up. Run: verify.sh down $run"
 }
 
 up() {
@@ -79,8 +86,8 @@ up() {
   claim_port "$build"
   prefix=verify-$run
   # Cookies ignore ports, so each run needs a host of its own to stay signed in beside the others.
-  url=http://v$port.localhost:$port
-  [ "$port" = 80 ] && url=http://v80.localhost
+  url=http://$(host_for_port "$port"):$port
+  [ "$port" = 80 ] && url=http://$(host_for_port 80)
   printf '%s=%q\n' run "$run" prefix "$prefix" label "verify-myakiba.run=$run" port "$port" url "$url" \
     s3_url "http://localhost:$s3_port" build "$build" repo "$repo" >"$dir/state.env.new"
   mv "$dir/state.env.new" "$dir/state.env"
@@ -107,10 +114,8 @@ up() {
   docker run -d --label "$label" --name "$prefix-s3" --network "$prefix-net" -p "127.0.0.1:$s3_port:9000" \
     -e MINIO_ROOT_USER=verify -e MINIO_ROOT_PASSWORD=verify-password cgr.dev/chainguard/minio:latest server /data >/dev/null
   wait_for 60 curl -sf "$s3_url/minio/health/live" || die "the S3 store did not start. Run: verify.sh down $run"
-  for args in "mb s3/verify-myakiba" "anonymous set download s3/verify-myakiba"; do
-    docker run --rm --label "$label" --network "$prefix-net" -e MC_HOST_s3="http://verify:verify-password@$prefix-s3:9000" \
-      cgr.dev/chainguard/minio-client:latest $args >/dev/null || die "the S3 bucket was not set up. Run: verify.sh down $run"
-  done
+  mc mb s3/verify-myakiba
+  mc anonymous set download s3/verify-myakiba
   docker run --label "$label" --name "$prefix-db-push" --network "$prefix-net" \
     -e DATABASE_URL="postgres://verify:verify@$prefix-postgres:5432/verify" "$prefix-db-push" >"$dir/db-push.log" 2>&1 || {
     tail -n 30 "$dir/db-push.log"

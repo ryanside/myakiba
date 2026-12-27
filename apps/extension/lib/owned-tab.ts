@@ -1,16 +1,18 @@
 import { Result, panic } from "better-result";
 import * as z from "zod";
 import type { Clock } from "./clock";
-import { MfcLoadTimedOut } from "./errors/mfc-load-timed-out";
+import { stoppedBy } from "./clock";
+import type { MfcLoadTimedOut } from "./errors/mfc-load-timed-out";
 import { MfcTabUnavailable } from "./errors/mfc-tab-unavailable";
 import type { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
 import type { TabClosed } from "./errors/tab-closed";
 import type { TabEditRefused } from "./errors/tab-edit-refused";
 import type { TabOpenFailed } from "./errors/tab-open-failed";
+import type { TurnAbandoned } from "./errors/turn-abandoned";
 import { sameContext } from "./queue";
 import type { Requester, TabContext } from "./queue";
 import { remembered } from "./session-value";
-import type { SessionValue } from "./session-value";
+import type { Remembered, SessionValue } from "./session-value";
 import type { Tab, Tabs } from "./tabs";
 import { THROTTLE } from "./throttle";
 import type { HoldTurn, Throttle, TurnFailure } from "./throttle";
@@ -26,7 +28,7 @@ export const ownedTabSchema = z
 export type OwnedTab = z.output<typeof ownedTabSchema>;
 
 const POLL_MS = 50;
-const LOAD_START_MS = 2000;
+const MAX_LOAD_START_DELAY_MS = 2000;
 
 export function inContext(tab: Tab, context: TabContext): boolean {
   return (
@@ -53,34 +55,31 @@ type Load = {
   readonly startedAt: number;
 };
 
-function endOf({ urlAtStart, startedAt }: Load, clock: Clock): (tab: Tab) => boolean {
+function loadEnded({ urlAtStart, startedAt }: Load, clock: Clock): (tab: Tab) => boolean {
   let seenLoading = false;
   return (tab) => {
     if (tab.status !== "complete" || tab.pendingUrl !== undefined) {
       seenLoading = true;
       return false;
     }
-    return (
-      seenLoading || (tab.url ?? null) !== urlAtStart || clock.now() - startedAt >= LOAD_START_MS
-    );
+    const leftStartUrl = (tab.url ?? null) !== urlAtStart;
+    const neverStarted = clock.now() - startedAt >= MAX_LOAD_START_DELAY_MS;
+    return seenLoading || leftStartUrl || neverStarted;
   };
 }
 
-export function ownedTab(deps: {
+type OwnedTabDeps = {
   readonly tabs: Tabs;
   readonly clock: Clock;
   readonly origin: string;
-  readonly record: SessionValue<OwnedTab>;
-  readonly throttle: Pick<Throttle, "load">;
-  readonly turnMs: number;
-}) {
-  const { tabs, clock, origin, throttle, turnMs } = deps;
-  const record = remembered(deps.record, null);
-  const claimed = new Set<number>();
+};
 
-  const stopped = () => new MfcLoadTimedOut({ timeoutMs: turnMs });
-
-  const ours = (tabId: number) => record.get()?.tabId === tabId && !claimed.has(tabId);
+function recordedTab(
+  { tabs, clock, origin }: OwnedTabDeps,
+  record: Remembered<OwnedTab>,
+  takenByUser: Set<number>,
+) {
+  const ours = (tabId: number) => record.get()?.tabId === tabId && !takenByUser.has(tabId);
 
   async function forget(tabId: number): Promise<Result<void, SessionStorageUnavailable>> {
     return record.get()?.tabId === tabId ? record.set(null) : Result.ok();
@@ -123,7 +122,6 @@ export function ownedTab(deps: {
   }
 
   async function release(): Promise<Result<void, SessionStorageUnavailable>> {
-    await record.ready();
     const own = record.get();
     return own ? closeUntilGone(own.tabId) : Result.ok();
   }
@@ -142,9 +140,9 @@ export function ownedTab(deps: {
       }
       const load = { tabId: own.tabId, urlAtStart: own.tab.url ?? null, startedAt: clock.now() };
       if (own.tab.url === url) return Result.ok(load);
-      if (signal.aborted) return Result.err(stopped());
+      if (signal.aborted) return Result.err(stoppedBy(signal));
       yield* Result.await(tabs.update(own.tabId, { url }));
-      if (!claimed.has(own.tabId)) {
+      if (!takenByUser.has(own.tabId)) {
         yield* Result.await(record.set({ state: "loading", tabId: own.tabId }));
       }
       return Result.ok(load);
@@ -162,7 +160,7 @@ export function ownedTab(deps: {
       const windowId = yield* Result.await(windowOf(requesterTabId));
       const properties: Parameters<Tabs["create"]>[0] = { url, active: false, windowId };
       if (context.cookieStoreId !== null) properties.cookieStoreId = context.cookieStoreId;
-      if (signal.aborted) return Result.err(stopped());
+      if (signal.aborted) return Result.err(stoppedBy(signal));
       const startedAt = clock.now();
       const created = yield* Result.await(tabs.create(properties));
       const tabId =
@@ -170,7 +168,7 @@ export function ownedTab(deps: {
         panic(
           `Opening an MFC tab needs the new tab to have an id, but the browser created one in window ${windowId} with no id.`,
         );
-      if (!claimed.has(tabId)) yield* Result.await(record.set({ state: "loading", tabId }));
+      if (!takenByUser.has(tabId)) yield* Result.await(record.set({ state: "loading", tabId }));
       return Result.ok({ tabId, urlAtStart: null, startedAt });
     });
   }
@@ -203,7 +201,7 @@ export function ownedTab(deps: {
     signal: AbortSignal,
   ): Promise<Result<number, TabOpenFailure>> {
     for (;;) {
-      if (signal.aborted) return Result.err(stopped());
+      if (signal.aborted) return Result.err(stoppedBy(signal));
       const shown = await landed(load, ended);
       if (shown.isErr()) return Result.err(shown.error);
       if (shown.value) return Result.ok(load.tabId);
@@ -233,7 +231,6 @@ export function ownedTab(deps: {
     timeout: AbortSignal,
     holdUntil: HoldTurn,
   ): Promise<Result<number, TabOpenFailure>> {
-    await record.ready();
     const signal = AbortSignal.any([cancel, timeout]);
     const shown = await navigateUnlessShown(requester, url, signal);
     if (shown.isErr()) return Result.err(shown.error);
@@ -241,7 +238,7 @@ export function ownedTab(deps: {
       shown.value === null ? await create(requester, url, signal) : Result.ok(shown.value);
     if (started.isErr()) return Result.err(started.error);
     const load = started.value;
-    const ended = endOf(load, clock);
+    const ended = loadEnded(load, clock);
     const opened = await untilLanded(load, ended, signal);
     if (opened.isOk()) return opened;
     const closed = await closeUntilGone(load.tabId);
@@ -251,6 +248,60 @@ export function ownedTab(deps: {
   }
 
   return {
+    open,
+
+    async landedIn(context: TabContext): Promise<Result<number | null, SessionStorageUnavailable>> {
+      const own = await landedTab();
+      return own.map((found) =>
+        found && inContext(found.tab, context) && onOrigin(found.tab.url, origin)
+          ? found.tabId
+          : null,
+      );
+    },
+
+    async show(
+      tabId: number,
+      signal: AbortSignal,
+    ): Promise<
+      Result<
+        Tab | undefined,
+        TabEditRefused | MfcLoadTimedOut | TurnAbandoned | SessionStorageUnavailable
+      >
+    > {
+      const forgotten = await forget(tabId);
+      const shown = signal.aborted
+        ? Result.err(stoppedBy(signal))
+        : await tabs.update(tabId, { active: true });
+      if (shown.isOk()) {
+        takenByUser.add(tabId);
+        return forgotten.map(() => shown.value);
+      }
+      if (takenByUser.has(tabId)) return shown;
+      const kept = await record.set({ state: "landed", tabId });
+      return kept.andThen(() => shown);
+    },
+
+    forget,
+    release,
+  };
+}
+
+type RecordedTab = ReturnType<typeof recordedTab>;
+
+export function ownedTab(
+  deps: OwnedTabDeps & {
+    readonly record: SessionValue<OwnedTab>;
+    readonly throttle: Pick<Throttle, "load">;
+    readonly turnMs: number;
+  },
+) {
+  const { throttle, turnMs } = deps;
+  const stored = remembered(deps.record, null);
+  const takenByUser = new Set<number>();
+  const recorded = async (): Promise<RecordedTab> =>
+    recordedTab(deps, await stored.ready(), takenByUser);
+
+  return {
     load(
       requester: LiveRequester,
       url: string,
@@ -258,7 +309,10 @@ export function ownedTab(deps: {
     ): Promise<Result<number, TabOpenFailure>> {
       return throttle.load(
         signal,
-        (timeout, holdUntil) => open(requester, url, signal, timeout, holdUntil),
+        async (timeout, holdUntil) => {
+          const own = await recorded();
+          return own.open(requester, url, signal, timeout, holdUntil);
+        },
         turnMs,
       );
     },
@@ -272,7 +326,8 @@ export function ownedTab(deps: {
       return throttle.load(
         signal,
         async (timeout, holdUntil): Promise<Result<T, E | TabOpenFailure>> => {
-          const opened = await open(requester, url, signal, timeout, holdUntil);
+          const own = await recorded();
+          const opened = await own.open(requester, url, signal, timeout, holdUntil);
           if (opened.isErr()) return Result.err(opened.error);
           return read(opened.value, AbortSignal.any([signal, timeout]));
         },
@@ -281,41 +336,24 @@ export function ownedTab(deps: {
     },
 
     async landedIn(context: TabContext): Promise<Result<number | null, SessionStorageUnavailable>> {
-      await record.ready();
-      const own = await landedTab();
-      return own.map((found) =>
-        found && inContext(found.tab, context) && onOrigin(found.tab.url, origin)
-          ? found.tabId
-          : null,
-      );
+      const own = await recorded();
+      return own.landedIn(context);
     },
 
     async claim(tabId: number): Promise<Result<void, SessionStorageUnavailable>> {
-      claimed.add(tabId);
-      await record.ready();
-      return forget(tabId);
+      takenByUser.add(tabId);
+      const own = await recorded();
+      return own.forget(tabId);
     },
 
-    async show(
-      tabId: number,
-      signal: AbortSignal,
-    ): Promise<
-      Result<Tab | undefined, TabEditRefused | MfcLoadTimedOut | SessionStorageUnavailable>
-    > {
-      await record.ready();
-      const forgotten = await forget(tabId);
-      const shown = signal.aborted
-        ? Result.err(stopped())
-        : await tabs.update(tabId, { active: true });
-      if (shown.isOk()) {
-        claimed.add(tabId);
-        return forgotten.map(() => shown.value);
-      }
-      if (claimed.has(tabId)) return shown;
-      const kept = await record.set({ state: "landed", tabId });
-      return kept.andThen(() => shown);
+    async show(tabId: number, signal: AbortSignal): ReturnType<RecordedTab["show"]> {
+      const own = await recorded();
+      return own.show(tabId, signal);
     },
 
-    release,
+    async release(): Promise<Result<void, SessionStorageUnavailable>> {
+      const own = await recorded();
+      return own.release();
+    },
   };
 }

@@ -3,6 +3,7 @@ import { Panic, Result, panic } from "better-result";
 import { fakeClock, memoryValue } from "../test/fake-browser";
 import { MfcQueueHalted } from "./errors/mfc-queue-halted";
 import { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
+import { TurnAbandoned } from "./errors/turn-abandoned";
 import { sessionValue } from "./session-value";
 import {
   OPEN_THROTTLE,
@@ -157,7 +158,7 @@ describe("a throttle turn", () => {
       return Result.ok(null);
     });
 
-    expect(turn.isErr()).toBe(true);
+    expect(turn.isErr() && TurnAbandoned.is(turn.error)).toBe(true);
     expect(ran).toBe(false);
   });
 

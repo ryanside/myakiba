@@ -5,7 +5,7 @@ import { fakeStorageArea, ok, itemId } from "../test/fake-browser";
 import { createPicks, forgetPrivatePicksOnceClosed } from "./picks";
 import type { Picks } from "./picks";
 import type { TabContext } from "./queue";
-import { storedBytes } from "./stored-bytes";
+import { approximateStoredBytes } from "./stored-bytes";
 
 const NORMAL: TabContext = { incognito: false, cookieStoreId: null };
 const CONTAINER: TabContext = { incognito: false, cookieStoreId: "firefox-container-1" };
@@ -271,7 +271,7 @@ describe("the byte cap", () => {
 
   test("counts the index, so the stored picks never take more than the cap", async () => {
     const { picks, local } = store();
-    const page = storedBytes("pick:n:default:1", {
+    const page = approximateStoredBytes("pick:n:default:1", {
       ...capture(1, ""),
       captureId: CAPTURE_ID,
       pickedAt: 1_000_000,

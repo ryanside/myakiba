@@ -114,14 +114,15 @@ type ItemContext = {
 };
 
 const AFTER_PAGE_FAILURE = {
-  CollectorInjectionFailed: { closeOwned: true, retryOwned: true },
-  CollectorAnswerInvalid: { closeOwned: true, retryOwned: true },
-  MfcPageFetchFailed: { closeOwned: true, retryOwned: true },
-  MfcLoadTimedOut: { closeOwned: false, retryOwned: true },
-  MfcQueueHalted: { closeOwned: false, retryOwned: false },
+  CollectorInjectionFailed: { closeOwnedTab: true, retryInOwnedTab: true },
+  CollectorAnswerInvalid: { closeOwnedTab: true, retryInOwnedTab: true },
+  MfcPageFetchFailed: { closeOwnedTab: true, retryInOwnedTab: true },
+  MfcLoadTimedOut: { closeOwnedTab: false, retryInOwnedTab: true },
+  TurnAbandoned: { closeOwnedTab: false, retryInOwnedTab: false },
+  MfcQueueHalted: { closeOwnedTab: false, retryInOwnedTab: false },
 } as const satisfies Record<
   PageFailure["_tag"],
-  { readonly closeOwned: boolean; readonly retryOwned: boolean }
+  { readonly closeOwnedTab: boolean; readonly retryInOwnedTab: boolean }
 >;
 
 function notShown(
@@ -132,6 +133,7 @@ function notShown(
   return error.match({
     MfcQueueHalted: (halted) => halted,
     MfcLoadTimedOut: unsolved,
+    TurnAbandoned: unsolved,
     MfcTabUnavailable: unsolved,
     TabClosed: unsolved,
     TabEditRefused: unsolved,
@@ -150,6 +152,7 @@ function outcomeOf(failure: AttemptFailure): ItemOutcome {
     MfcSignedOut: failed("mfc_signed_out"),
     MfcItemHiddenOrMissing: failed("hidden_or_missing"),
     MfcLoadTimedOut: failed("timeout"),
+    TurnAbandoned: failed("timeout"),
     MfcWrongItem: failed("unexpected_page"),
     MfcPageUnrecognized: failed("unexpected_page"),
     MfcPageFetchFailed: failed("unexpected_page"),
@@ -281,7 +284,7 @@ export function createFetcher(deps: FetcherDeps) {
     if (
       page.isErr() &&
       lease.kind === "owned" &&
-      AFTER_PAGE_FAILURE[page.error._tag].closeOwned &&
+      AFTER_PAGE_FAILURE[page.error._tag].closeOwnedTab &&
       !signal.aborted
     ) {
       const closed = await mfcTabs.closeOwned();
@@ -304,7 +307,7 @@ export function createFetcher(deps: FetcherDeps) {
       const retry =
         page.isErr() &&
         first.kind === "borrowed" &&
-        AFTER_PAGE_FAILURE[page.error._tag].retryOwned &&
+        AFTER_PAGE_FAILURE[page.error._tag].retryInOwnedTab &&
         !signal.aborted;
       if (!retry) return page.map((collected) => ({ page: collected, tabId: first.tabId }));
       mfcTabs.stopBorrowing();
@@ -382,7 +385,7 @@ export function createFetcher(deps: FetcherDeps) {
       const deadline = clock.now() + CHALLENGE_WINDOW_MS;
       dispatch({ type: "needs_user", untilMs: deadline });
       const answer = await afterChallenge(tabId, job, servedWith, deadline, signal);
-      await mfcTabs.handBack(requester, signal);
+      await mfcTabs.handBackIfPossible(requester, signal);
       const { page, ogImage } = yield* answer;
       return Result.ok(await itemPage(page, ogImage, { mfcItemId, tabId, requester, signal }));
     });

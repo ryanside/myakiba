@@ -1,4 +1,4 @@
-import { Result, panic } from "better-result";
+import { Result } from "better-result";
 import * as z from "zod";
 import { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
 
@@ -35,40 +35,31 @@ export function sessionValue<T>(
   };
 }
 
-type Remembered<T> = {
-  readonly ready: () => Promise<void>;
+export type Remembered<T> = {
   readonly get: () => T;
   readonly set: (value: T) => Promise<Result<void, SessionStorageUnavailable>>;
 };
 
-export function remembered<T>(value: SessionValue<T>, fallback: T): Remembered<T> {
-  let current: { readonly value: T } | null = null;
-  let loading: Promise<void> | null = null;
+export function remembered<T>(value: SessionValue<T>, fallback: T) {
+  let loading: Promise<Remembered<T>> | null = null;
 
-  async function load(): Promise<void> {
+  async function load(): Promise<Remembered<T>> {
     const read = await value.load();
-    current ??= {
-      value: read.match({
-        ok: (stored) => stored ?? fallback,
-        err: (failure) => {
-          console.warn(`${failure._tag}: ${failure.message}`);
-          return fallback;
-        },
-      }),
+    let current = read.match({
+      ok: (stored) => stored ?? fallback,
+      err: (failure) => {
+        console.warn(`${failure._tag}: ${failure.message}`);
+        return fallback;
+      },
+    });
+    return {
+      get: () => current,
+      set(next) {
+        current = next;
+        return value.save(next);
+      },
     };
   }
 
-  return {
-    ready: () => (loading ??= load()),
-    get() {
-      return (
-        current ??
-        panic("A session value was read before it was ready, so its stored value is unknown.")
-      ).value;
-    },
-    set(next) {
-      current = { value: next };
-      return value.save(next);
-    },
-  };
+  return { ready: () => (loading ??= load()) };
 }

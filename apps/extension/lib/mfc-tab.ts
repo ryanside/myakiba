@@ -1,8 +1,8 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
 import { Result } from "better-result";
+import { stoppedBy } from "./clock";
 import type { Clock } from "./clock";
 import { PAGE_TIMEOUT_MS } from "./collect";
-import { MfcLoadTimedOut } from "./errors/mfc-load-timed-out";
 import type { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
 import type { TabEditRefused } from "./errors/tab-edit-refused";
 import type { TabQueryFailed } from "./errors/tab-query-failed";
@@ -13,7 +13,7 @@ import type { Origins } from "./origins";
 import { inContext, onOrigin, ownedTab } from "./owned-tab";
 import type { LiveRequester, OwnedTab, TabOpenFailure } from "./owned-tab";
 import type { SessionValue } from "./session-value";
-import type { Tabs } from "./tabs";
+import type { Tab, Tabs } from "./tabs";
 import type { Throttle } from "./throttle";
 
 export type MfcTabLease = { readonly kind: "borrowed" | "owned"; readonly tabId: number };
@@ -42,19 +42,21 @@ export function createMfcTabs(deps: {
   });
   let borrowing = true;
 
-  async function borrowable(
-    context: Parameters<typeof inContext>[1],
-  ): Promise<Result<number | null, TabQueryFailed>> {
-    if (!borrowing) return Result.ok(null);
-    const open = await tabs.query({
+  async function loadedMfcTabs(): Promise<Result<readonly Tab[], TabQueryFailed>> {
+    const onMfcHost = await tabs.query({
       url: withoutPort(`${origins.mfc}/*`),
       status: "complete",
       discarded: false,
     });
-    return open.map(
-      (found) =>
-        found.find((tab) => inContext(tab, context) && onOrigin(tab.url, origins.mfc))?.id ?? null,
-    );
+    return onMfcHost.map((found) => found.filter((tab) => onOrigin(tab.url, origins.mfc)));
+  }
+
+  async function borrowable(
+    context: Parameters<typeof inContext>[1],
+  ): Promise<Result<number | null, TabQueryFailed>> {
+    if (!borrowing) return Result.ok(null);
+    const open = await loadedMfcTabs();
+    return open.map((found) => found.find((tab) => inContext(tab, context))?.id ?? null);
   }
 
   return {
@@ -82,7 +84,7 @@ export function createMfcTabs(deps: {
         const tabId = yield* Result.await(
           own.load(requester, mfcItemUrl(mfcItemId, origins), signal),
         );
-        if (signal.aborted) return Result.err(new MfcLoadTimedOut({ timeoutMs: PAGE_TIMEOUT_MS }));
+        if (signal.aborted) return Result.err(stoppedBy(signal));
         const shown = yield* Result.await(own.show(tabId, signal));
         if (shown?.windowId !== undefined) yield* Result.await(tabs.focusWindow(shown.windowId));
         return Result.ok(tabId);
@@ -108,17 +110,14 @@ export function createMfcTabs(deps: {
       }
     },
 
-    handBack(
-      requester: LiveRequester,
-      signal: AbortSignal,
-    ): Promise<Result<void, TabEditRefused | WindowFocusRefused>> {
-      return Result.gen(async function* () {
-        if (signal.aborted) return Result.ok();
-        const { tabId } = requester();
-        const tab = yield* Result.await(tabs.update(tabId, { active: true }));
-        if (tab?.windowId !== undefined) yield* Result.await(tabs.focusWindow(tab.windowId));
-        return Result.ok();
-      });
+    async handBackIfPossible(requester: LiveRequester, signal: AbortSignal): Promise<boolean> {
+      if (signal.aborted) return false;
+      const { tabId } = requester();
+      const shown = await tabs.update(tabId, { active: true });
+      if (shown.isErr()) return false;
+      if (shown.value?.windowId === undefined) return true;
+      const focused = await tabs.focusWindow(shown.value.windowId);
+      return focused.isOk();
     },
 
     claim: own.claim,

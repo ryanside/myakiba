@@ -40,14 +40,13 @@ async function runCollector<Ok extends StandardSchemaV1, Fails extends StandardS
   );
   if (armed.isErr()) return Result.err(armed.error);
   if (signal?.aborted) return stopped();
-  const stop = async () => {
-    try {
-      await browser.scripting.executeScript({ target: { tabId }, func: stopCollector });
-    } catch {
-      // The tab closed or moved on, which stops the collector as well.
-    }
+  const stopIfTabReachable = async (): Promise<boolean> => {
+    const reached = await inject(() =>
+      browser.scripting.executeScript({ target: { tabId }, func: stopCollector }),
+    );
+    return reached.isOk();
   };
-  signal?.addEventListener("abort", stop, { once: true });
+  signal?.addEventListener("abort", stopIfTabReachable, { once: true });
   try {
     const injected = await inject(() =>
       browser.scripting.executeScript({ target: { tabId }, files: ["/collector.js"] }),
@@ -55,7 +54,7 @@ async function runCollector<Ok extends StandardSchemaV1, Fails extends StandardS
     if (injected.isErr()) return Result.err(injected.error);
     return await readAnswer(codec, injected.value[0], tabId, request.kind);
   } finally {
-    signal?.removeEventListener("abort", stop);
+    signal?.removeEventListener("abort", stopIfTabReachable);
   }
 }
 

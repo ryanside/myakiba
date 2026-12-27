@@ -1,7 +1,7 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
 import type * as z from "zod";
 import { PickStoreFull } from "./errors/pick-store-full";
-import { fromMfcPageSchema } from "./messages";
+import { PICKS_UNREADABLE, fromMfcPageSchema } from "./messages";
 import type { mfcPageAnswerSchema, mfcPageStateSchema } from "./messages";
 import { itemIdOfPath } from "./mfc-page/item-page";
 import type { Picks } from "./picks";
@@ -57,7 +57,7 @@ export function pickListener(
     const state = await picks.state(page.context, page.mfcItemId);
     if (state.isErr()) {
       console.warn(`${state.error._tag}: ${state.error.message}`);
-      return "storage_failed";
+      return PICKS_UNREADABLE;
     }
     return { ...state.value, full: refused === "full", refused };
   }

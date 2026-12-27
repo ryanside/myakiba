@@ -12,7 +12,7 @@ import { PickStorageFailed } from "./errors/pick-storage-failed";
 import { PickStoreFull } from "./errors/pick-store-full";
 import type { pickCaptureSchema } from "./messages";
 import type { TabContext } from "./queue";
-import { storedBytes } from "./stored-bytes";
+import { approximateStoredBytes } from "./stored-bytes";
 
 export type PickArea = {
   readonly get: (keys: string[] | null) => Promise<object>;
@@ -55,6 +55,8 @@ function contextKey(context: TabContext): ContextKey {
   return `${context.incognito ? "p" : "n"}:${context.cookieStoreId ?? "default"}`;
 }
 
+const AREA_NEVER_WRITTEN_TO_DISK = "session";
+
 const PICK_PREFIX = "pick:";
 
 function pickKey(key: string, mfcItemId: MfcItemId): string {
@@ -67,12 +69,20 @@ function rebuiltIndex(items: z.output<typeof storedItemsSchema>): Index {
     if (!pick || !key.startsWith(PICK_PREFIX) || !key.endsWith(`:${pick.mfcItemId}`)) return [];
     const { captureId, mfcItemId, pickedAt } = pick;
     const owner = key.slice(PICK_PREFIX.length, key.lastIndexOf(":"));
-    return [{ contextKey: owner, mfcItemId, captureId, pickedAt, bytes: storedBytes(key, pick) }];
+    return [
+      {
+        contextKey: owner,
+        mfcItemId,
+        captureId,
+        pickedAt,
+        bytes: approximateStoredBytes(key, pick),
+      },
+    ];
   });
 }
 
 const totalBytes = (index: Index) =>
-  index.reduce((sum, entry) => sum + entry.bytes, storedBytes(INDEX_KEY, index));
+  index.reduce((sum, entry) => sum + entry.bytes, approximateStoredBytes(INDEX_KEY, index));
 
 type PicksState = {
   readonly picked: boolean;
@@ -101,7 +111,8 @@ export function createPicks(deps: {
     return next;
   }
 
-  const areaOf = (context: TabContext): AreaName => (context.incognito ? "session" : "local");
+  const areaOf = (context: TabContext): AreaName =>
+    context.incognito ? AREA_NEVER_WRITTEN_TO_DISK : "local";
 
   async function attempt<T>(area: AreaName, op: "read" | "write", call: () => Promise<T>) {
     const result = await Result.tryPromise({
@@ -138,7 +149,7 @@ export function createPicks(deps: {
               ...entry,
               captureId: pick.captureId,
               pickedAt: pick.pickedAt,
-              bytes: storedBytes(key, pick),
+              bytes: approximateStoredBytes(key, pick),
             },
           ]
         : [];
@@ -207,7 +218,7 @@ export function createPicks(deps: {
         const captureId = crypto.randomUUID();
         const pick: StoredPick = { ...capture, captureId, pickedAt };
         const key = pickKey(owner, capture.mfcItemId);
-        const bytes = storedBytes(key, pick);
+        const bytes = approximateStoredBytes(key, pick);
         const others = read.value.filter(
           (entry) => entry.contextKey !== owner || entry.mfcItemId !== capture.mfcItemId,
         );
@@ -265,10 +276,11 @@ export function createPicks(deps: {
     forgetPrivateUnless: (privateWindowOpen: () => Promise<boolean>) =>
       serialized(async (): Promise<Result<void, PickStorageFailed>> => {
         if (await privateWindowOpen()) return Result.ok();
-        const read = await attempt("session", "read", () => areas.session.get(null));
+        const area = AREA_NEVER_WRITTEN_TO_DISK;
+        const read = await attempt(area, "read", () => areas[area].get(null));
         if (read.isErr()) return Result.err(read.error);
         const keys = Object.keys(read.value).filter((key) => key.startsWith(PICK_PREFIX));
-        return attempt("session", "write", () => areas.session.remove([INDEX_KEY, ...keys]));
+        return attempt(area, "write", () => areas[area].remove([INDEX_KEY, ...keys]));
       }),
   };
 }

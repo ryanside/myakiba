@@ -1,13 +1,14 @@
 import { Result } from "better-result";
 import * as z from "zod";
 import type { Clock } from "./clock";
-import { timeoutSignal, unlessAborted } from "./clock";
+import { stoppedBy, timeoutSignal, unlessAborted } from "./clock";
 import { PAGE_TIMEOUT_MS } from "./collect";
 import { MfcLoadTimedOut } from "./errors/mfc-load-timed-out";
 import { MfcQueueHalted } from "./errors/mfc-queue-halted";
 import type { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
+import type { TurnAbandoned } from "./errors/turn-abandoned";
 import { remembered } from "./session-value";
-import type { SessionValue } from "./session-value";
+import type { Remembered, SessionValue } from "./session-value";
 
 export const THROTTLE = {
   minGapMs: 2500,
@@ -34,9 +35,11 @@ export const OPEN_THROTTLE: ThrottleState = {
   limitedAt: null,
 };
 
+type Books = Remembered<ThrottleState>;
+
 export type HoldTurn = (at: number) => Promise<void>;
 
-export type TurnFailure = MfcLoadTimedOut | MfcQueueHalted;
+export type TurnFailure = MfcLoadTimedOut | TurnAbandoned | MfcQueueHalted;
 
 function pausedOrHalted(current: ThrottleState, until: number, now: number): ThrottleState {
   const haltedUntil = until - now > THROTTLE.maxPauseMs ? until : 0;
@@ -53,7 +56,7 @@ export function createThrottle(deps: {
   readonly state: SessionValue<ThrottleState>;
 }) {
   const { clock, random } = deps;
-  const books = remembered(deps.state, OPEN_THROTTLE);
+  const stored = remembered(deps.state, OPEN_THROTTLE);
   let lastLoad: Promise<unknown> = Promise.resolve();
 
   const gapAfter = (at: number) =>
@@ -62,7 +65,7 @@ export function createThrottle(deps: {
   async function book<R>(
     change: (current: ThrottleState, now: number) => readonly [ThrottleState, R],
   ): Promise<Result<R, SessionStorageUnavailable>> {
-    await books.ready();
+    const books = await stored.ready();
     const [next, result] = change(books.get(), clock.now());
     const saved = await books.set(next);
     return saved.map(() => result);
@@ -72,6 +75,7 @@ export function createThrottle(deps: {
     book((current, now) => [change(current, now), undefined] as const);
 
   async function bookTurn(
+    books: Books,
     change: (current: ThrottleState, now: number) => ThrottleState,
     what: string,
   ): Promise<void> {
@@ -84,10 +88,10 @@ export function createThrottle(deps: {
   async function reserve(
     signal: AbortSignal,
     timeoutMs: number,
-  ): Promise<Result<void, TurnFailure>> {
-    await books.ready();
+  ): Promise<Result<Books, TurnFailure>> {
+    const books = await stored.ready();
     for (;;) {
-      if (signal.aborted) return Result.err(new MfcLoadTimedOut({ timeoutMs }));
+      if (signal.aborted) return Result.err(stoppedBy(signal));
       const current = books.get();
       const now = clock.now();
       if (now < current.haltedUntil) {
@@ -95,17 +99,22 @@ export function createThrottle(deps: {
       }
       const untilFree = Math.max(current.nextPageAt, current.pausedUntil) - now;
       if (untilFree <= 0) {
-        await bookTurn((latest, at) => {
-          const latestPossibleEnd = at + timeoutMs + THROTTLE.heldLoadMs;
-          return { ...latest, nextPageAt: gapAfter(latestPossibleEnd) };
-        }, "the start of an MFC page load");
-        return Result.ok();
+        await bookTurn(
+          books,
+          (latest, at) => {
+            const latestPossibleEnd = at + timeoutMs + THROTTLE.heldLoadMs;
+            return { ...latest, nextPageAt: gapAfter(latestPossibleEnd) };
+          },
+          "the start of an MFC page load",
+        );
+        return Result.ok(books);
       }
       await clock.sleep(untilFree, signal);
     }
   }
 
   async function settle(
+    books: Books,
     running: Promise<unknown>,
     finished: AbortController,
     endsBy: () => number,
@@ -122,6 +131,7 @@ export function createThrottle(deps: {
     }
     finished.abort();
     await bookTurn(
+      books,
       (current, now) => ({ ...current, nextPageAt: gapAfter(now) }),
       "the end of an MFC page load",
     );
@@ -147,7 +157,7 @@ export function createThrottle(deps: {
       const previous = lastLoad;
       const ended = Promise.withResolvers<unknown>();
       lastLoad = Promise.all([previous, ended.promise]);
-      let reserved: Result<void, TurnFailure>;
+      let reserved: Result<Books, TurnFailure>;
       try {
         await unlessAborted(signal, previous);
         reserved = await reserve(signal, timeoutMs);
@@ -159,23 +169,24 @@ export function createThrottle(deps: {
         ended.resolve(null);
         return Result.err(reserved.error);
       }
+      const books = reserved.value;
       const finished = new AbortController();
       const timeout = timeoutSignal(clock, timeoutMs, finished.signal);
       let endsBy = clock.now() + timeoutMs + THROTTLE.graceMs;
       const holdUntil: HoldTurn = (at) => {
         endsBy = Math.max(endsBy, at);
         return bookTurn(
+          books,
           (current) => ({ ...current, nextPageAt: Math.max(current.nextPageAt, gapAfter(at)) }),
           "a load the extension can no longer stop",
         );
       };
-      const stopped = new MfcLoadTimedOut({ timeoutMs });
-      const running: Promise<Result<T, E | MfcLoadTimedOut>> = signal.aborted
-        ? Promise.resolve(Result.err(stopped))
+      const running: Promise<Result<T, E | MfcLoadTimedOut | TurnAbandoned>> = signal.aborted
+        ? Promise.resolve(Result.err(stoppedBy(signal)))
         : Promise.try(() => work(timeout, holdUntil));
       const settled = (async () => {
         try {
-          await settle(running, finished, () => endsBy);
+          await settle(books, running, finished, () => endsBy);
         } catch (error) {
           console.error("a defect stopped the end of an MFC page load", error);
         }
@@ -185,7 +196,7 @@ export function createThrottle(deps: {
         signal,
         answerOnceStopped(running, settled, timeout, timeoutMs),
       );
-      return answer ?? Result.err(stopped);
+      return answer ?? Result.err(stoppedBy(signal));
     },
 
     pauseOrHalt(until: number): Promise<Result<void, SessionStorageUnavailable>> {
@@ -212,8 +223,8 @@ export function createThrottle(deps: {
     },
 
     async answered(what: string): Promise<void> {
-      await books.ready();
-      await bookTurn((current) => ({ ...current, limitedAt: null }), what);
+      const books = await stored.ready();
+      await bookTurn(books, (current) => ({ ...current, limitedAt: null }), what);
     },
 
     noteLoad(): Promise<Result<void, SessionStorageUnavailable>> {
