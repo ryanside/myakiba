@@ -51,7 +51,6 @@ html[data-first-view] .home-hero-app [role=img]{container-type:inline-size}
 html[data-first-view] .home-hero-app [role=img]>[style*="visibility:hidden"]{visibility:visible!important;transform:scale(tan(atan2(100cqw,1440px)))!important}
 `.replaceAll("\n", "");
 
-/** A browser fetches this only when the page shows a letter that the first letters lack. */
 export async function restOfLetters(core: string): Promise<string> {
   const faces = await Bun.file(path.join(WEB, "src/fonts/fonts.css")).text();
   const range = /allo-core[^}]*unicode-range:([^;]+);/u.exec(faces)?.[1]?.replaceAll(/\s/gu, "");

@@ -1,23 +1,11 @@
 import extendedFile from "@/fonts/allo-extended.woff2";
 import restFile from "@/fonts/allo-rest.woff2";
 
-export async function loadFont(font: string): Promise<void> {
+export async function loadFont(font: string, letters?: string): Promise<void> {
   try {
-    await document.fonts.load(font);
+    await document.fonts.load(font, letters);
   } catch {
     // The text falls back to the next face in its stack.
-  }
-}
-
-/** Asked for by its letters, the browser would also wait for the text beside them. */
-export async function loadMarks(): Promise<void> {
-  try {
-    const faces = [...document.fonts].filter(({ unicodeRange }) =>
-      /^U\+2C2\b/iu.test(unicodeRange),
-    );
-    await Promise.all(faces.map((face) => face.load()));
-  } catch {
-    // The marks fall back to the next face in their stack.
   }
 }
 

@@ -41,7 +41,7 @@ class Source(NamedTuple):
     sha256: str
     file: str
     license: str
-    # The name inside the files. Orbitron is a Reserved Font Name, which a cut font may not carry.
+    # Orbitron is a Reserved Font Name, which a cut font may not carry.
     name: str
 
 
@@ -77,11 +77,10 @@ def of(text: str) -> set[int]:
 
 
 SPACES = {code for code in between(0xA0, 0x206F) if unicodedata.category(chr(code)) in ("Zs", "Cf")}
-# ASCII, the marks that most pages show, the signs of the greeting and the shortcuts, and the arrows that Allo
-# makes of "->" and "=>", whose drawings this file holds anyway.
+# Allo makes arrows of "->" and "=>", so a file with ASCII holds their drawings anyway.
 CORE = between(0x20, 0x7E) | SPACES | of("‐‑–—‘’“”…·•\u0300¥€£−←↑→↓↔↵⇐⇒⇔⌘")
 # An accented letter keeps its distance from its neighbors, and a bracket its height beside a capital, only
-# inside one file. So this one holds the core too, and load-font.ts gives it whole words.
+# inside one file, so this one holds the core too.
 EXTENDED = CORE | between(0xA1, 0x17F) | between(0x2012, 0x205E) | between(0x2190, 0x21FF)
 EXTENDED |= between(0x2500, 0x27BF)
 PRIVATE = between(0xE000, 0xF8FF)
@@ -117,7 +116,6 @@ LABEL = {"wght": (400, 900)}
 
 # A browser combines only the faces of a family that declare the same weights.
 WEIGHTS = {"Allo": TEXT["wght"], "Orbitron Variable": LABEL["wght"]}
-# A later face covers the letters that no earlier face of its family has.
 FACES = [
     Face("Allo", site("allo-core", ALLO, CORE, TEXT)),
     Face("Allo", site("allo-extended", ALLO, EXTENDED, TEXT)),
@@ -131,8 +129,8 @@ CUTS = [
     first("allo-first", ALLO, LETTERS, TEXT),
     first("inter-marks-first", INTER, of("˂˃˶"), {"wght": 400, "opsz": 17.6}),
     first("orbitron-first", ORBITRON, of("abcdefghijklmnopqrstuvwxyz "), {"wght": 500}),
-    # The 3D shelf draws names, months, numbers and a "1/7" on a canvas, all larger than 32px and up to 800.
-    # Ending the weights at 800 saves 1 KB and moves the outlines three times as far.
+    # The 3D shelf draws names, months, numbers and a "1/7" on a canvas, all larger than 32px. Its boldest is
+    # 800, but ending the weights there saves 1 KB and moves the outlines further.
     first(
         "allo-shelf",
         ALLO,

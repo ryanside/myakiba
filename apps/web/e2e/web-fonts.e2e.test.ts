@@ -33,7 +33,6 @@ async function open(browser: Browser, text: string) {
 const width = (page: Page) =>
   page.getByTestId("text").evaluate((text) => text.getBoundingClientRect().width);
 
-/** The text's width when the fonts named by `family` set it. */
 const widthIn = (page: Page, family: string) =>
   page.getByTestId("text").evaluate((text, name) => {
     const copy = text.cloneNode(true);

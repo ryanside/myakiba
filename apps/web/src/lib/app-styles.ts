@@ -1,4 +1,4 @@
-import { loadFont, loadMarks } from "@/lib/load-font";
+import { loadFont } from "@/lib/load-font";
 
 let loading: Promise<void> | undefined;
 
@@ -22,7 +22,11 @@ const drop = (selector: string) => {
  * weight while it loads.
  */
 async function loadFullFonts() {
-  await Promise.all([loadFont('1em "Allo"'), loadMarks(), loadFont('1em "Orbitron Variable"')]);
+  await Promise.all([
+    loadFont('1em "Allo"'),
+    loadFont('1em "Allo"', "˂˃˶"),
+    loadFont('1em "Orbitron Variable"'),
+  ]);
   document.documentElement.dataset.fullFonts = "";
   drop("style[data-first-letters]");
 }
