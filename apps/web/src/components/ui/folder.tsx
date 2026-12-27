@@ -1,27 +1,30 @@
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-const WIDTH = 200;
-const HEIGHT = 160;
-const TAB_HEIGHT = 15;
+const BACK_WIDTH = 200;
+const BACK_HEIGHT = 160;
 const CORNER = 13;
 const SHOULDER = 10;
-const TAB_X = 16;
-const TAB_WIDTH = 64;
+const SHOULDER_BEND = SHOULDER * 0.6;
+const TAB_HEIGHT = 15;
+const TAB_FOOT_LEFT = 16;
+const TAB_TOP_LEFT = TAB_FOOT_LEFT + SHOULDER;
+const TAB_TOP_RIGHT = 80;
+const TAB_FOOT_RIGHT = TAB_TOP_RIGHT + SHOULDER;
 
-const BACK_PATH = [
+const BACK_WITH_TAB = [
   `M 0 ${TAB_HEIGHT + CORNER}`,
   `Q 0 ${TAB_HEIGHT} ${CORNER} ${TAB_HEIGHT}`,
-  `L ${TAB_X} ${TAB_HEIGHT}`,
-  `C ${TAB_X + SHOULDER * 0.6} ${TAB_HEIGHT} ${TAB_X + SHOULDER * 0.4} 0 ${TAB_X + SHOULDER} 0`,
-  `L ${TAB_X + TAB_WIDTH} 0`,
-  `C ${TAB_X + TAB_WIDTH + SHOULDER * 0.6} 0 ${TAB_X + TAB_WIDTH + SHOULDER * 0.4} ${TAB_HEIGHT} ${TAB_X + TAB_WIDTH + SHOULDER} ${TAB_HEIGHT}`,
-  `L ${WIDTH - CORNER} ${TAB_HEIGHT}`,
-  `Q ${WIDTH} ${TAB_HEIGHT} ${WIDTH} ${TAB_HEIGHT + CORNER}`,
-  `L ${WIDTH} ${HEIGHT - CORNER}`,
-  `Q ${WIDTH} ${HEIGHT} ${WIDTH - CORNER} ${HEIGHT}`,
-  `L ${CORNER} ${HEIGHT}`,
-  `Q 0 ${HEIGHT} 0 ${HEIGHT - CORNER}`,
+  `L ${TAB_FOOT_LEFT} ${TAB_HEIGHT}`,
+  `C ${TAB_FOOT_LEFT + SHOULDER_BEND} ${TAB_HEIGHT} ${TAB_TOP_LEFT - SHOULDER_BEND} 0 ${TAB_TOP_LEFT} 0`,
+  `L ${TAB_TOP_RIGHT} 0`,
+  `C ${TAB_TOP_RIGHT + SHOULDER_BEND} 0 ${TAB_FOOT_RIGHT - SHOULDER_BEND} ${TAB_HEIGHT} ${TAB_FOOT_RIGHT} ${TAB_HEIGHT}`,
+  `L ${BACK_WIDTH - CORNER} ${TAB_HEIGHT}`,
+  `Q ${BACK_WIDTH} ${TAB_HEIGHT} ${BACK_WIDTH} ${TAB_HEIGHT + CORNER}`,
+  `L ${BACK_WIDTH} ${BACK_HEIGHT - CORNER}`,
+  `Q ${BACK_WIDTH} ${BACK_HEIGHT} ${BACK_WIDTH - CORNER} ${BACK_HEIGHT}`,
+  `L ${CORNER} ${BACK_HEIGHT}`,
+  `Q 0 ${BACK_HEIGHT} 0 ${BACK_HEIGHT - CORNER}`,
   "Z",
 ].join(" ");
 
@@ -130,10 +133,10 @@ export function Folder({
       <svg
         aria-hidden="true"
         className="folder-back"
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        viewBox={`0 0 ${BACK_WIDTH} ${BACK_HEIGHT}`}
         preserveAspectRatio="none"
       >
-        <path d={BACK_PATH} />
+        <path d={BACK_WITH_TAB} />
       </svg>
       <span aria-hidden="true" className="folder-papers">
         <Papers images={images} />
