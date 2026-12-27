@@ -6241,6 +6241,51 @@
       "bug": "the Shop filters never listed Unassigned, though Orders and Collection Items without a Shop exist and links use that filter",
       "test": "apps/web/src/components/vocabulary-fields.test.tsx",
       "fixed": ["the orderShops filter offers Unassigned when a record has no Shop"]
+    },
+    {
+      "fix": "8b8a97a34926ed659cf4d53a244b0b654feea3e8",
+      "bug": "Cancelling at Google, or a Google sign-in that failed, left the login or signup page for the homepage and said nothing, and a Google link the server had forgotten opened the Dashboard and said nothing.",
+      "test": "apps/web/src/components/auth/google-sign-in.test.tsx",
+      "fixed": [
+        "Google sign-in opens consent without navigating through the signed-out app",
+        "Google signup opens consent without navigating through the signed-out app",
+        "/login says so when Google sends the person back with access_denied",
+        "/signup says so when Google sends the person back with access_denied",
+        "/login says so when Google sends the person back with state_mismatch",
+        "/signup says so when Google sends the person back with account_not_linked",
+        "a signed-in person whose Google error comes back to /login?forgotten=true&error=state_mismatch goes to /settings?section=account&error=state_mismatch"
+      ]
+    },
+    {
+      "fix": "8b8a97a34926ed659cf4d53a244b0b654feea3e8",
+      "bug": "A failed Google link stayed in the Settings URL, so a reload or a bookmark showed it again.",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": [
+        "a Google link that failed with email_does_not_match says why",
+        "a Google link that failed with account_already_linked_to_different_user says why",
+        "a Google link that failed with unable_to_link_account says why"
+      ]
+    },
+    {
+      "fix": "8b8a97a34926ed659cf4d53a244b0b654feea3e8",
+      "bug": "A Google sign-in that the server no longer knew, such as one left open too long, ended on Better Auth's error page.",
+      "test": "packages/auth/src/google-errors.test.ts",
+      "fixed": [
+        "a Google sign-in Better Auth no longer knows (code=1&state=forgotten) goes to the login page",
+        "a Google sign-in Better Auth no longer knows (code=1) goes to the login page"
+      ]
+    },
+    {
+      "fix": "a4146f1ae44163e46e9bf212e859cb7768010c78",
+      "bug": "A bad verification link that came back to Settings said Google wasn't connected, its message stayed after a new email was sent, and a hidden Google error showed up after Disconnect.",
+      "test": "apps/web/src/components/settings/account.test.tsx",
+      "fixed": [
+        "a verification link that failed with TOKEN_EXPIRED blames the email, not Google",
+        "a verification link that failed with INVALID_TOKEN blames the email, not Google",
+        "a verification link that failed with USER_NOT_FOUND blames the email, not Google",
+        "a bad verification link is no longer mentioned once a new email is sent",
+        "Disconnect does not bring up a link error that came while Google was connected"
+      ]
     }
   ]
 }

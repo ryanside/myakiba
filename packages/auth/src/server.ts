@@ -51,6 +51,8 @@ const USER_DELETION_PATHS: ReadonlySet<string> = new Set([
   "/dash/delete-user",
 ]);
 
+const webOrigins = env.CORS_ORIGIN.split(",").map((origin) => origin.trim());
+
 export const auth = betterAuth({
   appName: "myakiba",
   secondaryStorage: {
@@ -111,7 +113,9 @@ export const auth = betterAuth({
   hooks: {
     before: capProfileText,
   },
-  trustedOrigins: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
+  trustedOrigins: webOrigins,
+  // Better Auth sends a Google error here when it has forgotten the page the person started on.
+  onAPIError: { errorURL: `${webOrigins[0]}/login?forgotten=true` },
   rateLimit: {
     enabled: true,
     storage: "secondary-storage",
