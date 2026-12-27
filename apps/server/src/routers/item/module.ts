@@ -32,7 +32,7 @@ import type { EntriesWithRoles } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 import { orderItemsJoin } from "@/lib/order-money";
 import { releaseDateOf } from "@/lib/release-date";
-import { collectionItemJoin } from "@/lib/owned-item";
+import { ownItem } from "@/lib/owned-item";
 
 async function findResyncItem(tx: ReadTx, viewer: Viewer, externalId: number) {
   const id = mfcItemId(externalId);
@@ -187,7 +187,7 @@ export const Items = {
         })
         .from(order)
         .innerJoin(...orderItemsJoin)
-        .innerJoin(...collectionItemJoin)
+        .innerJoin(item, ownItem)
         .where(
           and(
             eq(item.source, "mfc"),
@@ -228,7 +228,7 @@ export const Items = {
           notes: collection.notes,
         })
         .from(collection)
-        .innerJoin(...collectionItemJoin)
+        .innerJoin(item, ownItem)
         .where(
           and(
             eq(item.source, "mfc"),

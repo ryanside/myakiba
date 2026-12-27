@@ -38,7 +38,7 @@ import type {
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { containing, searchedText } from "@/lib/searched-text";
-import { collectionItemJoin } from "@/lib/owned-item";
+import { ownItem } from "@/lib/owned-item";
 
 const RELATIONSHIP_PREVIEW_LIMIT = 3;
 
@@ -207,7 +207,7 @@ function scaleRankings(tx: ReadTx) {
     })
     .from(collection)
     .leftJoin(...itemOrderJoin)
-    .innerJoin(...collectionItemJoin)
+    .innerJoin(item, ownItem)
     .where(
       and(
         eq(collection.userId, sql.placeholder("userId")),
@@ -330,7 +330,7 @@ async function getSectionAnalytics(
             .select({ id, name: sql<string>`${item.scale}`.as("name"), ...sums })
             .from(collection)
             .leftJoin(...itemOrderJoin)
-            .innerJoin(...collectionItemJoin)
+            .innerJoin(item, ownItem)
             .where(
               and(
                 owned,
@@ -461,7 +461,7 @@ async function getSectionItems(
       image: itemImageSql().as("image"),
     })
     .from(collection)
-    .innerJoin(...collectionItemJoin)
+    .innerJoin(item, ownItem)
     .where(and(eq(collection.userId, userId), eq(collection.status, "Owned"), sourceFilter))
     .as("analytics_section_items");
 
@@ -508,7 +508,7 @@ async function getSectionRelationships(
       shop: collection.shop,
     })
     .from(collection)
-    .innerJoin(...collectionItemJoin)
+    .innerJoin(item, ownItem)
     .where(and(eq(collection.userId, userId), eq(collection.status, "Owned"), sourceFilter))
     .as("analytics_relationship_matched_collections");
 
