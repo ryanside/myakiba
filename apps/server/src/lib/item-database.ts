@@ -146,7 +146,7 @@ async function linkEntries(
   );
 }
 
-async function createMfcItem(
+async function insertMissingMfcItem(
   tx: Tx,
   ownerId: string,
   page: MfcItemPage,
@@ -187,7 +187,7 @@ export async function addMfcItemIfMissing(
   if (existingId) return Result.ok({ itemId: existingId, created: false });
   if (await itemDatabaseIsFull(tx, viewer)) return Result.err(new ItemDatabaseFull());
   const { shown, outcome } = pictureToShow(picture);
-  const createdId = await createMfcItem(tx, viewer.userId, page, shown);
+  const createdId = await insertMissingMfcItem(tx, viewer.userId, page, shown);
   return Result.ok({ itemId: createdId, created: true, picture: outcome });
 }
 

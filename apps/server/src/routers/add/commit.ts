@@ -59,7 +59,7 @@ async function orderTermsOf(
   return created;
 }
 
-async function placementOf(
+async function lockPlacement(
   tx: Tx,
   userId: string,
   ownership: AddOwnership,
@@ -159,7 +159,7 @@ export async function writeCommit(
     return Result.err(new ListOrSelectionNotFound());
   }
 
-  const placement = await placementOf(tx, userId, choices.ownership);
+  const placement = await lockPlacement(tx, userId, choices.ownership);
   if (placement.isErr()) return placement;
   const place = placement.value;
 

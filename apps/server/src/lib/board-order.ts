@@ -22,8 +22,8 @@ const datePlace = sql`(
   + hashtext(${order.id}) * ${DAYS_PER_HASH_OF_ID}
 )`;
 
-const isWhereDropped = sql`${order.boardPlace} IS NOT NULL AND ${order.boardDatePlace} = ${datePlace}`;
-const cardPlace = sql<string>`CASE WHEN ${isWhereDropped} THEN ${order.boardPlace} ELSE ${datePlace} END`;
+const datePlaceUnchangedSinceDrop = sql`${order.boardPlace} IS NOT NULL AND ${order.boardDatePlace} = ${datePlace}`;
+const cardPlace = sql<string>`CASE WHEN ${datePlaceUnchangedSinceDrop} THEN ${order.boardPlace} ELSE ${datePlace} END`;
 
 export const boardOrder = sql`${cardPlace}, ${order.id}`;
 
@@ -50,12 +50,12 @@ export async function findBoardGap(
 
 type BoardGap = NonNullable<Awaited<ReturnType<typeof findBoardGap>>>;
 
-const shareOfGap = sql`(0.5 + hashtext(${order.id}) * 1e-10)`;
+const shareOfGapByCard = sql`(0.5 + hashtext(${order.id}) * 1e-10)`;
 
 function placeIn({ above, below }: BoardGap) {
-  if (above === undefined) return sql`${below}::numeric - ${shareOfGap}`;
-  if (below === undefined) return sql`${above}::numeric + ${shareOfGap}`;
-  return sql`${above}::numeric + (${below}::numeric - ${above}::numeric) * ${shareOfGap}`;
+  if (above === undefined) return sql`${below}::numeric - ${shareOfGapByCard}`;
+  if (below === undefined) return sql`${above}::numeric + ${shareOfGapByCard}`;
+  return sql`${above}::numeric + (${below}::numeric - ${above}::numeric) * ${shareOfGapByCard}`;
 }
 
 export async function placeOnBoard(tx: Tx, orderId: string, gap: BoardGap): Promise<void> {
