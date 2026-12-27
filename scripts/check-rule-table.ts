@@ -3,7 +3,6 @@ import path from "node:path";
 
 const AGENTS_PATH = "AGENTS.md";
 const RULES_DIR = "docs/rules";
-// Codex cuts the file here, with no word that it did.
 const MAX_BYTES = 32_768;
 const TABLE_HEADING = "## Rules";
 const HEADER = ["Rule", "Enforced by"];

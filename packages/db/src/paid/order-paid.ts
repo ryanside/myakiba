@@ -1,9 +1,5 @@
 import type { SQL } from "bun";
 
-/**
- * Neither drizzle-kit push nor an older image's db-push writes column comments, so a rollback
- * that re-adds collection.paid keeps it.
- */
 const ORDER_PAID_MARK = "Covers every Order Item and all Order Fees.";
 
 export type OrderPaidReport =

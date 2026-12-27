@@ -224,7 +224,6 @@ export type FailureToast = {
   readonly id?: string;
   readonly title: string;
   readonly description?: string;
-  /** In milliseconds. 0 keeps it until it is dismissed. */
   readonly timeout?: number;
   readonly data?: ToastExtras;
 };

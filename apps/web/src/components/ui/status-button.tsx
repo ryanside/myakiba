@@ -44,11 +44,6 @@ export function useButtonStatus({
 
 export const closesOnSuccess = (): boolean => false;
 
-/**
- * The status for a TanStack Form submit button. TanStack sets `isSubmitting` before `run` starts
- * and clears it after `run` settles, so the button shows loading across both gaps instead of
- * needing `disabled`, which would drop focus.
- */
 export function formSubmitStatus(status: ButtonStatus, isSubmitting: boolean): ButtonStatus {
   return isSubmitting && status === "idle" ? "loading" : status;
 }
@@ -86,8 +81,6 @@ export function StatusButton({
   onClick,
   ...props
 }: StatusButtonProps) {
-  // Not AnimatePresence with its animations skipped: a status that comes back before the next frame
-  // would keep the hidden look of the exit it skipped.
   const { reduce } = useMotionPreference();
   const isBusy = status !== "idle";
   const ignoresClicks = status === "loading" || (status === "success" && Boolean(disabled));

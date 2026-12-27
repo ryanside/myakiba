@@ -37,7 +37,6 @@ export class Renderer {
   readonly gl: WebGL2RenderingContext;
   lost = false;
   disposed = false;
-  /** A lost context empties the canvas, so what was drawn before the last one is gone. */
   losses = 0;
   private readonly programs = new Map<Shader, Program>();
   private readonly solids = new Map<Solid, WebGLVertexArrayObject>();
@@ -192,7 +191,6 @@ export class Renderer {
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     const source = picture.makeSource();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    // An empty canvas gives its memory back now, not when the page next clears its waste.
     if (source instanceof HTMLCanvasElement) source.width = 0;
     gl.generateMipmap(gl.TEXTURE_2D);
     this.sample(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);

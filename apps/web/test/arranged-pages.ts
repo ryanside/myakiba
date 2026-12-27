@@ -35,7 +35,6 @@ export const stubRowLayout = () =>
     function getBoundingClientRect(this: HTMLElement) {
       const row = this.closest<HTMLElement>("tbody[data-index]");
       if (row) return new DOMRect(0, Number(row.dataset["index"]) * ROW_HEIGHT, 900, ROW_HEIGHT);
-      // dnd-kit lays what is in hand over the row it left, inside the page's one fixed box.
       const box = this.parentElement?.style;
       if (box?.position !== "fixed") return new DOMRect();
       const [, y = "0"] = /translate3d\([^,]+, (-?[\d.]+)px/u.exec(box.transform) ?? [];

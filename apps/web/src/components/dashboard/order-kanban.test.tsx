@@ -677,7 +677,6 @@ describe("a card's changes save in the order they were made", () => {
   const clearShippingDate = () => pickDate("miku", "Shipped", /March 12th, 2026/);
   const dropOnShipped = async () => {
     await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
-    // dnd-kit swallows clicks for 50 ms after a drop.
     await elapse(60);
   };
   const paymentDateSaved = { orderId: "miku", change: { paymentDate: "2026-03-20" } };

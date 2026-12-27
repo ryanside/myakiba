@@ -115,7 +115,6 @@ export async function writeCommit(
 > {
   const itemIds = choices.rows.map((row) => row.itemId);
   const release = latestRelease(tx);
-  // KEY SHARE makes a concurrent delete of these items wait for this commit.
   const found = await tx
     .select({
       id: item.id,

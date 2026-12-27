@@ -37,7 +37,6 @@ export type BridgeRuntime = {
   readonly alive: () => boolean;
 };
 
-/** What Chrome's runtime throws from each call once the extension reloads or is removed under the page. */
 const CONTEXT_INVALIDATED = "Extension context invalidated.";
 
 export function startPageBridge(deps: {

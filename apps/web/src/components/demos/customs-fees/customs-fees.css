@@ -318,7 +318,6 @@
   background: var(--popover);
   color: var(--foreground);
   box-shadow: var(--ss-shadow-satellite);
-  /* On a layer for good, so its text doesn't hop as the rise ends */
   will-change: transform;
   transition:
     opacity 0.28s ease,

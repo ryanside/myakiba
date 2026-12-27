@@ -31,10 +31,6 @@ declare global {
   var myakibaCollectAbort: AbortController | undefined;
 }
 
-/**
- * Chrome injects this as source text, so it cannot use module scope. Chrome can run a later func injection,
- * such as the stop, before it has read the collector file.
- */
 export function armCollector(request: CollectRequest): void {
   globalThis.myakibaCollectRequest = request;
   globalThis.myakibaCollectAbort = new AbortController();
@@ -120,10 +116,6 @@ const collectorDefectSchema = z.strictObject({
   defect: z.strictObject({ name: z.string(), message: z.string(), stack: z.string().nullable() }),
 });
 
-/**
- * What the collector answers for a defect in the tab, in place of a Result. A Panic cannot cross to the background, so
- * it crosses as this, and `readAnswer` panics with it there.
- */
 export type CollectorDefect = z.output<typeof collectorDefectSchema>;
 
 export function reportDefect(cause: unknown): CollectorDefect {

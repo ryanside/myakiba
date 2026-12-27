@@ -194,7 +194,6 @@ function savesWhatIsEntered(name: string, type: BrowserType) {
             await send(new InputEvent("input", { bubbles: true, isComposing: true }));
           }
           await send(new CompositionEvent("compositionend", { bubbles: true }));
-          // Firefox sends one more input event once composing has ended.
           await send(new InputEvent("input", { bubbles: true }));
         });
       }

@@ -84,7 +84,6 @@ function SidebarProvider({
 
   React.useEffect(() => {
     if (!instant) return;
-    // Two frames: the toggled width is painted before the transition comes back.
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => setInstant(false));

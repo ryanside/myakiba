@@ -25,10 +25,6 @@ function withFallback(failure: AuthRequestFailed, fallback: string): AuthRequest
   return new AuthRequestFailed({ code, status, statusText, cause, message: fallback });
 }
 
-/**
- * A stale sign-in is an expected answer, so it is a result rather than an error. The current
- * session comes from the same load, because changing the password gives this device a new one.
- */
 export type Devices =
   | {
       readonly kind: "listed";

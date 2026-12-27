@@ -22,10 +22,6 @@ export async function elapseDuring<T>(ms: number, work: () => Promise<T>): Promi
   return settled;
 }
 
-/**
- * Ends fake time after one last frame. Base UI shares one animation frame among all its parts, and
- * one that is thrown away with the clock never runs, which hangs the file's next tests.
- */
 export function stopFakeTime() {
   if (!jest.isFakeTimers()) return;
   try {

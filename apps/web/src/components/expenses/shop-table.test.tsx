@@ -4,8 +4,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { expenses } from "@/data/resources/expenses";
 import { ShopTable } from "./shop-table";
 
-// The rows rise 3 px as they fade in, and a box that scrolls sideways also scrolls down, so a
-// scroller that let them overflow showed a vertical scrollbar that shifted the table for a moment.
 test("the Shops table's sideways scroller never scrolls down while its rows fade in", () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(expenses.shops.key({ scope: "orders", limit: 10, offset: 0 }), {

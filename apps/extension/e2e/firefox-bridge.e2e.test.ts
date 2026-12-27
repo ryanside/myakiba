@@ -76,7 +76,6 @@ describe("the extension in Firefox", () => {
         });
       }
       if (box === null) throw new Error("the Pick toggle never showed");
-      // The button sits at the start of its host, and its closed shadow root hides it from selectors.
       await firefox.click(mfc, box.x + 24, box.y + box.height / 2);
       const page = await myakibaPage();
 

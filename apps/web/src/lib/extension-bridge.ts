@@ -189,7 +189,6 @@ export function createExtensionBridge(
     const deadline = Date.now() + HELLO_TIMEOUT_MS;
     const hello = () => {
       if (Date.now() >= deadline) {
-        // An update orphans the old content script, which then stays silent until the page reloads.
         answer(status.kind === "outdated" ? status : { kind: "absent" });
         return;
       }

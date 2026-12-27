@@ -27,7 +27,6 @@ function amountCharacters(shown: string, { symbol, decimal }: MoneyStyle): strin
   });
 }
 
-/** Input methods write digits and separators in full width, and a dot as an ideographic full stop. */
 function halfWidth(text: string): string {
   return text
     .replaceAll(/[\uFF0C\uFF0E\uFF10-\uFF19]/g, (character) => character.normalize("NFKC"))

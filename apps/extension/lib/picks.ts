@@ -81,10 +81,6 @@ type PicksState = {
 
 export type Picks = ReturnType<typeof createPicks>;
 
-/**
- * The picks the user made, per browsing context, until myakiba's Add page collects them. Private-window picks live in
- * `session`, which the browser never writes to disk; the rest in `local`. Each area holds at most MAX_PICK_STORE_BYTES.
- */
 export function createPicks(deps: {
   readonly local: PickArea;
   readonly session: PickArea;

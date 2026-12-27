@@ -1,11 +1,6 @@
-/* Window chrome (window.tsx): browser and app, plus the Bar and Text
-   placeholders. */
-
 @layer stageshow {
   :where(.ss-window) {
     position: relative;
-    /* Where the lights sit: their center's distance from the window's top
-       (and from its left edge), and their size */
     --ss-lights-y: 19px;
     --ss-dot: 9px;
   }
@@ -20,14 +15,11 @@
   }
 
   .ss-window__bar {
-    /* A fixed height, so the traffic lights sit in the same place whether the
-       bar holds an address, a title or nothing. */
     display: flex;
     flex-shrink: 0;
     align-items: center;
     gap: 6px;
     height: 38px;
-    /* The lights sit as far from the left edge as from the top: (38 - 9) / 2 */
     padding: 0 calc(var(--ss-lights-y) - var(--ss-dot) / 2);
     background: var(--ss-chrome);
     border-bottom: 1px solid var(--ss-line);
@@ -36,7 +28,6 @@
   .ss-window__lights {
     display: flex;
     flex-shrink: 0;
-    /* macOS proportions: 12pt lights, 8pt apart */
     gap: 6px;
   }
 
@@ -67,8 +58,6 @@
     overflow: hidden;
     background: var(--ss-ink-1);
     border-radius: 6px;
-    /* Chrome type is the browser's, never the page's: small and quiet, whatever
-       size the page inside sets */
     color: var(--ss-text-faint);
     font-size: 10.5px;
     line-height: 1.4;
@@ -78,7 +67,6 @@
 
   .ss-window__title {
     flex: 1;
-    /* Optically centered: offsets the three dots on the left */
     margin-right: 36px;
     text-align: center;
     font-size: 13px;
@@ -101,8 +89,6 @@
     flex-shrink: 0;
   }
 
-  /* A line gives way in a row too narrow for it, never past its container
-     (Bar). Where it fits, nothing changes */
   .ss-bar[data-shrink] {
     flex-shrink: 1;
     min-width: 0;

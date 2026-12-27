@@ -114,7 +114,6 @@ function stubGridLayout(): void {
         height: TILE.height,
       });
     }
-    // dnd-kit fixes the drag overlay box, and the grid puts nothing else inside a fixed element.
     const box = this.parentElement;
     if (box?.style.position === "fixed") {
       const labelWidth = this.textContent === LONG_TITLE ? TILE.width * 3 : LABEL.width;

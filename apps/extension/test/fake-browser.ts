@@ -236,11 +236,6 @@ const WINDOWS = new Map([
   [OTHER_WINDOW, NORMAL],
 ]);
 
-/**
- * How a load shows before it commits. By default it commits at once. Chrome shows the old page as `url` and the new one as
- * `pendingUrl`. Firefox has no `pendingUrl`, so it shows only the old page, which is a blank one in a new tab. Firefox may
- * also call the tab complete, still on the old page, for a few polls before the load starts.
- */
 export type CommitStyle = "chrome" | "firefox" | "firefox-late";
 
 export const COMMIT_STYLES: readonly (readonly [string, CommitStyle | undefined])[] = [
@@ -319,7 +314,6 @@ function fakeTabs(
     return readable(tab.previousUrl) ? { ...idle, url: tab.previousUrl } : idle;
   }
 
-  /** Create and update answer before their load commits, even when the fake commits at once. */
   function started(tab: FakeTab): Tab {
     let answer: Tab = { ...seen(tab), status: "loading" };
     if (readable(tab.previousUrl)) answer = { ...answer, url: tab.previousUrl };

@@ -321,7 +321,6 @@ describe("a throttle turn", () => {
     expect(startedAt).toBeGreaterThanOrEqual(START + 2 * MINUTE + THROTTLE.minGapMs);
   });
 
-  // bun fails the test on an unhandled rejection, so these loads also prove the defect is never left unhandled.
   test("whose end of turn panics while it is booked reports it once and lets the next loads run", async () => {
     const { clock } = turns();
     const stored = memoryValue(OPEN_THROTTLE);

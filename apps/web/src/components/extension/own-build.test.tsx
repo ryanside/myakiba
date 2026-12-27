@@ -22,7 +22,6 @@ const { default: FAQsSection } = await import("@/components/homepage/faqs");
 const { HowItWorks } = await import("@/components/homepage/how-it-works");
 const { InstallAction } = await import("@/components/homepage/kit");
 
-// How it works plays a demo that waits on the page's fonts, which happy-dom does not have.
 Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { status: "loaded", ready: Promise.resolve() },

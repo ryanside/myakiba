@@ -14,7 +14,6 @@ function ClosingShelf() {
   if (narrow && !phone) {
     return <CubeStrip plan={CLOSING_STRIP} focus={focus} onFocus={setFocus} />;
   }
-  // In pixels, as the hooks above: a `md:` size moves with the browser's letter size.
   return (
     <div className="mx-auto aspect-[3/4.75] max-w-md min-[768px]:aspect-auto min-[768px]:h-80 min-[768px]:max-w-none min-[1024px]:h-[clamp(20rem,33vw,42rem)]">
       <CubeWall

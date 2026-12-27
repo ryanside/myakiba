@@ -18,7 +18,6 @@ await mock.module("@/lib/page-background", () => ({
   preparePageBackground: () => {},
   getPageBackground: () => {},
 }));
-// The entries are MDX files that only Vite can list.
 await mock.module("@/lib/changelog", () => ({ changelogEntries: [], formatChangelogDate: String }));
 
 const { Route: appRoute } = await import("@/routes/(app)/route");

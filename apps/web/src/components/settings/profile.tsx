@@ -23,7 +23,6 @@ type UsernameCheck =
   | { readonly kind: "taken" }
   | { readonly kind: "failed"; readonly message: string };
 
-// The server lowercases usernames and allows 3 to 30 of these characters.
 function usernameProblem(username: string): string | null {
   if (username.length < 3) return "Use at least 3 characters";
   if (username.length > 30) return "Use 30 characters or fewer";

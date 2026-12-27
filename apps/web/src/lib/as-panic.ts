@@ -7,10 +7,6 @@ export function asPanic(cause: unknown): Panic {
   return new Panic({ message: DEFECT_TEXT, cause });
 }
 
-/**
- * A declared failure stays itself. Anything else is a defect: a Panic, an UnhandledException,
- * whose message embeds what was thrown, an untagged error, a non-error.
- */
 export function asFailure<Failure>(cause: Failure): Failure | Panic {
   return isTaggedError(cause) && !Panic.is(cause) && !UnhandledException.is(cause)
     ? cause

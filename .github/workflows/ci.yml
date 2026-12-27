@@ -172,8 +172,6 @@ jobs:
       - name: Test
         run: bun run test tooling
 
-  # The main ruleset requires a check named Validate, so this job stands for the ones above.
-  # It runs even when one of them fails or is skipped, and passes only when all of them passed.
   validate-gate:
     name: Validate
     needs: [validate, test-web, test-server, test-db, test-packages, test-tooling]

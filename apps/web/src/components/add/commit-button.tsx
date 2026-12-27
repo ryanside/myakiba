@@ -65,9 +65,6 @@ export function CommitButton({
         onClick={handleCommit}
       >
         <span className={cn(FULL_LABEL, "max-w-[min(70vw,26rem)]")}>
-          {/* Two unseen copies size it: the label, free to break at any letter, asks for its whole
-          width, and the verb, which cannot break, is the least it takes. The shown label is cut
-          short to the room they get. */}
           <span
             aria-hidden="true"
             className={cn(SIZER, "whitespace-normal [overflow-wrap:anywhere]")}

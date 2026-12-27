@@ -53,7 +53,6 @@ export const item = pgTable(
     height: integer("height"),
     width: integer("width"),
     depth: integer("depth"),
-    // Unused. Removing it needs a DROP COLUMN step, because push stops to ask about lost data.
     mfcMetadataVersion: integer("mfc_metadata_version").notNull().default(0),
     contentLabel: text("content_label", { enum: CONTENT_LABELS }),
     mfcRatingId: integer("mfc_rating_id"),
@@ -161,7 +160,6 @@ export const entry_to_item = pgTable(
       "entry_to_item_material_percentage_check",
       sql`${t.materialPercentage} IS NULL OR (${t.materialPercentage} >= 0 AND ${t.materialPercentage} <= 100)`,
     ),
-    // Drizzle Kit 0.31 repeatedly rebuilds composite primary keys during push.
     uniqueIndex("entry_to_item_entry_id_item_id_idx").on(t.entryId, t.itemId),
     index("entry_to_item_item_id_entry_id_idx").on(t.itemId, t.entryId),
   ],

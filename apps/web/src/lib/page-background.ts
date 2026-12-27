@@ -28,8 +28,6 @@ const backgrounds: ReadonlyMap<string, string> = new Map([
 const plainDetailSections: ReadonlySet<string> = new Set(["orders"]);
 
 const decodeCap = 50;
-// Keeps one downloaded image per background for the page's lifetime, so the
-// browser holds its bytes in memory cache and a page change's decode skips disk.
 const downloads = new Map<string, HTMLImageElement>();
 
 export function getPageBackground(pathname: string) {

@@ -153,7 +153,6 @@ function useColumnSteps() {
   }, [reducedMotion, stop]);
 
   const inView = useCallback((at: Coordinates | null): Coordinates | null => {
-    // A drag event's own `delta` counts the board's scroll until the card changes column.
     pointer.current = at;
     const board = boardRef.current;
     if (!at || !board || board.scrollWidth <= board.clientWidth) return at;
@@ -237,8 +236,6 @@ function Kanban<T, TColumnId extends string = string>({
     (dragged) => {
       const args = { ...dragged, pointerCoordinates: inView(dragged.pointerCoordinates) };
 
-      // A pointer drag follows the pointer alone. The card's own rect moves with each column
-      // change, so testing it against the columns can send the card back and forth forever.
       const intersections = args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
       const overId = getFirstCollision(intersections, "id");
       if (overId === null) return [{ id: args.active.id }];

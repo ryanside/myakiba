@@ -41,7 +41,6 @@ type Scrub = {
   readonly out: Document;
   readonly firsts: ReadonlyMap<Element, (source: Element) => Element | null>;
   readonly itemObject: Element | null;
-  /** The parent of the `Releases…` field, whose unlabelled sibling fields hold further releases. */
   releasesParent: Element | null;
 };
 

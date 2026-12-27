@@ -46,7 +46,6 @@ export function createMfcTabs(deps: {
     context: Parameters<typeof inContext>[1],
   ): Promise<Result<number | null, TabQueryFailed>> {
     if (!borrowing) return Result.ok(null);
-    // Firefox finds no tab for a pattern with a port, so the query names the host alone and the origin is checked here.
     const open = await tabs.query({
       url: withoutPort(`${origins.mfc}/*`),
       status: "complete",

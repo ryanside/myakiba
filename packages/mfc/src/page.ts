@@ -105,7 +105,6 @@ function scanPage(html: string): PageMarkers {
   };
   let hiddenDepth = 0;
   let titleState: "before" | "inside" | "after" = "before";
-  // A signed-in menu reaches the parser scrubbed empty; a guest menu's first link is its sign-in handle.
   let userMenuOpened = false;
   const parser = new Parser({
     onopentag(name, attributes) {

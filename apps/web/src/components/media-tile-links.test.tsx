@@ -106,7 +106,6 @@ async function renderTiles(ui: ReactNode, viewMode: MediaViewMode) {
   );
 }
 
-// JPY formats in ja-JP, whose yen sign is "¥" in some ICU builds and the full-width "￥" in others.
 const PRICE = /^[¥￥]120$/;
 
 function expectTitleLink(title: string, href: string, viewMode: MediaViewMode) {

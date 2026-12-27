@@ -747,8 +747,6 @@ test.each([
   for (const element of container.querySelectorAll("*")) expect(hoverClasses(element)).toEqual([]);
 });
 
-// A backdrop filter gives every bar its own compositing layer, so the bars stay flat. Item Database,
-// Analytics, Expenses and Dashboard tiles have no control bar, and rows keep theirs inline.
 const SCREENS_WITH_BARS = SCREENS.filter(
   (screen) =>
     !["Item Database", "Analytics", "Expenses", "Dashboard"].some((prefix) =>

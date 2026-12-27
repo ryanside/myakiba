@@ -38,8 +38,6 @@ function fadeEdges(element: HTMLElement): void {
 export function startScrollFadeFallback(): () => void {
   if (CSS.supports("animation-timeline: scroll()")) return () => {};
 
-  // A list's content can grow or shrink inside a box whose size stays put, so its children are
-  // watched too.
   const resized = new ResizeObserver((entries) => {
     for (const { target } of entries) {
       const list = target.closest(FADING);

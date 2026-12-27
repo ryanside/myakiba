@@ -67,12 +67,6 @@ export function testDatabases() {
       open.push(database);
       return database;
     },
-    /**
-     * Postgres copies a template only while nothing is connected to it, so this closes it. It
-     * returns a copy of the database `fill` wrote: autovacuum analyzes a database by the changes
-     * it counted, and a copy starts with none, so the template keeps the catalog statistics `fill`
-     * saw and every database made from it plans a catalog read the same way.
-     */
     async legacyTemplate(
       fill: (sql: SQL) => Promise<void>,
       schema: readonly string[] = LEGACY_SCHEMA,

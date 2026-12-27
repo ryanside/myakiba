@@ -202,7 +202,6 @@ function followRowLink(event: MouseEvent<HTMLDivElement>): void {
   const link = row.querySelector<HTMLAnchorElement>("a[data-row-link]");
   if (!link) return;
   event.preventDefault();
-  // A scripted click can't open a window, so Shift opens a tab like the other modifiers.
   const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1;
   const previousTarget = link.getAttribute("target");
   if (newTab) link.setAttribute("target", "_blank");

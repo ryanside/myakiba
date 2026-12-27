@@ -15,8 +15,6 @@ import { routerOptions } from "./router-options";
 import { Route as rootRoute } from "./routes/__root";
 import { Route as indexRoute } from "./routes/index";
 
-// Browsers lay text out in a fallback face until its webfont arrives, then move it. Starting
-// Inter here, before the first route renders, lets the first layout use it.
 void loadFont('1em "Inter Variable"');
 startScrollFadeFallback();
 
@@ -55,11 +53,6 @@ const loadPages = addPagesLate(router, async () => {
   );
 });
 
-/**
- * Safari lays the first render out shorter for a moment, and would move a reader near the page's end up. The
- * router forgets any scroll from before its first render, and would open the page at its top on a reload or on
- * the way back.
- */
 function keepPlace() {
   const { style, scrollHeight } = document.body;
   style.minHeight = `${scrollHeight}px`;
@@ -78,8 +71,6 @@ function keepPlace() {
 if (router.history.location.pathname === "/") {
   await router.load();
   void noteEntrance();
-  // The router would send a reader who scrolls the markup already back to its top. Only a page that is opened
-  // again has a place to go back to.
   const [visit] = performance.getEntriesByType("navigation");
   const isNew = visit instanceof PerformanceNavigationTiming && visit.type === "navigate";
   if (isNew || window.scrollY > 0) router._scroll.next = false;

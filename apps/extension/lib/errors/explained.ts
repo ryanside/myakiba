@@ -13,6 +13,5 @@ export function explained<Tag extends string, Props extends object>(
       super({ ...props, message: explain(props) });
     }
   };
-  // The class passes every prop to `tagged`, which TS cannot follow into the fields of a generic Props.
   return Declared as ExplainedClass<Tag, Props>;
 }

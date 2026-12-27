@@ -10,7 +10,6 @@ const CACHE = path.join(homedir(), ".cache", "myakiba-e2e", `firefox-${VERSION}`
 const LISTEN_TIMEOUT_MS = 30_000;
 const VERIFIED = ".verified-sha512";
 
-/** `sha512` is the archive's digest from Mozilla's SHA512SUMS for this version, pinned here so a download is checked against a reviewed value, not a list the same host serves in the same run. */
 type Release = {
   readonly file: string;
   readonly sha512: string;

@@ -190,7 +190,6 @@ function OrderBarsChart({
       isLoading={isLoading}
       className="animate-data-in w-full h-full"
       chartProps={{
-        // Each bar is its own tab stop, so the surface is not one.
         accessibilityLayer: false,
         onMouseLeave: onChartLeave,
         margin: {

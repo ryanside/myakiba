@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN [EMAIL] | reset-link RUN [EMAIL] | psql RUN SQL | logs RUN | down RUN | list
-# Run from a myakiba checkout. up builds that checkout's db-push and server images and runs them against throwaway Postgres, Redis and S3
-# on one free 127.0.0.1 port. Every Docker resource carries the label verify-myakiba.run=RUN.
-# State and evidence live in ${VERIFY_HOME:-~/.cache/verify-myakiba}/RUN. down keeps evidence/.
 set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel 2>/dev/null || true)
@@ -83,7 +79,6 @@ up() {
   claim_port "$build"
   prefix=verify-$run
   # Cookies ignore ports, so each run needs a host of its own to stay signed in beside the others.
-  # The host comes from the port, not the run: the web bundle holds the URL, and a new URL rebuilds it.
   url=http://v$port.localhost:$port
   [ "$port" = 80 ] && url=http://v80.localhost
   printf '%s=%q\n' run "$run" prefix "$prefix" label "verify-myakiba.run=$run" port "$port" url "$url" \

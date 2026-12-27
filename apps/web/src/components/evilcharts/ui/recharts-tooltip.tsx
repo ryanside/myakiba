@@ -33,7 +33,6 @@ function ChartTooltipContent({
   }, [label, labelFormatter, payload, config]);
 
   if (!active || !payload?.length) {
-    // Empty tooltip - to prevent position getting 0.0 so it doesnt animate tooltip every time from 0.0 origin
     return <span className="p-4" />;
   }
 

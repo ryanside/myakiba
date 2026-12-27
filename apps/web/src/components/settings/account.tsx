@@ -47,7 +47,6 @@ const MIN_PASSWORD_MESSAGE = `Use at least ${MIN_PASSWORD_LENGTH} characters`;
 
 const settingsRoute = getRouteApi("/(app)/settings");
 
-// Better Auth sends a failed Google link back with one of these codes in `?error=`.
 const LINK_ERRORS = new Map([
   ["email_does_not_match", "That Google account uses a different email address."],
   [
@@ -56,7 +55,6 @@ const LINK_ERRORS = new Map([
   ],
 ]);
 
-// It sends a failed verification link back with one of these, in the same place.
 const EMAIL_ERRORS = new Map([
   ["TOKEN_EXPIRED", "That link has expired. Send a new email."],
   ["INVALID_TOKEN", "That link doesn't work. Send a new email."],
@@ -78,10 +76,7 @@ export function Account({ user }: { readonly user: User }) {
         <GoogleRow linkError={emailProblem === undefined ? error : undefined} />
       </SettingsGroup>
       <SettingsGroup title="Devices">
-        <Devices
-          // Better Auth types additional fields as strings, and the server only stores these enums.
-          dateFormat={user.dateFormat as DateFormat}
-        />
+        <Devices dateFormat={user.dateFormat as DateFormat} />
       </SettingsGroup>
       <SettingsGroup title="Danger zone">
         <DeleteAccount />

@@ -109,7 +109,6 @@ function PopoverMultiInputForm({
       inputs.map((input) => [input.name, moneyDraft(input.value, currency)]),
     ),
     onSubmit: async ({ value }) => {
-      // The popup still takes a press while it fades out.
       if (!isOpen) return;
       close();
       const changed = inputs.flatMap(({ name, value: opened }) => {

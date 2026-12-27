@@ -136,12 +136,6 @@ type ShownTile = {
   readonly bottom: number;
 };
 
-/**
- * The tiles in the window as the next frame paints them, and what they still wait for. A frame lays
- * out, then tells the page's observers of new sizes, then paints. A gallery moves its tiles when it
- * is told, and an observer made now is told after it. Between frames a picture can be complete while
- * the tiles below it stand where they stood before it came.
- */
 const tilesAsPainted = (page: Page) =>
   page.evaluate(async () => {
     await new Promise<null>((resolve) => {
@@ -353,7 +347,6 @@ async function expectUndoInPlace(
   const before = await placeOf(row);
   const top = await scrollY();
   await row.getByRole("button", { name: "Open menu" }).click();
-  // Playwright's own click scrolls the page to the menu first in Firefox and WebKit.
   await page.getByRole("menuitem", { name: deleteOne }).dispatchEvent("click");
   await counted.deleted();
   await page.getByRole("button", { name: "Undo" }).waitFor();

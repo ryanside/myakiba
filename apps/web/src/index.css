@@ -65,7 +65,6 @@
   --font-orbitron: "Orbitron Variable", ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, monospace;
 
-  /* The colors collectors know from MyFigureCollection. Do not change one for contrast, on the dark theme either. */
   --category-accessories: #808080;
   --category-action-dolls: #0080ff;
   --category-prepainted: green;

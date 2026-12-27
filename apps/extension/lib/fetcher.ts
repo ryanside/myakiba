@@ -113,11 +113,6 @@ type ItemContext = {
   readonly signal: AbortSignal;
 };
 
-/**
- * What a failed page fetch says about its tab. The browser's error page keeps the MFC URL, so an owned tab whose collector
- * failed is closed rather than reused. A page that never came back from a borrowed tab is the tab's fault, so it is tried
- * once more in one of the extension's own.
- */
 const AFTER_PAGE_FAILURE = {
   CollectorInjectionFailed: { closeOwned: true, retryOwned: true },
   CollectorAnswerInvalid: { closeOwned: true, retryOwned: true },

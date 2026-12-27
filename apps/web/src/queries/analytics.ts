@@ -31,7 +31,6 @@ export type AnalyticsSectionRelationshipValue = AnalyticsSectionRelationshipsDat
 export type AnalyticsSectionRelationshipPreviewItem =
   AnalyticsSectionRelationshipValue["previewItems"][number];
 
-/** Content blockers can reject a request URL that ends in `/events`. */
 function getAnalyticsSectionApiPath(sectionName: AnalyticsSection) {
   return sectionName === "events" ? "section-entries" : sectionName;
 }

@@ -46,7 +46,6 @@ function racingAbort<T>(put: Promise<T>, signal: AbortSignal): Promise<T> {
   return Promise.race([put, aborted]);
 }
 
-/** S3 refuses a put with `If-None-Match: *` when an object is already at its key. */
 const isAlreadyStored = (cause: unknown) =>
   cause instanceof S3ServiceException && cause.$metadata.httpStatusCode === 412;
 

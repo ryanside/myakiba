@@ -26,7 +26,6 @@ export const ownedTabSchema = z
 export type OwnedTab = z.output<typeof ownedTabSchema>;
 
 const POLL_MS = 50;
-/** Firefox may call a tab complete on the page it showed before, for a moment before its load starts. */
 const LOAD_START_MS = 2000;
 
 export function inContext(tab: Tab, context: TabContext): boolean {
@@ -54,10 +53,6 @@ type Load = {
   readonly startedAt: number;
 };
 
-/**
- * A 204 or a download ends a load back on `urlAtStart`, so a load seen loading has ended once it is complete. A browser
- * hides the URL of a page outside the host permissions, so that page reads as no URL at all.
- */
 function endOf({ urlAtStart, startedAt }: Load, clock: Clock): (tab: Tab) => boolean {
   let seenLoading = false;
   return (tab) => {
@@ -81,10 +76,6 @@ export function ownedTab(deps: {
 }) {
   const { tabs, clock, origin, throttle, turnMs } = deps;
   const record = remembered(deps.record, null);
-  /**
-   * A claim clears the record, but a step that awaited the browser meanwhile checks this before it writes the record or
-   * touches the tab. Browsers never reuse a tab id, so a claim is never cleared.
-   */
   const claimed = new Set<number>();
 
   const stopped = () => new MfcLoadTimedOut({ timeoutMs: turnMs });

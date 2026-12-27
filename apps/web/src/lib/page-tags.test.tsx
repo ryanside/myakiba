@@ -11,7 +11,6 @@ const ENTRY = {
   summary: "Orders load as you scroll.",
   cover: { src: "/orders-light.webp", alt: "The Orders page" },
 };
-// Vite collects the changelog's files, which Bun cannot do.
 await mock.module("@/lib/changelog", () => ({
   changelogEntries: [ENTRY],
   formatChangelogDate: String,

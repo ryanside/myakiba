@@ -68,7 +68,6 @@ export function normalizeMfcDate(dateStr: string): MfcDate | null {
     : null;
 }
 
-/** Postgres has no year 0, and MFC prints no release year before 1000. */
 const EARLIEST_MFC_YEAR = 1000;
 
 function mfcDate(

@@ -41,7 +41,6 @@ const holdAllButOneConnection = () =>
       db.$client.reserve({ signal: AbortSignal.timeout(5000) }),
     ),
   );
-/** Every read of the table then waits for the pause lock, after its statement took a snapshot. */
 const pauseReadsOf = async (table: string) => {
   await db.execute(`ALTER TABLE "${table}" RENAME TO "${table}_rows"`);
   await db.execute(

@@ -17,7 +17,6 @@ export function motionEase(token: EaseToken) {
     : undefined;
 }
 
-/** A change this soon after a key press is that key's doing. A held Space fires its click on release. */
 const KEY_WINDOW_MS = 500;
 
 let lastKeyAt = Number.NEGATIVE_INFINITY;

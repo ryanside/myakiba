@@ -42,14 +42,6 @@ function written(columns: readonly string[]): string {
   return `(TG_OP = 'INSERT' OR ${columns.map((c) => `NEW.${c} IS DISTINCT FROM OLD.${c}`).join(" OR ")})`;
 }
 
-/**
- * A child guard checks the row it writes against its parents. A parent it cannot see fails the
- * check, so a parent committed by another transaction after the check began never passes it.
- * KEY SHARE holds the parent until the write commits, as a foreign key check does: a parent
- * deleted while the guard waits for it fails the check, even if its id is reissued.
- * It checks only the columns the write changes: a cascade that clears release_id, or deletes the
- * row's Item first, then has nothing to look up.
- */
 const CHILD_GUARDS = {
   collection: `
     IF TG_OP = 'UPDATE' AND NEW.user_id IS DISTINCT FROM OLD.user_id THEN
@@ -132,12 +124,6 @@ const GUARDS_SQL = [
   ),
 ].join("\n");
 
-/**
- * Creates or replaces the triggers that keep every reference to an Item, Item Entry, List,
- * Collection Item or Order with its owner. drizzle-kit push does not read triggers, so db-push
- * runs this after every push.
- * Idempotent, and atomic: one statement batch, which Postgres runs as one transaction.
- */
 export async function installOwnerGuards(sql: SQL): Promise<void> {
   await sql.unsafe(GUARDS_SQL);
 }

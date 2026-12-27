@@ -40,7 +40,6 @@ function SignInAgainButton() {
   );
 }
 
-/** Better Auth allows some account changes only within a day of signing in. */
 export function FreshSignInNotice({
   title,
   description,

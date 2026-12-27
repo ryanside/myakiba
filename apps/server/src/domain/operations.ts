@@ -132,10 +132,6 @@ type NoPanic<E> = [Extract<E, Panic>] extends [never]
   ? unknown
   : { readonly fix: "throw a defect with panic(...); never return a Panic as an Err" };
 
-/**
- * A body's return type is `R & Checked<…>`: TS infers R from the body, then checks the
- * body against the intersection. A failed check names its fix as a missing `fix` property.
- */
 type Checked<Answer, E, D> = Literal<InferOk<Answer>> & Handled<E, D> & NoPanic<E>;
 
 export type AnyOp = Op<never, unknown, AnyFailure, string>;

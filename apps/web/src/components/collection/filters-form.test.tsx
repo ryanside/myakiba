@@ -20,7 +20,6 @@ function renderFilters(
   client.setQueryData(["vocabulary"], { shops: [], tags: [], scales: [] });
   client.setQueryData(["entry-uses"], suggested);
   if (refetchFailed) {
-    // A refetch that failed keeps the last counts beside its error.
     client
       .getQueryCache()
       .find({ queryKey: ["entry-uses"] })

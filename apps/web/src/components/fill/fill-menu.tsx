@@ -352,8 +352,6 @@ export function FillMenu<Field extends FillFieldId>({
                   disabled={selected === 0}
                   onClick={() => {
                     setChosen({ group: key, field });
-                    // The button that held focus just left and the popup takes focus for a moment,
-                    // so the field it opened takes focus after that.
                     setTimeout(() => {
                       const target =
                         document.querySelector<HTMLElement>(`[id="fill-${field}"]`) ??

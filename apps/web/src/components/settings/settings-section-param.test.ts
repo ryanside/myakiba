@@ -6,7 +6,6 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 
-// The changelog collects its entries with Vite's import.meta.glob, which bun cannot run.
 await mock.module("@/lib/changelog", () => ({
   changelogEntries: [],
   formatChangelogDate: (value: string) => value,

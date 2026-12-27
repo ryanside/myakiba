@@ -38,7 +38,6 @@ export function PopoverDatePickerCell({
   const dateValue = value ? parseDateOnly(value) : undefined;
 
   const handleSelect = async (date: Date | undefined): Promise<void> => {
-    // The popup still takes a press while it fades out, and a second one on a day clears it.
     if (!isOpen) return;
     setIsOpen(false);
     const picked = date ? format(date, "yyyy-MM-dd") : null;

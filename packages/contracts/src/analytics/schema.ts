@@ -8,10 +8,6 @@ export const analyticsSectionSchema = z.enum(ANALYTICS_SECTIONS);
 
 export const ANALYTICS_LEADERBOARD_SIZE = 5;
 
-/**
- * Content blockers can reject a request URL that ends in `/events`.
- * The client sends `section-entries` for the `events` section.
- */
 export const analyticsSectionParamSchema = z.object({
   sectionName: z
     .union([analyticsSectionSchema, z.literal("section-entries")])

@@ -54,11 +54,6 @@ function nextDataCell(from: HTMLElement): HTMLElement | undefined {
   return undefined;
 }
 
-/**
- * Spreadsheet keys over a real table. Left and Right walk the row's controls, Up and Down keep the
- * column, Enter moves on from an input or a closed select. Keys pressed in a portaled popup bubble
- * here through React but are not inside the table, so they stay the popup's.
- */
 export function onTableKeys(event: KeyboardEvent<HTMLElement>) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const grid = event.currentTarget;

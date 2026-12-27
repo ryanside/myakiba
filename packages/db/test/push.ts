@@ -37,7 +37,6 @@ export const COLLECTION_KEY_INDEXES = [
 
 export const COVERED_LINK_INDEX = [`DROP INDEX "entry_to_item_item_id_idx"`];
 
-/** Pushes the app schema as push-schema.ts does: no TTY, so any prompt fails. */
 export async function pushSchema(url: string) {
   const child = Bun.spawn(
     [

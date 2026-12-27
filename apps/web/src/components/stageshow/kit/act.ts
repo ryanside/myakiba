@@ -8,11 +8,6 @@ import { EMPTY, nameOf, rectOf } from "./measure";
 import type { Point, Rect, Target } from "./measure";
 import { clamp, easeInOutCubic, hash, warn } from "./util";
 
-// The script API: the act a demo's script is handed each run. It drives the
-// scene state and the cursor, measures targets, and stops the moment its
-// signal aborts (the stage left the screen, or the layout changed).
-
-/** A patch to scene state, or a function of the current state that returns one. */
 type Patch<S> = Partial<S> | ((s: S) => Partial<S>);
 
 const CURSOR_READ_MS = 80;
@@ -22,20 +17,10 @@ const isUpdater = <S>(patch: Patch<S>): patch is (s: S) => Partial<S> =>
   typeof patch === "function";
 
 export interface Act<S> {
-  /** Merge a patch into scene state. Resolves once it has painted, so rects are fresh. */
   set: (patch: Patch<S>) => Promise<void>;
-  /** Like set, without waiting. For per-frame updates inside drag. */
   put: (patch: Patch<S>) => void;
   wait: (ms: number) => Promise<void>;
-  /** Where a target is now, in stage pixels. */
   rect: (name: string) => Rect;
-  /**
-   * Move the cursor in a hand-like arc. Hovering a target marks it data-hover.
-   * `path` sets the route in stage coordinates (eased 0 to 1 progress, from
-   * `from` to `to`) instead of the shallow arc: a hand running
-   * along a chart line. `onMove(at, from, t)` gets each point on the way, as drag's does, for anything
-   * that follows the pointer (a scrubbed day, a hover readout).
-   */
   moveCursor: (
     to: Target,
     opts?: {
@@ -44,50 +29,26 @@ export interface Act<S> {
       onMove?: (at: Point, from: Point, t: number) => void;
     },
   ) => Promise<void>;
-  /**
-   * Move (if given a target) and press. `double` presses twice, as a double
-   * click does (open a file, select a word).
-   */
   click: (to?: Target, opts?: { double?: boolean }) => Promise<void>;
-  /**
-   * Apply a patch with transitions off, for resets nothing on screen should
-   * explain. Pass a target name to switch transitions off only inside it.
-   */
   snap: (patch: Patch<S>, scope?: string) => Promise<void>;
-  /**
-   * Show a keystroke as keycaps: 'cmd+k', 'enter', 'shift+cmd+p'. Resolves
-   * as the key comes back up, the moment an app would react; the caps fade
-   * on their own.
-   */
   key: (combo: string) => Promise<void>;
-  /**
-   * Start fn for each item, `gap` ms apart (60 by default), and wait for them all. Staggered
-   * starts read as organic where a single block reads as mechanical.
-   */
   stagger: <T>(
     items: T[],
     fn: (item: T, i: number) => Promise<void> | void,
     gap?: number,
   ) => Promise<void>;
-  /** Name the current beat. Sets data-mark on the stage so a film can start there (film.mjs --at). */
   mark: (name: string) => void;
-  /** Type text into a string key of state, one character at a time, `interval` ms apart on average (35 by default). */
   type: (key: keyof S, text: string, opts?: { interval?: number }) => Promise<void>;
-  /** Press, hold and move in the same shallow, hand-like arc as moveCursor(), reporting each frame. The cursor
-   * dips as it presses and closes into the grab hand at the bottom of the dip, and opens on release by itself:
-   * don't switch to 'grab' before a drag, a hovering cursor is never a fist. */
   drag: (
     to: Target,
     onMove?: (at: Point, from: Point, t: number) => void,
     opts?: { duration?: number },
   ) => Promise<void>;
-  /** 'wide' or 'compact': which design is showing, so a script can aim or pace per layout. */
   readonly layout: Layout;
 }
 
 export type Script<S> = (act: Act<S>) => Promise<void>;
 
-/** Thrown into a script when its stage stops it: it left the screen, or the layout changed. */
 export class StoppedError extends Error {
   constructor(message = "The stage stopped this run") {
     super(message);
@@ -95,10 +56,6 @@ export class StoppedError extends Error {
   }
 }
 
-// A beat started without await (a move alongside other beats) rejects with
-// StoppedError when the stage stops; that is expected, so it must not
-// surface as an unhandled rejection. Any other error is reported here, since
-// nobody may be awaiting it. Awaited calls still see the rejection.
 const settle = async (out: Promise<void>) => {
   try {
     await out;
@@ -107,14 +64,12 @@ const settle = async (out: Promise<void>) => {
   }
 };
 const watched = (out: Promise<void>) => {
-  // settle never rejects, so void loses nothing here
   void settle(out);
   return out;
 };
 
 type Ref<T> = { current: T };
 
-/** What an act works with: the stage's elements, refs and setters, read when the act is made. */
 export interface ActEnv<S> {
   rootRef: { readonly current: HTMLDivElement | null };
   cursorRef: { readonly current: HTMLDivElement | null };
@@ -149,8 +104,6 @@ const isNear = (el: Element, x: number, y: number) => {
   );
 };
 
-// Each run gets its own act, bound to its own signal, so a canceled run can
-// never pick up the next run's signal and keep going.
 export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
   const {
     rootRef,
@@ -175,8 +128,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
   const check = () => {
     if (signal.aborted) throw new StoppedError();
   };
-  // Both clocks belong to this run. A settled wait releases its listener;
-  // abort cancels the pending work before another run can take over.
   const pause = <T>(schedule: (done: () => void) => T, cancel: (id: T) => void) =>
     new Promise<void>((resolve, reject) => {
       check();
@@ -194,8 +145,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     });
   const frame = () => pause((done) => requestAnimationFrame(done), cancelAnimationFrame);
   const wait = (ms: number) => pause((done) => setTimeout(done, ms / speed), clearTimeout);
-  // Release transient DOM/ref state synchronously on abort. The guarded
-  // finally call cannot then clear a new run's press or drag ownership.
   const own = (release: () => void) => {
     let live = true;
     const done = () => {
@@ -218,18 +167,12 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       await frame();
     }
   };
-  // Hover is the target and every data-target around it, as in a browser:
-  // a row stays hovered while the cursor is on a button inside it.
   const chain = (el: HTMLElement | null) => {
     const out: HTMLElement[] = [];
     for (let n = el; n && n !== rootRef.current; n = n.parentElement)
       if ("target" in n.dataset) out.push(n);
     return out;
   };
-  // Kind from what's under the cursor, as a real one works: any element
-  // marked data-cursor="hand" | "ibeam" | ... sets the kind while the cursor
-  // is over it, switching the moment it crosses the edge. Stages that mark
-  // nothing keep the kind the script sets.
   let moving = false;
   let lastRead = 0;
   const auto = (p: Point) => {
@@ -239,20 +182,12 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     if (moving && now - lastRead < CURSOR_READ_MS) return;
     lastRead = now;
     const marked = root.querySelectorAll<HTMLElement>("[data-cursor]");
-    // A stage that never marks anything keeps the script's kind. One that
-    // did falls back to the pointer once its marked elements are gone, so
-    // a hand doesn't outlive the thing it was over.
     if (!marked.length && !autoUsed.current) return;
     if (marked.length) autoUsed.current = true;
     const box = root.getBoundingClientRect();
     const s = box.width / root.offsetWidth || 1;
     const windowX = box.left + p.x * s;
     const windowY = box.top + p.y * s;
-    // Only a marked element, or something in it, can give another kind, so
-    // away from all their boxes the hit test below, which restyles part of
-    // the stage twice, is skipped. A child counts too, since it can stick out
-    // of the marked box. The slack is for the browser, which rounds a box to
-    // whole pixels before the stage and the demo scale it up.
     const near = [...root.querySelectorAll("[data-cursor], [data-cursor] *")].some((n) =>
       isNear(n, windowX, windowY),
     );
@@ -261,14 +196,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       return;
     }
     let next: CursorKind = "pointer";
-    // What is actually on top under the point decides, as a real pointer
-    // works: a button in a popover over a text area is not text. Walk up
-    // from the topmost element to the nearest marked one.
-    // Every layer, with pointer-events switched on for the test: demos turn
-    // them off on overlays (a menu, margin buttons), and the cursor must
-    // still read what is visibly on top, not the text beneath it. Layers
-    // that are see-through (faded out) are skipped. Only the elements that
-    // have them off are marked, so the rest of the stage is not restyled.
     const off = [...root.querySelectorAll<HTMLElement>(":not(.ss-cursor, .ss-cursor *)")].filter(
       (el) => getComputedStyle(el).pointerEvents === "none",
     );
@@ -277,9 +204,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     for (const el of off) delete el.dataset.hit;
     const top = stack.find((el) => {
       if (!root.contains(el) || el.closest(".ss-cursor, .ss-keys")) return false;
-      // A layer that turned pointer-events off counts only where it is a
-      // control or a target; a bare overlay (connectors, a flight layer)
-      // must not cover what is under it
       if (getComputedStyle(el).pointerEvents === "none" && !el.closest(`${CONTROL}, [data-target]`))
         return false;
       let o = 1;
@@ -291,28 +215,22 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       return o > 0.15;
     });
     if (top) {
-      // A control inside a marked area (a button over text) is the pointer
-      // again unless it's marked itself, as on a real screen
       const n = top.closest<HTMLElement>(CONTROL);
       next =
         n && root.contains(n) && n.dataset.cursor ? (n.dataset.cursor as CursorKind) : "pointer";
       if (next !== kindRef.current) setKind(next);
       return;
     }
-    // Off screen (nothing to hit-test): judge by boxes alone
     marked.forEach((n) => {
       const r = n.getBoundingClientRect();
       const x = (r.left - box.left) / s;
       const y = (r.top - box.top) / s;
-      // Later (inner) matches win, so a link inside a text block is a hand
       if (p.x >= x && p.x <= x + r.width / s && p.y >= y && p.y <= y + r.height / s)
         next = n.dataset.cursor as CursorKind;
     });
     if (next !== kindRef.current) setKind(next);
   };
   autoRef.current = auto;
-  // A run starts in the kind of what the cursor rests on, so a loop's first
-  // frame matches its last
   if (!dragging.current) auto(pos.current);
   const hover = (el: HTMLElement | null) => {
     if (hovered.current === el) return;
@@ -321,7 +239,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     for (const n of next) n.dataset.hover = "";
     hovered.current = el;
   };
-  // Stage keeps the last key row through resets; a new Act must not reuse its identity.
   let keyId = keysRef.current.id;
   const targetEl = (t: Target) => {
     const name = nameOf(t);
@@ -339,8 +256,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     put(patch);
     await frame();
     await frame();
-    // The scene changed under a still pointer: a button that left, a menu
-    // that opened. Re-read what is under it now, as a real cursor would
     autoRef.current?.(pos.current);
     check();
   };
@@ -369,11 +284,8 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       hover(targetEl(to));
       return;
     }
-    // Leave hover only on what the cursor actually leaves: moving from a
-    // row onto a button inside it keeps the row hovered all the way
     const dest = chain(targetEl(to));
     hover(chain(hovered.current).find((n) => dest.includes(n)) ?? null);
-    // A hand travels in a shallow arc, quicker over short hops
     const ms = opts?.duration ?? clamp(260 + dist * 0.9, 300, 650);
     const bow = Math.min(dist * 0.08, 24);
     const nx = -(end.y - from.y) / dist;
@@ -461,7 +373,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     await wait(140);
     check();
     setKeys({ id, caps, show: true, down: false });
-    // The caps linger and fade without holding up the script.
     const fade = async () => {
       try {
         await wait(600);
@@ -471,7 +382,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       }
       if (keyId === id && !signal.aborted) setKeys({ id, caps, show: false, down: false });
     };
-    // fade reports its own errors, so void loses nothing here
     void fade();
   };
 
@@ -498,7 +408,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     for (let i = 0; i <= text.length; i++) {
       check();
       setState((s) => ({ ...s, [field]: text.slice(0, i) }));
-      // Uneven but repeatable rhythm, so every loop types the same way
       await wait(interval * (0.7 + 0.6 * hash(i)));
     }
   };
@@ -509,8 +418,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     const end = aim(to);
     const dist = Math.hypot(end.x - from.x, end.y - from.y);
     hover(null);
-    // The hand closes only while the button is held, as a real cursor's
-    // does: on press here, and back to what it was on release.
     const before = kindRef.current;
     dragging.current = true;
     const cursorEl = cursorRef.current;
@@ -519,8 +426,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       delete cursorEl?.dataset.pressed;
     });
     try {
-      // The press dips first and the hand closes at the bottom of it, so
-      // the change of shape sits inside the press
       if (cursorEl) cursorEl.dataset.pressed = "true";
       await wait(60);
       check();
@@ -528,8 +433,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
       await wait(70);
       check();
       delete cursorEl?.dataset.pressed;
-      // Carried by a hand: the same shallow arc and ease as a move, a little
-      // slower for the weight, never a ruler-straight slide
       const bow = Math.min(dist * 0.06, 18);
       const nx = dist ? -(end.y - from.y) / dist : 0;
       const ny = dist ? (end.x - from.x) / dist : 0;
@@ -540,8 +443,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
           x: from.x + (end.x - from.x) * e + nx * lift,
           y: from.y + (end.y - from.y) * e + ny * lift,
         };
-        // The cursor and whatever follows it (a card, a selection) paint in
-        // the same frame: render the scene now, not a frame behind
         flushSync(() => onMove?.(at, from, t));
         placeAt(at);
       });
@@ -550,7 +451,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
     } finally {
       release();
     }
-    // What's under the cursor now decides (the thing it was over may have moved or gone)
     autoRef.current?.(end);
   };
 
@@ -571,7 +471,6 @@ export function createAct<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> {
   };
 }
 
-// A loop that doesn't end where it began jumps on every repeat.
 export function checkSeam<S extends object>(end: S, initial: S, at: Point, rest: Point | null) {
   const ends = new Map(Object.entries(end));
   const changed = Object.entries(initial)

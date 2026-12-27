@@ -1,5 +1,4 @@
 import "@/components/demos/look.css";
-// It registers a property, and the browser restyles a whole page that such a stylesheet joins later.
 import "@/components/demos/command-menu/command-menu.css";
 import { Analytics } from "@/components/homepage/analytics";
 import { Closing } from "@/components/homepage/closing";

@@ -104,7 +104,6 @@ export function AddSearch({
                 className="text-ellipsis"
               />
             </div>
-            {/* Keeps focus in the input when a result or the footer is clicked. */}
             <div
               role="presentation"
               className="flex max-h-[min(26rem,55dvh)] flex-col overflow-hidden"

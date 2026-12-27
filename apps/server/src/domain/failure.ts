@@ -43,7 +43,5 @@ export function Failure<
       super({ ...fields, message: isMessageOf(message) ? message(fields) : message });
     }
   };
-  // The class carries `category` and builds `message` from `message`, so its instances are
-  // these literal types; TS cannot follow the literals through the class expression.
   return Declared as FailureClass<Tag, C, M, A>;
 }

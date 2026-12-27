@@ -38,7 +38,6 @@ type FieldReader = (field: Cheerio<Element>, fields: ItemFields, $: CheerioAPI) 
 const INT4_MAX = 2_147_483_647;
 const BULLET = "\u2022";
 
-// A lookbehind lets a repeated run match only from where the run starts, so a long run is scanned once.
 const PATTERNS = {
   height: /H=([\d,]+)mm/,
   width: /W=([\d,]+)mm/,
@@ -159,11 +158,6 @@ function readRelease($release: Cheerio<Element>, $: CheerioAPI, fields: ItemFiel
   });
 }
 
-/**
- * MFC writes a release's barcode after a bullet that follows its price, usually as a link. With no
- * price there may be no bullet, so then the barcode is the value's last link other than its date,
- * when that link reads like one.
- */
 function readBarcode(value: Cheerio<Element>, $: CheerioAPI, fields: ItemFields): string | null {
   const after: string[] = [];
   for (const node of value.contents()) {

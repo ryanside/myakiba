@@ -334,7 +334,6 @@ test(
   async () => {
     const { sql, url } = await databases.create(await mainTemplate());
     const seen = await whatUsersSee(sql);
-    // A table the schema does not declare, holding a row, makes push ask before dropping it.
     await sql`CREATE TABLE stray (id integer)`;
     await sql`INSERT INTO stray VALUES (1)`;
 

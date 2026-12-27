@@ -18,8 +18,6 @@ const CARD_PLACEMENT_CLASS_NAME = cn(FLOATING_CLASS_NAME, "[--inset:--spacing(3)
 const ROW_PLACEMENT_CLASS_NAME =
   "mr-1.5 gap-0 p-0 [--controls-radius:12px] pointer-coarse:[--controls-radius:13px]";
 
-// The square ::before and the square selection root make the whole control box clickable, so
-// rounded corners leave no dead space between adjacent controls.
 const controlBaseClassName =
   "relative size-8 cursor-pointer rounded-[calc(var(--controls-radius)-var(--controls-pad))] border-transparent bg-transparent shadow-none [--press-scale:var(--press-scale-text)] before:absolute before:-inset-px focus-visible:border-transparent focus-visible:ring-2";
 

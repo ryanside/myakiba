@@ -4,7 +4,6 @@ import { Viewer } from "@/domain/viewer";
 
 type Session = Awaited<ReturnType<typeof auth.api.getSession>>;
 
-// A route inside privateApi can also set `auth: true`, so the macro can run twice for one request.
 const sessions = new WeakMap<Request, Promise<Session>>();
 
 export const betterAuth = new Elysia({ name: "better-auth" }).macro({

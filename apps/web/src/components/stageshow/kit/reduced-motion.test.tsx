@@ -6,7 +6,6 @@ import { Stage } from "./stage";
 
 const setPrefersReducedMotion = stubReducedMotion();
 stubLoadedFonts();
-// Every stage is on screen, so one that may move starts its script at once.
 let onScreen: ReturnType<typeof stubOnScreen>;
 
 beforeEach(() => {
@@ -35,8 +34,6 @@ function renderDemo(script: () => Promise<void>) {
   );
 }
 
-// The app reduces motion when the device asks or its own Reduce motion switch
-// is on (hooks/use-appearance.ts). The demos must follow the same rule.
 describe("stageshow reduced motion", () => {
   test.each([
     ["the app's switch", () => localStorage.setItem("appearance:reduceMotion", "true")],

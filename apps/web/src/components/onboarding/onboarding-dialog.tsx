@@ -105,7 +105,6 @@ type OnboardingProviderProps = {
 
 function OnboardingProvider({ children }: OnboardingProviderProps) {
   const { session } = appRouteApi.useRouteContext();
-  // Sessions from before the column existed have no key and count as onboarded.
   const isNewAccount = session.user.hasSeenOnboarding === false;
   const { reopenAtExtensionStep, setExtensionStepOpen } = useOnboarding();
   const [open, setOpen] = useState(isNewAccount || reopenAtExtensionStep);

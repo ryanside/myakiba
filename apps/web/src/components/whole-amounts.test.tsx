@@ -15,7 +15,6 @@ import { MaskInput } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
 import { collectionItem } from "../../test/collection-item";
 
-/** Intl puts a no-break space beside some symbols, and some ICU builds write a full-width yen sign. */
 const shown = (input: HTMLInputElement) =>
   input.value.replaceAll("\u00A0", " ").replaceAll("\uFFE5", "\u00A5");
 

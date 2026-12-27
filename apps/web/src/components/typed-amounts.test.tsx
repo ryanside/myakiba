@@ -12,7 +12,6 @@ import { formSubmitHandler } from "@/lib/form-submit";
 import { getCurrencyLocale } from "@/lib/locale";
 import { acceptedMoneyToMinorUnits } from "@/lib/money-input";
 
-/** ICU builds differ: no-break spaces, a full-width yen sign, and a curly apostrophe in Swiss francs. */
 const plain = (text: string) =>
   text
     .replaceAll(/[\u00A0\u202F]/g, " ")
@@ -312,7 +311,6 @@ for (const [name, interrupt] of [
   });
 }
 
-/** What a browser does while an input method composes: it writes each step into the field itself. */
 function compose(input: HTMLInputElement, steps: readonly string[]) {
   const start = input.selectionStart ?? 0;
   const before = input.value.slice(0, start);

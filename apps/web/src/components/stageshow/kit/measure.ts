@@ -1,14 +1,5 @@
-// Measuring: where things are, in stage pixels. Targets and rects for the
-// script API, the drawn scale that turns screen pixels into stage pixels,
-// and the rect math the stage and script share.
-
 export type Point = { x: number; y: number };
 export type Rect = { x: number; y: number; width: number; height: number };
-/**
- * A target is the name in an element's data-target (aimed at its center), a
- * named element with x and y as fractions of its box ({ at: 'apply', x: 0.8, y: 0.7 }),
- * or a point in stage pixels.
- */
 export type Target =
   | string
   | Point
@@ -19,11 +10,9 @@ export const EMPTY: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
 const isName = (t: Target): t is string => typeof t === "string";
 
-/** A named element with x and y as fractions of its box. */
 export const isAnchor = (t: Target): t is { at: string; x: number; y: number } =>
   typeof t === "object" && "at" in t;
 
-/** One value per layout: `{ wide, compact }`. */
 export const isPerLayout = <T>(v: T | { wide: T; compact: T }): v is { wide: T; compact: T } =>
   typeof v === "object" && v !== null && "wide" in v;
 
@@ -32,8 +21,6 @@ export const nameOf = (t: Target) => {
   return "at" in t ? t.at : null;
 };
 
-// Reuse one stage read while measuring a collection of targets. A fresh
-// snapshot on each pass still includes parent Camera/Phone transforms.
 export function stageSpace(root: HTMLElement, fallback: number) {
   const bounds = root.getBoundingClientRect();
   return {
@@ -53,7 +40,6 @@ export function rectOf(
 ): Rect {
   const b = el.getBoundingClientRect();
   const { scale } = space;
-  // From the inside of the stage's border, where its absolute children are placed
   return {
     x: (b.left - space.left) / scale - space.borderX,
     y: (b.top - space.top) / scale - space.borderY,
@@ -62,10 +48,6 @@ export function rectOf(
   };
 }
 
-// A target's box as rect() hands it to the scene: where it is drawn, but
-// without a scale of its own (a button's press, a hover lift). Anything
-// placed from it (a popover under a button) would otherwise shift by a
-// fraction of a pixel for every press and settle back after
 export function targetRectOf(
   root: HTMLElement,
   el: HTMLElement,

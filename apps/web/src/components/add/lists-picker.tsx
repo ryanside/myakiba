@@ -236,7 +236,6 @@ function triggerLabel(chosen: readonly ChosenList[]): string {
   return chosen.length === 1 ? first.title : `${chosen.length} Lists`;
 }
 
-/** Whether `element` shows: a container query hides or shows it, so only its size can tell. */
 function useShown(element: HTMLElement | null): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {

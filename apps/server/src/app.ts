@@ -59,11 +59,6 @@ const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 const WEB_ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com/beacon.min.js/";
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gu;
 
-/**
- * Images allow any `https:` source because a custom Item's picture may be any URL. The charts,
- * Base UI and index.html add `<style>` elements, so styles need `'unsafe-inline'`. The homepage's
- * file carries the letters of its first paint, so fonts allow `data:`.
- */
 function contentSecurityPolicy(html: string): string {
   const hashes = [...html.matchAll(INLINE_SCRIPT)].map(
     ([, script = ""]) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`,
@@ -101,7 +96,6 @@ function acceptsHtml(accept: string | null): boolean {
   if (accept === null || accept.trim() === "") return true;
   return accept.split(",").some((range) => {
     const [type = "", ...params] = range.split(";").map((part) => part.trim().toLowerCase());
-    // `q=0` refuses the type.
     if (params.some((param) => /^q=0(\.0{0,3})?$/u.test(param))) return false;
     return type === "text/html" || type === "text/*" || type === "*/*";
   });

@@ -14,15 +14,6 @@ const checking = (): CaptchaState => ({ kind: "checking" });
 const FAILED: CaptchaState = { kind: "failed" };
 const CHECK_LIMIT_MS = 15_000;
 
-/**
- * Tracks one form's Turnstile token. `token()` hands out the current token and starts a fresh
- * challenge, because Cloudflare accepts each token once. With no token yet it waits for one, so
- * a submit made while the invisible check runs goes through when the check passes. It resolves
- * `null` when the check failed; `<Captcha>` then tells the user what to do. A check that has not
- * answered 15 s after it started counts as failed, so a stalled script never leaves a submit
- * hanging. Each new challenge gets its own 15 s. A visible checkbox stops the clock, so the user
- * may take as long as they need, and the clock starts again once the checkbox closes or times out.
- */
 export function useCaptcha() {
   const current = useRef<CaptchaState>(checking());
   const waiter = useRef<((token: string | null) => void) | null>(null);

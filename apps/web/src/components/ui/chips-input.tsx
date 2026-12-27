@@ -81,7 +81,6 @@ export function ChipsInput({
                   aria-label={`Remove ${noun} ${value}`}
                   disabled={disabled}
                   onClick={() => {
-                    // Focus moves before the button goes, so a dialog never takes it.
                     input.current?.focus();
                     onValuesChange(values.filter((_, other) => other !== index));
                   }}
@@ -105,7 +104,6 @@ export function ChipsInput({
         suggestions={suggestions}
         maxLength={maxLength}
         disabled={disabled}
-        // Read-only, not disabled, at the limit, so removing a chip can still focus the field.
         readOnly={full}
         onKeyDown={(event) => {
           if (event.key === "Enter") {

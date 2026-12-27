@@ -65,12 +65,6 @@ export async function lockOwnedLists(tx: Tx, userId: string, listIds: readonly s
   return owned.length === listIds.length;
 }
 
-/**
- * Takes KEY SHARE on the viewer's targets, Items, then Orders, then Collection Items, each in id
- * order, the order an Item Refresh and a delete of them take, answering whether the viewer owns
- * every one. Inserting a List Member takes the same lock on its target, but in the order the
- * targets were sent.
- */
 async function lockOwnedTargets(
   tx: Tx,
   userId: string,

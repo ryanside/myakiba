@@ -52,7 +52,6 @@ export interface DataGridProps<TData extends object> {
 
 const DataGridContext = createContext<object | undefined>(undefined);
 
-/** `TData` is the row type of the `DataGrid` around the caller. A React context cannot carry it. */
 function useDataGrid<TData extends object = object>() {
   const context = useContext(DataGridContext) as DataGridContextProps<TData> | undefined;
   if (!context) {

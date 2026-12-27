@@ -19,11 +19,9 @@ export function CountInput({ value, onValueChange, onBlur, ...props }: CountInpu
       placeholder="1"
       {...props}
       type="number"
-      // The browser refuses to submit a value below min, and a shown 0 already counts as 1.
       min={isZero ? 0 : 1}
       max={999}
       value={shown}
-      // Refused before it replaces a selection. Putting the count back afterwards would lose that.
       onKeyPress={(event) => {
         if (/^\P{Nd}$/u.test(event.key)) event.preventDefault();
       }}

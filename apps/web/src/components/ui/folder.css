@@ -109,9 +109,6 @@
   --paper-w: calc(var(--paper-span) * 1cqw);
   width: var(--paper-w);
   aspect-ratio: 3 / 4;
-  /* Offsets are in cqw but written as percentages of the paper, so the computed value never
-     depends on layout. Firefox's first style pass resolves cqw against the viewport, and the
-     translate transition then flew every paper in from the screen edge. */
   translate: calc((var(--x) * (1 + var(--peek) * 0.2) / var(--paper-span) - 0.5) * 100%)
     calc((var(--y) - var(--peek) * (var(--lift) + var(--extra-lift))) / var(--paper-span) * 75%);
   rotate: calc(var(--r) * (1 + var(--peek) * 0.55) * 1deg);

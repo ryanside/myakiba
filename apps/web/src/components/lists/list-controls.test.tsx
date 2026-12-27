@@ -32,7 +32,6 @@ function renderControls(
   return userEvent.setup({ delay: null });
 }
 
-// An open dialog hides the page behind it, so the menu is looked up among hidden nodes too.
 const waitForNo = (role: "menu" | "dialog") =>
   waitFor(() => expect(screen.queryByRole(role, { hidden: true })).toBeNull());
 

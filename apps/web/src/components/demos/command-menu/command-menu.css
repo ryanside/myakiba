@@ -107,7 +107,6 @@
     padding: 16px 32px 0;
     opacity: 0;
     transform: translateY(8px);
-    /* A lasting layer, so the page's text rests drawn exactly as it rose */
     will-change: transform;
     transition:
       opacity 0.2s ease,
@@ -495,7 +494,6 @@
       0 4px 12px -4px rgb(0 0 0 / 0.08);
     opacity: 0;
     transform: scale(0.98);
-    /* A lasting layer, so its text rests drawn exactly as it scaled in */
     will-change: transform;
     pointer-events: none;
     transition:

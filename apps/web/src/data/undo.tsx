@@ -125,7 +125,6 @@ async function restoreBatch(deletion: Deletion, { batchId, undone }: Answer) {
   if (saved.isErr() || !isKept(deletion)) return;
   if (saved.value.left.length > 0) tryLast(deletion);
   else forget(deletion);
-  // After the result's toast, so focus on Undo moves there and not off the page.
   toast.close(deletion.id);
   if (deletion.noticeId !== undefined) toast.close(deletion.noticeId);
   deletion.noticeId = noticeId;

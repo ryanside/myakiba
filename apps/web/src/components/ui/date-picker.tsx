@@ -38,8 +38,6 @@ export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }:
             variant="outline"
             data-empty={!dateValue}
             className="data-[empty=true]:text-muted-foreground press-none w-full min-w-0 justify-start overflow-hidden text-left font-normal"
-            // Only an id lets a <label htmlFor> name the trigger. Without one, its content names it
-            // with the date already, so a description, or a title on the trigger, would repeat it.
             aria-describedby={id ? valueId : undefined}
           >
             <HugeiconsIcon icon={Calendar01Icon} data-icon="inline-start" className="shrink-0" />

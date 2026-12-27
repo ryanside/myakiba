@@ -50,7 +50,6 @@ async function fetchModels(): Promise<Uint8Array> {
 
 async function fetchSheet(): Promise<Picture> {
   const answer = await fetch(sheetUrl, { priority: "low" });
-  // From the file's bytes the browser reads the colours beside the page's work, not in the first picture.
   const source = await createImageBitmap(
     new Blob([await answer.arrayBuffer()], { type: "image/avif" }),
     {

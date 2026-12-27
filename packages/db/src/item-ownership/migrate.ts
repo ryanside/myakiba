@@ -37,8 +37,6 @@ const LOCK_FAILURES: ReadonlySet<string | undefined> = new Set([
 ]);
 const REFERENCE_TABLES = ["collection", "wishlist_item", "list_member"] as const;
 
-// Retired in 0d74a0d1, each after the tables that reference it. main's database still has them, and
-// push cannot drop them without a prompt: it asks whether add_commit is one of them renamed.
 const RETIRED_TABLES = [
   "data_transfer_import_item",
   "data_transfer_import",
@@ -163,8 +161,6 @@ const STEPS = {
     }
   },
 
-  // Releases up to v0.7.0 have no Lists and no Wishlist. These are the columns this migration and
-  // the owner guards name; the push that follows adds the rest, which it does unasked on empty tables.
   async createListTables(tx) {
     await tx.unsafe(`
       CREATE TABLE IF NOT EXISTS list (id text PRIMARY KEY, user_id text NOT NULL);

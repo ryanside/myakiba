@@ -25,7 +25,6 @@ export const addItemSchema = z.object({
 
 const idsParam = z.string().max((MAX_ITEM_ID_LENGTH + 1) * MAX_ADD_ROWS);
 
-/** `ids=a,b` arrives as a string from a URL and as an array from Elysia, which splits it on commas. */
 export const addItemsQuerySchema = z.object({
   ids: z
     .union([idsParam, z.array(idsParam).max(MAX_ADD_ROWS)])

@@ -44,7 +44,6 @@ export function DragLabel({ label }: { readonly label: string | null }): React.J
       zIndex={50}
     >
       {label === null ? null : (
-        // dnd-kit measures this box, so its padding is the label's gap from the window's edge.
         <div className="shrink-0 p-2">
           <div
             aria-hidden="true"
