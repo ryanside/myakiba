@@ -155,8 +155,7 @@ function RouteComponent(): ReactNode {
               </div>
             )}
           </section>
-          {/* Keeps a line whether or not a List holds the Order, so the items stay put. */}
-          <div className="min-h-4">{order ? <InLists targets={orderListTargets(id)} /> : null}</div>
+          {order ? <InLists targets={orderListTargets(id)} /> : null}
         </div>
       </div>
 
