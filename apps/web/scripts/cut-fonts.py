@@ -84,15 +84,16 @@ def of(text: str) -> set[int]:
 SPACES = {code for code in between(0xA0, 0x206F) if unicodedata.category(chr(code)) in ("Zs", "Cf")}
 # Allo makes arrows of "->" and "=>", so a file with ASCII holds their drawings anyway.
 CORE = between(0x20, 0x7E) | SPACES | of("‐‑–—‘’“”…·•¥€£−←↑→↓↔↵⇐⇒⇔⌘")
-# Pokémon and Café are in many names, and é costs 0.4 KB here where the extended file costs 111 KB.
-CORE |= of("éÉ")
 # A greeting has a grave accent of its own. A browser draws a letter and that accent as one accented letter, so
 # this file holds those too.
 GRAVE = "\u0300"
 CORE |= of(GRAVE) | {ord(both) for code in between(0x41, 0x7A) if len(both := unicodedata.normalize("NFC", chr(code) + GRAVE)) == 1}
+# Names such as Pokémon and Façade are common, and these letters cost 9 KB here where the extended file costs
+# 111 KB. The signs before them, such as ½, would cost 10 KB more. Orbitron sets no names, so it goes without.
+TEXT_CORE = CORE | between(0xC0, 0xFF)
 # An accented letter keeps its distance from its neighbors, and a bracket its height beside a capital, only
 # inside one file, so this one holds the core too.
-EXTENDED = CORE | between(0xA1, 0x17F) | between(0x2012, 0x205E) | between(0x2190, 0x21FF)
+EXTENDED = TEXT_CORE | between(0xA1, 0x17F) | between(0x2012, 0x205E) | between(0x2190, 0x21FF)
 # The signs of the currencies a collector can choose.
 EXTENDED |= between(0x2500, 0x27BF) | of("₩₱₹₫₺₽₪™")
 # Its features cost 3 KB, and few pages show it.
@@ -131,7 +132,7 @@ LABEL = {"wght": (400, 900)}
 # A browser combines only the faces of a family that declare the same weights.
 WEIGHTS = {"Allo": TEXT["wght"], "Orbitron Variable": LABEL["wght"]}
 FACES = [
-    Face("Allo", site("allo-core", ALLO, CORE, TEXT)),
+    Face("Allo", site("allo-core", ALLO, TEXT_CORE, TEXT)),
     Face("Allo", site("allo-extended", ALLO, EXTENDED, TEXT)),
     Face("Allo", site("allo-rest", ALLO, EVERYTHING, TEXT)),
     Face("Allo", site("inter-marks", INTER, MARKS, {"wght": (100, 900)})),
