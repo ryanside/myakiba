@@ -319,7 +319,7 @@ const monthlyShopBreakdownRead = prepared("monthly_shop_breakdown", (tx) => {
 
 export const Dashboard = {
   overview: query(
-    { action: "get_dashboard", failure: "Failed to get dashboard data" },
+    { action: "get_dashboard", failure: "Failed to get dashboard data", plan: "custom" },
     async (scope) => {
       const userId = scope.viewer.userId;
       const now = new Date();
