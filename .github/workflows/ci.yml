@@ -172,7 +172,7 @@ jobs:
       - name: Test
         run: bun run test tooling
 
-  validate-gate:
+  ruleset-required-check:
     name: Validate
     needs: [validate, test-web, test-server, test-db, test-packages, test-tooling]
     if: always()

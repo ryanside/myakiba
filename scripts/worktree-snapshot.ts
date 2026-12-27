@@ -3,7 +3,7 @@ import { copyFile, mkdtemp, rm, stat, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-export async function snapshotWorkingTree(repo: string) {
+export async function commitWhatGitAddSees(repo: string) {
   const scratch = await mkdtemp(path.join(tmpdir(), "myakiba-snapshot-"));
   try {
     const index = path.join(scratch, "index");

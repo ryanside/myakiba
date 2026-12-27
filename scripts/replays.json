@@ -331,8 +331,8 @@
         "scrubMfcPage keeps every reading of a page > a barcode link after the price with no bullet still reads its barcode"
       ],
       "testAt": "ad5283a57b0732628d6fe1706d103eab820030d6",
-      "reason": "Later commits in this PR made this file load captured fixtures that do not exist at this fix, so its harness stays at the fix. atHead names the two variants' scrub rows, and parse.test.ts asserts their barcode.",
-      "atHead": [
+      "reason": "Later commits in this PR made this file load captured fixtures that do not exist at this fix, so its harness stays at the fix. headTestNames names the two variants' scrub rows, and parse.test.ts asserts their barcode.",
+      "headTestNames": [
         "scrubMfcPage keeps every reading of a page > a barcode link with no price and no bullet",
         "scrubMfcPage keeps every reading of a page > a barcode link after the price with no bullet"
       ]
@@ -396,7 +396,7 @@
       ],
       "testAt": "6bae8e34359e72cf86ca8cf882c4e5002b035534",
       "reason": "The footer has since lost its Total and words its summary as where the items go, which this fix never had, so its harness stays at the build before that change.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/add/add-load-shift.test.tsx",
           "fixed": [
@@ -419,7 +419,7 @@
       ],
       "testAt": "6bae8e34359e72cf86ca8cf882c4e5002b035534",
       "reason": "The summary has since been reworded as where the items go, which this fix never had, so its harness stays at the build before that change.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/add/commit-input.test.ts",
           "fixed": ["commitPlan > the label for an existing order says what will happen"],
@@ -442,7 +442,9 @@
       "fixed": ["the header drops a row whose Item is gone, as the sentence does"],
       "testAt": "f03710438f92b0d83b2dca22d45e34e87bca21c4",
       "reason": "HEAD's test also checks the sentence's words and the commit's label, which changed after this fix.",
-      "atHead": ["a row whose Item turned out to be gone leaves the count once the read answers"]
+      "headTestNames": [
+        "a row whose Item turned out to be gone leaves the count once the read answers"
+      ]
     },
     {
       "fix": "6e73342427ee04b4b3ad4a6df32c191672818fd6",
@@ -454,7 +456,7 @@
       ],
       "testAt": "941b87a9d6dc120c60822f09b1a5771197255fe1",
       "reason": "This fix was made on the radio destinations, which the select with icons replaced, and its test drives those radios.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/add/add-flow.test.tsx",
           "fixed": [
@@ -495,7 +497,7 @@
       ],
       "testAt": "35699f167a79d530aaa0dd0fcceb48a017af08da",
       "reason": "Its test now chooses a destination through the later radio group, which this fix never had, so its harness stays at the build before that change. HEAD tests the tag's focus at the tag limit, and the failed commit's timeout in add.test.tsx.",
-      "atHead": [
+      "headTestNames": [
         "a row's Tags stop at 20, and each is at most 50 characters",
         "every popup is named, and so is the Order search",
         "the commit toast's View and Close are both there for assistive technology",
@@ -509,7 +511,7 @@
       "fixed": ["Escape from the panel's footer closes it and puts focus back in the search"],
       "testAt": "6bae8e34359e72cf86ca8cf882c4e5002b035534",
       "reason": "The search has since moved into a popover behind a button, which this fix never had, so its harness stays at the build before that change.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/add/add-search.test.tsx",
           "fixed": ["Escape from the panel's footer closes it and puts focus on its button"],
@@ -617,7 +619,7 @@
       "test": "apps/web/src/components/add/add-rows.test.tsx",
       "fixed": ["a row warns about copies the user already has, in the Collection and on order"],
       "testAt": "f664dbe7dabe7761830d3ee0ee0fc667828e8db0",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/add/add-page.test.tsx",
           "fixed": ["search shows badges, marks a row already added and links to MFC's search"],
@@ -658,7 +660,7 @@
         "normalizeScrapedDate with release dates as MFC prints them > \" 10/13/2010 \" becomes \"2010-10-13\""
       ],
       "testAt": "9063d7c6fd5c77174e081207db3edffad1178665",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "packages/utils/src/date-only.test.ts",
           "fixed": [
@@ -683,7 +685,7 @@
       ],
       "testAt": "523ca49ac796843e1188ce118d432d1829c75299",
       "reason": "boundary/private-api.test.ts replaced this file, but it needs the composed app that this fix predates.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/boundary/private-api.test.ts",
           "fixed": [
@@ -703,7 +705,7 @@
       ],
       "testAt": "523ca49ac796843e1188ce118d432d1829c75299",
       "reason": "boundary/private-api.test.ts replaced this file, but it needs the composed app that this fix predates.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/boundary/private-api.test.ts",
           "fixed": [
@@ -732,7 +734,7 @@
       ],
       "testAt": "61afe2804c0803510352920e1b9c57bfd28d0530",
       "reason": "Keep the harness from before R2, because it runs the fix through the retired sync job status stream or wording.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/hooks/use-wishlist.test.tsx",
           "fixed": [
@@ -753,7 +755,7 @@
       ],
       "testAt": "61afe2804c0803510352920e1b9c57bfd28d0530",
       "reason": "Keep the harness from before R2, because it runs the fix through the retired sync job status stream or wording.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/hooks/use-wishlist.test.tsx",
           "fixed": [
@@ -776,7 +778,7 @@
       ],
       "testAt": "61afe2804c0803510352920e1b9c57bfd28d0530",
       "reason": "Keep the harness from before R2, because it runs the fix through the retired sync job status stream or wording.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/hooks/use-lists.test.tsx",
           "fixed": [
@@ -808,7 +810,7 @@
       ],
       "testAt": "61afe2804c0803510352920e1b9c57bfd28d0530",
       "reason": "Keep the harness from before R2, because it runs the fix through the retired sync job status stream or wording.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/hooks/use-wishlist.test.tsx",
           "fixed": [
@@ -864,7 +866,7 @@
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "atHead": [
+      "headTestNames": [
         "an order action's promise settles after the server write > handleMerge: the caller's await waits for the write",
         "an order action's promise settles after the server write > handleMerge: a rejected write rejects the caller's await",
         "an order action's promise settles after the server write > handleSplit: the caller's await waits for the write",
@@ -960,7 +962,7 @@
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "atHead": [
+      "headTestNames": [
         "a dashboard kanban card keeps the user's change while its write is in flight > a moved card stays in its new column when a refetch lands mid-write, then follows the server",
         "a dashboard kanban card keeps the user's change while its write is in flight > a moved card keeps its slot when the refetch also brings a new card into its column",
         "a dashboard kanban card keeps the user's change while its write is in flight > a moved card stays below the card it was dropped under when the refetch brings a new card above both",
@@ -982,7 +984,7 @@
       ],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
-      "atHead": [
+      "headTestNames": [
         "each orders route answers as before > move an item deleted in another tab",
         "a write that names any id the caller does not own answers 404 and changes nothing > move an own and another user's item",
         "a write with an empty id list answers 404 and changes nothing > move"
@@ -1042,7 +1044,7 @@
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
           "fixed": [
@@ -1085,7 +1087,7 @@
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/cells/inline-count-cell.test.tsx",
           "fixed": ["a count submit that rejects is reported as a defect"],
@@ -1115,7 +1117,7 @@
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/data/api.test.ts",
           "fixed": [
@@ -1154,7 +1156,7 @@
         "a refetch that cannot reach the server shows a readable message on the order page",
         "a refetch of a deleted order shows the server's message on the order page"
       ],
-      "atHead": [
+      "headTestNames": [
         "a first load that cannot reach the server shows a readable message on the order page",
         "a refetch of a deleted order shows the server's message on the order page"
       ],
@@ -1166,7 +1168,7 @@
       "bug": "a 4xx with a blank body left the order page's error panel empty",
       "test": "apps/web/src/components/orders/order-detail-error.test.tsx",
       "fixed": ["a refetch answered with a blank 400 shows a readable message on the order page"],
-      "atHead": [
+      "headTestNames": [
         "a first load answered with a blank 400 shows a readable message on the order page"
       ],
       "testAt": "196f8159e485655be27439ed72e3b1c1f3037ff6",
@@ -1244,7 +1246,7 @@
       ],
       "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
       "reason": "Pinned at a revision that still has the sidebar case in this file.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/auth/navigation-session.test.tsx",
           "fixed": ["the auth pages read the same session as the app instead of checking it again"],
@@ -1266,7 +1268,7 @@
       "fixed": ["Google signup opens consent without navigating through the signed-out app"],
       "testAt": "66b3d9ca2d710a020880028016ebebb21f6dbf34",
       "reason": "Pinned at a revision that has this file.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/auth/google-sign-in.test.tsx",
           "fixed": ["Google signup opens consent without navigating through the signed-out app"],
@@ -1312,7 +1314,7 @@
       ],
       "testAt": "91a647e88549d6354136ac3a87637fe1d4b750a4",
       "reason": "Use the fix-era harness, because the current test imports @myakiba/contracts/shared/messages, which the helper extraction added after this fix.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/routers/mfc-items/routes.test.ts",
           "fixed": [
@@ -1334,7 +1336,7 @@
       ],
       "testAt": "76db84ea763498c531ee6e549c1669c4163a136a",
       "reason": "Keep the recorded router and operation harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "atHead": [
+      "headTestNames": [
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 33.333 percent rounds as Postgres after import",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 33.335 percent rounds as Postgres after import",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a material share of 0.0000001 percent rounds as Postgres after import"
@@ -1362,7 +1364,7 @@
         "a new install shows after the reload, and onboarding reopens at the extension step"
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/onboarding/extension-step.test.tsx",
           "fixed": [
@@ -1382,7 +1384,9 @@
       "fixed": [
         "an Item Refresh refetches the item, its releases, and the collection, orders and calendar that show it"
       ],
-      "atHead": ["an Item Refresh refetches the item, its releases and every page that shows it"],
+      "headTestNames": [
+        "an Item Refresh refetches the item, its releases and every page that shows it"
+      ],
       "testAt": "5296da28181978c2fba2f91c3c0e7703ad4489ab",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
@@ -1415,7 +1419,7 @@
         "the MFC tab > a focus that comes while the extension reads whose tab it is keeps the tab open and where it was, at every read"
       ],
       "testAt": "90906d964cbedd1d47d642eaedf1e51aa9be0e63",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/extension/lib/fetcher.test.ts",
           "fixed": [
@@ -1485,7 +1489,7 @@
         "one MFC load at a time, each 2.5 s after the last ended, and only unclaimed tabs of the extension's closed, across cancels, challenges, rate limits, stalled, redirected and dropped navigations, picture reads, claims and restarts (Firefox-style, complete before it starts commits)"
       ],
       "testAt": "90906d964cbedd1d47d642eaedf1e51aa9be0e63",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/extension/lib/fetcher.test.ts",
           "fixed": [
@@ -1519,7 +1523,7 @@
         "the MFC tab > while every tab of its own shows the browser's error page, each item fails after one fresh tab"
       ],
       "testAt": "90906d964cbedd1d47d642eaedf1e51aa9be0e63",
-      "atHead": [
+      "headTestNames": [
         "a collector run that fails > because the browser will not inject it fails the item in its own tab as unexpected_page and closes that tab",
         "the MFC tab > while every tab of its own shows the browser's error page, each item fails after one fresh tab"
       ],
@@ -1532,7 +1536,7 @@
       "fixed": ["a sync run > shows that it waits for the extension only once the wait lasts"],
       "testAt": "68f12fa80f90662f7b77c4d1c4ebc98751684809",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/data/item-refresh-fetch.test.tsx",
           "fixed": [
@@ -1549,7 +1553,7 @@
       "fixed": ["refreshing an item > waits for a free upload slot while runs hold both"],
       "testAt": "68f12fa80f90662f7b77c4d1c4ebc98751684809",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/data/item-refresh-fetch.test.tsx",
           "fixed": [
@@ -1566,7 +1570,9 @@
       "fixed": [
         "an Item Refresh refetches the dashboard, analytics, searches, Wishlist, lists and expenses that show it"
       ],
-      "atHead": ["an Item Refresh refetches the item, its releases and every page that shows it"],
+      "headTestNames": [
+        "an Item Refresh refetches the item, its releases and every page that shows it"
+      ],
       "testAt": "5296da28181978c2fba2f91c3c0e7703ad4489ab",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
@@ -1647,7 +1653,7 @@
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/data/api.test.ts",
           "fixed": [
@@ -1728,7 +1734,7 @@
         "the collector reading a picture in its tab > hands a defect while it reads the picture to the background as a Panic"
       ],
       "testAt": "31e985a6419eb728040f07f7f2bd584469c9b48a",
-      "atHead": [
+      "headTestNames": [
         "a defect in the collector's tab > keeps the message of the Panic it hit while it read a picture"
       ],
       "reason": "The extension's test harness at the head imports the picks code that came after this fix, so it cannot load against it."
@@ -1739,7 +1745,7 @@
       "bug": "a defect in an Item Refresh was read as a refused refresh and logged nowhere",
       "test": "apps/web/src/data/item-refresh.test.tsx",
       "fixed": ["a defect in the refresh is reported as a Panic, not read as a refused refresh"],
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/data/item-refresh.test.tsx",
           "fixed": [
@@ -1947,7 +1953,7 @@
       ],
       "testAt": "9a5ae4b3ab8495b8c273c5962481535d7cc486c6",
       "reason": "Keep the harness that answers the delete's question, because Undo retired that question and the fix is older than it. Edit still opens a dialog over the menu, and Delete now deletes the List and closes the menu.",
-      "atHead": [
+      "headTestNames": [
         "choosing Edit in a List's actions menu closes the menu behind its dialog",
         "choosing Delete in a List's actions menu deletes the List and closes the menu",
         "editing a List again after cancelling starts from its saved title"
@@ -1978,7 +1984,7 @@
       ],
       "testAt": "04b7cfe1",
       "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/media-surfaces.test.tsx",
           "fixed": [
@@ -2016,7 +2022,9 @@
       "fixed": ["refreshing targeted devices through unavailable does not steal focus"],
       "testAt": "07b6bf0cf9f586f827a0d76576e7fcec58176599",
       "reason": "A devices list that fails to load again now stays on the page, so the later test no longer goes through that state.",
-      "atHead": ["refreshing targeted devices through needs-fresh-sign-in does not steal focus"]
+      "headTestNames": [
+        "refreshing targeted devices through needs-fresh-sign-in does not steal focus"
+      ]
     },
     {
       "fix": "07b6bf0c",
@@ -2029,7 +2037,7 @@
       ],
       "testAt": "07b6bf0cf9f586f827a0d76576e7fcec58176599",
       "reason": "A devices list that fails to load again now stays on the page, so the later test no longer goes through that state.",
-      "atHead": [
+      "headTestNames": [
         "refreshing targeted sign out others through needs-fresh-sign-in does not steal focus",
         "returning to an already focused devices history entry preserves focus"
       ]
@@ -2100,7 +2108,7 @@
         "strict money input > rejects \"90071992547409.92\" for unsafe_integer",
         "strict money input > rejects \"9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\" for unsafe_integer"
       ],
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "packages/utils/src/currency.test.ts",
           "fixed": [
@@ -2182,7 +2190,7 @@
       ],
       "testAt": "61afe2804c0803510352920e1b9c57bfd28d0530",
       "reason": "Keep the harness from before R2, because it runs the fix through the retired sync job status stream or wording.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/data/api.test.ts",
           "fixed": [
@@ -2216,7 +2224,7 @@
         "the throttle's books > when storage fails > an answer that cannot be booked for the only item of a run ends the run and closes the MFC tab",
         "the throttle's books > when storage fails > an answer that cannot be booked for the last item of a run ends the run and closes the MFC tab"
       ],
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/extension/lib/fetcher.test.ts",
           "fixed": [
@@ -2240,7 +2248,7 @@
         "a throttle turn > reads its books from storage once, however many turns it runs",
         "a throttle turn > whose booking storage will not write still keeps the next turn a gap after it, and logs why"
       ],
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/extension/lib/throttle.test.ts",
           "fixed": [
@@ -2268,7 +2276,7 @@
         "an attempt that breaks > a collector that throws a defect in a borrowed tab fails its item without a second try",
         "the developer log > reports an unexpected throw from the collector as a defect with its Panic"
       ],
-      "atHead": [
+      "headTestNames": [
         "an attempt that breaks > a collector that throws a defect fails only its item, and the queue moves on in the same tab",
         "an attempt that breaks > a collector that throws a defect in a borrowed tab fails its item without a second try"
       ],
@@ -2294,7 +2302,9 @@
       ],
       "testAt": "9fb3822d2395eed87854f0974985a313afd60875",
       "reason": "R4 renamed the Item Refresh module and its identifiers, so keep the harness from before the rename; the same cases run at HEAD.",
-      "atHead": ["a defect in the item page's Collection read is logged once with what was thrown"]
+      "headTestNames": [
+        "a defect in the item page's Collection read is logged once with what was thrown"
+      ]
     },
     {
       "fix": "08232759cd28453eee2dbd8a1fb6e9b0cd95aefb",
@@ -2344,7 +2354,7 @@
         "throwing Result callbacks are defects > catch handler never reaches retry or recover"
       ],
       "reason": "Use the fix-era harness so later test changes do not alter the historical failing-to-passing assertions.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/domain/kernel.test.ts",
           "fixed": ["a defect > an unwrapped Err rolls back and answers a logged 500"],
@@ -2449,7 +2459,7 @@
         "a gate whose check throws stops checking and can check again"
       ],
       "reason": "The update link later moved to /#faq-extension-update; preserve the original link assertion for this historical flip.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/extension/extension-gate.test.tsx",
           "fixed": [
@@ -2505,7 +2515,7 @@
         "the FAQ links each listed store and says which are still reviewing",
         "the FAQ links both stores once both list the extension"
       ],
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/extension/extension-notice.test.tsx",
           "fixed": [
@@ -2541,7 +2551,7 @@
       "test": "apps/web/src/components/extension/extension-notice.test.tsx",
       "fixed": ["the update answer tells Chrome users to wait instead of removing the extension"],
       "reason": "9faba76f replaced the wait wording with Chrome's Update button; preserve the original assertion for this historical flip.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/extension/extension-notice.test.tsx",
           "fixed": [
@@ -2558,7 +2568,7 @@
       "fixed": ["replay name matching excludes skipped and pending registrations"],
       "testAt": "bdac66d6d4922506b78a224e649faacc1bb37ff6",
       "reason": "Preserve the old static-parser skipped-registration flip; current coverage reads actual Bun outcomes instead.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "scripts/replay-reports.test.ts",
           "fixed": ["Bun reports count only passed cases with their real file and suite names"],
@@ -2577,7 +2587,7 @@
       ],
       "testAt": "bdac66d6d4922506b78a224e649faacc1bb37ff6",
       "reason": "Preserve the historical static conditional/spread parser and metadata assertions for the flip; Bun JUnit results replaced the parser.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "scripts/replay-coverage.test.ts",
           "fixed": [
@@ -2604,7 +2614,7 @@
       ],
       "testAt": "90fcfa1f913c58ebd82bbc1a873ee24052fed49c",
       "reason": "Preserve the original fixed-report harness for the historical flip; current coverage is checked in-process through its run handle.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "scripts/replay-coverage.test.ts",
           "fixed": [
@@ -2633,7 +2643,7 @@
       ],
       "testAt": "a5f38376455387bc500348fbaf49c354ed7e346c",
       "reason": "Keep the curated original harness for missing-report and consumed-handle flips. Partially retire standalone, source and revision cases: the standalone checker and source/revision fingerprint were removed by design; fresh UUID namespaces and the in-process handle now define freshness.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "scripts/test-run.test.ts",
           "fixed": ["a missing task report cannot borrow another run's report"],
@@ -2665,7 +2675,7 @@
       ],
       "testAt": "a5f38376455387bc500348fbaf49c354ed7e346c",
       "reason": "Keep the curated runner harness for lifecycle and diagnostic flips; its isolated bin includes Git for the historical fingerprint. Partially retire age-pruning and staging/scratch fingerprint cases because pruning and fingerprinting were removed by design.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "scripts/test-run-lifecycle.test.ts",
           "fixed": [
@@ -2691,7 +2701,7 @@
       ],
       "testAt": "0511bc129c7302a1670f8125297bcce3067cea83",
       "reason": "The head's test differs from this fix's only in one expected string, \"settings to import\" against \"menu to save\", which later wording changed. HEAD names the test without its cooldown clause, since Item Refresh has no cooldown.",
-      "atHead": [
+      "headTestNames": [
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a page whose picture SFW mode hides answers 400 and leaves the item as it was"
       ]
     },
@@ -2715,7 +2725,7 @@
         "a failed Fees & Charges save > shows the server's message when the order no longer exists"
       ],
       "testAt": "8a8c0c7c",
-      "atHead": [
+      "headTestNames": [
         "a failed order edit from fees > shows the server's message when the order no longer exists"
       ],
       "reason": "Main pinned this test to the revision that recorded the fix, because later main commits changed its assertions or harness."
@@ -2729,7 +2739,7 @@
         "only future undated steps show Pending"
       ],
       "testAt": "327e62640e5759672721c06b1096aa2c3e55cf39",
-      "atHead": [
+      "headTestNames": [
         "an Owned order without dates shows three completed undated steps: Ordered, Shipped, Owned",
         "only future undated steps show Pending"
       ],
@@ -2742,7 +2752,7 @@
       "fixed": ["the overview board describes its scope without browser date math"],
       "testAt": "c083f8ad",
       "reason": "Pinned at its fix because each column now says what it shows, in place of one line for the board.",
-      "atHead": [
+      "headTestNames": [
         "the overview board says what each column shows, before the server has answered too"
       ]
     },
@@ -2848,7 +2858,7 @@
       ],
       "testAt": "cf1ae1534f0b40587a4d526f6adbc815b25b5f47",
       "reason": "Pinned to main's last copy of this test, which loads at the fix's revisions, because the merge rewrote HEAD's copy for the branch's Result reads.",
-      "atHead": [
+      "headTestNames": [
         "Collection diagnostics > keeps the diagnostic apart from the 400 user message",
         "Collection diagnostics > keeps the diagnostic apart from the 503 user message",
         "Orders diagnostics > keeps the diagnostic apart from the 400 user message",
@@ -3249,7 +3259,7 @@
       ],
       "testAt": "3cc4dbf2",
       "reason": "Pinned to the test file before the dialog moved into OnboardingProvider. The merged dialog's Add step lists how to pick items, has no option cards, and the owner removed its pointer to the + button, so only the footer guard runs at HEAD.",
-      "atHead": ["every onboarding footer button is the standard button height"]
+      "headTestNames": ["every onboarding footer button is the standard button height"]
     },
     {
       "fix": "8aa30b33d6ce45d4521578929b74ab32fb77a138",
@@ -3312,7 +3322,7 @@
       ],
       "testAt": "272cd9a8",
       "reason": "Pinned at its fix: the merge deleted SparkleTrail with Import History, so HEAD has no sparkle glyph to test. The rule that a scale entrance starts from a token Reduce motion stills is guarded at HEAD by the entrance check.",
-      "atHead": [
+      "headTestNames": [
         "an entrance transitions each property it starts from, and Reduce motion keeps it from moving"
       ]
     },
@@ -3348,7 +3358,7 @@
       "fixed": ["a reload mid-commit, then the same click, sends the same commitId"],
       "testAt": "e75d55dd86a4dbc9a6bba255992d995710400eb1",
       "reason": "The Add page's tests now choose a destination and read titles that this fix's page did not have, so its test and harness stay at the fix.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/components/add/add-reload.test.tsx",
           "fixed": [
@@ -3481,8 +3491,8 @@
         "parseMfcItemPage on adversarial pages at the upload limit > material percentage: digits with no percent sign answers a Result within 1000 ms"
       ],
       "testAt": "028ccd93931d3ebe67459300a6c899b09cb9baef",
-      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; atHead names the same pages at HEAD.",
-      "atHead": [
+      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; headTestNames names the same pages at HEAD.",
+      "headTestNames": [
         "parseMfcItemPage on adversarial pages at the upload limit > price: comma groups with no currency answers parsed within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > barcode: barcode characters with a failing tail answers parsed within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > barcode: dashes with a failing tail answers parsed within 5000 ms",
@@ -3505,8 +3515,8 @@
         "parseMfcItemPage on adversarial pages at the upload limit > sibling Releases fields answers a Result within 1000 ms"
       ],
       "testAt": "028ccd93931d3ebe67459300a6c899b09cb9baef",
-      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; atHead names the largest Releases page the tree limits still let through.",
-      "atHead": [
+      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; headTestNames names the largest Releases page the tree limits still let through.",
+      "headTestNames": [
         "parseMfcItemPage on adversarial pages at the upload limit > release fields as wide and deep as the tree limits allow answers parsed within 5000 ms"
       ]
     },
@@ -3524,8 +3534,8 @@
         "parseMfcItemPage on adversarial pages at the upload limit > Nendoroid label: repeated number openers answers a Result within 1000 ms"
       ],
       "testAt": "028ccd93931d3ebe67459300a6c899b09cb9baef",
-      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; atHead names the page for each limit that stops these at HEAD.",
-      "atHead": [
+      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; headTestNames names the page for each limit that stops these at HEAD.",
+      "headTestNames": [
         "parseMfcItemPage on adversarial pages at the upload limit > nested elements answers too_large:depth within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > Nendoroid label: whitespace with a failing tail answers too_large:entryNameLength within 5000 ms",
         "parseMfcItemPage on adversarial pages at the upload limit > Nendoroid label: repeated number openers answers too_large:entryNameLength within 5000 ms"
@@ -3546,8 +3556,8 @@
         "parseMfcItemPage size limits > a warning quotes at most 100 characters of a crafted value"
       ],
       "testAt": "028ccd93931d3ebe67459300a6c899b09cb9baef",
-      "reason": "This round lowered the depth limit to 64 and rewrote the size-limit cases, so this fix keeps the harness it was proven with; atHead names the same cases at HEAD.",
-      "atHead": [
+      "reason": "This round lowered the depth limit to 64 and rewrote the size-limit cases, so this fix keeps the harness it was proven with; headTestNames names the same cases at HEAD.",
+      "headTestNames": [
         "parseMfcItemPage size limits > a page past its depth limit of 64 is too_large",
         "parseMfcItemPage size limits > a page past its fieldDepth limit of 32 is too_large",
         "parseMfcItemPage size limits > a page past its dataFields limit of 300 is too_large",
@@ -3566,8 +3576,8 @@
         "parseMfcItemPage on adversarial pages at the upload limit > price: comma groups before a currency answers a Result within 1000 ms"
       ],
       "testAt": "028ccd93931d3ebe67459300a6c899b09cb9baef",
-      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; atHead names the same pages at HEAD.",
-      "atHead": [
+      "reason": "The adversarial harness now names each page's outcome and bounds it at 5 s, so this fix keeps the 1 s harness it was proven with; headTestNames names the same pages at HEAD.",
+      "headTestNames": [
         "parseMfcItemPage on adversarial pages at the upload limit > price: comma groups before a currency answers parsed within 5000 ms"
       ]
     },
@@ -3597,7 +3607,7 @@
       ],
       "testAt": "12f504f32c14474b4820d2fe261bfde945683a71",
       "reason": "A later fix of this round made these cases assert the size a too_large page measured, which this fix does not report yet, so it keeps its own harness. A later fix raised the children limit to 1024, so HEAD names that case by its new limit.",
-      "atHead": [
+      "headTestNames": [
         "parseMfcItemPage size limits > a page past its depth limit of 64 is too_large",
         "parseMfcItemPage size limits > a page past its children limit of 1024 is too_large",
         "parseMfcItemPage size limits > a page past its nodes limit of 10000 is too_large"
@@ -3655,7 +3665,7 @@
       ],
       "testAt": "74e90c71d9d768dfc9851daee202592e620a4f3c",
       "reason": "A later fix raised the children limit to 1024, which this fix's revision rejects at 513, so it keeps its own harness. HEAD names that case by its new limit.",
-      "atHead": [
+      "headTestNames": [
         "parseMfcItemPage size limits > a page past its depth limit of 64 is too_large",
         "parseMfcItemPage size limits > a page past its children limit of 1024 is too_large",
         "parseMfcItemPage size limits > a page past its nodes limit of 10000 is too_large",
@@ -3695,7 +3705,7 @@
       "fixed": ["POST /api/item/custom is not a route, so it creates no Item, Entry or release"],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "scripts/item-writers.test.ts",
           "fixed": [
@@ -3717,7 +3727,7 @@
       ],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
-      "atHead": [
+      "headTestNames": [
         "Item Refresh has no cooldown > a refresh answers whether it saved and what became of its picture",
         "Item Refresh has no cooldown > two concurrent refreshes of one item run one after the other and both write",
         "pages the refresh refuses or rewrites > a legacy scraper row reads as changed, is rewritten, and then reads unchanged"
@@ -3742,7 +3752,7 @@
       ],
       "testAt": "db3ddc0773b3adde6e0d5cc21b16d383d408a567",
       "reason": "The server test harness after the owner guards imports @myakiba/db/owner-guards, which this revision does not export, so the test runs with staging's harness from before the ownership switch.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/routers/collection/edit.test.ts",
           "fixed": [
@@ -3762,7 +3772,7 @@
       "test": "packages/db/src/item-ownership/push.test.ts",
       "testAt": "5f00011df6bfe1d4d8637b31f20d3dc8880fb8ed",
       "reason": "The ownership switch deletes test/owned-schema.ts, which this test pushed, and its push tests push the app's own schema instead. Before the switch that schema has no owner columns.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "packages/db/src/item-ownership/push.test.ts",
           "fixed": [
@@ -3835,7 +3845,7 @@
       "test": "packages/db/src/scripts/push-schema.test.ts",
       "testAt": "3e0ff9d929b6a99565898f016333a2f1a2c8c4c6",
       "reason": "The picture ledger PR made this test file expect the empty picture table a push now adds, which this revision's schema lacks, so the replay takes this revision's test file and harness.",
-      "atHead": [
+      "headTestNames": [
         "db-push skips the migration on a fresh database and installs the guards; a second run changes nothing"
       ]
     },
@@ -3869,7 +3879,7 @@
       ],
       "testAt": "f83de712d01a6484afc52787ec02c6b527677377",
       "reason": "At HEAD the app schema is the owned one, so the test migrates its template before pushing it. At this revision the app schema predates ownership, so the replay takes the test and harness from #218's merge.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "packages/db/src/composite-keys.test.ts",
           "fixed": ["no table declares a primary key over several columns"],
@@ -3899,7 +3909,7 @@
       ],
       "testAt": "f79165ae71c32db3b09498ddb135b496c9c4f836",
       "reason": "813a2e5e replaced the one-toast-per-pick test with one that expects a single shared toast, so the replay takes this revision's test file.",
-      "atHead": [
+      "headTestNames": [
         "an account's limits > picks saved over the picture quota join the draft without their pictures and leave one toast",
         "an account's limits > a full Item Database keeps the pick and says why on its row and in a toast",
         "pick failure copy > words full"
@@ -3917,7 +3927,7 @@
       ],
       "testAt": "41dee35a0e1b12681424258071f3a20560bb0c5a",
       "reason": "The reserved_at change added a column to PICTURE_LEDGER in the shared push harness, which this fix's push never creates, so the replay takes the test file and harness from before it.",
-      "atHead": [
+      "headTestNames": [
         "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
         "a push that fails after the migration says the database is migrated but not pushed, and db-push run again once the cause is fixed finishes the deploy"
       ]
@@ -3945,7 +3955,7 @@
       ],
       "testAt": "85fcaffcc408b6fdd7b454a0f07bfdffd7c7c702",
       "reason": "The always-store fix renamed two of these tests and reversed one, so the replay takes the test file as this fix left it, with its ledger read in SQL.",
-      "atHead": [
+      "headTestNames": [
         "POST /api/mfc-items saves an MFC item page as a new item > the 98777 page creates one item with its label, rating, entries, links and release",
         "POST /api/mfc-items saves an MFC item page as a new item > two Items whose pages list the same release each get their own release id",
         "POST /api/mfc-items saves an MFC item page as a new item > uploading it again answers existing and writes nothing",
@@ -3992,7 +4002,7 @@
       ],
       "testAt": "8fd2984d257914d11a5dbac4805ec50ca4dd274e",
       "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename. HEAD drops the case where two repriced releases clear both selections, since an Item Refresh now moves each to its repriced release.",
-      "atHead": [
+      "headTestNames": [
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a new title and one rescheduled release remap the selection and advance the order",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > the page as it is stored answers unchanged and writes nothing",
         "POST /api/item/:id/resync refreshes the item from the page the extension fetched > a page that lists the stored releases in another order refreshes as unchanged",
@@ -4048,7 +4058,7 @@
       ],
       "testAt": "8fd2984d257914d11a5dbac4805ec50ca4dd274e",
       "reason": "A later commit renamed the item's image property to legacyImageUrl, which this fix lacks, so the replay takes the test file from before the rename.",
-      "atHead": [
+      "headTestNames": [
         "/collection/ids shows a keyed picture by its URL and a legacy picture as stored",
         "/orders/ids shows a keyed picture by its URL and a legacy picture as stored",
         "/orders/order-1/items shows a keyed picture by its URL and a legacy picture as stored",
@@ -4130,7 +4140,7 @@
       ],
       "testAt": "882faae5c29b28d4eaf9d7b38d894e6818f15b29",
       "reason": "HEAD's report test also expects the dropped retired tables, which the migration reports since a later commit.",
-      "atHead": [
+      "headTestNames": [
         "reports one copy per user and referenced Item, with its releases, Item Entries and links",
         "deletes every Item, Item Entry, link and release without an owner, unreferenced Items included",
         "gives each user one copy of every Item they referenced, equal to it down to the picture",
@@ -4148,7 +4158,7 @@
       ],
       "testAt": "f48a80fa08eeac071237bffbef18af99792bd871",
       "reason": "A later commit moves the retired-table drop into the migration's transaction, so HEAD's dependent-table test expects everything to roll back instead.",
-      "atHead": [
+      "headTestNames": [
         "a migration that fails changes nothing: the retired tables stay for main's running server, and db-push says the database is as it was",
         "a table that depends on a retired table stops the migration, which rolls back everything, and db-push run again once it is gone finishes the deploy"
       ]
@@ -4162,7 +4172,7 @@
       ],
       "testAt": "e676862c449af65642b64100d69a7b7073805d61",
       "reason": "This fix's test used the staging-shape fixture a later commit deleted, and HEAD's version also expects the Item-writes sentence this fix predates.",
-      "atHead": [
+      "headTestNames": [
         "a push that fails after migrating a database without the retired tables says main's Item writes fail, and not that its Import/Export and sync went with them"
       ]
     },
@@ -4184,7 +4194,7 @@
       ],
       "testAt": "1b95d2f5d232dcc2742e67f3a2e0b6fce5d6c835",
       "reason": "That test asserted the banner this fix wrote ahead of every script, which broke Item Refresh, so its harness stays at the fix's own build.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/extension/lib/built-scripts.test.ts",
           "fixed": [
@@ -4300,7 +4310,7 @@
       ],
       "testAt": "390204ff0c9912a8e07bd866cfbed33a19e15898",
       "reason": "The change that made Paid its own yes/no seeds this file with a paid column and three statuses that do not exist at this fix, so its harness stays at the fix.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/routers/collection/edit.test.ts",
           "fixed": [
@@ -4345,14 +4355,14 @@
         "each item's price follows its own status and each Order's fees follow the Order's > the Dashboard month splits its Orders' amounts the same way"
       ],
       "testAt": "2cf92600d0d251942f2fe56922ac2f7360758e6f",
-      "atHead": [
+      "headTestNames": [
         "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > the Dashboard, the Orders page and Expenses show the Unpaid Order's whole Order Total as Unpaid Costs",
         "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > an Expenses date range does not hide the Unpaid Order, and a Shop filter for the other Shop leaves no Unpaid Costs",
         "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > Expenses counts the Paid Order's items and fees as Order Spend, and one Paid Order and one Unpaid Order",
         "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > Scoped Shop Spend for Orders names only the Paid Order's Shop and adds up to Order Spend",
         "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > the Dashboard month splits its Orders' amounts the same way"
       ],
-      "reason": "The change that made Paid its own yes/no reseeds this file with a stored paid flag and three statuses, which do not exist at this fix, so its harness stays at the fix. Paid lives on the Order alone rewrote the HEAD file, so atHead names its agreement tests, which judge each Order by its own Paid: they check the same three pages agree, under the one rule."
+      "reason": "The change that made Paid its own yes/no reseeds this file with a stored paid flag and three statuses, which do not exist at this fix, so its harness stays at the fix. Paid lives on the Order alone rewrote the HEAD file, so headTestNames names its agreement tests, which judge each Order by its own Paid: they check the same three pages agree, under the one rule."
     },
     {
       "fix": "579506775fecaa045ade24ac0d08e69bd6a3084a",
@@ -4380,8 +4390,8 @@
         "Paid is apart from the Acquisition Status > a Shipped Order that is unpaid counts as Unpaid Costs and not Spend, and an Ordered Order that is paid counts as Spend"
       ],
       "testAt": "ecb924179e0701d5a5ed60b1a551f5600b81954c",
-      "reason": "A later test of the Orders list's Unpaid Costs filter also passes at this fix: the fix adds the Paid filter that test compares against, and the Unpaid Costs filter does not exist yet, so the list returns both Orders, which both owe money. The harness stays at the fix. Paid lives on the Order alone rewrote the HEAD file, so atHead names its agreement tests, which judge each Order by its own Paid: they check the same three pages agree, under the one rule.",
-      "atHead": [
+      "reason": "A later test of the Orders list's Unpaid Costs filter also passes at this fix: the fix adds the Paid filter that test compares against, and the Unpaid Costs filter does not exist yet, so the list returns both Orders, which both owe money. The harness stays at the fix. Paid lives on the Order alone rewrote the HEAD file, so headTestNames names its agreement tests, which judge each Order by its own Paid: they check the same three pages agree, under the one rule.",
+      "headTestNames": [
         "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > the Dashboard, the Orders page and Expenses show the Unpaid Order's whole Order Total as Unpaid Costs",
         "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > an Expenses date range does not hide the Unpaid Order, and a Shop filter for the other Shop leaves no Unpaid Costs",
         "a Paid Order and an Unpaid Order, each holding items that carry no Paid of their own > Expenses counts the Paid Order's items and fees as Order Spend, and one Paid Order and one Unpaid Order",
@@ -4403,7 +4413,7 @@
       ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
       "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/routers/count-and-sum-json.test.ts",
           "fixed": [
@@ -4461,7 +4471,7 @@
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
       "reason": "Paid lives on the Order alone reseeded this file: its items carry no Paid, and each Order is Paid or Unpaid as a whole. At this fix the Expenses count follows each item's own Paid, so HEAD's rows give it a different count; main's copy replays the fix.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/routers/number-links.test.ts",
           "fixed": [
@@ -4654,7 +4664,7 @@
       ],
       "testAt": "0dbf0fad9063b0a6d501471b69cdd4ba8bd4e16e",
       "reason": "The next fix in this PR drops \"of N\" from the footer and changes these tests' expected text, so this fix replays against the test file as it stood before that change.",
-      "atHead": [
+      "headTestNames": [
         "the selection footer counts every selected row, not only the page's > on the Collection page",
         "the selection footer counts every selected row, not only the page's > on the Orders page, where Select all takes every match and not only the rows in the page",
         "the selection footer counts every selected row, not only the page's > in an Order's items"
@@ -4672,7 +4682,7 @@
       ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
       "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
-      "atHead": [
+      "headTestNames": [
         "the selection footer counts every selected row, not only the page's > on the Collection page",
         "the selection footer counts every selected row, not only the page's > on the Orders page, where Select all takes every match and not only the rows in the page",
         "the selection footer keeps counting rows a search hides > on the Collection page",
@@ -4688,8 +4698,8 @@
         "an Owned Order Item that is still unpaid > Collection Spend, Fee Spend and Unpaid Costs add up to the Order Total"
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone rewrote this file: its rows carry Paid only on the Order, and each test asserts the one rule, which fails at this fix on both sides. Main's copy replays the fix. atHead names the HEAD tests that keep this fix's point: an Owned item that is unpaid, now because its Order is Unpaid, counts as Unpaid Costs and in no Spend, and Spend and Unpaid Costs still add up to the Order Total.",
-      "atHead": [
+      "reason": "Paid lives on the Order alone rewrote this file: its rows carry Paid only on the Order, and each test asserts the one rule, which fails at this fix on both sides. Main's copy replays the fix. headTestNames names the HEAD tests that keep this fix's point: an Owned item that is unpaid, now because its Order is Unpaid, counts as Unpaid Costs and in no Spend, and Spend and Unpaid Costs still add up to the Order Total.",
+      "headTestNames": [
         "an Owned item in an Unpaid Order beside an Owned item outside any Order > the item in the Unpaid Order counts as Unpaid Costs, and only the item outside any Order is Collection Spend",
         "an Owned item in an Unpaid Order beside an Owned item outside any Order > Order Spend and Unpaid Costs add up to the Order Total"
       ]
@@ -4702,8 +4712,8 @@
         "a Collection Item write on the collection page > an unfiltered delete hides the items and lowers the totals by their paid prices before the server answers"
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone removed the optimistic lowering of the Collection totals on delete: a row no longer says whether its Order is Paid, so the totals wait for the server. The test this fix added asserted that lowering and has no HEAD equivalent; main's copy replays it. atHead names the HEAD test that shows no total moves before the server answers, which still keeps an unpaid price from being subtracted. It asserts the opposite of the lowering and is not its equivalent.",
-      "atHead": [
+      "reason": "Paid lives on the Order alone removed the optimistic lowering of the Collection totals on delete: a row no longer says whether its Order is Paid, so the totals wait for the server. The test this fix added asserted that lowering and has no HEAD equivalent; main's copy replays it. headTestNames names the HEAD test that shows no total moves before the server answers, which still keeps an unpaid price from being subtracted. It asserts the opposite of the lowering and is not its equivalent.",
+      "headTestNames": [
         "a Collection Item write on the collection page > an unfiltered delete hides the items before the server answers, and its totals follow the server's answer"
       ]
     },
@@ -4715,8 +4725,8 @@
         "an Owned Order Item that is still unpaid > averages divide Collection Spend by the paid items it sums"
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone rewrote this file: its rows carry Paid only on the Order, which fails at this fix on both sides. Main's copy replays the fix. atHead names the HEAD test that still divides Collection Spend by the items it sums, under the one rule.",
-      "atHead": [
+      "reason": "Paid lives on the Order alone rewrote this file: its rows carry Paid only on the Order, which fails at this fix on both sides. Main's copy replays the fix. headTestNames names the HEAD test that still divides Collection Spend by the items it sums, under the one rule.",
+      "headTestNames": [
         "an Owned item in an Unpaid Order beside an Owned item outside any Order > averages divide Collection Spend by the paid items it sums"
       ]
     },
@@ -4751,8 +4761,8 @@
         "the edit-order sheet > a Paid change copies only Paid to the items"
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone took Paid out of Cascade to Items, so this fix's Paid half is retired: the HEAD test of a Paid change asserts nothing reaches the items, the opposite of this fix's paid, and is not named. Main's copy replays the fix. atHead names only the title test, which still shows no Cascade picker and nothing sent for a title change.",
-      "atHead": [
+      "reason": "Paid lives on the Order alone took Paid out of Cascade to Items, so this fix's Paid half is retired: the HEAD test of a Paid change asserts nothing reaches the items, the opposite of this fix's paid, and is not named. Main's copy replays the fix. headTestNames names only the title test, which still shows no Cascade picker and nothing sent for a title change.",
+      "headTestNames": [
         "the edit-order sheet > a title change copies nothing to the items, and no Cascade to Items choice is offered"
       ]
     },
@@ -4764,8 +4774,8 @@
         "a Paid click on a partly paid Order sets Paid on the Order and every item, not an edit"
       ],
       "testAt": "8af56ea9d69084350830e3084127be7753b4e70c",
-      "reason": "Paid lives on the Order alone removed Partly paid, so the test this fix added, a click on a Partly paid Order, has no HEAD form; main's copy replays the fix. atHead names the HEAD test that keeps the rest of it: a Paid click on the Orders table sends a Paid write, not an edit, now to the Order alone.",
-      "atHead": [
+      "reason": "Paid lives on the Order alone removed Partly paid, so the test this fix added, a click on a Partly paid Order, has no HEAD form; main's copy replays the fix. headTestNames names the HEAD test that keeps the rest of it: a Paid click on the Orders table sends a Paid write, not an edit, now to the Order alone.",
+      "headTestNames": [
         "the Paid checkbox shows the Order's own Paid, never half-ticked, and a click sets the Order's Paid, not an edit"
       ]
     },
@@ -4778,7 +4788,7 @@
       ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
       "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it.",
-      "atHead": [
+      "headTestNames": [
         "a Paid click on the orders page > sets Paid on the Order in one write and shows it before the server answers"
       ]
     },
@@ -4978,7 +4988,7 @@
       ],
       "testAt": "fb0bc89511fb94558bc59cdf13e2155016d21c01",
       "reason": "This PR made the head's Order fixture carry its release date as a date-and-precision pair, which this fix's Order forms cannot read, so the test file and harness stay at the fix.",
-      "atHead": [
+      "headTestNames": [
         "the merge dialog's Notes > keeps Merge held and its reason tied to it after a blur on another field and a collapse",
         "the merge dialog's Notes > takes a paste past 1,000 characters, as the server does"
       ]
@@ -5025,7 +5035,7 @@
         "a New Order starts from the selected items > moving items to a New Order made from the draft keeps every item's own values"
       ],
       "testAt": "5556c18d4bb36d534d564894936b067577c90213",
-      "atHead": [
+      "headTestNames": [
         "a merge starts from its source Orders > the draft takes the shared Shop, the earliest Order Date, the latest other dates, the least advanced status and the summed fees",
         "a merge starts from its source Orders > the draft reads 5,000 Orders, as many as a merge takes",
         "a merge starts from its source Orders > the draft leaves the Shop blank when the sources differ and Paid off when one source is unpaid",
@@ -5039,7 +5049,7 @@
         "a New Order starts from the selected items > an id the viewer does not hold answers 404",
         "a New Order starts from the selected items > moving items to a New Order made from the draft keeps every item's own values"
       ],
-      "reason": "Paid lives on the Order alone changed this file after this fix: its item rows carry no Paid, and the blank-item draft now starts Paid, since an item outside any Order counts as paid. At this fix the draft still reads each item's own paid, so HEAD's copy finds Paid off where it expects it on, and the draft tests do not flip; main's copy at 5556c18d4 replays the fix. atHead names the renamed blank-item test and the test of the draft's Paid, which assert the one rule rather than this fix's Paid off case."
+      "reason": "Paid lives on the Order alone changed this file after this fix: its item rows carry no Paid, and the blank-item draft now starts Paid, since an item outside any Order counts as paid. At this fix the draft still reads each item's own paid, so HEAD's copy finds Paid off where it expects it on, and the draft tests do not flip; main's copy at 5556c18d4 replays the fix. headTestNames names the renamed blank-item test and the test of the draft's Paid, which assert the one rule rather than this fix's Paid off case."
     },
     {
       "fix": "b82ca4a8451ce081d03b905f4814e7fb7e3fa068",
@@ -5097,7 +5107,7 @@
       ],
       "testAt": "2ad81c8bd2215abb5805c49c10abfc92e666196c",
       "reason": "The Orders filters were trimmed after this fix, which removed one of its tests and renamed another, so its harness stays at the build before that change.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/server/src/routers/unpaid-agreement.test.ts",
           "fixed": [
@@ -5135,7 +5145,7 @@
         "a Payment Date shows on its own beside the steps, with no Paid badge"
       ],
       "testAt": "9ce7ab659994c52e8f8d74e58d7a22d05118e2cc",
-      "atHead": [
+      "headTestNames": [
         "the steps are Ordered, Shipped and Owned with their dates, and nothing says Paid or Unpaid",
         "each filled field shows its value"
       ],
@@ -5152,13 +5162,13 @@
         "Orders and Order Items selected together list their fields under two headings"
       ],
       "testAt": "992a63a1fb924cea848394bb40087302ec672ca5",
-      "atHead": [
+      "headTestNames": [
         "offers every Collection Item field but Status, and counts items",
         "Order Items offer Status and every Collection Item field, and a fill sends their ids",
         "an Orders fill of Paid starts checked, says nothing beside the checkbox, and sets only the Orders",
         "Orders and Order Items selected together list their fields under two headings"
       ],
-      "reason": "A later fix cut the hint beside an Orders fill of Paid, so HEAD's test asserts no hint where this fix's tested one. The entry keeps the file as it stood at 992a63a1f, which matches this fix; atHead names the renamed HEAD test, which still checks Paid starts checked and fills only the Orders."
+      "reason": "A later fix cut the hint beside an Orders fill of Paid, so HEAD's test asserts no hint where this fix's tested one. The entry keeps the file as it stood at 992a63a1f, which matches this fix; headTestNames names the renamed HEAD test, which still checks Paid starts checked and fills only the Orders."
     },
     {
       "fix": "2f891693334018192a5ef47163c9b1bae9534f1e",
@@ -5248,7 +5258,7 @@
       "test": "apps/web/src/components/item/collection-item-card.test.tsx",
       "fixed": ["a Collection Item with no price reads No price, and a priced one its amount"],
       "testAt": "9ce7ab659994c52e8f8d74e58d7a22d05118e2cc",
-      "atHead": [
+      "headTestNames": [
         "each blank field keeps its row and offers a way in",
         "each filled field shows its value"
       ],
@@ -5409,7 +5419,7 @@
       ],
       "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
       "reason": "The head no longer writes an unsaved edit into the cache this test reads.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/data/resources/order-queue.test.tsx",
           "fixed": [
@@ -5512,7 +5522,7 @@
       ],
       "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
       "reason": "At the head the queue waits for no Order edit's refetch, so a silent read no longer holds it.",
-      "head": [
+      "renamedHeadCoverage": [
         {
           "test": "apps/web/src/data/resources/order-queue.test.tsx",
           "fixed": [
@@ -5530,7 +5540,7 @@
       "fixed": ["every request but an upload has a time limit"],
       "testAt": "f794dea192b92349e31d9b9faf0840b081b7f6e3",
       "reason": "The head limits reads and edits only, so a slow create does not look failed and get sent again.",
-      "atHead": [
+      "headTestNames": [
         "only a read or an edit has a time limit, since a create that seems to fail is sent again"
       ]
     },
@@ -5864,7 +5874,7 @@
       ],
       "testAt": "c2f740a973b7686f708a13e7bc758b0483bc2697",
       "reason": "L2 replaced the paged Collection list this fix's code still imports, and took an unsaved Order Item edit out of the cache, so the test file stays at c2f740a97, the last commit before L2. Order deletes now wait in ORDER_EDITS, so at HEAD a merge is the write that takes Orders while a delete fails.",
-      "atHead": [
+      "headTestNames": [
         "an Order write on the orders page > two deletes that fail put both Orders back where they were",
         "an Order write on the orders page > a delete that fails leaves out the Orders a merge took meanwhile",
         "a removal of an Order Item that fails > keeps a fee saved meanwhile, once the Order is read again",
@@ -6089,7 +6099,7 @@
       ],
       "testAt": "5d4b96f58fce28e38e44ff9c38e79ba7cb109254",
       "reason": "The board has no By date and Manual to switch between any more, and a drop in a card's own column saves its place, so the harness stays at the last board that had the switch.",
-      "atHead": [
+      "headTestNames": [
         "a card's changes save in the order they were made > two dates change, then the card is dropped on Shipped",
         "a dashboard kanban card keeps the user's change while its write is in flight > a card the server moved again during its status write shows in the server's column once the write settles",
         "a dashboard kanban card keeps the user's change while its write is in flight > a read that lands while a card is in hand moves no card under it until it is let go",
@@ -6111,7 +6121,7 @@
       ],
       "testAt": "5d4b96f58fce28e38e44ff9c38e79ba7cb109254",
       "reason": "The board has no By date and Manual to switch between any more, so each of these is one test now, and the harness stays at the last board that had the switch.",
-      "atHead": [
+      "headTestNames": [
         "a dashboard kanban card keeps the user's change while its write is in flight > a card the keyboard dropped in another column keeps the focus while it saves and once it saved",
         "a dashboard kanban card keeps the user's change while its write is in flight > a card held over another column keeps the focus when Escape sends it back"
       ]
@@ -6131,7 +6141,7 @@
       ],
       "testAt": "9f995efedf898e6d2fefd96bafbacd1865b6b84c",
       "reason": "The board keeps its own order now, in a column this fix does not have, so the harness stays at the fix.",
-      "atHead": [
+      "headTestNames": [
         "the Overview board > shows Ordered Orders that are overdue or could release by the end of the month after next, every Shipped one, and the ones collected in the last 30 days",
         "the Overview board > counts the Ordered Orders it leaves out when it shows none",
         "the Overview board > keeps every active Order when the Owned ones overflow their column",

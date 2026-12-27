@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { TestReplay } from "./replay-config";
 import { parseReplays } from "./replay-config";
-import { snapshotWorkingTree } from "./worktree-snapshot";
+import { commitWhatGitAddSees } from "./worktree-snapshot";
 
 type TestRun = {
   exitCode: number;
@@ -269,9 +269,11 @@ function queueRun(jobs: Job[], start: (checkout: Worktree) => Promise<TestRun>) 
 
 function judgeHead(testFile: string, run: TestRun) {
   const required = selected.flatMap((replay) => {
-    if (replay.head)
-      return replay.head.flatMap((head) => (head.test === testFile ? head.fixed : []));
-    return replay.test === testFile && replay.testAt !== undefined ? replay.atHead : [];
+    if (replay.renamedHeadCoverage)
+      return replay.renamedHeadCoverage.flatMap(({ test, fixed }) =>
+        test === testFile ? fixed : [],
+      );
+    return replay.test === testFile && replay.testAt !== undefined ? replay.headTestNames : [];
   });
   const notPassed = [...new Set(required)].filter((name) => !run.passed.includes(name));
   const pass =
@@ -320,10 +322,12 @@ try {
   const [worktree] = worktrees;
 
   const snapshot = selected.some((replay) => replay.fix === "WORKTREE")
-    ? await snapshotWorkingTree(root)
+    ? await commitWhatGitAddSees(root)
     : undefined;
   const headTests = new Set(
-    selected.flatMap((replay) => replay.head?.map((head) => head.test) ?? [replay.test]),
+    selected.flatMap(
+      (replay) => replay.renamedHeadCoverage?.map(({ test }) => test) ?? [replay.test],
+    ),
   );
   const headJobs: Job[] = [];
   const headRuns = [...headTests].map((testFile) => ({

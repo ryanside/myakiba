@@ -58,7 +58,9 @@ export async function checkReplayCoverage(root: string, run: TestRun, shard?: Sh
     await Bun.file(path.join(root, "scripts/replays.json")).json(),
   );
   const pinned = replays.flatMap((entry) =>
-    entry.testAt === undefined ? [] : (entry.head ?? [{ test: entry.test, fixed: entry.atHead }]),
+    entry.testAt === undefined
+      ? []
+      : (entry.renamedHeadCoverage ?? [{ test: entry.test, fixed: entry.headTestNames }]),
   );
   const reports = new Map<string, Map<string, Set<string>>>();
   for (const [directory, report] of run.reports)
