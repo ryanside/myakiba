@@ -9,14 +9,11 @@ import ReactDOM from "react-dom/client";
 import { noteEntrance } from "@/components/homepage/entrance";
 import { appStyles } from "@/lib/app-styles";
 import { addPagesLate } from "@/lib/late-pages";
-import { loadFont } from "@/lib/load-font";
+import { loadFontIfPossible } from "@/lib/load-font";
 import { startScrollFadeFallback } from "@/lib/scroll-fade";
 import { routerOptions } from "./router-options";
 import { Route as rootRoute } from "./routes/__root";
 import { Route as indexRoute } from "./routes/index";
-
-void loadFont('1em "Inter Variable"');
-startScrollFadeFallback();
 
 const rootElement = document.querySelector("#app");
 
@@ -53,12 +50,24 @@ const loadPages = addPagesLate(router, async () => {
   );
 });
 
-function keepPlace() {
+function startFonts() {
+  void loadFontIfPossible('1em "Inter Variable"');
+}
+
+function keepFirstRenderFromScrollingToTop() {
+  router._scroll.next = false;
+}
+
+function tellRouterOfEarlierScroll() {
+  if (window.scrollY > 0) document.dispatchEvent(new Event("scroll"));
+}
+
+function holdPageHeightUntilPainted() {
   const { style, scrollHeight } = document.body;
   style.minHeight = `${scrollHeight}px`;
   const stop = router.subscribe("onRendered", () => {
     stop();
-    if (window.scrollY > 0) document.dispatchEvent(new Event("scroll"));
+    tellRouterOfEarlierScroll();
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         style.minHeight = "";
@@ -68,14 +77,16 @@ function keepPlace() {
   });
 }
 
-if (router.history.location.pathname === "/") {
+async function takeOverPrerendered() {
   await router.load();
   void noteEntrance();
   const [visit] = performance.getEntriesByType("navigation");
   const isNew = visit instanceof PerformanceNavigationTiming && visit.type === "navigate";
-  if (isNew || window.scrollY > 0) router._scroll.next = false;
-  keepPlace();
+  if (isNew || window.scrollY > 0) keepFirstRenderFromScrollingToTop();
+  holdPageHeightUntilPainted();
   startTransition(() => render());
-} else {
-  await loadPages();
 }
+
+startFonts();
+startScrollFadeFallback();
+await (router.history.location.pathname === "/" ? takeOverPrerendered() : loadPages());

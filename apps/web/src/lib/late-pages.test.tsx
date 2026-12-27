@@ -121,3 +121,28 @@ test("pages that failed to load are asked for again", async () => {
   await second;
   expect(load).toHaveBeenCalledTimes(2);
 });
+
+test.each([
+  [true, 1],
+  [false, 0],
+])("a first render with `_scroll.next` %s scrolls to the top %i times", async (next, times) => {
+  const scrollTo = spyOn(window, "scrollTo").mockImplementation(() => {});
+  const root = createRootRoute({ component: Outlet });
+  const home = createRoute({
+    getParentRoute: () => root,
+    path: "/",
+    component: () => <h1>Home</h1>,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([home]),
+    history: createBrowserHistory(),
+    scrollRestoration: true,
+  });
+  const rendered = Promise.withResolvers<null>();
+  router.subscribe("onRendered", () => rendered.resolve(null));
+  await router.load();
+  router._scroll.next = next;
+  render(<RouterProvider router={router} />);
+  await act(() => rendered.promise);
+  expect(scrollTo).toHaveBeenCalledTimes(times);
+});
