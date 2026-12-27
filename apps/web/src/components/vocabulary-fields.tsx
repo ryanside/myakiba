@@ -42,7 +42,6 @@ type ShopInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "
   onValueChange: (value: string) => void;
 };
 
-/** A Shop field that suggests the user's shops and saves what the user typed or picked. */
 export function ShopInput({ value, onValueChange, ...props }: ShopInputProps) {
   const suggest = useSuggestions("shops");
   return (
@@ -71,7 +70,6 @@ type TagsInputProps = Omit<
 
 const TIGHTER_TAG_LIMITS = { maxValues: MAX_TAGS, maxLength: MAX_TAG_LENGTH };
 
-/** A Tags field that suggests the user's tags and saves what the user typed or picked. */
 export function TagsInput({ limits = TIGHTER_TAG_LIMITS, ...props }: TagsInputProps) {
   const suggest = useSuggestions("tags");
   return <ChipsInput {...props} {...limits} noun="tag" suggest={suggest} />;
@@ -81,7 +79,6 @@ type FilterTerm = { readonly value: string; readonly count: number };
 
 type VocabularyFilter = {
   readonly noun: string;
-  /** The terms the filter's records use, each with how many of those records it would match. */
   readonly terms: (vocabulary: VocabularyResponse) => FilterTerm[];
   readonly label?: (value: string) => string;
 };
@@ -119,7 +116,6 @@ type VocabularyFilterFieldProps = {
   readonly onValueChange: (values: string[]) => void;
 };
 
-/** Picks values to filter by from the user's own terms. A chosen value no longer saved stays removable. */
 export function VocabularyFilterField({
   filter,
   value,

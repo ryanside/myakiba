@@ -11,7 +11,6 @@ type CountInputProps = Omit<
   onValueChange: (count: number | undefined) => void;
 };
 
-/** A Count field. It gives no count below 1, but shows a typed 0 until it loses focus. */
 export function CountInput({ value, onValueChange, onBlur, ...props }: CountInputProps) {
   const [isZero, setIsZero] = useState(false);
   const shown = isZero ? "0" : String(value ?? "");

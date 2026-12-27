@@ -13,7 +13,6 @@ type ChipsInputProps = Omit<
   values: readonly string[];
   onValuesChange: (values: string[]) => void;
   suggest: (query: string) => readonly string[];
-  /** Names one value in each chip's remove button, as in "Remove tag Favorite". */
   noun: string;
   maxValues: number;
   maxLength: number;
@@ -31,10 +30,6 @@ export function withChip(
     : [...values, value];
 }
 
-/**
- * Chips for a list of values, with a field that suggests more. Enter adds the typed value as
- * typed, picking a suggestion adds the suggestion, and Backspace in an empty field removes the last.
- */
 export function ChipsInput({
   values,
   onValuesChange,
@@ -54,7 +49,6 @@ export function ChipsInput({
   const limitId = useId();
   const input = useRef<HTMLInputElement>(null);
   const full = values.length >= maxValues;
-  // An empty field suggests nothing, so the list never reopens over the buttons below after an add.
   const suggestions =
     full || text.trim() === ""
       ? []
@@ -77,7 +71,6 @@ export function ChipsInput({
       {values.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5">
           {values.map((value, index) => (
-            // Older Collection Items can repeat a tag, so each chip is its own entry.
             <li key={`${index}-${value}`}>
               <Badge variant="outline" className="h-auto min-h-6 max-w-full gap-0.5 pr-0.5 pl-1.5">
                 <span className="[overflow-wrap:anywhere] whitespace-normal">{value}</span>

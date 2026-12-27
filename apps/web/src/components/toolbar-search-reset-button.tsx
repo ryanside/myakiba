@@ -12,7 +12,6 @@ export function ToolbarSearchResetButton({
   return (
     <ControlTooltip label="Reset Filters">
       <Button
-        // Keeps focus in the search, because its blur would hide this button before the click lands.
         onPointerDown={(event) => event.preventDefault()}
         onClick={onReset}
         variant="ghost"

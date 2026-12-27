@@ -3,10 +3,6 @@ import type { ComponentProps, ReactElement, ReactNode, Ref } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useComposedRefs } from "@/lib/compose-refs";
 
-/**
- * Names a control on hover and focus while it shows only its icon. A control whose
- * `ControlLabel` is on screen keeps quiet, so a labelled button never repeats its own name.
- */
 export function ControlTooltip({
   label,
   children,

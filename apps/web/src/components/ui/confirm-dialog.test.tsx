@@ -15,7 +15,6 @@ afterEach(() => {
   consoleError.mockClear();
 });
 
-/** Confirms, and waits until the confirm has settled. */
 async function confirm() {
   act(() => screen.getByRole("button", { name: "Delete" }).click());
   const dialog = await screen.findByRole("dialog");

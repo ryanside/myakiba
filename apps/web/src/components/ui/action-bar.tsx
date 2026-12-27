@@ -281,7 +281,6 @@ function ActionBarGroup(props: DivProps) {
 
   const getItems = React.useCallback(() => {
     const items = [...itemsRef.current.values()];
-    // querySelectorAll lists elements as they stand in the page, not as they registered.
     return [...(groupRef.current?.querySelectorAll("*") ?? [])].flatMap(
       (element) => items.find((item) => item.ref.current === element) ?? [],
     );

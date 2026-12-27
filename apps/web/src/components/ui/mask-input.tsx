@@ -53,7 +53,6 @@ function getMoneyStyle(opts: CurrencyInLocale): MoneyStyle {
   return style;
 }
 
-/** Formats an amount held as digits with at most one dot, keeping a trailing dot that was typed. */
 function formatAmount(amount: string, opts: CurrencyInLocale): string {
   const [whole = "", fraction = ""] = amount.split(".");
   if (!whole && !fraction) return "";
@@ -99,7 +98,6 @@ interface GuessedDecimals extends CurrencyInLocale {
   readonly shown: string;
 }
 
-/** A field that holds an amount as text and shows it in its currency's style. */
 export function MaskInput({
   value,
   onValueChange,

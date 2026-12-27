@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-// Back panel geometry follows React Bits' Folder (flap mode, left tab) in a 200 x 160 box.
 const WIDTH = 200;
 const HEIGHT = 160;
 const TAB_HEIGHT = 15;
@@ -34,7 +33,6 @@ type PaperSlot = {
   readonly z: number;
 };
 
-// x and y are percents of the papers' box, r is degrees, arc is the extra rise when the folder opens.
 const PAPER_SLOTS = [
   [{ x: 0, y: 0, r: -2, arc: 4, z: 1 }],
   [

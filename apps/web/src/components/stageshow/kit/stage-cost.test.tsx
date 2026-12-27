@@ -5,10 +5,6 @@ import { Stage } from "./stage";
 import type { Script } from "./act";
 import type { Point } from "./measure";
 
-// What a playing demo may cost the page. A hit test restyles every element of
-// its stage twice, and a stage off screen that keeps its layers slows each
-// frame the others draw.
-
 type Box = { readonly left: number; readonly top: number; readonly size: number };
 
 // happy-dom has no layout, so each element says where its box is.
@@ -67,7 +63,6 @@ afterEach(() => {
   resizeObserver.restore();
 });
 
-/** A stage with one marked element, and a hand on its cursor. */
 async function renderStage() {
   let place: (to: Point) => Promise<void> = async () => {};
   const script: Script<{ readonly at: number }> = async (stage) => {

@@ -15,13 +15,7 @@ function Rating({
   "aria-describedby": ariaDescribedBy,
   ...props
 }: React.ComponentProps<"div"> & {
-  /**
-   * Current rating value (supports decimal values for partial stars)
-   */
   rating: number;
-  /**
-   * Class name for the value span
-   */
   starClassName?: string;
   onRatingChange: (rating: number) => void;
 }) {
@@ -44,7 +38,6 @@ function Rating({
           tabIndex={0}
           aria-label={i === 1 ? "1 star" : `${i} stars`}
           aria-pressed={rating === i}
-          // Touching hit areas of 24px, wider than the star, so hovering between stars keeps a star.
           className="relative cursor-pointer after:absolute after:-inset-0.5"
           onClick={() => onRatingChange(i)}
           onMouseEnter={() => setHoveredRating(i)}

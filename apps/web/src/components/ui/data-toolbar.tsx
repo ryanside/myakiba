@@ -1,18 +1,10 @@
 import type { ReactNode } from "react";
 
-/** Hides a toolbar button's text below the width a labelled toolbar needs. */
 export const TOOLBAR_LABEL_CLASS = "@max-[58rem]/toolbar:sr-only";
 
-/** Lets the search give up width before the toolbar wraps. */
 export const TOOLBAR_SEARCH_CLASS =
   "@min-[37.5rem]/toolbar:w-40 @min-[37.5rem]/toolbar:grow @min-[37.5rem]/toolbar:max-w-64";
 
-/**
- * The Collection and Orders toolbar. It keeps one row as long as it can: from 58rem its buttons
- * carry text, from 37.5rem they show icons only, and below that the query controls take the first
- * row and the view controls the second. The view toggle and Add always move together. The chips
- * take a row of their own below.
- */
 export function DataToolbar({
   query,
   columns,

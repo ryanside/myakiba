@@ -15,8 +15,6 @@ const FLOATING_CLASS_NAME =
 
 const CARD_PLACEMENT_CLASS_NAME = cn(FLOATING_CLASS_NAME, "[--inset:--spacing(3)]");
 
-// A list row has no dead space between its controls, so every point of the row either is a
-// control or opens the row.
 const ROW_PLACEMENT_CLASS_NAME =
   "mr-1.5 gap-0 p-0 [--controls-radius:12px] pointer-coarse:[--controls-radius:13px]";
 

@@ -26,7 +26,6 @@ afterEach(() => {
   mock.restore();
 });
 
-// The app route awaits a session check on every navigation, so a reset reaches the search box only after the 200 ms debounce.
 const SESSION_CHECK_MS = 250;
 const SETTLE_MS = 1000;
 

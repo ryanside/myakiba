@@ -20,7 +20,6 @@ const plain = (text: string) =>
     .replaceAll("\u2019", "'");
 const shown = (input: HTMLInputElement) => plain(input.value);
 
-/** An open Price cell that holds 50, or nothing when `value` is 0. */
 async function openCell(currency: Currency, value = 5000) {
   const user = userEvent.setup();
   const writes: number[] = [];
@@ -72,7 +71,6 @@ function PriceForm({
   );
 }
 
-/** A Price field in a form, whose `saved` submits the form and answers what it saves. */
 function openForm(currency: Currency, opened = "") {
   const user = userEvent.setup();
   const saves: number[] = [];
@@ -361,7 +359,6 @@ const GROUPED = [
   ["1,250,000", 125_000_000],
   ["1.250.000", 125_000_000],
 ] as const;
-/** What the amounts grouped with a dot save where a dot starts the decimals for sure. */
 const CUT_TO_CENTS = new Map<string, number>([
   ["50.000", 5000],
   ["1.250.000", 125],

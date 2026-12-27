@@ -12,10 +12,6 @@ export type ButtonStatus = "idle" | "loading" | "success";
 
 export const DEFAULT_SUCCESS_DURATION = 1500;
 
-/**
- * Tracks the status of a button's async work. `run` only observes `work`: it returns what `work`
- * returns and rethrows what it throws. `succeeded` decides whether a resolved value shows success.
- */
 export function useButtonStatus({
   successDuration = DEFAULT_SUCCESS_DURATION,
 }: { successDuration?: number } = {}) {
@@ -46,7 +42,6 @@ export function useButtonStatus({
   return { status, run } as const;
 }
 
-/** A `succeeded` for a button whose dialog closes on success, so the check never shows. */
 export const closesOnSuccess = (): boolean => false;
 
 /**
@@ -80,7 +75,6 @@ const successVariants: Variants = {
 
 type StatusButtonProps = React.ComponentProps<typeof Button> & {
   status: ButtonStatus;
-  /** Shown next to the check, e.g. "Saved" for a "Save" button. */
   successLabel?: ReactNode;
 };
 

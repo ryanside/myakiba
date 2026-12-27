@@ -34,7 +34,6 @@ const validation = JSON.stringify({ type: "validation", message: "Expected strin
 type Case = {
   readonly answer: () => Promise<Response>;
   readonly tag: string;
-  /** getUserErrorMessage: a 4xx text body with a visible character, otherwise the fallback. */
   readonly safe: string;
 };
 
