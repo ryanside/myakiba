@@ -1,5 +1,5 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
-import { tagged } from "@/domain/tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
 export class StoreItemPictureFailed extends tagged("StoreItemPictureFailed")<{
   readonly mfcItemId: MfcItemId;

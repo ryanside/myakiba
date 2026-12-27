@@ -8,6 +8,7 @@ import {
   canTarget,
   lockListMembers,
   lockListOrder,
+  lockListsAndTargets,
   splitTargets,
 } from "@/lib/list-members";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
@@ -218,10 +219,10 @@ export const Lists = {
       const { targets, listIds } = input;
       scope.log.set({ targetCount: targets.length, listCount: listIds.length });
 
-      const added = await addListMembers(scope.tx, userId, targets, listIds);
-      if (added.isErr()) return added;
+      const locked = await lockListsAndTargets(scope.tx, userId, listIds, targets);
+      if (locked.isErr()) return locked;
 
-      const { addedCount } = added.value;
+      const addedCount = await addListMembers(scope.tx, locked.value);
       scope.log.set({ addedCount });
       return Result.ok({ listIds: [...listIds], addedCount });
     },

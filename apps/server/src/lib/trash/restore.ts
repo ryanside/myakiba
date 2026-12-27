@@ -17,7 +17,7 @@ import { NotInTrash } from "@/lib/errors/not-in-trash";
 import { RestoreBlocked } from "@/lib/errors/restore-blocked";
 import { inChunks } from "@/lib/in-chunks";
 import { isAnyOf } from "@/lib/is-any-of";
-import { lockListOrder } from "@/lib/list-members";
+import { STAYS_UNDELETED, lockListOrder } from "@/lib/list-members";
 import { readTrashRow } from "./snapshot";
 import type { CollectionRow, ListMemberRow, TrashRecord } from "./snapshot";
 import { stillInTrash } from "./trash";
@@ -64,7 +64,7 @@ async function lockTargets(tx: Tx, userId: string, records: readonly TrashRecord
       ),
     )
     .orderBy(asc(item.id))
-    .for("key share");
+    .for(STAYS_UNDELETED);
   const releases = await tx
     .select({ id: item_release.id, itemId: item_release.itemId })
     .from(item_release)

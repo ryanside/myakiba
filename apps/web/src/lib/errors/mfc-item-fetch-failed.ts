@@ -1,5 +1,5 @@
 import type { ItemFetchErrorCode } from "@myakiba/contracts/mfc-items/fetch-errors";
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
 type Code = ItemFetchErrorCode | "unknown";
 

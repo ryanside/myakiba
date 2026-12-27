@@ -1,6 +1,6 @@
 import type { MfcItemId } from "../page";
 import type { MfcPageProblem } from "../parse";
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
 export class MfcPageUnreadable extends tagged("MfcPageUnreadable")<{
   readonly mfcItemId: MfcItemId;

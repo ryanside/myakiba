@@ -12,7 +12,7 @@ import { privateApi } from "@/boundary/private-api";
 import { Orders } from "@/routers/orders/module";
 import { Failure } from "./failure";
 import { command, paginate, query, serve } from "./kernel";
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
 const config = { action: "probe", internalErrorMessage: "Probe failed" };
 

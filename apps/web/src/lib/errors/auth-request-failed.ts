@@ -1,4 +1,4 @@
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
 export class AuthRequestFailed extends tagged("AuthRequestFailed")<{
   readonly code: string | null;

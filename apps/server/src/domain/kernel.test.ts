@@ -11,7 +11,7 @@ initLogger({ enabled: false });
 const db = await createTestDatabase();
 const { command, prepared, query, run, serve } = await import("./kernel");
 const { Failure } = await import("./failure");
-const { tagged } = await import("./tagged");
+const { tagged } = await import("@myakiba/utils/errors/tagged");
 const { Viewer } = await import("./viewer");
 
 const NothingToWrite = Failure("NothingToWrite", "not_found", "Nothing to write");
