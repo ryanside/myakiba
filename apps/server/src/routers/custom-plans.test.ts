@@ -6,11 +6,13 @@ import "../../test/session";
 
 const db = await createTestDatabase();
 const { customPlanDb } = await import("@myakiba/db/client");
+const { default: analyticsRouter } = await import("./analytics/index");
 const { default: calendarRouter } = await import("./calendar/index");
 const { default: dashboardRouter } = await import("./dashboard/index");
 const { default: searchRouter } = await import("./search/index");
 const { default: vocabularyRouter } = await import("./vocabulary/index");
 const app = new Elysia({ prefix: "/api" })
+  .use(analyticsRouter)
   .use(calendarRouter)
   .use(dashboardRouter)
   .use(searchRouter)
@@ -30,6 +32,8 @@ async function sentBy(path: string) {
 }
 
 test.each([
+  ["/analytics", 3],
+  ["/analytics/characters", 1],
   ["/dashboard", 7],
   ["/vocabulary", 6],
   ["/calendar?view=items&month=11&year=2026", 1],
@@ -38,6 +42,7 @@ test.each([
 });
 
 test.each([
+  ["/analytics/shops/items?match=AmiAmi"],
   ["/calendar?view=orders&month=11&year=2026"],
   ["/dashboard/monthly?month=11&year=2026"],
   ["/search/items?search=miku"],

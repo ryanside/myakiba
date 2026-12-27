@@ -641,7 +641,7 @@ type SectionInput = { readonly sectionName: AnalyticsSection };
 
 export const Analytics = {
   overview: query(
-    { action: "analytics.overview", failure: "Failed to get analytics" },
+    { action: "analytics.overview", failure: "Failed to get analytics", plan: "custom" },
     async (scope) => {
       const userId = scope.viewer.userId;
       const [entryRows, shopRows, scaleRows] = await Promise.all([
@@ -655,7 +655,7 @@ export const Analytics = {
   ),
 
   section: query(
-    { action: "analytics.section", failure: "Failed to get analytics section" },
+    { action: "analytics.section", failure: "Failed to get analytics section", plan: "custom" },
     async (
       scope,
       input: SectionInput & {
