@@ -71,10 +71,11 @@ const field = (label: string) => `<div class="data-field"><div class="data-label
 const entryLink = (entryId: number) =>
   `${slice(page98777, `<div class="item-entries"><a href="/entry/${entryId}"`, "</small></div>")}</small></div>`;
 const [sculptor, illustrator] = [entryLink(9613), entryLink(21_937)];
+const entryFieldsBeforeArtists = slice(page98777, field("Origin"), field("Artists"));
 const derivedSharedEntriesPage = edit(
   edit(
     edit(edit(page98777, "/item/98777", "/item/98779"), "objectId=98777", "objectId=98779"),
-    slice(page98777, field("Origin"), field("Artists")),
+    entryFieldsBeforeArtists,
     "",
   ),
   sculptor + illustrator,

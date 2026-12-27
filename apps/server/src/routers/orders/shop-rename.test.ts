@@ -184,7 +184,8 @@ describe("a shop rename holds that shop's Orders while it waits for its items", 
 
 test("a shop rename of Order Items alone and a merge of their Orders at once both finish", async () => {
   await db.insert(order).values({ id: "order-3", userId, title: "HLJ restock", shop: "HLJ" });
-  for (const id of ["c-b", "c-a"]) {
+  const idsInReverseLockOrder = ["c-b", "c-a"];
+  for (const id of idsInReverseLockOrder) {
     await db.insert(collection).values({
       id,
       userId,

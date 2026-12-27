@@ -34,6 +34,13 @@ const app = new Elysia({ prefix: "/api" })
 
 const userId = "user-1";
 const pauseLock = 984_149;
+const BUN_POOL_SIZE = 10;
+const holdAllButOneConnection = () =>
+  Promise.all(
+    Array.from({ length: BUN_POOL_SIZE - 1 }, () =>
+      db.$client.reserve({ signal: AbortSignal.timeout(5000) }),
+    ),
+  );
 /** Every read of the table then waits for the pause lock, after its statement took a snapshot. */
 const pauseReadsOf = async (table: string) => {
   await db.execute(`ALTER TABLE "${table}" RENAME TO "${table}_rows"`);
@@ -67,9 +74,7 @@ test("a delete committed while a page is read leaves its rows and totals in agre
   await pauseReadsOf("item_release");
 
   const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
-  const held = await Promise.all(
-    Array.from({ length: 9 }, () => db.$client.reserve({ signal: AbortSignal.timeout(5000) })),
-  );
+  const held = await holdAllButOneConnection();
   await controller`select pg_advisory_lock(${pauseLock})`;
   try {
     const response = app.handle(
@@ -170,9 +175,7 @@ test.each([
 
 const answerDuring = async (path: string, write: string) => {
   const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
-  const held = await Promise.all(
-    Array.from({ length: 9 }, () => db.$client.reserve({ signal: AbortSignal.timeout(5000) })),
-  );
+  const held = await holdAllButOneConnection();
   await controller`select pg_advisory_lock(${pauseLock})`;
   try {
     const response = app.handle(

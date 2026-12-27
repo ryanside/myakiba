@@ -24,6 +24,34 @@ const planner = new SQL({ url: process.env.DATABASE_URL, max: 1 });
 
 const ITEMS = Array.from({ length: 10 }, (_, n) => `item-${n}`);
 const MATERIALS = Array.from({ length: 20 }, (_, n) => `material-${n}`);
+const VIEWER_ENTRIES = MATERIALS.length + 1;
+const COMPANY_LINKS = ITEMS.length;
+const INDEX_AND_TABLE = 2;
+const ROWS_AND_TOTALS = 2;
+
+async function withoutTriggers(write: () => Promise<void>) {
+  await planner`SET session_replication_role = replica`;
+  await write();
+  await planner`SET session_replication_role = origin`;
+}
+
+async function seedOtherUsers() {
+  await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
+    SELECT 'u' || u, 'u', 'u' || u || '@example.com', 'u' || u, true, now(), now()
+    FROM generate_series(1, 10) u`;
+  await planner`INSERT INTO item (id, owner_id, external_id, title)
+    SELECT 'i' || u || 'x' || n, 'u' || u, n, 'Figure'
+    FROM generate_series(1, 10) u, generate_series(1, 500) n`;
+  await planner`INSERT INTO entry (id, owner_id, external_id, name, category)
+    SELECT 'e' || u || 'x' || n, 'u' || u, n, 'Company ' || n, 'Companies'
+    FROM generate_series(1, 10) u, generate_series(1, 500) n`;
+  await planner`INSERT INTO entry_to_item (owner_id, entry_id, item_id)
+    SELECT 'u' || u, 'e' || u || 'x' || (n + k) % 500 + 1, 'i' || u || 'x' || n
+    FROM generate_series(1, 10) u, generate_series(1, 500) n, generate_series(1, 5) k`;
+  await planner`INSERT INTO collection (id, user_id, item_id, tags)
+    SELECT 'c' || u || 'x' || n, 'u' || u, 'i' || u || 'x' || n, '{}'
+    FROM generate_series(1, 10) u, generate_series(1, 500) n`;
+}
 
 beforeAll(async () => {
   await db
@@ -46,23 +74,7 @@ beforeAll(async () => {
       ),
     );
   await db.insert(collection).values(ITEMS.map((itemId) => ({ id: itemId, userId, itemId })));
-  await planner`SET session_replication_role = replica`;
-  await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
-    SELECT 'u' || u, 'u', 'u' || u || '@example.com', 'u' || u, true, now(), now()
-    FROM generate_series(1, 10) u`;
-  await planner`INSERT INTO item (id, owner_id, external_id, title)
-    SELECT 'i' || u || 'x' || n, 'u' || u, n, 'Figure'
-    FROM generate_series(1, 10) u, generate_series(1, 500) n`;
-  await planner`INSERT INTO entry (id, owner_id, external_id, name, category)
-    SELECT 'e' || u || 'x' || n, 'u' || u, n, 'Company ' || n, 'Companies'
-    FROM generate_series(1, 10) u, generate_series(1, 500) n`;
-  await planner`INSERT INTO entry_to_item (owner_id, entry_id, item_id)
-    SELECT 'u' || u, 'e' || u || 'x' || (n + k) % 500 + 1, 'i' || u || 'x' || n
-    FROM generate_series(1, 10) u, generate_series(1, 500) n, generate_series(1, 5) k`;
-  await planner`INSERT INTO collection (id, user_id, item_id, tags)
-    SELECT 'c' || u || 'x' || n, 'u' || u, 'i' || u || 'x' || n, '{}'
-    FROM generate_series(1, 10) u, generate_series(1, 500) n`;
-  await planner`SET session_replication_role = origin`;
+  await withoutTriggers(seedOtherUsers);
   await planner`VACUUM ANALYZE item, entry, entry_to_item, collection`;
   await planner`SET plan_cache_mode = force_generic_plan`;
   await planner`SET enable_seqscan = off`;
@@ -108,5 +120,7 @@ test("a section reads the links of its own category alone", async () => {
   }
 
   expect(reads).toHaveLength(1);
-  expect(Math.max(...reads)).toBeLessThanOrEqual(2 * 62);
+  expect(Math.max(...reads)).toBeLessThanOrEqual(
+    ROWS_AND_TOTALS * INDEX_AND_TABLE * (VIEWER_ENTRIES + COMPANY_LINKS),
+  );
 });

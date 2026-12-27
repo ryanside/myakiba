@@ -6,6 +6,7 @@ import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
+import { countingEval } from "../../test/redis-counter";
 
 const redisStore = new Map<string, string>();
 await mock.module("@myakiba/redis/client", () => ({
@@ -16,11 +17,7 @@ await mock.module("@myakiba/redis/client", () => ({
       return "OK";
     },
     del: async (key: string) => Number(redisStore.delete(key)),
-    eval: async (_script: string, _keys: number, key: string) => {
-      const count = Number(redisStore.get(key) ?? 0) + 1;
-      redisStore.set(key, String(count));
-      return count;
-    },
+    eval: countingEval(redisStore),
   },
 }));
 initLogger({ enabled: false });

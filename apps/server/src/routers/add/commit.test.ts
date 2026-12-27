@@ -958,10 +958,11 @@ test.each([
     call: () => callLists("DELETE", "/", { listIds: ["list-z", "list-a"] }),
   },
 ])("a commit to several Lists and $route at once both finish", async ({ call }) => {
-  await db.insert(list).values([
+  const listsInReverseIdOrder = [
     { id: "list-z", userId, title: "Z", position: 0 },
     { id: "list-a", userId, title: "A", position: 1 },
-  ]);
+  ];
+  await db.insert(list).values(listsInReverseIdOrder);
   const release = await holdList("list-a");
 
   const committing = commit(
