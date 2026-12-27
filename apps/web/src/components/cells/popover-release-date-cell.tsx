@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
 import { Calendar } from "@/components/ui/calendar";
@@ -28,6 +28,7 @@ import { editLabel } from "@/hooks/use-inline-edit";
 import type { Saving } from "@/data/client";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
+import { useCellPopover } from "./use-cell-popover";
 import { shownMessageOf } from "@/data/api";
 import { useToday } from "@/hooks/use-today";
 
@@ -215,21 +216,18 @@ export function PopoverReleaseDateCell({
   orderId,
   offerMonths = false,
 }: PopoverReleaseDateCellProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, setIsOpen, ignoredWhileFadingOut } = useCellPopover();
   const valueId = useId();
+  const isNamedByOuterLabel = Boolean(id);
   const dateValue = value ? parseDateOnly(value.start) : undefined;
 
-  const handleSelect = async (date: Date | undefined): Promise<void> => {
-    if (!isOpen) return;
-    setIsOpen(false);
-    await onSubmit(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
-  };
-
-  const handleReleaseSelect = async (picked: ReleaseDate | null): Promise<void> => {
-    if (!isOpen) return;
+  const handleReleaseSelect = ignoredWhileFadingOut(async (picked: ReleaseDate | null) => {
     setIsOpen(false);
     await onSubmit(picked);
-  };
+  });
+
+  const handleSelect = (date: Date | undefined): Promise<void> =>
+    handleReleaseSelect(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
 
   const getDisplayValue = (): string | null => {
     if (!(value && dateValue)) return null;
@@ -251,7 +249,7 @@ export function PopoverReleaseDateCell({
       )}
       disabled={disabled}
       aria-label={label && editLabel(formattedDisplay ?? placeholder ?? "Empty", label)}
-      aria-describedby={id ? valueId : undefined}
+      aria-describedby={isNamedByOuterLabel ? valueId : undefined}
     >
       {triggerVariant === "outline" && (
         <HugeiconsIcon icon={Calendar01Icon} data-icon="inline-start" />

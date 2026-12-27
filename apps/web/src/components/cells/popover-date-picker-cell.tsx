@@ -1,7 +1,6 @@
 import type { ReactElement } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { parseDateOnly } from "@myakiba/utils/date-only";
 import { formatDateOnlyForDisplay } from "@/lib/date-display";
@@ -12,6 +11,7 @@ import { editLabel } from "@/hooks/use-inline-edit";
 import type { Saving } from "@/data/client";
 import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
+import { useCellPopover } from "./use-cell-popover";
 
 interface PopoverDatePickerCellProps {
   label?: string;
@@ -34,15 +34,14 @@ export function PopoverDatePickerCell({
   triggerClassName,
   placeholder,
 }: PopoverDatePickerCellProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, setIsOpen, ignoredWhileFadingOut } = useCellPopover();
   const dateValue = value ? parseDateOnly(value) : undefined;
 
-  const handleSelect = async (date: Date | undefined): Promise<void> => {
-    if (!isOpen) return;
+  const handleSelect = ignoredWhileFadingOut(async (date: Date | undefined) => {
     setIsOpen(false);
     const picked = date ? format(date, "yyyy-MM-dd") : null;
     if (picked !== value) await onSubmit(picked);
-  };
+  });
 
   const shownText = value ? formatDateOnlyForDisplay(value, dateFormat) : "";
 
