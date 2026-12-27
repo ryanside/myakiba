@@ -44,13 +44,14 @@ import {
 } from "./row-fields";
 import type { Field } from "./row-fields";
 import { ReleaseField } from "./row-release";
+import type { RowRelease } from "./row-release";
 
 type ItemRow = {
   readonly kind: "item";
   readonly id: string;
   readonly row: DraftRow;
   readonly item: AddItem;
-  readonly release: AddItem["latestRelease"];
+  readonly release: RowRelease;
   /** What its sortable columns sort by, which a blank field takes from its default. */
   readonly price: number | undefined;
   readonly count: number;

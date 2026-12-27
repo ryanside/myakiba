@@ -41,6 +41,8 @@ export function Notices({ controller }: { readonly controller: AddController }) 
     retryItems,
     orderReadError,
     retryOrder,
+    releasesReadError,
+    retryReleases,
     mfc,
     waiting,
   } = controller;
@@ -50,6 +52,9 @@ export function Notices({ controller }: { readonly controller: AddController }) 
       {stopped ? <ErrorNotice variant="default" text={EXTENSION_STOPPED_TEXT} /> : null}
       {itemsReadError ? <ReadErrorNotice error={itemsReadError} onRetry={retryItems} /> : null}
       {orderReadError ? <ReadErrorNotice error={orderReadError} onRetry={retryOrder} /> : null}
+      {releasesReadError ? (
+        <ReadErrorNotice error={releasesReadError} onRetry={retryReleases} />
+      ) : null}
       {mfc === undefined ? null : <MfcHint mfcItemId={mfc} />}
       {waiting > 0 ? (
         <Alert role="note">
