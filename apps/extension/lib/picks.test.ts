@@ -94,8 +94,8 @@ describe("removing picks", () => {
     for (const id of [1, 2, 3]) await ok(picks.add(NORMAL, capture(id)));
     await ok(picks.add(CONTAINER, capture(2)));
 
-    await ok(picks.remove(NORMAL, [itemId(2), itemId(3)]));
-    await ok(picks.remove(NORMAL, [itemId(2), itemId(3), itemId(9)]));
+    await ok(picks.removeItems(NORMAL, [itemId(2), itemId(3)]));
+    await ok(picks.removeItems(NORMAL, [itemId(2), itemId(3), itemId(9)]));
 
     expect(await ids(NORMAL)).toEqual([itemId(1)]);
     expect(await ids(CONTAINER)).toEqual([itemId(2)]);
@@ -107,11 +107,11 @@ describe("removing picks", () => {
     await ok(picks.add(NORMAL, capture(1)));
     await ok(picks.add(NORMAL, capture(2)));
     const taken = await ok(picks.read(NORMAL));
-    await ok(picks.remove(NORMAL, [itemId(1)]));
+    await ok(picks.removeItems(NORMAL, [itemId(1)]));
     await ok(picks.add(NORMAL, capture(1, "<html>again</html>")));
 
     await ok(
-      picks.settle(
+      picks.removeCaptures(
         NORMAL,
         taken.map((pick) => pick.captureId),
       ),
@@ -129,7 +129,7 @@ describe("removing picks", () => {
     const [taken] = await ok(picks.read(NORMAL));
     await ok(picks.add(NORMAL, capture(1, "<html>again</html>")));
 
-    await ok(picks.settle(NORMAL, taken ? [taken.captureId] : []));
+    await ok(picks.removeCaptures(NORMAL, taken ? [taken.captureId] : []));
 
     const kept = await ok(picks.read(NORMAL));
     expect(kept.map((pick) => pick.html)).toEqual(["<html>again</html>"]);
@@ -141,7 +141,7 @@ describe("removing picks", () => {
     const taken = await ok(picks.read(NORMAL));
 
     await ok(
-      picks.settle(
+      picks.removeCaptures(
         CONTAINER,
         taken.map((pick) => pick.captureId),
       ),
@@ -173,7 +173,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(PRIVATE, capture(1)));
     await ok(picks.add({ incognito: true, cookieStoreId: "firefox-private" }, capture(2)));
     await picks.read(PRIVATE);
-    await ok(picks.remove(PRIVATE, [itemId(1)]));
+    await ok(picks.removeItems(PRIVATE, [itemId(1)]));
 
     expect(local.keys()).toEqual([]);
     expect(session.keys()).toEqual(["pick:p:firefox-private:2", "picks"]);
@@ -185,7 +185,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(NORMAL, capture(1)));
     await ok(picks.add(PRIVATE, capture(2)));
 
-    await ok(picks.forgetPrivate(async () => false));
+    await ok(picks.forgetPrivateUnless(async () => false));
 
     expect(await ids(PRIVATE)).toEqual([]);
     expect(await ids(NORMAL)).toEqual([itemId(1)]);
@@ -198,7 +198,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(PRIVATE, capture(1)));
     session.put("pick:p:default:2", { ...capture(2), captureId: CAPTURE_ID, pickedAt: 1_000_000 });
 
-    await ok(picks.forgetPrivate(async () => false));
+    await ok(picks.forgetPrivateUnless(async () => false));
 
     expect(session.keys()).toEqual([]);
   });
@@ -324,7 +324,7 @@ describe("a store call stopped partway", () => {
     for (const id of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       await ok(picks.add(NORMAL, capture(id, "a".repeat(MIB))));
       local.refuse("remove");
-      const removed = await picks.remove(NORMAL, [itemId(id)]);
+      const removed = await picks.removeItems(NORMAL, [itemId(id)]);
       expect(removed.isErr() && removed.error._tag).toBe("PickStorageFailed");
     }
 

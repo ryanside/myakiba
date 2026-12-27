@@ -109,5 +109,5 @@ export default defineBackground(() => {
   browser.runtime.onConnect.addListener((port) => {
     servePort(port, fetcher, picks, { extensionId: browser.runtime.id, webOrigin: ORIGINS.web });
   });
-  fetcher.resume();
+  fetcher.closeLeftoverTabs();
 });

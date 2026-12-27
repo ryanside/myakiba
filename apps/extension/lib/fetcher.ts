@@ -433,7 +433,7 @@ export function createFetcher(deps: FetcherDeps) {
     return outcomeOf(error);
   }
 
-  async function booking(
+  async function bookOutcome(
     outcome: ItemOutcome,
     mfcItemId: number,
   ): Promise<Result<ItemOutcome, SessionStorageUnavailable>> {
@@ -448,9 +448,9 @@ export function createFetcher(deps: FetcherDeps) {
     return Result.ok(outcome);
   }
 
-  async function booked(job: Job, outcome: ItemOutcome): Promise<ItemOutcome> {
+  async function bookOutcomeOrFailItem(job: Job, outcome: ItemOutcome): Promise<ItemOutcome> {
     try {
-      const written = await booking(outcome, job.mfcItemId);
+      const written = await bookOutcome(outcome, job.mfcItemId);
       return written.match({
         ok: (kept) => kept,
         err: (failure) => {
@@ -475,7 +475,7 @@ export function createFetcher(deps: FetcherDeps) {
       const outcome = await attempt(job, controller.signal);
       current = null;
       if (outcome === null) continue;
-      dispatch({ type: "answered", job, outcome: await booked(job, outcome) });
+      dispatch({ type: "answered", job, outcome: await bookOutcomeOrFailItem(job, outcome) });
     }
     return Result.gen(async function* () {
       yield* Result.await(mfcTabs.release());
@@ -520,7 +520,7 @@ export function createFetcher(deps: FetcherDeps) {
       const claims = await Promise.all([mfcTabs.claim(tabId), pictureTab.claim(tabId)]);
       return Result.all(claims).andThen(() => Result.ok());
     },
-    resume: kick,
+    closeLeftoverTabs: kick,
   };
 }
 

@@ -51,7 +51,7 @@ export function pickListener(
         refused = PickStoreFull.is(added.error) ? "full" : "storage_failed";
       }
     } else if (message.type === "mfc-unpick") {
-      const removed = await picks.remove(page.context, [message.mfcItemId]);
+      const removed = await picks.removeItems(page.context, [message.mfcItemId]);
       if (removed.isErr()) console.warn(`${removed.error._tag}: ${removed.error.message}`);
     }
     const state = await picks.state(page.context, page.mfcItemId);

@@ -95,13 +95,10 @@ export function createThrottle(deps: {
       }
       const untilFree = Math.max(current.nextPageAt, current.pausedUntil) - now;
       if (untilFree <= 0) {
-        await bookTurn(
-          (latest, at) => ({
-            ...latest,
-            nextPageAt: gapAfter(at + timeoutMs + THROTTLE.heldLoadMs),
-          }),
-          "the start of an MFC page load",
-        );
+        await bookTurn((latest, at) => {
+          const latestPossibleEnd = at + timeoutMs + THROTTLE.heldLoadMs;
+          return { ...latest, nextPageAt: gapAfter(latestPossibleEnd) };
+        }, "the start of an MFC page load");
         return Result.ok();
       }
       await clock.sleep(untilFree, signal);

@@ -1177,7 +1177,7 @@ describe("the MFC tab", () => {
     const left = extension.tabs.open(`${ORIGINS.mfc}/item/7`);
     await ownedTab.save({ state: "landed", tabId: left });
 
-    extension.fetcher.resume();
+    extension.fetcher.closeLeftoverTabs();
     await extension.settle();
 
     expect(extension.tabs.log).toEqual([`remove ${left}`]);

@@ -325,6 +325,7 @@ describe("a throttle turn", () => {
   test("whose end of turn panics while it is booked reports it once and lets the next loads run", async () => {
     const { clock } = turns();
     const stored = memoryValue(OPEN_THROTTLE);
+    const END_OF_FIRST_TURN = 2;
     let saves = 0;
     const throttle = createThrottle({
       clock,
@@ -333,7 +334,7 @@ describe("a throttle turn", () => {
         load: stored.load,
         save: (next) => {
           saves += 1;
-          if (saves === 2) panic("the books broke");
+          if (saves === END_OF_FIRST_TURN) panic("the books broke");
           return stored.save(next);
         },
       },

@@ -48,7 +48,7 @@ export function startPageBridge(deps: {
 }): void {
   const { page, origin, runtime } = deps;
   const openRequests = new Set<string>();
-  const openFetches = new Set<string>();
+  const requestsKeepingWorkerAwake = new Set<string>();
   let port: BridgePort | null = null;
   let stopKeepalive: (() => void) | null = null;
   let detached = false;
@@ -62,7 +62,7 @@ export function startPageBridge(deps: {
   }
 
   function stopKeepaliveIfIdle(): void {
-    if (openFetches.size > 0) return;
+    if (requestsKeepingWorkerAwake.size > 0) return;
     stopKeepalive?.();
     stopKeepalive = null;
   }
@@ -71,7 +71,7 @@ export function startPageBridge(deps: {
     port = null;
     const interrupted = [...openRequests];
     openRequests.clear();
-    openFetches.clear();
+    requestsKeepingWorkerAwake.clear();
     stopKeepaliveIfIdle();
     for (const requestId of interrupted) interrupt(requestId);
   }
@@ -100,7 +100,7 @@ export function startPageBridge(deps: {
   function relay({ requestId, event }: PortEvent): void {
     if (event.type === "done" || event.type === "picks") {
       openRequests.delete(requestId);
-      openFetches.delete(requestId);
+      requestsKeepingWorkerAwake.delete(requestId);
       stopKeepaliveIfIdle();
     }
     if (event.type === "picks") {
@@ -189,7 +189,7 @@ export function startPageBridge(deps: {
           return;
         }
         openRequests.add(requestId);
-        openFetches.add(requestId);
+        requestsKeepingWorkerAwake.add(requestId);
         stopKeepalive ??= deps.repeat(KEEPALIVE_MS, () => {
           send({ type: "keepalive" });
         });

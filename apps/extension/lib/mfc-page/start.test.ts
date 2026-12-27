@@ -192,7 +192,7 @@ describe("coming back to the tab", () => {
     await click(started);
     expect(noteText(started)).toBe("1 picked · Review in myakiba");
 
-    const removed = await started.background.picks.remove(
+    const removed = await started.background.picks.removeItems(
       { incognito: false, cookieStoreId: null },
       [itemId(98_777)],
     );

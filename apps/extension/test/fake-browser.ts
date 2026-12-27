@@ -757,7 +757,7 @@ export function fakeExtension(options: {
     restart(): void {
       worker.stop();
       worker = startWorker();
-      worker.fetcher.resume();
+      worker.fetcher.closeLeftoverTabs();
     },
   };
 }

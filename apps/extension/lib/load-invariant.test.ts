@@ -30,7 +30,7 @@ const PICTURE_COLLECTOR_TIMEOUT_MS = PICTURE_TIMEOUT_MS + INJECTION_DELAY_MS;
 const MODULUS = 2_147_483_647;
 const SOAK_TIMEOUT_MS = 30_000;
 
-function seeded(seed: number): () => number {
+function parkMillerRandom(seed: number): () => number {
   let state = seed % MODULUS;
   return () => {
     state = (state * 48_271) % MODULUS;
@@ -50,7 +50,7 @@ function awaitedItem(events: readonly RunEvent<PortPicture>[]): number | null {
 }
 
 async function play(seed: number, style: CommitStyle | undefined) {
-  const random = seeded(seed);
+  const random = parkMillerRandom(seed);
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
   const clock = fakeClock();
   const solved = new Set<number>();

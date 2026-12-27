@@ -226,10 +226,10 @@ export function createPicks(deps: {
         return attempt(area, "write", () => areas[area].set({ [key]: pick, [INDEX_KEY]: index }));
       }),
 
-    remove: (context: TabContext, mfcItemIds: readonly MfcItemId[]) =>
+    removeItems: (context: TabContext, mfcItemIds: readonly MfcItemId[]) =>
       removeWhere(context, (entry) => mfcItemIds.includes(entry.mfcItemId)),
 
-    settle: (context: TabContext, captureIds: readonly string[]) =>
+    removeCaptures: (context: TabContext, captureIds: readonly string[]) =>
       removeWhere(context, (entry) => captureIds.includes(entry.captureId)),
 
     read: (context: TabContext) =>
@@ -266,7 +266,7 @@ export function createPicks(deps: {
         });
       }),
 
-    forgetPrivate: (privateWindowOpen: () => Promise<boolean>) =>
+    forgetPrivateUnless: (privateWindowOpen: () => Promise<boolean>) =>
       serialized(async (): Promise<Result<void, PickStorageFailed>> => {
         if (await privateWindowOpen()) return Result.ok();
         const read = await attempt("session", "read", () => areas.session.get(null));
@@ -283,9 +283,9 @@ export type WindowList = {
 
 export function forgetPrivatePicksOnceClosed(
   windows: WindowList,
-  picks: Pick<Picks, "forgetPrivate">,
+  picks: Pick<Picks, "forgetPrivateUnless">,
 ): Promise<Result<void, PickStorageFailed>> {
-  return picks.forgetPrivate(async () => {
+  return picks.forgetPrivateUnless(async () => {
     const open = await windows.getAll();
     return open.some((window) => window.incognito === true);
   });

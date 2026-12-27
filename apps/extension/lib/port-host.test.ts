@@ -292,7 +292,7 @@ describe("picks over the port", () => {
       const [taken] = await answered(port, 1);
       const takenIds =
         taken?.event.type === "picks" ? taken.event.picks.map((pick) => pick.captureId) : [];
-      await ok(picks.remove(NORMAL, [itemId(1)]));
+      await ok(picks.removeItems(NORMAL, [itemId(1)]));
       await ok(picks.add(NORMAL, { ...capture(1), html: "<html>again</html>" }));
 
       port.send({ type, requestId: OTHER_REQUEST_ID, captureIds: takenIds });
@@ -327,7 +327,7 @@ describe("picks over the port", () => {
     const store = await stocked();
     const refusing = {
       ...store.picks,
-      settle: async () =>
+      removeCaptures: async () =>
         Result.err(
           new PickStorageFailed({ area: "local", op: "write", cause: new Error("quota") }),
         ),

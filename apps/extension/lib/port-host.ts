@@ -49,7 +49,7 @@ function toPort(event: RunEvent<PortPicture>): PortEvent["event"] {
 export function servePort(
   port: BridgePort,
   fetcher: Pick<Fetcher, "submit" | "cancel">,
-  picks: Pick<Picks, "read" | "settle">,
+  picks: Pick<Picks, "read" | "removeCaptures">,
   expected: { readonly extensionId: string; readonly webOrigin: string },
 ): void {
   const { extensionId, webOrigin: origin } = expected;
@@ -76,7 +76,7 @@ export function servePort(
   };
 
   const forget = async (requestId: string, captureIds: readonly string[]): Promise<void> => {
-    const removed = await picks.settle(requester.context, captureIds);
+    const removed = await picks.removeCaptures(requester.context, captureIds);
     if (removed.isErr()) console.warn(`${removed.error._tag}: ${removed.error.message}`);
     answer({
       requestId,
