@@ -12,7 +12,7 @@ const VERIFIED = ".verified-sha512";
 
 type Release = {
   readonly file: string;
-  readonly sha512: string;
+  readonly reviewedSha512: string;
   readonly executable: string;
   readonly unpack: (archive: string, into: string) => Promise<void>;
 };
@@ -26,7 +26,7 @@ function run(command: readonly string[]): void {
 
 const MAC: Release = {
   file: `mac/en-US/Firefox ${VERSION}.dmg`,
-  sha512:
+  reviewedSha512:
     "d760a14787964825a427f400eedd4c16f17359f4e903096cc4862d04bd28ff3cc5a614d606c2c7a4fec1cbab78b74873b2e1e1032e41d203da1da684dceb0fad",
   executable: "Firefox.app/Contents/MacOS/firefox",
   async unpack(archive, into) {
@@ -50,9 +50,9 @@ const MAC: Release = {
   },
 };
 
-const linux = (arch: string, sha512: string): Release => ({
+const linux = (arch: string, reviewedSha512: string): Release => ({
   file: `linux-${arch}/en-US/firefox-${VERSION}.tar.xz`,
-  sha512,
+  reviewedSha512,
   executable: "firefox/firefox",
   async unpack(archive, into) {
     run(["tar", "-xJf", archive, "-C", into]);
@@ -81,15 +81,18 @@ export async function releaseFirefox(): Promise<string> {
   const installed = path.join(CACHE, path.dirname(release.file));
   const executable = path.join(installed, release.executable);
   const verified = Bun.file(path.join(installed, VERIFIED));
-  if ((await verified.exists()) && (await verified.text()) === release.sha512) return executable;
+  if ((await verified.exists()) && (await verified.text()) === release.reviewedSha512)
+    return executable;
 
   const url = `${RELEASES_URL}/${encodeURI(release.file)}`;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   const archive = await response.bytes();
   const sha512 = new Bun.CryptoHasher("sha512").update(archive).digest("hex");
-  if (sha512 !== release.sha512) {
-    throw new Error(`${release.file} has SHA-512 ${sha512}, not the pinned ${release.sha512}`);
+  if (sha512 !== release.reviewedSha512) {
+    throw new Error(
+      `${release.file} has SHA-512 ${sha512}, not the pinned ${release.reviewedSha512}`,
+    );
   }
 
   await mkdir(CACHE, { recursive: true });
@@ -100,7 +103,7 @@ export async function releaseFirefox(): Promise<string> {
     const unpacked = path.join(staging, "unpacked");
     await mkdir(unpacked);
     await release.unpack(saved, unpacked);
-    await Bun.write(path.join(unpacked, VERIFIED), release.sha512);
+    await Bun.write(path.join(unpacked, VERIFIED), release.reviewedSha512);
     await rm(installed, { recursive: true, force: true });
     await mkdir(path.dirname(installed), { recursive: true });
     await rename(unpacked, installed);
