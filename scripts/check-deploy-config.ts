@@ -231,7 +231,6 @@ function workflowBuilds(): Build[] {
             argsAt: `${file}:${argsLine} (${label} ${argsKey ?? "build-args"})`,
             envAt: `${file}:${nestedKeyLine(file, ...entryAt)} (${label})`,
             fileAt: `${file}:${fileLine} (${label} ${fileKey ?? "file"})`,
-            // build-push-action reads file from the checkout root, not from context.
             dockerfile: path.normalize(
               resolve(inputs.file) || path.join(resolve(inputs.context) || ".", "Dockerfile"),
             ),

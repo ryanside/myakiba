@@ -8,7 +8,6 @@ import { PopoverMultiInputCell } from "./popover-multi-input-cell";
 
 const noop = async () => Result.ok();
 
-// iOS Safari zooms the page into any focused field set below 16px, and --text-sm is 13px.
 function fontSizeClasses(field: HTMLElement): string[] {
   return [...field.classList]
     .filter((token) => /^((sm|md|lg|xl):)?text-(xs|sm|base|lg)$/.test(token))

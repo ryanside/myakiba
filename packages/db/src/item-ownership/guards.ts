@@ -1,9 +1,5 @@
 import type { SQL } from "bun";
 
-/**
- * The SQLSTATE every owner guard raises. Class 23 is integrity constraint violation, and
- * Postgres defines no `23M` subclass. The error's constraint field names the check that failed.
- */
 export const OWNER_MISMATCH = "23M01";
 
 export const OWNER_CHECKS = {

@@ -20,7 +20,6 @@ export function needsOwnBuild(): boolean {
   return !SITE_ORIGINS.includes(window.location.origin);
 }
 
-// Edge, Opera, Brave and every other Chromium browser carry Chrome's token and version.
 const STORE_BROWSERS: readonly { readonly store: ExtensionStore; readonly version: RegExp }[] = [
   { store: "chromeWebStore", version: /Chrome\/(\d+)/u },
   { store: "firefoxAddons", version: /Firefox\/(\d+)/u },

@@ -116,7 +116,6 @@ test("a snapshot commits on a machine with no Git identity", async () => {
   await write("src/value.ts", "new\n");
   const home = await mkdtemp(path.join(tmpdir(), "worktree-snapshot-home-"));
   repos.push(home);
-  // CI hosts have no domain name, so Git cannot guess an email there. This makes any host behave so.
   await Bun.write(path.join(home, ".gitconfig"), "[user]\n\tuseConfigOnly = true\n");
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !/^(GIT_|EMAIL$)/.test(name)),

@@ -156,7 +156,6 @@ async function connect(url: string, deadline: number): Promise<WebSocket> {
   }
 }
 
-/** A headless release Firefox on a fresh profile, driven over WebDriver BiDi. Playwright's Firefox cannot load extensions. */
 export async function launchFirefox(executable: string) {
   const profile = await mkdtemp(path.join(tmpdir(), "myakiba-firefox-profile-"));
   const port = freePort();

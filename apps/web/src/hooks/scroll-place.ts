@@ -108,8 +108,6 @@ class ListPlace {
 }
 
 export function useListPlace(): RefObject<ListPlace | null> {
-  // The browser's own scroll anchoring would move the rows again, also before the stylesheet
-  // applies, and would follow a focused row that an edit moves.
   useLayoutEffect(() => {
     const { style } = document.documentElement;
     style.setProperty("overflow-anchor", "none");

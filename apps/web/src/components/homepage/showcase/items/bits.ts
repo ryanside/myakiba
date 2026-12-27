@@ -3,7 +3,6 @@ export type Bits = {
   readonly digits: (count: number, wanted: number) => number;
 };
 
-/** Both stay in the small whole numbers a browser is quick with. */
 export const WIDEST = 2 ** 30 - 1;
 export const NARROWEST = 2 ** 22;
 

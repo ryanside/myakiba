@@ -26,7 +26,6 @@ const collectRequestSchema = z.discriminatedUnion("kind", [
 export type CollectRequest = z.output<typeof collectRequestSchema>;
 
 declare global {
-  /** The collector is a bundled file and takes no arguments, so the background leaves its request here. */
   var myakibaCollectRequest: CollectRequest | undefined;
   var myakibaCollectAbort: AbortController | undefined;
 }

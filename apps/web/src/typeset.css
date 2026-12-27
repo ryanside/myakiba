@@ -390,7 +390,6 @@
       }
     }
 
-    /* Forced colors strips the code background, so give it a border. */
     @media (forced-colors: active) {
       &:where(:not(pre) > code) {
         border: 1px solid;

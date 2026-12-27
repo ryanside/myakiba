@@ -172,7 +172,6 @@ const repoPathProblem = (text: string) => {
   return isRepoPath ? problemWith(reference) : undefined;
 };
 
-// The text under each heading, by the id GitHub gives it: a repeated heading gets -1, -2 and so on.
 const sectionsOf = (markdown: string) => {
   const sections = new Map<string, string>();
   const seen = new Map<string, number>();
