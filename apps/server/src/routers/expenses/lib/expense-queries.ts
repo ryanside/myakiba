@@ -197,7 +197,7 @@ export function createOrderItemSpendByOrder(tx: ReadTx, userId: string, filters:
       itemCount: count(collection.id).as("itemCount"),
     })
     .from(collection)
-    .innerJoin(order, eq(collection.orderId, order.id))
+    .innerJoin(...itemOrderJoin)
     .where(and(eq(collection.userId, userId), paidOrderWhere(userId, filters, "total")))
     .groupBy(collection.orderId)
     .as("order_items");

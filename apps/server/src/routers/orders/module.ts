@@ -63,6 +63,7 @@ import { orderDraft } from "./order-draft";
 import {
   itemIsPaid,
   itemOrderJoin,
+  orderItemsJoin,
   orderPaidItemCount,
   orderSpend,
   orderTotal,
@@ -193,7 +194,7 @@ async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
   const found = await tx
     .select(orderRow)
     .from(order)
-    .leftJoin(collection, eq(order.id, collection.orderId))
+    .leftJoin(...orderItemsJoin)
     .where(and(eq(order.userId, userId), inArray(order.id, ids)))
     .groupBy(order.id);
   return inIdOrder(ids, found);
@@ -361,7 +362,7 @@ export const Orders = {
         scope.tx
           .select(fields)
           .from(order)
-          .leftJoin(collection, eq(order.id, collection.orderId))
+          .leftJoin(...orderItemsJoin)
           .where(listFilters(userId, input))
           .groupBy(order.id)
           .having(

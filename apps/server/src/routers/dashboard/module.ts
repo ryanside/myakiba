@@ -13,6 +13,7 @@ import { prepared, query } from "@/domain/kernel";
 import { itemImageSql } from "@/lib/item-image-url";
 import {
   itemOrderJoin,
+  orderItemsJoin,
   orderIsPaid,
   orderIsUnpaid,
   orderSpend,
@@ -48,7 +49,7 @@ function ordersReleasingInMonth(tx: ReadTx) {
       unpaidCosts: orderUnpaidCosts.as("unpaid_costs"),
     })
     .from(order)
-    .leftJoin(collection, eq(order.id, collection.orderId))
+    .leftJoin(...orderItemsJoin)
     .where(
       and(
         eq(order.userId, sql.placeholder("userId")),
@@ -118,7 +119,7 @@ function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
       })
       .from(placed)
       .innerJoin(order, eq(order.id, placed.orderId))
-      .leftJoin(collection, eq(order.id, collection.orderId))
+      .leftJoin(...orderItemsJoin)
       .leftJoin(item, eq(collection.itemId, item.id))
       .where(lte(placed.place, KANBAN_COLUMN_LIMIT))
       .groupBy(order.id, placed.place)
