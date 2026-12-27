@@ -24,13 +24,11 @@ export type BridgePort = {
   readonly onDisconnect: { readonly addListener: (listener: () => void) => void };
 };
 
-/** The extension's script in the top frame of a page on `origin`, in a tab of known browsing context, or null. */
 export function trustedRequester(
   sender: PortSender | undefined,
   expected: { readonly extensionId: string; readonly origin: string },
 ): Requester | null {
   if (sender?.id !== expected.extensionId || sender.frameId !== 0) return null;
-  // Firefox gives no sender.origin.
   const origin = sender.origin ?? URL.parse(sender.url ?? "")?.origin;
   const tab = sender.tab;
   if (origin !== expected.origin || tab?.id === undefined || tab.incognito === undefined) {
@@ -68,7 +66,6 @@ export function servePort(
     if (connected) port.postMessage(event);
   };
 
-  /** Hands the requester's context its picks. A store that will not read answers nothing, which the page reads as no picks. */
   const handOver = async (requestId: string): Promise<void> => {
     const read = await picks.read(requester.context);
     if (read.isErr()) {
@@ -78,7 +75,6 @@ export function servePort(
     answer({ requestId, event: { type: "picks", picks: read.value } });
   };
 
-  /** Deletes the captures the page saved or discarded. A delete that fails keeps them, so the page meets them again. */
   const forget = async (requestId: string, captureIds: readonly string[]): Promise<void> => {
     const removed = await picks.settle(requester.context, captureIds);
     if (removed.isErr()) console.warn(`${removed.error._tag}: ${removed.error.message}`);

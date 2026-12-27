@@ -88,7 +88,6 @@ export default defineUnlistedScript(async () =>
       );
     }
     if (request.kind === "public-picture") {
-      // The tab just loaded the picture, so the browser's copy saves the CDN a second request.
       return pictureAnswerCodec.serializeUnsafe(
         await fetchPicture(
           pictureToRead(request.url, location.href, ORIGINS),

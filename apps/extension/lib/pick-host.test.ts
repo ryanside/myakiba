@@ -32,7 +32,6 @@ function host(options: { localQuota?: number } = {}) {
   const picks = createPicks({ local: local.area, session: session.area, clock: { now: () => 1 } });
   const listener = pickListener(picks, { extensionId: EXTENSION_ID, mfcOrigin: ORIGINS.mfc });
 
-  /** Sends a message as the content script does, and settles with the answer, or null when the listener drops it. */
   async function send(message: PageMessage, sender: PortSender = ITEM_PAGE) {
     const answered = Promise.withResolvers<MfcPageAnswer>();
     const kept = listener(message as MfcPageRequest, sender, answered.resolve);

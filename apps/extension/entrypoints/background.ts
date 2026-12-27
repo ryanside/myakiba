@@ -32,7 +32,6 @@ async function runCollector<Ok extends StandardSchemaV1, Fails extends StandardS
       try: script,
       catch: (cause) => new CollectorInjectionFailed({ tabId, kind: request.kind, cause }),
     });
-  // Each step that touches the tab first checks the signal, so a stopped load starts no new script.
   const stopped = () =>
     Result.err(new CollectorInjectionFailed({ tabId, kind: request.kind, cause: signal?.reason }));
   if (signal?.aborted) return stopped();

@@ -15,7 +15,6 @@ const ORIGINS: Origins = {
 };
 const REQUESTER = { tabId: 1, context: { incognito: false, cookieStoreId: null } };
 
-/** Firefox's tabs, which find a tab only for a pattern Firefox matches, and open none. */
 function firefoxTabs(open: readonly Tab[]) {
   const refused = () => Promise.reject(new Error("refused by the browser"));
   return resultTabs(

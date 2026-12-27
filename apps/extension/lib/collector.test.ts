@@ -20,12 +20,10 @@ afterEach(() => {
   globalThis.myakibaCollectAbort = undefined;
 });
 
-/** Runs the collector in an MFC tab, and reads its answer in the background as the browser hands it over. */
 async function collectInTab<Ok extends StandardSchemaV1, Fails extends StandardSchemaV1>(
   request: CollectRequest,
   codec: AnswerCodec<Ok, Fails>,
 ) {
-  // The collector reads only the tab's origin and address, which a URL has as well.
   Object.defineProperty(globalThis, "location", {
     value: new URL(`${ORIGINS.mfc}/item/1`),
     configurable: true,
@@ -35,7 +33,6 @@ async function collectInTab<Ok extends StandardSchemaV1, Fails extends StandardS
   try {
     answer = await collector.main();
   } catch {
-    // The browser answers undefined for a script whose promise rejects.
     answer = undefined;
   }
   return readAnswer(codec, { result: structuredClone(answer) }, TAB_ID, request.kind);
@@ -44,7 +41,6 @@ async function collectInTab<Ok extends StandardSchemaV1, Fails extends StandardS
 const readGatedPicture = () =>
   collectInTab({ kind: "gated-picture", url: PICTURE_URL }, pictureAnswerCodec);
 
-/** The defect the background panics with, or null when it read an answer instead. */
 async function defectOf(read: Promise<unknown>): Promise<Panic | null> {
   try {
     await read;

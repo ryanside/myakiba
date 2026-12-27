@@ -28,7 +28,6 @@ export type CollectRequest = z.output<typeof collectRequestSchema>;
 declare global {
   /** The collector is a bundled file and takes no arguments, so the background leaves its request here. */
   var myakibaCollectRequest: CollectRequest | undefined;
-  /** Stops the running collector's MFC fetch, so a cancelled load ends in the tab too. */
   var myakibaCollectAbort: AbortController | undefined;
 }
 
@@ -46,10 +45,6 @@ export function stopCollector(): void {
   globalThis.myakibaCollectAbort?.abort();
 }
 
-/**
- * Runs the request the background armed. A script that rejects reaches the background only as undefined, so a defect in
- * the work for any request answers as a defect report instead.
- */
 export async function runArmed<T>(
   work: (request: CollectRequest, signal: AbortSignal) => Promise<T>,
 ): Promise<T | CollectorDefect> {
@@ -83,7 +78,6 @@ const pageFetchFailedWireSchema = z.strictObject({
   cause: errorSummarySchema,
 });
 
-/** The collector's answer to a page request. Its only error is the in-tab fetch failing. */
 export const pageAnswerCodec = Result.codec({
   serialize: {
     ok: collectedPageSchema,
@@ -99,7 +93,6 @@ export const pageAnswerCodec = Result.codec({
   },
 });
 
-/** How the collector fails to read a picture in the tab. */
 export type PictureFailure = PictureRejected | PictureFetchFailed | PictureTimedOut;
 
 const pictureFailureSummarySchema = z.strictObject({
@@ -107,13 +100,8 @@ const pictureFailureSummarySchema = z.strictObject({
   message: z.string(),
 });
 
-/** A picture failure as it reaches the background, which only logs it: the item refreshes without its picture. */
 export type PictureFailureSummary = z.output<typeof pictureFailureSummarySchema>;
 
-/**
- * The collector's answer to a picture request. No picture means the tab does not show the picture asked for, which is
- * not a failure.
- */
 export const pictureAnswerCodec = Result.codec({
   serialize: {
     ok: portPictureSchema.nullable(),
@@ -140,7 +128,6 @@ export type CollectorDefect = z.output<typeof collectorDefectSchema>;
 
 export function reportDefect(cause: unknown): CollectorDefect {
   // better-result wraps a Panic thrown in one of its callbacks, such as a catch handler that rethrows it, in a Panic of
-  // its own. The innermost Panic names what broke.
   let defect = cause;
   while (Panic.is(defect) && Panic.is(defect.cause)) defect = defect.cause;
   return {
@@ -151,10 +138,8 @@ export function reportDefect(cause: unknown): CollectorDefect {
   };
 }
 
-/** How the collector fails to answer any request. A run stopped before its script ran answers CollectorInjectionFailed. */
 export type CollectorFailure = CollectorInjectionFailed | CollectorAnswerInvalid;
 
-/** How the collector fails to answer a page request. */
 export type PageCollectFailure = CollectorFailure | MfcPageFetchFailed;
 
 export type AnswerCodec<Ok extends StandardSchemaV1, Fails extends StandardSchemaV1> = Pick<
@@ -162,13 +147,8 @@ export type AnswerCodec<Ok extends StandardSchemaV1, Fails extends StandardSchem
   "deserialize"
 >;
 
-/** What the browser reports for the collector's run in one frame. */
 type CollectorInjection = { readonly result?: unknown };
 
-/**
- * A script that failed in the tab answers undefined, which no codec accepts, so it reads as an invalid answer. A defect
- * the collector reported panics here, so it reaches the item's supervisor as a defect.
- */
 export async function readAnswer<Ok extends StandardSchemaV1, Fails extends StandardSchemaV1>(
   codec: AnswerCodec<Ok, Fails>,
   injection: CollectorInjection | undefined,

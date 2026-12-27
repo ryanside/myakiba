@@ -31,7 +31,6 @@ export type BridgePort = {
   readonly onDisconnect: { readonly addListener: (listener: () => void) => void };
 };
 
-/** Each call throws "Extension context invalidated" once the extension reloads under the page. */
 export type BridgeRuntime = {
   readonly connect: () => BridgePort;
   readonly version: () => string;
@@ -41,17 +40,14 @@ export type BridgeRuntime = {
 /** What Chrome's runtime throws from each call once the extension reloads or is removed under the page. */
 const CONTEXT_INVALIDATED = "Extension context invalidated.";
 
-/** Relays the page's requests to the background and the background's events to the page. */
 export function startPageBridge(deps: {
   readonly page: PageWindow;
   readonly origin: string;
   readonly runtime: BridgeRuntime;
-  /** Calls `tick` every `ms` until the returned function stops it. */
   readonly repeat: (ms: number, tick: () => void) => () => void;
 }): void {
   const { page, origin, runtime } = deps;
   const openRequests = new Set<string>();
-  /** The open requests that keep the worker awake. A take-picks may never be answered, so it must not. */
   const openFetches = new Set<string>();
   let port: BridgePort | null = null;
   let stopKeepalive: (() => void) | null = null;
@@ -85,10 +81,6 @@ export function startPageBridge(deps: {
     interruptAll();
   }
 
-  /**
-   * How a runtime call fails once the extension left the page: Chrome throws its context-loss error, or the runtime
-   * reports itself gone. Any other throw is a defect, so it panics and the bridge stays attached.
-   */
   function invalidated(call: string, cause: unknown): ExtensionContextInvalidated {
     if ((cause instanceof Error && cause.message === CONTEXT_INVALIDATED) || !runtime.alive()) {
       return new ExtensionContextInvalidated({ cause });
@@ -100,7 +92,6 @@ export function startPageBridge(deps: {
     );
   }
 
-  /** The extension left the page, so the bridge says why in the page's console and detaches. */
   function lose(invalidation: ExtensionContextInvalidated): void {
     console.warn(`${invalidation._tag}: ${invalidation.message}`);
     detach();
@@ -141,7 +132,6 @@ export function startPageBridge(deps: {
   function connect(): BridgePort {
     const opened = runtime.connect();
     opened.onMessage.addListener((message) => {
-      // The port codec panics on a result it cannot read, so a malformed event is dropped here first.
       const parsed = portEventSchema.safeParse(message);
       if (parsed.success) relay(parsed.data);
     });

@@ -15,10 +15,6 @@ import type { Tab, Tabs } from "./tabs";
 import { THROTTLE } from "./throttle";
 import type { HoldTurn, Throttle, TurnFailure } from "./throttle";
 
-/**
- * The first run still waiting for the job, read at each tab step since runs cancel at any time. Once none waits, the
- * attempt's signal has aborted, and this answers the last run that waited.
- */
 export type LiveRequester = () => Requester;
 
 export const ownedTabSchema = z
@@ -44,7 +40,6 @@ export function onOrigin(url: string | undefined, origin: string): boolean {
   return URL.parse(url ?? "")?.origin === origin;
 }
 
-/** How the extension fails to get its own tab to show a page. */
 export type TabOpenFailure =
   | MfcTabUnavailable
   | TabClosed
@@ -92,12 +87,10 @@ export function ownedTab(deps: {
    */
   const claimed = new Set<number>();
 
-  /** A load stopped by its signal, whether the turn ran out or the attempt was abandoned. */
   const stopped = () => new MfcLoadTimedOut({ timeoutMs: turnMs });
 
   const ours = (tabId: number) => record.get()?.tabId === tabId && !claimed.has(tabId);
 
-  /** Forgets a tab that is gone, unless the record moved on while the browser answered. */
   async function forget(tabId: number): Promise<Result<void, SessionStorageUnavailable>> {
     return record.get()?.tabId === tabId ? record.set(null) : Result.ok();
   }
@@ -236,7 +229,6 @@ export function ownedTab(deps: {
     ended: (tab: Tab) => boolean,
     holdUntil: HoldTurn,
   ): Promise<void> {
-    // The extension cannot stop a load in a tab the user took, so the turn waits for it, as long as the throttle booked.
     const until = startedAt + THROTTLE.heldLoadMs;
     const stillLoading = async () => {
       const tab = await tabs.get(tabId);
@@ -247,7 +239,6 @@ export function ownedTab(deps: {
     while (clock.now() < until && (await stillLoading())) await clock.sleep(POLL_MS);
   }
 
-  /** A load that fails is closed and keeps the turn until it ends. A failure to do so replaces the load's own. */
   async function open(
     requester: LiveRequester,
     url: string,
@@ -318,11 +309,6 @@ export function ownedTab(deps: {
       return forget(tabId);
     },
 
-    /**
-     * Storage forgets the tab before the browser shows it, so a worker stopped meanwhile leaves it to the user. A show
-     * the browser refuses, or one stopped while storage forgot the tab, keeps the tab the extension's, to close once it
-     * can. A failure to keep it replaces the show's own.
-     */
     async show(
       tabId: number,
       signal: AbortSignal,

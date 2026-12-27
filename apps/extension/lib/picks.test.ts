@@ -12,7 +12,6 @@ const CONTAINER: TabContext = { incognito: false, cookieStoreId: "firefox-contai
 const PRIVATE: TabContext = { incognito: true, cookieStoreId: null };
 const PICTURE = { base64: "/9j/2Q==", contentType: "image/jpeg" };
 const MIB = 1024 * 1024;
-/** A capture id as stored, which the store makes with `crypto.randomUUID`, so every one has this length. */
 const CAPTURE_ID = "00000000-0000-4000-8000-000000000000";
 
 function capture(id: number, html = `<html>${id}</html>`) {
@@ -44,7 +43,6 @@ function store(options: { localQuota?: number; now?: number } = {}) {
     advance: (ms: number) => {
       now += ms;
     },
-    /** The store a restarted background worker opens over the same storage. */
     restart: open,
   };
 }
@@ -262,7 +260,6 @@ describe("the byte cap", () => {
 
   test("refuses a page full of `<` before Chrome's count of the store would pass the cap", async () => {
     const { picks, local } = store();
-    // 1,960,000 characters, which Chrome counts as 4,410,000 bytes.
     const markup = "<p>x</p>".repeat(245_000);
     await ok(picks.add(NORMAL, capture(1, markup)));
 

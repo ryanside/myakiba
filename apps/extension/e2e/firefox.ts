@@ -10,7 +10,6 @@ const CACHE = path.join(homedir(), ".cache", "myakiba-e2e", `firefox-${VERSION}`
 const LISTEN_TIMEOUT_MS = 30_000;
 const VERIFIED = ".verified-sha512";
 
-/** `sha512` is the archive's digest from Mozilla's SHA512SUMS for this version, pinned here so a download is checked against a reviewed value, not a list the same host serves in the same run. */
 type Release = {
   readonly file: string;
   readonly sha512: string;
@@ -77,7 +76,6 @@ function releaseForThisMachine(): Release {
   );
 }
 
-/** The pinned release Firefox, downloaded once from Mozilla and checked against its pinned SHA-512. The cache keeps the digest it was installed from, so an install from any other archive is replaced. */
 export async function releaseFirefox(): Promise<string> {
   const release = releaseForThisMachine();
   const installed = path.join(CACHE, path.dirname(release.file));
@@ -178,7 +176,6 @@ export async function launchFirefox(executable: string) {
     await firefox.exited;
     await rm(profile, { recursive: true, force: true });
   }
-  /** Quits Firefox and removes its profile when `work` fails, so a failed launch leaves nothing running. */
   async function orQuit<T>(work: Promise<T>): Promise<T> {
     try {
       return await work;
@@ -246,7 +243,6 @@ export async function launchFirefox(executable: string) {
       await send("browsingContext.close", { context }, ignored);
     },
 
-    /** The tabs the browser opens while `work` runs. */
     async tabsOpenedDuring(work: () => Promise<void>): Promise<string[]> {
       const { contexts } = await send("browsingContext.getTree", { maxDepth: 0 }, treeSchema);
       const before = new Set(contexts.map(({ context }) => context));
@@ -263,7 +259,6 @@ export async function launchFirefox(executable: string) {
       return opened;
     },
 
-    /** Runs `fn` in the tab's page and answers its result, JSON-encoded there and read here with `schema`. */
     async evaluate<T, Args extends Json[]>(
       context: string,
       schema: z.ZodType<T>,
@@ -284,7 +279,6 @@ export async function launchFirefox(executable: string) {
       return parseJson(schema, answered.result.value).unwrap();
     },
 
-    /** A trusted click at a point of the tab's viewport, as a user's mouse makes. */
     async click(context: string, x: number, y: number): Promise<void> {
       await send(
         "input.performActions",

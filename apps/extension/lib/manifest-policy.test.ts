@@ -12,7 +12,6 @@ function fieldOf(entry: string, name: string): Field {
   return name.startsWith("https://") ? "hostPermissions" : "permissions";
 }
 
-/** What STORE.md's permissions table lists for a browser, by the manifest field each row fills. */
 async function storeListing(browser: ManifestBrowser): Promise<Record<Field, string[]>> {
   const store = await Bun.file(new URL("../STORE.md", import.meta.url)).text();
   const table = store.split("## Permissions")[1]?.split("\n\n")[1] ?? "";

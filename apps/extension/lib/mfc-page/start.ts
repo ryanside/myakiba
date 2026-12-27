@@ -18,10 +18,6 @@ export type MfcPickingDeps = {
   readonly origins: Origins;
 };
 
-/**
- * Shows the Pick toggle on an MFC Item page. Until a click it makes no request and sends only a field-less `mfc-hello`,
- * which is the extension's store-review line, so anything new that runs before a click needs that test changed too.
- */
 export function startMfcPicking(deps: MfcPickingDeps): void {
   const item = itemOnPage(deps.window.document, deps.window.location);
   if (item !== null) pickOnPage(item, deps);
@@ -32,7 +28,6 @@ function pickOnPage(item: ItemOnPage, deps: MfcPickingDeps): void {
   const doc = window.document;
 
   let view: PickView = { picked: false, busy: false, count: 0, full: false, refusal: null };
-  // A hello that was overtaken by a click must not paint over the click's answer.
   let latestAsk = 0;
 
   const ui = createPickUi(window, {

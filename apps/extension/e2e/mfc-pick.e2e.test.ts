@@ -39,7 +39,6 @@ async function launch(options: { backForwardCache?: boolean } = {}): Promise<Wor
     ignoreDefaultArgs: options.backForwardCache ? ["--disable-back-forward-cache"] : [],
   });
   const local = new Set([new URL(MFC).origin, new URL(WEB).origin]);
-  // The fixtures name MFC's real image host and ad partners, which a test must not reach.
   await context.route(
     (url) => !local.has(url.origin),
     (route) => route.abort(),

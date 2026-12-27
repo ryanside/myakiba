@@ -19,14 +19,12 @@ export const SFW_ID = 98_782;
 const fixtures = path.join(import.meta.dir, "../../../packages/mfc/fixtures");
 const fixture = (name: string) => Bun.file(path.join(fixtures, name)).text();
 
-// A panel MFC's scripts could add after load, as a live page has, holding the user's name and a profile link.
 const signedInFixture = await fixture("item-98777.html");
 const signedInItem = signedInFixture.replace(
   "</body>",
   '<div class="notifications"><a href="/profile/fixture_user">fixture_user, you have mail</a></div></body>',
 );
 const signedOutNotFound = await fixture("not-found-signed-out.html");
-// Derived from derived-public-item.html: the same page as item 98778, so two ids differ.
 const publicFixture = await fixture("derived-public-item.html");
 const derivedItems = new Map(
   [PUBLIC_ID, MOVED_PICTURE_ID, NO_CONTENT_PICTURE_ID, ELSEWHERE_PICTURE_ID].map((id) => [
@@ -45,7 +43,6 @@ derivedItems.set(
 );
 const picturePath = (id: number) => `/upload/items/1/${id}-a1b2c.jpg`;
 const publicPicturePath = picturePath(PUBLIC_ID);
-// Derived from derived-challenge.html: a button stands in for Cloudflare's check.
 const challengeFixture = await fixture("derived-challenge.html");
 const challenge = challengeFixture.replace(
   "</body>",

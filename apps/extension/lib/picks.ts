@@ -14,7 +14,6 @@ import type { pickCaptureSchema } from "./messages";
 import type { TabContext } from "./queue";
 import { storedBytes } from "./stored-bytes";
 
-/** The part of a `browser.storage` area the pick store uses. It reads back untyped items, which the schemas check. */
 export type PickArea = {
   readonly get: (keys: string[] | null) => Promise<object>;
   readonly set: (items: Readonly<Record<string, StoredPick | Index>>) => Promise<void>;
@@ -39,7 +38,6 @@ type ContextKey = `${"p" | "n"}:${string}`;
 
 const INDEX_KEY = "picks";
 
-/** One entry per pick, so a check of the caps or of one page's state never reads a stored page. */
 const indexSchema = z.object({
   [INDEX_KEY]: z.array(
     z.strictObject({
@@ -73,7 +71,6 @@ function rebuiltIndex(items: z.output<typeof storedItemsSchema>): Index {
   });
 }
 
-/** The bytes the area's picks take: each pick's page and the index that names them. */
 const totalBytes = (index: Index) =>
   index.reduce((sum, entry) => sum + entry.bytes, storedBytes(INDEX_KEY, index));
 
@@ -96,10 +93,8 @@ export function createPicks(deps: {
   const areas = { local: deps.local, session: deps.session };
   type AreaName = keyof typeof areas;
   let last: Promise<unknown> = Promise.resolve();
-  /** Areas whose pages match their index: reconciled since this worker started, with no storage call failing since. */
   const reconciled = new Set<AreaName>();
 
-  /** Each call reads the index and writes from what it read, so calls run one at a time. */
   function serialized<T>(work: () => Promise<T>): Promise<T> {
     const previous = last;
     const next = (async () => {
@@ -121,7 +116,6 @@ export function createPicks(deps: {
     return result;
   }
 
-  /** Writes the new index first, so a call stopped before the removal leaves only pages the index does not name. */
   async function save(
     area: AreaName,
     index: Index,
@@ -132,10 +126,6 @@ export function createPicks(deps: {
     return attempt(area, "write", () => areas[area].remove([...removed]));
   }
 
-  /**
-   * Makes the area's pages match its index from what is stored, so it converges wherever an earlier call stopped. An
-   * entry keeps only a page that is there, at that page's own size and time, and every other `pick:` key is deleted.
-   */
   async function reconcile(area: AreaName): Promise<Result<Index, PickStorageFailed>> {
     const read = await attempt(area, "read", () => areas[area].get(null));
     if (read.isErr()) return Result.err(read.error);
@@ -168,7 +158,6 @@ export function createPicks(deps: {
     return saved.map(() => kept);
   }
 
-  /** The stored index of an area whose pages match it. One that no longer fits its schema is rebuilt. */
   async function matchingIndex(area: AreaName): Promise<Result<Index, PickStorageFailed>> {
     if (reconciled.has(area)) {
       const read = await attempt(area, "read", () => areas[area].get([INDEX_KEY]));
@@ -182,7 +171,6 @@ export function createPicks(deps: {
     return repaired;
   }
 
-  /** The area's index, without the picks older than PICK_TTL_MS, which it deletes. */
   async function current(area: AreaName): Promise<Result<Index, PickStorageFailed>> {
     const read = await matchingIndex(area);
     if (read.isErr()) return Result.err(read.error);
@@ -197,7 +185,6 @@ export function createPicks(deps: {
     return pruned.map(() => kept);
   }
 
-  /** Deletes the context's picks that `doomed` names. A pick it names that is already gone needs nothing. */
   const removeWhere = (context: TabContext, doomed: (entry: Index[number]) => boolean) =>
     serialized(async (): Promise<Result<void, PickStorageFailed>> => {
       const area = areaOf(context);
@@ -214,7 +201,6 @@ export function createPicks(deps: {
     });
 
   return {
-    /** Keeps the capture as this context's pick of its Item, in place of any earlier one. */
     add: (context: TabContext, capture: PickCapture) =>
       serialized(async (): Promise<Result<void, PickStoreFull | PickStorageFailed>> => {
         const area = areaOf(context);
@@ -240,15 +226,12 @@ export function createPicks(deps: {
         return attempt(area, "write", () => areas[area].set({ [key]: pick, [INDEX_KEY]: index }));
       }),
 
-    /** Deletes this context's picks of these Items, whichever capture each holds. */
     remove: (context: TabContext, mfcItemIds: readonly MfcItemId[]) =>
       removeWhere(context, (entry) => mfcItemIds.includes(entry.mfcItemId)),
 
-    /** Deletes this context's picks that are still these captures, so a later capture of the same Item stays. */
     settle: (context: TabContext, captureIds: readonly string[]) =>
       removeWhere(context, (entry) => captureIds.includes(entry.captureId)),
 
-    /** This context's picks, oldest first. */
     read: (context: TabContext) =>
       serialized(async (): Promise<Result<StoredPick[], PickStorageFailed>> => {
         const area = areaOf(context);
@@ -270,7 +253,6 @@ export function createPicks(deps: {
         });
       }),
 
-    /** Whether this context picked the Item, and how many picks it has. */
     state: (context: TabContext, mfcItemId: MfcItemId) =>
       serialized(async (): Promise<Result<PicksState, PickStorageFailed>> => {
         const read = await current(areaOf(context));
@@ -284,7 +266,6 @@ export function createPicks(deps: {
         });
       }),
 
-    /** Asks whether a private window is open inside the queue, so a pick queued before the answer is judged by it. */
     forgetPrivate: (privateWindowOpen: () => Promise<boolean>) =>
       serialized(async (): Promise<Result<void, PickStorageFailed>> => {
         if (await privateWindowOpen()) return Result.ok();
@@ -300,7 +281,6 @@ export type WindowList = {
   readonly getAll: () => Promise<readonly { readonly incognito?: boolean }[]>;
 };
 
-/** A private window's picks last only as long as its private session, so they go when the last one closes. */
 export function forgetPrivatePicksOnceClosed(
   windows: WindowList,
   picks: Pick<Picks, "forgetPrivate">,

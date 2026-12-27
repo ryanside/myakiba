@@ -18,10 +18,8 @@ import type { Throttle } from "./throttle";
 
 export type MfcTabLease = { readonly kind: "borrowed" | "owned"; readonly tabId: number };
 
-/** How the extension fails to find or open an MFC tab for an item. */
 export type LeaseFailure = TabOpenFailure | TabQueryFailed;
 
-/** How the extension fails to show the user the challenge's tab. */
 export type ChallengeShowFailure = TabOpenFailure | TabEditRefused | WindowFocusRefused;
 
 const NAVIGATION_POLL_MS = 500;
@@ -85,7 +83,6 @@ export function createMfcTabs(deps: {
         const tabId = yield* Result.await(
           own.load(requester, mfcItemUrl(mfcItemId, origins), signal),
         );
-        // A run that stopped waiting while its tab loaded gets nothing shown.
         if (signal.aborted) return Result.err(new MfcLoadTimedOut({ timeoutMs: PAGE_TIMEOUT_MS }));
         const shown = yield* Result.await(own.show(tabId, signal));
         if (shown?.windowId !== undefined) yield* Result.await(tabs.focusWindow(shown.windowId));
@@ -93,10 +90,6 @@ export function createMfcTabs(deps: {
       });
     },
 
-    /**
-     * Watches the tab's status, URL and title, which is cheap, unlike reading the page. Ends when the tab closes.
-     * @yields {"shown" | "reloaded"} "shown" for the page the tab already shows, then "reloaded" for each navigation it finishes.
-     */
     async *navigations(tabId: number, signal: AbortSignal): AsyncGenerator<"shown" | "reloaded"> {
       let shown: string | null = null;
       let loading = false;
@@ -116,7 +109,6 @@ export function createMfcTabs(deps: {
       }
     },
 
-    /** Leaves focus where it is once the run ended. Fails when the myakiba tab closed during the challenge. */
     handBack(
       requester: LiveRequester,
       signal: AbortSignal,
@@ -132,7 +124,6 @@ export function createMfcTabs(deps: {
 
     claim: own.claim,
 
-    /** Closes the extension's own MFC tab, unless the user took it, so the next lease loads a fresh one. */
     closeOwned: own.release,
 
     stopBorrowing(): void {

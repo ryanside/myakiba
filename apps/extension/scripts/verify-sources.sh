@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Rebuilds the extension from its sources zip in a clean directory, as AMO's reviewers do, and checks every zip matches.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(bun -e 'console.log((await Bun.file("package.json").json()).version)')

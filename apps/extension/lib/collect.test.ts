@@ -54,7 +54,6 @@ describe("the collector's answer", () => {
     retryAfter: "5",
     html: "<html></html>",
   };
-  /** The answer crosses from the tab to the background by structured clone. */
   const injected = <Answer>(answer: Answer) => ({ result: structuredClone(answer) });
 
   test("a page goes through intact", async () => {

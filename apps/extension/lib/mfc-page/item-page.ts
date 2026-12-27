@@ -13,7 +13,6 @@ export function itemIdOfPath(pathname: string): MfcItemId | null {
   return id === undefined ? null : mfcItemId(Number(id));
 }
 
-/** The Item this page is about, when its address and its canonical link agree. */
 export function itemOnPage(doc: Document, location: Pick<Location, "pathname">): ItemOnPage | null {
   const id = itemIdOfPath(location.pathname);
   if (id === null) return null;
@@ -23,7 +22,6 @@ export function itemOnPage(doc: Document, location: Pick<Location, "pathname">):
   return { mfcItemId: id, title: title || null };
 }
 
-/** Puts the toggle last in MFC's action bar while the bar shows, else floating over the page. Safe to call repeatedly. */
 export function placeToggle(doc: Document, host: HTMLElement): void {
   const bar = doc.querySelector(ACTION_BAR);
   const shown = bar?.checkVisibility() === true;
@@ -32,7 +30,6 @@ export function placeToggle(doc: Document, host: HTMLElement): void {
   if (host.parentElement !== parent || host.nextElementSibling !== null) parent.append(host);
 }
 
-/** Keeps the toggle placed when MFC rewrites its header or the window crosses MFC's mobile layout. */
 export function keepToggleInPlace(window: Window & typeof globalThis, host: HTMLElement): void {
   const doc = window.document;
   const place = () => placeToggle(doc, host);

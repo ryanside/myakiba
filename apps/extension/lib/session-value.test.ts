@@ -44,7 +44,6 @@ describe("a session value", () => {
   test("reads a stored value that fails its schema as nothing stored", async () => {
     const area = {
       ...memoryArea(),
-      /** Storage answers untyped values, as Response.json does. */
       get: () => new Response('{"throttle":{"nextPageAt":"soon"}}').json(),
     };
     const value = sessionValue(area, "throttle", throttleStateSchema);

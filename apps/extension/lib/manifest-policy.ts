@@ -18,10 +18,6 @@ const {
 const HOSTS = [`${MFC}/*`, `${MFC_STATIC}/*`];
 const CONTENT_SCRIPTS = [`${WEB}/*`, `${MFC}/item/*`];
 
-/**
- * What a release build may ask the browser for, as `STORE.md` lists it for the store forms. Adding an entry here needs
- * that file changed with it and a person's review.
- */
 export const EXPECTED_MANIFEST = {
   chrome: {
     permissions: ["scripting", "storage"],
@@ -101,7 +97,6 @@ function waysIntoExtension(
   ];
 }
 
-/** Each way a built manifest asks for more or less than the policy allows. */
 export function checkManifest(manifest: Manifest, browser: ManifestBrowser): string[] {
   const built = manifestSchema.parse(manifest);
   const expected = EXPECTED_MANIFEST[browser];

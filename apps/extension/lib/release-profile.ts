@@ -2,7 +2,6 @@ import { PRODUCTION_EXTENSION_ORIGINS } from "@myakiba/env/extension";
 
 type Build = { readonly mode: string; readonly command: "build" | "serve" };
 
-/** A release must talk to the real myakiba and MFC, so only dev and the e2e build may point elsewhere. */
 export function assertReleaseOrigins(
   build: Build,
   origins: Readonly<Record<string, string>>,

@@ -13,14 +13,8 @@ export const THROTTLE = {
   minGapMs: 2500,
   jitterMs: 1000,
   defaultPauseMs: 15_000,
-  /** A longer pause halts the queue instead of keeping the user waiting. */
   maxPauseMs: 5 * 60_000,
-  /** How long a load may still run in its tab after it timed out, since the tab hears of it last. */
   graceMs: 5000,
-  /**
-   * How long after it starts a load in a tab the extension can no longer stop may run: one the user took, or any a stopped
-   * worker left loading. It must cover the longest a turn's work holds it.
-   */
   heldLoadMs: 2 * 60_000,
   inRowMs: 10 * 60_000,
 } as const;
@@ -40,16 +34,8 @@ export const OPEN_THROTTLE: ThrottleState = {
   limitedAt: null,
 };
 
-/**
- * Keeps a throttle turn going until `at` at the latest, for a load its work can no longer stop. It is booked as well, so
- * a worker that stops meanwhile leaves the next load waiting.
- */
 export type HoldTurn = (at: number) => Promise<void>;
 
-/**
- * How a throttle turn fails, whatever its work does. A turn whose signal aborts stops at once with MfcLoadTimedOut, which
- * the attempt that aborted it never reads: it decides from its signal.
- */
 export type TurnFailure = MfcLoadTimedOut | MfcQueueHalted;
 
 function pausedOrHalted(current: ThrottleState, until: number, now: number): ThrottleState {
@@ -68,7 +54,6 @@ export function createThrottle(deps: {
 }) {
   const { clock, random } = deps;
   const books = remembered(deps.state, OPEN_THROTTLE);
-  /** Settles once the last load this worker started has ended and is on the books. */
   let lastLoad: Promise<unknown> = Promise.resolve();
 
   const gapAfter = (at: number) =>
@@ -86,10 +71,6 @@ export function createThrottle(deps: {
   const write = (change: (current: ThrottleState, now: number) => ThrottleState) =>
     book((current, now) => [change(current, now), undefined] as const);
 
-  /**
-   * Books a change to the turns once the books are ready. The worker keeps it in memory, so a write storage refuses is
-   * only logged: it delays nothing but a restarted worker.
-   */
   async function bookTurn(
     change: (current: ThrottleState, now: number) => ThrottleState,
     what: string,
@@ -114,8 +95,6 @@ export function createThrottle(deps: {
       }
       const untilFree = Math.max(current.nextPageAt, current.pausedUntil) - now;
       if (untilFree <= 0) {
-        // Booked to the latest this load can end, as one that starts by its timeout and then cannot be stopped, so a
-        // worker that stops mid-load leaves the next one waiting it out. The end of the turn books its real end.
         await bookTurn(
           (latest, at) => ({
             ...latest,
@@ -151,10 +130,6 @@ export function createThrottle(deps: {
     );
   }
 
-  /**
-   * The work's answer, or MfcLoadTimedOut once the load has ended or run out its grace after the timeout. An error
-   * the work answers after the timeout stopped it is that timeout.
-   */
   async function answerOnceStopped<T, E>(
     running: Promise<Result<T, E>>,
     settled: Promise<void>,
@@ -167,10 +142,6 @@ export function createThrottle(deps: {
   }
 
   return {
-    /**
-     * Runs one MFC load in its turn. `work` gets a signal that aborts `timeoutMs` after the turn begins.
-     * The next turn starts a gap after this load ends, even when the caller stopped waiting first.
-     */
     async load<T, E>(
       signal: AbortSignal,
       work: (timeout: AbortSignal, holdUntil: HoldTurn) => Promise<Result<T, E>>,
@@ -184,7 +155,6 @@ export function createThrottle(deps: {
         await unlessAborted(signal, previous);
         reserved = await reserve(signal, timeoutMs);
       } catch (error) {
-        // A defect while reserving still frees the turn, so it cannot leave every later load waiting.
         ended.resolve(null);
         throw error;
       }
@@ -203,12 +173,9 @@ export function createThrottle(deps: {
         );
       };
       const stopped = new MfcLoadTimedOut({ timeoutMs });
-      // A work that throws before it returns a promise fails its load as a rejection does, so the turn still ends.
       const running: Promise<Result<T, E | MfcLoadTimedOut>> = signal.aborted
         ? Promise.resolve(Result.err(stopped))
         : Promise.try(() => work(timeout, holdUntil));
-      // The next turn waits for this load to end, not for its end to be booked. A defect at the end is reported here,
-      // once, so it fails no later load and is never left unhandled.
       const settled = (async () => {
         try {
           await settle(running, finished, () => endsBy);
@@ -247,13 +214,11 @@ export function createThrottle(deps: {
       });
     },
 
-    /** Books an answer that was not a rate limit, which ends a row of them. `what` names the answer for the log. */
     async answered(what: string): Promise<void> {
       await books.ready();
       await bookTurn((current) => ({ ...current, limitedAt: null }), what);
     },
 
-    /** Books a page load the extension did not start, such as the reload after a solved challenge. */
     noteLoad(): Promise<Result<void, SessionStorageUnavailable>> {
       return write((current, now) => ({
         ...current,
