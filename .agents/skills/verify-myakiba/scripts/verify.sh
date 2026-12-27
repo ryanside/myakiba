@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN | psql RUN SQL | logs RUN | down RUN | list
+# Usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN | reset-link RUN [EMAIL] | psql RUN SQL | logs RUN | down RUN | list
 # Run from a myakiba checkout. up builds that checkout's db-push and server images and runs them against throwaway Postgres, Redis and S3
 # on one free 127.0.0.1 port. Every Docker resource carries the label verify-myakiba.run=RUN.
 # State and evidence live in ${VERIFY_HOME:-~/.cache/verify-myakiba}/RUN. down keeps evidence/.
@@ -220,6 +220,20 @@ seed_items() {
   psql_run "select external_id || '  ' || title from item where id like 'verifyitem_' order by external_id"
 }
 
+reset_link() {
+  load "$1"
+  local email=${2:-verify@example.com} id key
+  id=$(psql_run "select id from \"user\" where email = '$email'")
+  [ -n "$id" ] || die "no user $email"
+  for key in $(docker exec "$prefix-redis" redis-cli --scan --pattern 'verification:reset-password:*'); do
+    if docker exec "$prefix-redis" redis-cli get "$key" | grep -qF "$id"; then
+      echo "$url/api/auth/reset-password/${key##*:}?callbackURL=$url/reset-password"
+      return
+    fi
+  done
+  die "no reset link for $email. Submit the Forgot password form first."
+}
+
 psql_run() { docker exec "$prefix-postgres" psql -U verify -d verify -qtAc "$1"; }
 
 down() {
@@ -244,6 +258,7 @@ case ${1:-} in
     seed_user "${args[0]:-}" "${args[1]:-}" "${args[2]:-}" "$generated"
     ;;
   seed-items) seed_items "${2:-}" "${3:-}" ;;
+  reset-link) reset_link "${2:-}" "${3:-}" ;;
   psql)
     load "${2:-}"
     psql_run "${3:?pass the SQL to run}"
@@ -258,5 +273,5 @@ case ${1:-} in
       if [ -f "$state" ]; then (. "$state" && echo "$run $url $build"); fi
     done
     ;;
-  *) die "usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN | psql RUN SQL | logs RUN | down RUN | list" ;;
+  *) die "usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN | reset-link RUN [EMAIL] | psql RUN SQL | logs RUN | down RUN | list" ;;
 esac

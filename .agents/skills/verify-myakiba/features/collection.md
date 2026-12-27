@@ -7,7 +7,8 @@ A user sees the Items they own in table, grid and gallery views with running tot
 - `collection-add` adds Items from the toolbar's `Add` link, which opens the Add page with the Collection preset.
 - `collection-views` switches between compact table, table, grid and gallery views.
 - `collection-search` filters the list from the search box.
-- `collection-filters` shows each active filter as a chip that removes it.
+- `collection-filters` shows each active filter as a chip that removes it, and has the quick filters `All`, `Figures`, `Goods` and `Media`.
+- `collection-order` arranges the rows by hand.
 - `collection-edit` edits a row's fields in the `Edit Item` sheet.
 - `collection-fill` writes one field to every selected row.
 - `collection-delete` deletes a row with one click.
@@ -29,6 +30,7 @@ Preconditions:
 - **Switch views.** Click `role=button[name='Grid view']`, then `Gallery view`, then `Table view`. Each view lists the same title, the clicked button has `aria-pressed="true"`, and `localStorage` key `collection:viewMode` holds `"grid"`, `"gallery"`, then `"table"`.
 - **Search.** Type `Plush` into `role=textbox[name='Search Collection']`, then `preview_wait_for` with `urlIncludes: "search=Plush"`. Only titles containing `Plush` remain, or `No data available`. Navigate back to `<url>/collection` to clear it.
 - **Filter chips.** `preview_navigate` to `<url>/collection?shop=["AmiAmi"]&paidMin=1000&paidMax=2000`. `role=group[name='Active filters']` holds `Shop: AmiAmi` and `Price: $10.00 – $20.00`. Click `role=button[name='Remove filter Shop: AmiAmi']`. The chip goes, the URL loses `shop`, and focus moves to the Price chip. Click `role=button[name='Reset Filters']`: the row is gone and the URL has no filters.
+- **Quick filter.** Click `role=button[name='Goods']`. The URL's `category` lists the goods categories, and only those Items remain. Click `role=main >> role=button[name='All']` to clear it.
 - **Edit.** Click `role=button[name='Edit item'] >> nth=0`. The sheet `Edit Item` opens. Click `role=dialog >> role=button[name='8 stars']`, then `role=dialog >> role=button[name='Update']`. The toast reads `Collection updated`, the row's Score reads `8.0`, `$H logs <run>` has `PUT /api/collection/<id>`, and `$H psql <run> "select score from collection"` returns `8.0`.
 - **Select a row.** Click `role=main >> role=checkbox[name='Select row'] >> nth=0`. The page reads `1 selected · 1 item`, and a toolbar shows `Assign Order`, `Fill`, `Add selected items to List`, `Delete` and `Clear selection`.
 - **Fill.** Click `role=toolbar >> role=button[name='Fill']`. The dialog `Fill all` lists `Price`, `Count`, `Condition`, `Shop`, four dates, `Shipping Method`, `Score`, `Tags` and `Notes`. Click `Shop`, type `Verify Shop` into `role=dialog[name='Fill all'] >> role=combobox[name='Shop']`, and click `role=button[name='Fill 1 selected']`. The toast reads `Filled Shop on 1 item`, the selection stays, `$H logs <run>` has `PUT /api/collection/fill`, and `$H psql <run> "select shop from collection"` returns `Verify Shop`.
@@ -38,8 +40,9 @@ Preconditions:
 ## Gotchas
 
 - The page lists `Owned` rows only. An Order Item that is `Ordered` or `Shipped` is a `collection` row in SQL but does not show here, and `total items` does not count it.
-- The row menu holds `View details` (to `/item/<externalId>`), `Open on MFC` (a link to `https://myfigurecollection.net/item/<externalId>` that opens a new tab, absent on a custom Item), `Add to List`, `Assign order` and `Delete item`.
+- The row menu holds `View details` (to `/item/<externalId>`), `Open on MFC` (a link to `https://myfigurecollection.net/item/<externalId>` that opens a new tab, absent on a custom Item), `Add to List`, `Assign order` and `Delete item`. With two or more rows, sorted by Manual and unfiltered, it also holds `Move to top` and `Move to bottom`. A move toasts `Moved to bottom` or `Moved to top` and sends `PUT /api/collection/order`.
 - The `Edit Item` sheet also edits `Price`, `Count`, `Status`, `Condition`, `Shop`, the release, four dates, `Shipping Method`, `Tags` and `Notes`.
 - The search box has the placeholder `Search`, but its accessible name is `Search Collection`.
 - The view mode persists in `localStorage` under `collection:viewMode` for this origin. With none saved, the page opens on `Grid view` below 768 px and on `Compact table view` above it.
-- From source: below the `md` width, `Filters`, `Sort` and `Columns` lose their visible text. Keep the preview at its default width.
+- The `Filters`, sort and `Columns` buttons lose their visible text when the toolbar is narrower than 58rem, which a 1100 px window already is. Keep the preview at its default width. The sort button shows the current sort, and its name is `Sorted by Manual` at first.
+- In the grid view a row's checkbox is `Select <title>`, not `Select row`.
