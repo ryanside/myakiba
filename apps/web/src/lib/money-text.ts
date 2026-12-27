@@ -27,7 +27,7 @@ function amountCharacters(shown: string, { symbol, decimal }: MoneyStyle): strin
   });
 }
 
-function halfWidth(text: string): string {
+function asciiDigitsAndSeparators(text: string): string {
   return text
     .replaceAll(/[\uFF0C\uFF0E\uFF10-\uFF19]/g, (character) => character.normalize("NFKC"))
     .replaceAll(/[。｡]/g, ".")
@@ -90,7 +90,7 @@ export function readMoneyEdit(
   const characters = amountCharacters(shown, style);
   const before = characters.slice(0, start).join("");
   const after = characters.slice(end).join("");
-  const text = halfWidth(inserted);
+  const text = asciiDigitsAndSeparators(inserted);
   const isGuess = decimalsMayBeGrouping && start === end && before.includes(".");
   const [, numberText = text, separator] = /^(.*\d)?([.,])$/s.exec(text.trimEnd()) ?? [];
   const number = readNumber(numberText, before, style);

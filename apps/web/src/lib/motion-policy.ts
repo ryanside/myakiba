@@ -17,7 +17,7 @@ export function motionEase(token: EaseToken) {
     : undefined;
 }
 
-const KEY_WINDOW_MS = 500;
+const KEY_CAUSES_CHANGE_WITHIN_MS = 500;
 
 let lastKeyAt = Number.NEGATIVE_INFINITY;
 window.addEventListener(
@@ -28,6 +28,6 @@ window.addEventListener(
   { capture: true, passive: true },
 );
 
-export const keyJustPressed = () => performance.now() - lastKeyAt < KEY_WINDOW_MS;
+export const keyJustPressed = () => performance.now() - lastKeyAt < KEY_CAUSES_CHANGE_WITHIN_MS;
 
 export const motionOff = () => MotionGlobalConfig.skipAnimations || keyJustPressed();

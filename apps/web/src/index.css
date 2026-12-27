@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "./typeset.css";
+@import "./shadcn-typeset.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 /* Every page's own styles come with the app's. In WebKit, a row that joins the page while a
@@ -65,25 +65,25 @@
   --font-orbitron: "Orbitron Variable", ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, monospace;
 
-  --category-accessories: #808080;
-  --category-action-dolls: #0080ff;
-  --category-prepainted: green;
-  --category-garage-kits: purple;
-  --category-model-kits: maroon;
-  --category-trading: orange;
-  --category-apparel: magenta;
-  --category-dishes: #e0b7a2;
-  --category-hanged-up: #ffd280;
-  --category-linens: #b89fff;
-  --category-misc: #338979;
-  --category-plushes: #00c8ff;
-  --category-stationeries: black;
-  --category-on-walls: #90ee90;
-  --category-books: #cccccc;
-  --category-music: #3d9395;
-  --category-video: #0297d7;
-  --category-games: #ee2a84;
-  --category-software: #666666;
+  --mfc-category-accessories: #808080;
+  --mfc-category-action-dolls: #0080ff;
+  --mfc-category-prepainted: green;
+  --mfc-category-garage-kits: purple;
+  --mfc-category-model-kits: maroon;
+  --mfc-category-trading: orange;
+  --mfc-category-apparel: magenta;
+  --mfc-category-dishes: #e0b7a2;
+  --mfc-category-hanged-up: #ffd280;
+  --mfc-category-linens: #b89fff;
+  --mfc-category-misc: #338979;
+  --mfc-category-plushes: #00c8ff;
+  --mfc-category-stationeries: black;
+  --mfc-category-on-walls: #90ee90;
+  --mfc-category-books: #cccccc;
+  --mfc-category-music: #3d9395;
+  --mfc-category-video: #0297d7;
+  --mfc-category-games: #ee2a84;
+  --mfc-category-software: #666666;
 
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-700);
@@ -135,7 +135,7 @@
   --sidebar-border: oklch(0.28 0 89.9);
   --sidebar-ring: oklch(0.45 0 89.9);
 
-  --category-software: #bbbbbb;
+  --mfc-category-software: #bbbbbb;
 
   --info-foreground: var(--color-blue-400);
   --success-foreground: var(--color-emerald-400);

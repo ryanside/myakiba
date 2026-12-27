@@ -194,7 +194,8 @@ function savesWhatIsEntered(name: string, type: BrowserType) {
             await send(new InputEvent("input", { bubbles: true, isComposing: true }));
           }
           await send(new CompositionEvent("compositionend", { bubbles: true }));
-          await send(new InputEvent("input", { bubbles: true }));
+          const inputFirefoxSendsAfterComposing = new InputEvent("input", { bubbles: true });
+          await send(inputFirefoxSendsAfterComposing);
         });
       }
       await saves(123_400);

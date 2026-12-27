@@ -38,7 +38,7 @@
   --home-sticker-line: transparent;
   --home-shelf: url("../../assets/homepage/shelf-dark.webp");
   --home-strip: url("../../assets/homepage/strip-dark.webp");
-  --category-prepainted: oklch(0.7 0.16 148);
+  --mfc-category-prepainted: oklch(0.7 0.16 148);
 }
 
 @media (width >= 1024px) {

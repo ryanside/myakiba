@@ -5,6 +5,7 @@ import { ordersPageSearchSchema } from "@myakiba/contracts/orders/schema";
 import { Route as CollectionRoute } from "@/routes/(app)/collection";
 import { Route as OrderRoute } from "@/routes/(app)/orders_.$id";
 import { Route as OrdersRoute } from "@/routes/(app)/orders";
+import { dragOverlayBox } from "./drag-overlay";
 
 export const ORDER_PAGES = [
   {
@@ -35,9 +36,7 @@ export const stubRowLayout = () =>
     function getBoundingClientRect(this: HTMLElement) {
       const row = this.closest<HTMLElement>("tbody[data-index]");
       if (row) return new DOMRect(0, Number(row.dataset["index"]) * ROW_HEIGHT, 900, ROW_HEIGHT);
-      const box = this.parentElement?.style;
-      if (box?.position !== "fixed") return new DOMRect();
-      const [, y = "0"] = /translate3d\([^,]+, (-?[\d.]+)px/u.exec(box.transform) ?? [];
-      return new DOMRect(0, Number.parseFloat(box.top) + Number(y), 900, ROW_HEIGHT);
+      const overlay = dragOverlayBox(this.parentElement);
+      return overlay ? new DOMRect(0, overlay.y, 900, ROW_HEIGHT) : new DOMRect();
     },
   );

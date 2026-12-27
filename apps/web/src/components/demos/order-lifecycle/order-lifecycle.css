@@ -405,7 +405,7 @@
   .mk-order-lifecycle-category {
     font-size: 12px;
     line-height: 16px;
-    color: var(--category-prepainted);
+    color: var(--mfc-category-prepainted);
   }
 
   .mk-order-lifecycle-item-status {

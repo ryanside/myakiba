@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import { dragOverlayBox } from "../../test/drag-overlay";
 import { frame } from "../../test/kanban-drag";
 import { ListMemberGrid } from "@/components/lists/list-member-grid";
 import { useSortableItems } from "./use-sortable-items";
@@ -114,22 +115,12 @@ function stubGridLayout(): void {
         height: TILE.height,
       });
     }
-    const box = this.parentElement;
-    if (box?.style.position === "fixed") {
+    const overlay = dragOverlayBox(this.parentElement);
+    if (overlay) {
       const labelWidth = this.textContent === LONG_TITLE ? TILE.width * 3 : LABEL.width;
-      const [, x = "0", y = "0"] =
-        /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(box.style.transform) ?? [];
       return DOMRect.fromRect({
-        x: snapToLayoutUnit(
-          Number.parseFloat(box.style.left) +
-            Number(x) +
-            (Number.parseFloat(box.style.width) - labelWidth) / 2,
-        ),
-        y: snapToLayoutUnit(
-          Number.parseFloat(box.style.top) +
-            Number(y) +
-            (Number.parseFloat(box.style.height) - LABEL.height) / 2,
-        ),
+        x: snapToLayoutUnit(overlay.x + (overlay.width - labelWidth) / 2),
+        y: snapToLayoutUnit(overlay.y + (overlay.height - LABEL.height) / 2),
         width: labelWidth,
         height: LABEL.height,
       });
