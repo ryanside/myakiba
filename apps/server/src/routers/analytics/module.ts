@@ -11,6 +11,7 @@ import {
   isNotNull,
   lte,
   not,
+  or,
   sql,
 } from "drizzle-orm";
 import type { AnyColumn, SQL } from "drizzle-orm";
@@ -102,41 +103,59 @@ function getSectionCollectionFilter(tx: ReadTx, section: AnalyticsSection, match
 }
 
 function entryRankings(tx: ReadTx) {
-  const entrySummaryQuery = tx
+  // Counts the links before it reads the entries, so it reads each entry once, not once per link.
+  const usesOfEntry = tx
     .select({
-      entryId: entry.id,
-      name: entry.name,
-      category: entry.category,
+      entryId: entry_to_item.entryId,
       itemCount: count().as("itemCount"),
       totalSpent: sql<number>`SUM(${paidItemPrice})`.mapWith(Number).as("totalSpent"),
     })
     .from(collection)
     .leftJoin(...itemOrderJoin)
     .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
-    .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
     .where(and(eq(collection.userId, sql.placeholder("userId")), eq(collection.status, "Owned")))
-    .groupBy(entry.id, entry.name, entry.category)
-    .as("analytics_entry_summary");
+    .groupBy(entry_to_item.entryId)
+    .as("analytics_entry_uses");
+
+  const rankedEntries = tx
+    .select({
+      entryId: entry.id,
+      name: entry.name,
+      category: entry.category,
+      itemCount: usesOfEntry.itemCount,
+      totalSpent: usesOfEntry.totalSpent,
+      uniqueOwned: sql<number>`COUNT(*) OVER (PARTITION BY ${entry.category})`
+        .mapWith(Number)
+        .as("uniqueOwned"),
+      rankByCount: sql<number>`ROW_NUMBER() OVER (
+        PARTITION BY ${entry.category}
+        ORDER BY ${usesOfEntry.itemCount} DESC, ${usesOfEntry.totalSpent} DESC,
+          LOWER(${entry.name}), ${entry.name}, ${entry.id}
+      )`
+        .mapWith(Number)
+        .as("rankByCount"),
+      rankBySpend: sql<number>`ROW_NUMBER() OVER (
+        PARTITION BY ${entry.category}
+        ORDER BY ${usesOfEntry.totalSpent} DESC, ${usesOfEntry.itemCount} DESC,
+          LOWER(${entry.name}), ${entry.name}, ${entry.id}
+      )`
+        .mapWith(Number)
+        .as("rankBySpend"),
+    })
+    .from(usesOfEntry)
+    .innerJoin(entry, eq(entry.id, usesOfEntry.entryId))
+    .where(eq(entry.ownerId, sql.placeholder("userId")))
+    .as("analytics_ranked_entries");
 
   return tx
-    .select({
-      entryId: entrySummaryQuery.entryId,
-      name: entrySummaryQuery.name,
-      category: entrySummaryQuery.category,
-      itemCount: entrySummaryQuery.itemCount,
-      totalSpent: entrySummaryQuery.totalSpent,
-      rankByCount: sql<number>`ROW_NUMBER() OVER (
-        PARTITION BY ${entrySummaryQuery.category}
-        ORDER BY ${entrySummaryQuery.itemCount} DESC, ${entrySummaryQuery.totalSpent} DESC,
-          LOWER(${entrySummaryQuery.name}), ${entrySummaryQuery.name}, ${entrySummaryQuery.entryId}
-      )`,
-      rankBySpend: sql<number>`ROW_NUMBER() OVER (
-        PARTITION BY ${entrySummaryQuery.category}
-        ORDER BY ${entrySummaryQuery.totalSpent} DESC, ${entrySummaryQuery.itemCount} DESC,
-          LOWER(${entrySummaryQuery.name}), ${entrySummaryQuery.name}, ${entrySummaryQuery.entryId}
-      )`,
-    })
-    .from(entrySummaryQuery);
+    .select()
+    .from(rankedEntries)
+    .where(
+      or(
+        lte(rankedEntries.rankByCount, ANALYTICS_LEADERBOARD_SIZE),
+        lte(rankedEntries.rankBySpend, ANALYTICS_LEADERBOARD_SIZE),
+      ),
+    );
 }
 
 const entryRankingsRead = prepared("analytics_entry_rankings", entryRankings);
@@ -223,6 +242,7 @@ type Ranked = { readonly rankByCount: number; readonly rankBySpend: number };
 function leaderboards<Row extends Ranked, Shown>(
   rows: readonly Row[],
   toShown: (row: Row) => Shown,
+  uniqueOwned = rows.length,
 ) {
   const topBy = (rank: keyof Ranked) =>
     rows
@@ -230,7 +250,7 @@ function leaderboards<Row extends Ranked, Shown>(
       .toSorted((left, right) => left[rank] - right[rank])
       .map(toShown);
   return {
-    uniqueOwned: rows.length,
+    uniqueOwned,
     topByCount: topBy("rankByCount"),
     topBySpend: topBy("rankBySpend"),
   };
@@ -242,13 +262,17 @@ function rankAnalytics(
   scaleRows: Awaited<ReturnType<typeof scaleRankings>>,
 ) {
   return {
-    entries: ENTRY_CATEGORIES.map((category) => ({
-      category,
-      ...leaderboards(
-        entryRows.filter((row) => row.category === category),
-        ({ entryId, name, itemCount, totalSpent }) => ({ entryId, name, itemCount, totalSpent }),
-      ),
-    })),
+    entries: ENTRY_CATEGORIES.map((category) => {
+      const ranked = entryRows.filter((row) => row.category === category);
+      return {
+        category,
+        ...leaderboards(
+          ranked,
+          ({ entryId, name, itemCount, totalSpent }) => ({ entryId, name, itemCount, totalSpent }),
+          ranked[0]?.uniqueOwned ?? 0,
+        ),
+      };
+    }),
     shops: leaderboards(shopRows, ({ shop, itemCount, totalSpent }) => ({
       shop,
       itemCount,
