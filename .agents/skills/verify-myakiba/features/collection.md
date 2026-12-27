@@ -40,9 +40,9 @@ Preconditions:
 ## Gotchas
 
 - The page lists `Owned` rows only. An Order Item that is `Ordered` or `Shipped` is a `collection` row in SQL but does not show here, and `total items` does not count it.
-- The row menu holds `View details` (to `/item/<externalId>`), `Open on MFC` (a link to `https://myfigurecollection.net/item/<externalId>` that opens a new tab, absent on a custom Item), `Add to List`, `Assign order` and `Delete item`. With two or more rows, sorted by Manual and unfiltered, it also holds `Move to top` and `Move to bottom`. A move toasts `Moved to bottom` or `Moved to top` and sends `PUT /api/collection/order`.
+- The row menu holds `View details` (to `/item/<externalId>`), `Open on MFC` (a link to `https://myfigurecollection.net/item/<externalId>` that opens a new tab, absent on a custom Item), `Add to List`, `Assign order` and `Delete item`. With two or more rows, sorted by Manual, unfiltered and not in the Masonry layout, it also holds `Move to top` and `Move to bottom`. A move toasts `Moved to bottom` or `Moved to top` and sends `PUT /api/collection/order`.
 - The `Edit Item` sheet also edits `Price`, `Count`, `Status`, `Condition`, `Shop`, the release, four dates, `Shipping Method`, `Tags` and `Notes`.
 - The search box has the placeholder `Search`, but its accessible name is `Search Collection`.
 - The view mode persists in `localStorage` under `collection:viewMode` for this origin. With none saved, the page opens on `Grid view` below 768 px and on `Compact table view` above it.
-- The `Filters`, sort and `Columns` buttons lose their visible text when the toolbar is narrower than 58rem, which a 1100 px window already is. Keep the preview at its default width. The sort button shows the current sort, and its name is `Sorted by Manual` at first.
-- In the grid view a row's checkbox is `Select <title>`, not `Select row`.
+- The `Filters`, sort and `Columns` buttons lose their visible text when the toolbar is narrower than 58rem, which a 1100 px window already is. Keep the preview at its default width. The sort and `Columns` buttons have the role `combobox`. The sort button shows the current sort, and its name is `Sorted by Manual` at first.
+- In the grid view a row's checkbox is `Select <title>`, not `Select row`, and `Deselect <title>` once checked.

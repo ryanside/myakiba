@@ -24,7 +24,7 @@ A user gathers Items in a table, chooses where they go, and commits them in one 
   - `/wishlist` links to `/add?to=wishlist&returnTo=%2Fwishlist`.
   - `/items` links to `/add?to=none&returnTo=%2Fitems`.
 - An Item page's `Add to collection` and `Add to an order` links, which also preset the Item with `item=<itemId>`. They show only while the Item has no Collection Item. After that, `Add another copy` presets the Item and no destination.
-- `Add this item` on the page of an MFC id you have not saved, such as `/item/999999`. It opens `/add?mfc=999999` with a notice to pick the Item on MyFigureCollection.
+- `Add this item` on the page of an MFC id you have not saved, such as `/item/999999`. It opens `/add` with `mfc=999999` in the URL and a notice to pick the Item on MyFigureCollection.
 
 ## Driving it with preview tools
 
@@ -44,8 +44,8 @@ Preconditions:
 - **Existing Order.** On that Order's page, click `main a[href^='/add?to=order%3A']`, add `900003`, and click `role=button[name='Add 1 to order']`. The Order page returns with the heading `Items (2)`.
 - **Reload.** On `<url>/add?to=order-new&returnTo=%2Forders`, add `900001`, type `100` into its price box, `12.50` into `role=textbox[name='Shipping Fee']` and any text into `Notes`. The `New Order` section reads `Fees $12.50` and `Total $112.50`. Reload the page. The row, the price, the fee, the notes and both amounts are still there. Commit, and `$H psql <run> "select sum(c.price) + o.shipping_fee from \"order\" o join collection c on c.order_id = o.id group by o.id"` has the row `11250`. `/add` then opens empty. With an existing Order the section reads `Total after adding`, and an Order deleted before the reload reads `Choose an Order`.
 - **Fill all.** With a row in the table and `New Order` chosen, click `role=button[name='Fill all']`. The dialog `Fill all` lists `Price`, `Count`, `Condition`, `Score`, `Tags` and `Notes`. With no destination it lists only the first three. `Collection` adds `Shop`, `Shipping Method` and four dates, and `Item Database` has no `Fill all`. Click `Price`, type `50` into `role=dialog[name='Fill all'] >> role=textbox[name='Price']`, and click `role=button[name='Fill 1 selected']`. The row's price box reads `$50`.
-- **Wishlist and Lists.** With a List in place per `lists-and-wishlist.md`, open `<url>/add?item=verifyitem3&to=collection&returnTo=%2Fcollection`. Click `role=main >> role=checkbox[name='Wishlist']`, then `role=main >> role=button[name='Lists']` and the List's name in the dialog, and press `Escape`. Click `Add 1 to collection`. The toast adds `Also on your Wishlist and in ‘<List>’.`, and the one commit writes the `wishlist_item` row and a `list_member` row with `collection_id` set.
-- **Item Database only.** With a row in the table, choose `Item Database` and click `role=button[name='Keep 1 in Item Database']`. The toast reads `This item is in the Item Database`, and `$H logs <run>` has no new `POST /api/add/commit`.
+- **Item Database only.** With the row that **Fill all** left, choose `Item Database` and click `role=button[name='Keep 1 in Item Database']`. The toast reads `This item is in the Item Database`, and `$H logs <run>` has no new `POST /api/add/commit`. The table empties.
+- **Wishlist and Lists.** With an empty table and a List in place per `lists-and-wishlist.md`, open `<url>/add?item=verifyitem3&to=collection&returnTo=%2Fcollection`. Click `role=main >> role=checkbox[name='Wishlist']`, then `role=main >> role=button[name='Lists']` and the List's name in the dialog, and press `Escape`. Click `Add 1 to collection`. The toast adds `Also on your Wishlist and in ‘<List>’.`, and the one commit writes the `wishlist_item` row and a `list_member` row with `collection_id` set.
 - **Proof.** Save a snapshot of the table before the commit, the SQL rows and the `POST /api/add/commit` log lines to `evidence/add/`.
 
 ## Gotchas

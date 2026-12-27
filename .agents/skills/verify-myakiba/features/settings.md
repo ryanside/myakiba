@@ -37,4 +37,4 @@ Preconditions:
 - The other feature files quote `$` amounts. Drive them before this file, or read `¥` where they say `$`.
 - The Shops section reads `No shops yet` until an Order or a Collection Item has a shop.
 - The other sections were read, not driven. `Account` has `Change password`, Google `Connect`, the device list and `Delete Account`. `Profile` has a `Username` textbox and `Save changes`. `Layout` sets each page's default view on this device and resets the columns of three tables. `Appearance` has the theme, `Page backgrounds` and `Reduce motion`. The `Search settings` box finds a setting in any section.
-- Another tab that is already open switches to the new formats without a reload.
+- Another tab that is already open switches to the new formats without a reload. From source: another browser or device can show the old ones for up to 5 minutes.

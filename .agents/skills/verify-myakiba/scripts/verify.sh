@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN | reset-link RUN [EMAIL] | psql RUN SQL | logs RUN | down RUN | list
+# Usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN [EMAIL] | reset-link RUN [EMAIL] | psql RUN SQL | logs RUN | down RUN | list
 # Run from a myakiba checkout. up builds that checkout's db-push and server images and runs them against throwaway Postgres, Redis and S3
 # on one free 127.0.0.1 port. Every Docker resource carries the label verify-myakiba.run=RUN.
 # State and evidence live in ${VERIFY_HOME:-~/.cache/verify-myakiba}/RUN. down keeps evidence/.
@@ -222,16 +222,23 @@ seed_items() {
 
 reset_link() {
   load "$1"
-  local email=${2:-verify@example.com} id key
+  local email id keys key value created newest="" link=""
+  email=$(printf %s "${2:-verify@example.com}" | tr '[:upper:]' '[:lower:]')
   id=$(psql_run "select id from \"user\" where email = '$(sed "s/'/''/g" <<<"$email")'")
   [ -n "$id" ] || die "no user $email"
-  for key in $(docker exec "$prefix-redis" redis-cli --scan --pattern 'verification:reset-password:*'); do
-    if docker exec "$prefix-redis" redis-cli get "$key" | grep -qF "$id"; then
-      echo "$url/api/auth/reset-password/${key##*:}?callbackURL=$url/reset-password"
-      return
+  keys=$(docker exec "$prefix-redis" redis-cli --scan --pattern 'verification:reset-password:*') || die "cannot read $prefix-redis"
+  for key in $keys; do
+    value=$(docker exec "$prefix-redis" redis-cli get "$key") || die "cannot read $prefix-redis"
+    case $value in *"\"value\":\"$id\""*) ;; *) continue ;; esac
+    created=${value#*\"createdAt\":\"}
+    created=${created%%\"*}
+    if [[ $created > $newest ]]; then
+      newest=$created
+      link="$url/api/auth/reset-password/${key##*:}?callbackURL=$url/reset-password"
     fi
   done
-  die "no reset link for $email. Submit the Forgot password form first."
+  [ -n "$link" ] || die "no reset link for $email. Submit the Forgot password form first."
+  echo "$link"
 }
 
 psql_run() { docker exec "$prefix-postgres" psql -U verify -d verify -qtAc "$1"; }
@@ -273,5 +280,5 @@ case ${1:-} in
       if [ -f "$state" ]; then (. "$state" && echo "$run $url $build"); fi
     done
     ;;
-  *) die "usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN | reset-link RUN [EMAIL] | psql RUN SQL | logs RUN | down RUN | list" ;;
+  *) die "usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN [EMAIL] | reset-link RUN [EMAIL] | psql RUN SQL | logs RUN | down RUN | list" ;;
 esac

@@ -18,6 +18,7 @@ The handles follow these rules:
 - Toasts render in the `Notifications` region. Wait with `preview_wait_for` on `locator: "[aria-label=Notifications] >> text=/./"`, then read `document.querySelector("[aria-label=Notifications]").innerText`. They auto-dismiss, so read right after the action. An error toast stays until it is closed or the page reloads.
 - `main` holds the header too. `main a[href^='/add']` matches the header's `Add` link and the page toolbar's. Match the toolbar's by its preset, as in `main a[href^='/add?to=collection']`.
 - Some card controls ignore clicks until their card is hovered: `Remove <title> from List`, `Remove <title> from Wishlist` and `Actions for <list>`. Hover the card's title link first.
+- After `preview_navigate`, wait 3 seconds before you type. A box can lose text typed while the page loads, with no error. `/login` and `/reset-password` both did.
 - `role=button[name='Restore']` matches the whole accessible name. Use a regular expression, as in `[name=/Restore/]`, to match a part of it.
 - With several rows in a table, scope a row's control by its title: `role=row[name=/Verify Figure Beta/] >> role=combobox[name='Status']`.
 - Stat card labels read lowercase in `innerText`, for example `total items`.
