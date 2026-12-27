@@ -23,7 +23,12 @@ import { SEARCH_LIST_RESULT_LIMIT, SEARCH_RESULT_LIMIT, SUGGESTED_ENTRY_LIMIT } 
 import { itemSearch } from "./item-search";
 import { itemImageSql } from "@/lib/item-image-url";
 import { latestRelease } from "@/lib/latest-release";
-import { containing, holdsTrigram, searchedText, withoutTrigramIndex } from "@/lib/searched-text";
+import {
+  containing,
+  trigramIndexNarrows,
+  searchedText,
+  withoutTrigramIndex,
+} from "@/lib/searched-text";
 import { listOrder } from "@/routers/lists/module";
 
 const ownedUses = sql<number>`COUNT(${collection.id})::integer`;
@@ -124,10 +129,13 @@ export const Search = {
       const values = { search: containing(input.search), userId };
       const [itemResults, characterResults, orderResults, listResults] = await Promise.all([
         topItems(scope.pool, userId, input.search),
-        scope.read(holdsTrigram(input.search) ? characterResultsRead : shortCharacterResultsRead, {
-          ...values,
-          exact: input.search,
-        }),
+        scope.read(
+          trigramIndexNarrows(input.search) ? characterResultsRead : shortCharacterResultsRead,
+          {
+            ...values,
+            exact: input.search,
+          },
+        ),
         scope.read(orderResultsRead, values),
         scope.read(listResultsRead, values),
       ]);

@@ -13,7 +13,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
+import { advanceReleaseDatesOfLockedOrders } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, listMember, order } from "@myakiba/db/schema/figure";
 import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type {
@@ -597,7 +597,7 @@ export const Orders = {
         .returning({ id: collection.id });
       await repointTrash(scope.tx, userId, input.orderIds, inserted.id);
 
-      await advanceOrderReleaseDatesForCollectionItems(
+      await advanceReleaseDatesOfLockedOrders(
         scope.tx,
         moved.map(({ id }) => id),
       );
@@ -635,7 +635,7 @@ export const Orders = {
         );
 
       await scope.tx.update(collection).set({ orderId: inserted.id, orderRank: null }).where(items);
-      await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
+      await advanceReleaseDatesOfLockedOrders(scope.tx, input.collectionIds);
 
       return Result.ok("Items split successfully" as const);
     },
@@ -684,7 +684,7 @@ export const Orders = {
           orderRank: sql`CASE WHEN ${collection.orderId} = ${input.targetOrderId} THEN ${collection.orderRank} END`,
         })
         .where(movable);
-      await advanceOrderReleaseDatesForCollectionItems(scope.tx, input.collectionIds);
+      await advanceReleaseDatesOfLockedOrders(scope.tx, input.collectionIds);
       return Result.ok("Items moved successfully" as const);
     },
   ),

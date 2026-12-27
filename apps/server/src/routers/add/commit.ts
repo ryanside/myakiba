@@ -4,7 +4,7 @@ import { Result, panic } from "better-result";
 import { releasePriceDefault } from "@myakiba/contracts/add/schema";
 import type { AddCommitResponse } from "@myakiba/contracts/add/schema";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
-import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
+import { advanceReleaseDatesOfLockedOrders } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, order } from "@myakiba/db/schema/figure";
 import type { Tx } from "@myakiba/db/tx";
 import type { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
@@ -201,7 +201,7 @@ export async function writeCommit(
     });
     if (inserted.isErr()) return Result.err(inserted.error);
     if (place?.orderId) {
-      await advanceOrderReleaseDatesForCollectionItems(
+      await advanceReleaseDatesOfLockedOrders(
         tx,
         collectionItems.map(({ id }) => id),
       );

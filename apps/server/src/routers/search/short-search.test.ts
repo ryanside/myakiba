@@ -19,9 +19,10 @@ await mock.module("@myakiba/auth/server", () => ({
 }));
 
 const db = await createTestDatabase();
-const statements = recordStatements(db);
-const { default: searchRouter } = await import("./index");
-const { default: analyticsRouter } = await import("../analytics/index");
+const { statements, routers } = await recordStatements(db, () =>
+  Promise.all([import("./index"), import("../analytics/index")]),
+);
+const [{ default: searchRouter }, { default: analyticsRouter }] = routers;
 const app = new Elysia({ prefix: "/api" }).use(searchRouter).use(analyticsRouter);
 const planner = new SQL({ url: process.env.DATABASE_URL, max: 1 });
 

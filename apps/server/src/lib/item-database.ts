@@ -1,7 +1,7 @@
 import { Result, panic } from "better-result";
 import { and, asc, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
-  advanceOrderReleaseDatesForCollectionItems,
+  advanceReleaseDatesOfLockedOrders,
   lockCollectionItemsAfterTheirOrders,
 } from "@myakiba/db/order-release-date";
 import {
@@ -347,7 +347,7 @@ async function applyReleases(
         and(eq(item_release.itemId, itemId), inArray(item_release.id, [...plan.staleReleaseIds])),
       );
   }
-  await advanceOrderReleaseDatesForCollectionItems(tx, moved);
+  await advanceReleaseDatesOfLockedOrders(tx, moved);
   return { moved: moved.length, cleared: cleared.length };
 }
 

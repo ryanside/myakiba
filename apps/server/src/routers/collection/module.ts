@@ -1,7 +1,7 @@
 import { and, arrayContains, asc, eq, gte, ilike, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import {
-  advanceOrderReleaseDatesForCollectionItems,
+  advanceReleaseDatesOfLockedOrders,
   lockCollectionItemsAfterTheirOrders,
 } from "@myakiba/db/order-release-date";
 import {
@@ -276,7 +276,7 @@ export const Collection = {
       const updated = written.value;
 
       if (releaseId !== null && releaseId !== existing.releaseId) {
-        await advanceOrderReleaseDatesForCollectionItems(
+        await advanceReleaseDatesOfLockedOrders(
           scope.tx,
           updated.map(({ id }) => id),
         );

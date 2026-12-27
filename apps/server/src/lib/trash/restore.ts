@@ -2,7 +2,7 @@ import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { Result } from "better-result";
 import type { RestoreBody, Restored, TrashReason } from "@myakiba/contracts/trash/schema";
-import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
+import { advanceReleaseDatesOfLockedOrders } from "@myakiba/db/order-release-date";
 import {
   collection,
   item,
@@ -281,7 +281,7 @@ export async function restoreRows(
       .values(chunk.map((row) => ({ ...row, createdAt: timestampOf(row.createdAt) })))
       .onConflictDoNothing(),
   );
-  await advanceOrderReleaseDatesForCollectionItems(tx, plan.movedToAnotherOrder);
+  await advanceReleaseDatesOfLockedOrders(tx, plan.movedToAnotherOrder);
 
   const kept = new Set(left.map(({ record }) => record.id));
   const restored = rows.filter(({ id }) => !kept.has(id)).map(({ id }) => id);

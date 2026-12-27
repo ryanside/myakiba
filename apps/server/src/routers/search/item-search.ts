@@ -4,7 +4,12 @@ import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { entry, entry_to_item, item } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
-import { containing, holdsTrigram, isLikeOnlyIfContained, searchedText } from "@/lib/searched-text";
+import {
+  containing,
+  trigramIndexNarrows,
+  isLikeOnlyIfContained,
+  searchedText,
+} from "@/lib/searched-text";
 
 const found = alias(item, "found");
 
@@ -49,7 +54,7 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
       .where(and(eq(entry.ownerId, userId), eq(entry.source, "mfc"), match));
 
   const hasFoundId = or(hasExternalId(found.externalId), hasExternalIdPrefix(found.externalId));
-  const matches = holdsTrigram(search)
+  const matches = trigramIndexNarrows(search)
     ? unionAll(
         itemsWhere(titleContains(found.title)),
         itemsWhere(isLike(found.title)),

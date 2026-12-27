@@ -46,8 +46,11 @@ function racingAbort<T>(put: Promise<T>, signal: AbortSignal): Promise<T> {
   return Promise.race([put, aborted]);
 }
 
-const isAlreadyStored = (cause: unknown) =>
-  cause instanceof S3ServiceException && cause.$metadata.httpStatusCode === 412;
+const HTTP_PRECONDITION_FAILED = 412;
+
+const contentHashIsStored = (cause: unknown) =>
+  cause instanceof S3ServiceException &&
+  cause.$metadata.httpStatusCode === HTTP_PRECONDITION_FAILED;
 
 export function createItemImages(bucket: Bucket): ItemImages {
   return {
@@ -77,7 +80,7 @@ export function createItemImages(bucket: Bucket): ItemImages {
       try {
         await racingAbort(bucket.client.send(put, { abortSignal: timeout }), timeout);
       } catch (error) {
-        if (isAlreadyStored(error)) return;
+        if (contentHashIsStored(error)) return;
         throw error;
       }
     },
