@@ -61,6 +61,7 @@ const FILES: readonly (readonly [string, readonly string[]])[] = [
   ["₩12,000 ₱5 Nendoroid™", ["allo-extended"]],
   ["(˶˃ ˂˶)", ["inter-marks"]],
   ["Цири", ["allo-rest"]],
+  ["Ω Ruby α, π", ["inter-greek"]],
 ];
 
 const WORDS: readonly (readonly [string, string])[] = [

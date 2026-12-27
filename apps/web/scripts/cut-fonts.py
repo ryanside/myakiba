@@ -71,6 +71,7 @@ INTER = Source(
     "package/LICENSE",
     "Inter",
 )
+INTER_GREEK = INTER._replace(file="package/files/inter-greek-opsz-normal.woff2")
 
 
 def between(first: int, last: int) -> set[int]:
@@ -100,7 +101,10 @@ EXTENDED |= between(0x2500, 0x27BF) | of("₩₱₹₫₺₽₪™")
 # Its features cost 3 KB, and few pages show it.
 EXTENDED -= of(FRACTION_SLASH)
 PRIVATE = between(0xE000, 0xF8FF)
-EVERYTHING = between(0x20, 0xFFFF) - PRIVATE
+# Allo has only π and θ. Inter draws those too, so a Greek word keeps to one font, and a π fetches 30 KB instead
+# of 182 KB.
+GREEK = between(0x370, 0x3FF)
+EVERYTHING = between(0x20, 0xFFFF) - PRIVATE - GREEK
 
 LETTERS = of((FIRST / "letters.txt").read_text())
 MARKS = of("˂˃˵˶")
@@ -137,6 +141,8 @@ FACES = [
     Face("Allo", site("allo-extended", ALLO, EXTENDED, TEXT)),
     Face("Allo", site("allo-rest", ALLO, EVERYTHING, TEXT)),
     Face("Allo", site("inter-marks", INTER, MARKS, {"wght": (100, 900)})),
+    # Ending the weights at 400 and 600 saves 10 KB and moves the letters.
+    Face("Allo", site("inter-greek", INTER_GREEK, GREEK, {"wght": (100, 900)})),
     Face("Orbitron Variable", site("orbitron-core", ORBITRON, CORE, LABEL)),
     Face("Orbitron Variable", site("orbitron-extended", ORBITRON, EVERYTHING - CORE, LABEL)),
 ]
