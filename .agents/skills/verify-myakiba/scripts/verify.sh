@@ -226,9 +226,9 @@ reset_link() {
   email=$(printf %s "${2:-verify@example.com}" | tr '[:upper:]' '[:lower:]')
   id=$(psql_run "select id from \"user\" where email = '$(sed "s/'/''/g" <<<"$email")'")
   [ -n "$id" ] || die "no user $email"
-  keys=$(docker exec "$prefix-redis" redis-cli --scan --pattern 'verification:reset-password:*') || die "cannot read $prefix-redis"
+  keys=$(docker exec "$prefix-redis" redis-cli -e --scan --pattern 'verification:reset-password:*') || die "cannot read $prefix-redis"
   for key in $keys; do
-    value=$(docker exec "$prefix-redis" redis-cli get "$key") || die "cannot read $prefix-redis"
+    value=$(docker exec "$prefix-redis" redis-cli -e get "$key") || die "cannot read $prefix-redis"
     case $value in *"\"value\":\"$id\""*) ;; *) continue ;; esac
     created=${value#*\"createdAt\":\"}
     created=${created%%\"*}
