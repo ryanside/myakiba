@@ -1,6 +1,6 @@
 # API performance
 
-In December 2026 six changes to the API's queries cut the p99 of all endpoints together by half or more. No answer changed. This page holds the measurements, what failed, and what is waiting for a decision.
+In December 2026 six changes to the API's queries cut the p99 of all endpoints together by about two thirds. No answer changed. This page holds the measurements, what failed, and what is waiting for a decision.
 
 ## Before and after
 
@@ -10,24 +10,24 @@ Times are milliseconds. No request failed. Each "before" cell gives two servers 
 
 | All endpoints      | p50 before | p50 after | p95 before  | p95 after | p99 before  | p99 after |
 | ------------------ | ---------- | --------- | ----------- | --------- | ----------- | --------- |
-| Together, runner A | 3.0 / 2.9  | 2.8       | 11.3 / 11.1 | 9.9       | 36.6 / 36.1 | 18.4      |
-| Together, runner B | 1.6 / 1.6  | 1.4       | 7.1 / 7.1   | 6.4       | 35.7 / 25.6 | 12.1      |
-| Alone, runner A    | 2.6 / 2.6  | 2.6       | 10.5 / 10.4 | 9.5       | 55.2 / 54.5 | 17.4      |
-| Alone, runner B    | 1.4 / 1.5  | 1.4       | 6.9 / 6.9   | 6.3       | 35.3 / 35.3 | 12.2      |
+| Together, runner A | 3.0 / 3.1  | 2.8       | 11.9 / 11.9 | 10.1      | 59.0 / 59.3 | 19.5      |
+| Together, runner B | 1.5 / 1.5  | 1.5       | 7.1 / 7.2   | 6.7       | 36.9 / 35.8 | 12.6      |
+| Alone, runner A    | 2.8 / 2.8  | 2.7       | 11.1 / 10.7 | 9.7       | 56.5 / 55.6 | 17.7      |
+| Alone, runner B    | 1.5 / 1.5  | 1.4       | 6.8 / 6.8   | 6.1       | 34.7 / 35.1 | 11.9      |
 
 These endpoints changed by more than the noise in the runs on runner A.
 
 | Endpoint                                    | p99 before, together | after | p99 before, alone | after |
 | ------------------------------------------- | -------------------- | ----- | ----------------- | ----- |
-| `GET /api/analytics/:section`               | 227.2 / 223.8        | 59.3  | 230.0 / 229.8     | 58.7  |
-| `GET /api/analytics`                        | 198.2 / 199.7        | 60.0  | 187.8 / 183.8     | 50.7  |
-| `GET /api/search/entries/suggested`         | 64.4 / 62.7          | 19.2  | 175.6 / 174.4     | 35.4  |
-| `GET /api/analytics/:section/relationships` | 25.7 / 25.5          | 17.6  | 53.4 / 53.8       | 19.9  |
-| `GET /api/collection/ids`                   | 29.7 / 28.0          | 18.1  | 31.3 / 28.7       | 21.6  |
-| `GET /api/orders/ids`                       | 26.2 / 26.0          | 18.3  | 20.5 / 20.4       | 18.6  |
-| `GET /api/analytics/:section/items`         | 9.8 / 16.5           | 6.3   | 16.5 / 16.7       | 4.9   |
+| `GET /api/analytics/:section`               | 236.9 / 236.8        | 78.4  | 236.1 / 230.3     | 63.2  |
+| `GET /api/analytics`                        | 203.0 / 209.3        | 61.5  | 195.6 / 187.1     | 52.0  |
+| `GET /api/search/entries/suggested`         | 192.9 / 191.6        | 45.7  | 184.9 / 179.9     | 35.3  |
+| `GET /api/analytics/:section/relationships` | 40.5 / 55.1          | 22.5  | 53.0 / 52.9       | 18.9  |
+| `GET /api/collection/ids`                   | 31.7 / 31.0          | 20.8  | 28.5 / 26.2       | 20.8  |
+| `GET /api/orders/ids`                       | 23.5 / 23.4          | 15.7  | 20.1 / 19.5       | 18.6  |
+| `GET /api/analytics/:section/items`         | 10.3 / 22.2          | 5.7   | 9.9 / 9.6         | 5.7   |
 
-On runner B `GET /api/analytics/:section` alone went from 159.6 to 102.6, a smaller gain than on runner A.
+One median got slower. On runner B the p50 of `GET /api/collection/ids` went from 3.2 / 3.1 to 3.6, and on runner A from 5.2 / 5.7 to 5.9. Its p95 and p99 fell on both.
 
 The p50 of `/api/item/:id/orders` and `/api/item/:id/collection` fell from about 3.8 to 2.1. The other endpoints stayed within a few milliseconds. The full tables are in the CI job's log.
 
@@ -55,6 +55,8 @@ Each change was timed against the commit before it. The expected gain comes from
 
 The last one missed its estimate by the most. The largest collectors' query stopped being the slowest, and another query took its place.
 
+The times in this table and in every section below come from an earlier version of the load test, which sent only a third of the paths. Compare them with each other, not with the tables above.
+
 ## What failed
 
 - **Ordering the entry search by an expression.** It cut one search from 65,122 pages to 125 on a new connection. A connection in use already had the good plan, so p99 went from 7.8 to 7.5, within the noise. Reverted.
@@ -74,8 +76,8 @@ SELECT count(*) FROM collection c JOIN "order" o ON o.id = c.order_id WHERE c.us
 
 No structural change was approved in advance, so none was made. They are ranked by expected gain. The estimates are guesses unless they say measured.
 
-1. **Cache the overview, the sections, the dashboard and the vocabulary per user in Redis, and clear them on each write.** A hit should take 3 to 5 ms at p99, against 20 to 60. Every write to Collection Items, Orders, Items and entries must clear it, and one that forgets shows old numbers.
-2. **Keep each collector's entry counts in a table.** The overview and suggested entries should fall from 60 and 19 to about 10. It needs a migration and work on every write.
+1. **Cache the overview, the sections, the dashboard and the vocabulary per user in Redis, and clear them on each write.** A hit should take 3 to 5 ms at p99, against 25 to 80. Every write to Collection Items, Orders, Items and entries must clear it, and one that forgets shows old numbers.
+2. **Keep each collector's entry counts in a table.** The overview and suggested entries should fall from 60 and 45 to about 10. It needs a migration and work on every write.
 3. **Give a few reads a second connection pool with custom plans.** Measured with the setting on for everything: the dashboard went from 36.4 to 17.9, `vocabulary` from 24.7 to 10.5, `calendar` from 23.6 to 17.7 and `expenses/orders` from 22.1 to 9.0. A second pool would spare the searches that got slower. A connection pooler such as PgBouncer may refuse the setting.
 4. **Add a covering index on `collection`** for Owned items, with the item, Order and price. Measured on the largest collector: a section reads 15,824 pages in place of 51,019. Expect less than 10 ms on that endpoint. It needs a migration.
 5. **HTTP/3 and TLS 1.3 session resumption at the edge.** The server's times stay the same. A new connection saves one or two round trips. Measure real users first.
