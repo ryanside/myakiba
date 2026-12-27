@@ -32,10 +32,8 @@ export const Trash = {
         select,
         rows: (fields: typeof select) =>
           scope.pool.select(fields).from(trash).where(shownTo(scope.viewer.userId)).$dynamic(),
-        orderBy: [
-          [trash.deletedAt, "desc"],
-          [trash.id, "desc"],
-        ],
+        orderBy: [[trash.deletedAt, "desc"]],
+        uniqueKey: [trash.id, "desc"],
       });
       scope.log.set({ trash: { resultCount: page.items.length } });
       return Result.ok({

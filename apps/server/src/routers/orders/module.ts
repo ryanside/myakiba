@@ -370,7 +370,7 @@ export const Orders = {
         { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
           select: orderRow,
-          first: HEAD,
+          onlyOnFirst: HEAD,
           rows,
           sortBy: {
             manual: order.manualRank,
@@ -450,7 +450,7 @@ export const Orders = {
         { sort: sorting.sort, order: directionOf(sorting), ...EVERY_MATCH },
         {
           select: orderItemRow,
-          first: HEAD,
+          onlyOnFirst: HEAD,
           rows: (fields) => orderItemRows(scope, orderId, fields),
           sortBy: orderItemSortBy,
           tiebreak: orderItemTiebreak,

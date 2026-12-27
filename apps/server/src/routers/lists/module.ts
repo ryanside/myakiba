@@ -21,13 +21,15 @@ import { itemImageSql } from "@/lib/item-image-url";
 import { listColumns } from "@/lib/trash/snapshot";
 import { moveToTrash } from "@/lib/trash/trash";
 
-const LIST_SORT = [
-  [list.position, "asc"],
-  [list.createdAt, "asc"],
-  [list.id, "asc"],
-] as const;
+const LIST_SORT = {
+  orderBy: [
+    [list.position, "asc"],
+    [list.createdAt, "asc"],
+  ],
+  uniqueKey: [list.id, "asc"],
+} as const;
 
-export const listOrder = LIST_SORT.map(([column]) => asc(column));
+export const listOrder = [...LIST_SORT.orderBy, LIST_SORT.uniqueKey].map(([column]) => asc(column));
 
 const memberTargetFilter = ({
   itemIds,
@@ -116,7 +118,7 @@ export const Lists = {
         },
         rows: (fields) =>
           scope.pool.select(fields).from(list).where(eq(list.userId, userId)).$dynamic(),
-        orderBy: LIST_SORT,
+        ...LIST_SORT,
       });
 
       scope.log.set({ lists: { resultCount: items.length } });

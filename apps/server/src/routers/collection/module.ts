@@ -169,7 +169,7 @@ export const Collection = {
         { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
           select: rowLookedUpAfterSort(scope.pool),
-          first: HEAD,
+          onlyOnFirst: HEAD,
           rows: (fields) => collectionItemRows(scope.pool, fields, filters),
           sortBy: {
             manual: collection.manualRank,

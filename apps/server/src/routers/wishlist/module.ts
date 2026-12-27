@@ -47,8 +47,8 @@ export const Wishlist = {
           orderBy: [
             [wishlistItem.position, "asc"],
             [wishlistItem.createdAt, "asc"],
-            [wishlistItem.id, "asc"],
           ],
+          uniqueKey: [wishlistItem.id, "asc"],
         },
       );
 

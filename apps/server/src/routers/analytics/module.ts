@@ -42,6 +42,10 @@ const RELATIONSHIP_PREVIEW_LIMIT = 3;
 
 type SortColumn = AnyColumn | SQL | SQL.Aliased;
 type SectionOrder = readonly [SortColumn, "asc" | "desc"];
+type SectionSort = {
+  readonly orderBy: readonly SectionOrder[];
+  readonly uniqueKey: SectionOrder;
+};
 type SectionOrderFields = {
   readonly name: SortColumn;
   readonly itemCount: SortColumn;
@@ -49,25 +53,36 @@ type SectionOrderFields = {
   readonly id: SortColumn;
 };
 
-function getSectionOrderBy(
+function sectionSort(
   fields: SectionOrderFields,
   sort?: AnalyticsSectionSort,
   order?: AnalyticsSectionSortOrder,
-): SectionOrder[] {
+): SectionSort {
   const name = sql`LOWER(${fields.name})`;
-  const stableId: SectionOrder = [fields.id, "asc"];
+  const uniqueKey: SectionOrder = [fields.id, "asc"];
   const stableName: SectionOrder[] = [
     [name, "asc"],
     [fields.name, "asc"],
   ];
 
   if (!sort || !order) {
-    return [[fields.itemCount, "desc"], [fields.totalSpent, "desc"], ...stableName, stableId];
+    return {
+      orderBy: [[fields.itemCount, "desc"], [fields.totalSpent, "desc"], ...stableName],
+      uniqueKey,
+    };
   }
 
-  if (sort === "name") return [[name, order], [fields.name, order], stableId];
+  if (sort === "name") {
+    return {
+      orderBy: [
+        [name, order],
+        [fields.name, order],
+      ],
+      uniqueKey,
+    };
+  }
 
-  return [[fields[sort], order], ...stableName, stableId];
+  return { orderBy: [[fields[sort], order], ...stableName], uniqueKey };
 }
 
 const entryCategoryBySection = {
@@ -327,7 +342,7 @@ async function getSectionAnalytics(
           totalSpent: summary.totalSpent,
         },
         rows: (fields) => tx.select(fields).from(summary).$dynamic(),
-        orderBy: getSectionOrderBy(summary, sort, order),
+        ...sectionSort(summary, sort, order),
         totals: {
           totalItemCount: { sum: summary.itemCount },
           totalPaidItemCount: { sum: summary.paidItemCount },
@@ -397,7 +412,7 @@ async function getSectionAnalytics(
           totalSpent: entrySummary.totalSpent,
         },
         rows: (fields) => tx.select(fields).from(entrySummary).crossJoin(matchedTotals).$dynamic(),
-        orderBy: getSectionOrderBy(entrySummary, sort, order),
+        ...sectionSort(entrySummary, sort, order),
         totals: {
           totalItemCount: { value: matchedTotals.itemCount },
           totalPaidItemCount: { value: matchedTotals.paidItemCount },
@@ -452,10 +467,8 @@ async function getSectionItems(
         image: matchedItems.image,
       },
       rows: (fields) => tx.select(fields).from(matchedItems).$dynamic(),
-      orderBy: [
-        [sql`LOWER(${matchedItems.title})`, "asc"],
-        [matchedItems.id, "asc"],
-      ],
+      orderBy: [[sql`LOWER(${matchedItems.title})`, "asc"]],
+      uniqueKey: [matchedItems.id, "asc"],
     },
   );
 
@@ -530,8 +543,8 @@ async function getSectionRelationships(
         [summary.itemCount, "desc"],
         [sql`LOWER(${summary.name})`, "asc"],
         [summary.name, "asc"],
-        [summary.id, "asc"],
       ],
+      uniqueKey: [summary.id, "asc"],
     },
   );
   const relationshipRows = page.items;

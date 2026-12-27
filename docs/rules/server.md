@@ -18,8 +18,8 @@ Enforced by: `apps/server/src/domain/kernel.type-test.ts`, `apps/server/src/doma
 
 ## List endpoints
 
-- A list endpoint returns `Result.ok(await paginate(request, { select, rows, sortBy, tiebreak, totals }))`, or the same with `paginateBy(window, { select, rows, orderBy, totals })` when its order is fixed. `rows` builds the filtered rows from `select`, and `totals` names each sum, count or joined value. `sortBy` names a column for every sort key the contract accepts, and the tiebreak ends in a primary key.
-- A field `paginate` lists in `first` is computed for the first `count` matches only and is null after them.
+- A list endpoint returns `Result.ok(await paginate(request, { select, rows, sortBy, tiebreak, totals }))`, or the same with `paginateBy(window, { select, rows, orderBy, uniqueKey, totals })` when its order is fixed. `rows` builds the filtered rows from `select`, and `totals` names each sum, count or joined value. `sortBy` names a column for every sort key the contract accepts, and the tiebreak ends in a primary key. `uniqueKey` sorts last and is unique in `rows`.
+- A field `paginate` lists in `onlyOnFirst` is computed for the first `count` matches only and is null after them.
 - Lists total through paginate and paginateBy only: the kernel uses window totals over the filtered rows, in the page's own statement, and past the end it reads the totals, then the page again only if rows have arrived. A DISTINCT source panics: page a subquery. Do not write a window total such as `COUNT(*) OVER ()` anywhere else.
 
 Enforced by: `apps/server/src/domain/kernel.type-test.ts`, `apps/server/src/domain/paginate.test.ts`, `apps/server/src/routers/list-totals.test.ts`, `apps/server/src/routers/list-snapshot.test.ts` and `myakiba/no-window-total` (S2, S9).

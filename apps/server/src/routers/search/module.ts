@@ -94,7 +94,7 @@ const listResultsRead = prepared("search_lists", (pool) =>
 );
 
 async function topItems(tx: ReadTx, userId: string, search: string) {
-  const { byTitleOrMfcId, where, orderBy } = itemSearch(tx, userId, search);
+  const { byTitleOrMfcId, where, orderBy, uniqueKey } = itemSearch(tx, userId, search);
   const read = (matches: typeof where) =>
     tx
       .select({
@@ -107,7 +107,9 @@ async function topItems(tx: ReadTx, userId: string, search: string) {
       })
       .from(item)
       .where(matches)
-      .orderBy(...orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by)))
+      .orderBy(
+        ...[...orderBy, uniqueKey].map(([by, direction]) => (direction === "asc" ? asc : desc)(by)),
+      )
       .limit(SEARCH_RESULT_LIMIT);
   const top = await read(byTitleOrMfcId);
   return top.length === SEARCH_RESULT_LIMIT ? top : read(where);
@@ -164,7 +166,11 @@ export const Search = {
         })
         .from(newest);
 
-      const { where, orderBy } = itemSearch(scope.pool, scope.viewer.userId, input.query);
+      const { where, orderBy, uniqueKey } = itemSearch(
+        scope.pool,
+        scope.viewer.userId,
+        input.query,
+      );
       // Postgres runs a subquery in the select list after the sort, for the rows up to the page's end
       // alone. A join would read the releases of every match.
       const select = {
@@ -183,6 +189,7 @@ export const Search = {
           rows: (fields: typeof select) =>
             scope.pool.select(fields).from(item).where(where).$dynamic(),
           orderBy,
+          uniqueKey,
         },
       );
 
