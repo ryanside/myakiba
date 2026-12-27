@@ -1,8 +1,87 @@
-# API performance
+# Performance
 
-In December 2026 six changes to the API's queries cut the p99 of all endpoints together by about two thirds. No answer changed. This page holds the measurements, what failed, and what is waiting for a decision.
+The website's Lighthouse scores come first, then the API's response times.
 
-## Before and after
+## Lighthouse Performance log
+
+Goal: a median Performance score of 100 on mobile and desktop, with nothing visible changed.
+
+### Baseline, commit 0fbc67fab
+
+Lighthouse 13.9.1, headless Chrome, Apple M3 Pro. The production server image serves a production build behind a
+local proxy that adds what Cloudflare adds: HTTP/2, Brotli for HTML and gzip for assets. Chrome maps `myakiba.app`
+to it, so the page sees its real origin. Medians of 3 runs, with the range in brackets. Times in ms.
+
+| Page         | Form    | Score         | FCP  | LCP  | TBT | CLS |
+| ------------ | ------- | ------------- | ---- | ---- | --- | --- |
+| `/`          | mobile  | 90 [89-90]    | 1102 | 3676 | 9   | 0   |
+| `/`          | desktop | 100 [100-100] | 303  | 702  | 0   | 0   |
+| `/login`     | mobile  | 98 [95-100]   | 1873 | 1873 | 79  | 0   |
+| `/signup`    | mobile  | 98 [96-98]    | 1887 | 1887 | 77  | 0   |
+| `/privacy`   | mobile  | 98 [98-98]    | 1863 | 1863 | 41  | 0   |
+| `/changelog` | mobile  | 80 [76-92]    | 1860 | 3798 | 42  | 0   |
+
+Live `https://myakiba.app/` on mobile, same commit: 95, 85, 85, with an LCP of 2959, 4266 and 4327.
+
+Accessibility, Best Practices and SEO are 100 on every page, mobile and desktop, except Accessibility on `/login`
+and `/signup`, which is 98.
+
+### Design check
+
+22 screenshots of the public pages, in both themes at 390 and 1440 px, were taken before the first change and compared
+after each one. They fix the clock and ask for reduced motion, so the demos and the shelf stand still. They leave out
+the frame of the sign-in check on `/login` and `/signup`. The entrance animation is compared frame by frame instead.
+The screenshots are not in the repo, because they match only on the Mac that took them.
+
+### What applies from the docs
+
+- Chrome leaves an element with an opacity of 0 out of LCP: <https://web.dev/articles/lcp#what-elements-are-considered>.
+- The app is built with Vite 8 and React 19, and `apps/web/scripts/prerender.ts` writes the homepage's HTML. Vite has no option for the
+  order in which that page asks for its files, so the order is set in `apps/web/scripts/prerender/scripts.ts`.
+
+### Log
+
+Mobile medians. Each comparison alternated its builds, and each run waited for an idle CPU.
+
+| Change                                                  | Before        | After                            | Verdict              |
+| ------------------------------------------------------- | ------------- | -------------------------------- | -------------------- |
+| Start the hero's entrance at an opacity of 0.01         | 89, LCP 3705  | 98, LCP 2404 (3 runs)            | kept                 |
+| Ask for code two frames after the pictures load         | 98            | 98 [97-100], LCP 2402 (5 runs)   | replaced by the next |
+| Ask for code two frames after the browser's first paint | 98, LCP 2402  | 100 [100-100], LCP 1352 (5 runs) | kept                 |
+| Ask for the shelf's picture from the head               | 100, LCP 1352 | 100, LCP 1351 (5 runs)           | reverted, no gain    |
+| Send the changelog's cover as WebP, 533 KB to 73 KB     | 88, LCP 3701  | 96, LCP 2578 (3 runs)            | kept                 |
+
+Without the opacity change the final build scores 90 [89-90], so the homepage needs both.
+
+### Summary
+
+Measured again on 2026-12-27 with the work rebased on `ca5a53e48`. Medians of 3 alternating runs, and every run gave the
+same score.
+
+| Page         | Form    | Before       | After         |
+| ------------ | ------- | ------------ | ------------- |
+| `/`          | mobile  | 90, LCP 3677 | 100, LCP 1352 |
+| `/`          | desktop | 100, LCP 703 | 100, LCP 521  |
+| `/changelog` | mobile  | 88, LCP 3778 | 95, LCP 2656  |
+| `/changelog` | desktop | 100, LCP 732 | 100, LCP 549  |
+
+- The opacity change corrects the measurement. The hero showed just as early before it. No pixel of the entrance
+  differs by more than 3 of 255 levels, in 8 moments, 2 widths and both themes.
+- React takes the homepage over 45 to 80 ms later on this Mac: 141 to 187 ms in Chromium, 239 to 291 ms in Firefox and
+  487 to 565 ms in WebKit.
+- All 22 screenshots match. Accessibility, Best Practices and SEO are still 100 on `/` and `/changelog`.
+
+### Open blockers
+
+`/login`, `/signup` and `/privacy` score 98 on mobile, and `/changelog` 95. They paint only after about 450 KB of
+code, styles and fonts, near 1.9 s. Prerendering them as the homepage is would fix that, and is a decision for the
+owner. Fewer font bytes would help a little.
+
+## API performance
+
+In December 2026 six changes to the API's queries cut the p99 of all endpoints together by about two thirds. No answer changed. This part holds the measurements, what failed, and what is waiting for a decision.
+
+### Before and after
 
 The load test sends 100 requests a second over 45 GET endpoints, 200 paths each, to a production build on a GitHub `ubuntu-24.04-arm` runner. The data is 413 made-up collectors. The largest three own 6,000 items each. "Alone" gives each endpoint a turn of its own at 50 requests a second.
 
@@ -31,7 +110,7 @@ One median got slower. On runner B the p50 of `GET /api/collection/ids` went fro
 
 The p50 of `/api/item/:id/orders` and `/api/item/:id/collection` fell from about 3.8 to 2.1. The other endpoints stayed within a few milliseconds. The full tables are in the CI job's log.
 
-## Where the time went
+### Where the time went
 
 Nearly all of the slow requests' time was one Postgres query. Two causes explain it.
 
@@ -40,7 +119,7 @@ Nearly all of the slow requests' time was one Postgres query. Two causes explain
 
 These were not causes: just-in-time compilation, which ran in one traced plan, and waiting for a database connection, which cost at most 1 ms beside three slow queries.
 
-## What was kept
+### What was kept
 
 Each change was timed against the commit before it. The expected gain comes from running the query by itself on the largest collector, before the timed run.
 
@@ -57,14 +136,14 @@ The last one missed its estimate by the most. The largest collectors' query stop
 
 The times in this table and in every section below come from an earlier version of the load test, which sent only a third of the paths. Compare them with each other, not with the tables above.
 
-## What failed
+### What failed
 
 - **Ordering the entry search by an expression.** It cut one search from 65,122 pages to 125 on a new connection. A connection in use already had the good plan, so p99 went from 7.8 to 7.5, within the noise. Reverted.
 - **A custom plan for every statement**, with `plan_cache_mode=force_custom_plan`. The dashboard's p99 halved, but `search/items` went from 20.8 to 58.1, `search/command` from 12.7 to 24.5, and the p50 of all endpoints from 2.6 to 3.3. Not shipped.
 - **Filtering the Calendar's releases by owner or by the collector's own releases.** Neither read fewer pages.
-- **Timing on a busy laptop.** The same build differed from itself by 28% to 130%. Every time on this page comes from GitHub's runners.
+- **Timing on a busy laptop.** The same build differed from itself by 28% to 130%. Every API time here comes from GitHub's runners.
 
-## Before you deploy
+### Before you deploy
 
 The new joins assume that a Collection Item and its Order belong to one user. A database trigger has rejected anything else since it was added, but nothing checked the rows that were already there. For such a row the old code showed another user's Order, and the new code does not. This query must answer 0:
 
@@ -72,7 +151,7 @@ The new joins assume that a Collection Item and its Order belong to one user. A 
 SELECT count(*) FROM collection c JOIN "order" o ON o.id = c.order_id WHERE c.user_id <> o.user_id;
 ```
 
-## Waiting for a decision
+### Waiting for a decision
 
 No structural change was approved in advance, so none was made. They are ranked by expected gain. The estimates are guesses unless they say measured.
 
@@ -86,7 +165,7 @@ No structural change was approved in advance, so none was made. They are ranked 
 
 An edge or shared public cache does not apply, because every endpoint in the test answers for one signed-in user.
 
-## API changes worth making
+### API changes worth making
 
 These change answers, so none was made.
 
@@ -94,7 +173,7 @@ These change answers, so none was made.
 - Split `GET /api/analytics` by category. A page could then show the first leaderboards before the slowest are ready.
 - Make the total count of `GET /api/search/items` optional. The count makes Postgres rank every match before it returns the first page.
 
-## Run it yourself
+### Run it yourself
 
 The `API answers and p99` job in CI builds a pull request and its base and asks both the same 19,503 questions, as the signed-in user, as another user, without a session and with bad input. It fails when an answer changes. It also fails when the p99 of all requests gets worse by a tenth, or an endpoint's p95 and p99 both get worse by a quarter, by at least 2 ms and by more than the noise. Run in reverse, with these changes undone, it failed as it should.
 

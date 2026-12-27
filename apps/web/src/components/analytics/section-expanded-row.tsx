@@ -50,6 +50,7 @@ export function ExpandedRowContent({
 
         <ExpandedRowItems
           data={data}
+          itemCount={row.itemCount}
           isPending={isPending}
           isLoadingError={isLoadingError}
           error={error}
@@ -70,6 +71,7 @@ export function ExpandedRowContent({
 
 function ExpandedRowItems({
   data,
+  itemCount,
   isPending,
   isLoadingError,
   error,
@@ -78,6 +80,7 @@ function ExpandedRowItems({
   onOffsetChange,
 }: {
   readonly data: AnalyticsSectionItemsData | undefined;
+  readonly itemCount: number;
   readonly isPending: boolean;
   readonly isLoadingError: boolean;
   readonly error: Error | null;
@@ -87,11 +90,14 @@ function ExpandedRowItems({
 }): ReactNode {
   if (isPending) {
     return (
-      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-        {Array.from({ length: SECTION_ITEM_PAGE_SIZE }, (_, idx) => (
-          <MediaGallerySkeleton key={idx} />
-        ))}
-      </div>
+      <>
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {Array.from({ length: Math.min(itemCount, SECTION_ITEM_PAGE_SIZE) }, (_, idx) => (
+            <MediaGallerySkeleton key={idx} />
+          ))}
+        </div>
+        <ExpandedRowPages totalCount={itemCount} offset={offset} onOffsetChange={onOffsetChange} />
+      </>
     );
   }
 
@@ -155,21 +161,38 @@ function ExpandedRowItems({
         ))}
       </div>
 
-      {data.totalCount > SECTION_ITEM_PAGE_SIZE ? (
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <p className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-            Showing{" "}
-            {pageRange({ totalCount: data.totalCount, limit: SECTION_ITEM_PAGE_SIZE, offset })}
-          </p>
-          <DataTablePagination
-            totalCount={data.totalCount}
-            limit={SECTION_ITEM_PAGE_SIZE}
-            offset={offset}
-            onOffsetChange={onOffsetChange}
-          />
-        </div>
-      ) : null}
+      <ExpandedRowPages
+        totalCount={data.totalCount}
+        offset={offset}
+        onOffsetChange={onOffsetChange}
+      />
     </>
+  );
+}
+
+function ExpandedRowPages({
+  totalCount,
+  offset,
+  onOffsetChange,
+}: {
+  readonly totalCount: number;
+  readonly offset: number;
+  readonly onOffsetChange: (offset: number) => void;
+}): ReactNode {
+  if (totalCount <= SECTION_ITEM_PAGE_SIZE) return null;
+
+  return (
+    <div className="flex items-center justify-between gap-3 pt-1">
+      <p className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+        Showing {pageRange({ totalCount, limit: SECTION_ITEM_PAGE_SIZE, offset })}
+      </p>
+      <DataTablePagination
+        totalCount={totalCount}
+        limit={SECTION_ITEM_PAGE_SIZE}
+        offset={offset}
+        onOffsetChange={onOffsetChange}
+      />
+    </div>
   );
 }
 

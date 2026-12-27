@@ -1,5 +1,5 @@
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
-import type { DashboardKanbanOrder } from "@/queries/dashboard";
+import type { DashboardKanbanOrder, MonthlyData } from "@/queries/dashboard";
 
 const cards = (status: OrderStatus, count: number): DashboardKanbanOrder[] =>
   Array.from({ length: count }, (_, index) => ({
@@ -23,6 +23,9 @@ const cards = (status: OrderStatus, count: number): DashboardKanbanOrder[] =>
   }));
 
 const perColumn = Number(new URLSearchParams(window.location.search).get("cards") ?? 6);
+const answersAfterMs = Number(
+  new URLSearchParams(window.location.search).get("answersAfterMs") ?? 0,
+);
 const overdue: Partial<DashboardKanbanOrder> = {
   title: "Hatsune Miku 16th Anniversary Kimono Version 1/7 Scale Figure with Bonus",
   shop: "Good Smile Company Official Online Shop",
@@ -46,7 +49,29 @@ declare global {
   }
 }
 
+const shops = [
+  { shopName: "AmiAmi", orderCount: 3, totalAmount: 30_000 },
+  { shopName: "Solaris Japan", orderCount: 2, totalAmount: 20_000 },
+];
+
+const month = (): MonthlyData => ({
+  itemCount: 12,
+  orderCount: 5,
+  unpaidOrderCount: 2,
+  paidAmount: 30_000,
+  unpaidAmount: 20_000,
+  shopBreakdown: shops,
+  costBreakdown: { items: 45_000, shipping: 5000, taxes: 0, duties: 0, tariffs: 0, miscFees: 0 },
+  orders: board,
+  columnTotals: {
+    Ordered: countOf("Ordered"),
+    Shipped: countOf("Shipped"),
+    Owned: countOf("Owned"),
+  },
+});
+
 function answer(url: URL): Response {
+  if (url.pathname === "/api/dashboard/monthly") return Response.json(month());
   if (url.pathname !== "/api/dashboard")
     return Response.json({ releaseCalendar: { releases: [] } });
   return Response.json({
@@ -87,7 +112,12 @@ export function serveBoard(): void {
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
       const url = new URL(request.url);
-      if (request.method === "GET") return answer(url);
+      if (request.method === "GET") {
+        await new Promise((resolve) => {
+          setTimeout(resolve, answersAfterMs);
+        });
+        return answer(url);
+      }
       const body = await request.json();
       writes.push({ method: request.method, path: url.pathname, body });
       const [, orderId = ""] = /^\/api\/orders\/([^/]+)/u.exec(url.pathname) ?? [];

@@ -6,10 +6,12 @@ import { cn } from "@/lib/utils";
 export function AlsoUpdateItems({
   checked,
   onCheckedChange,
+  disabled,
   className,
 }: {
   readonly checked: boolean;
   readonly onCheckedChange: (checked: boolean) => void;
+  readonly disabled?: boolean;
   readonly className?: string;
 }): React.JSX.Element {
   const id = useId();
@@ -18,6 +20,7 @@ export function AlsoUpdateItems({
       <Checkbox
         id={id}
         checked={checked}
+        disabled={disabled}
         onCheckedChange={(next) => onCheckedChange(next === true)}
       />
       <Label htmlFor={id} className="cursor-pointer text-balance">

@@ -17,6 +17,7 @@ import { DataGridOrderedTable } from "@/components/reui/data-grid/data-grid-orde
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { CollectionToolbar } from "./collection-toolbar";
 import { FilterChips } from "@/components/filter-chips";
+import { withoutChip, chipFilters } from "@/components/collection/collection-quick-filters";
 import { CollectionActionBar } from "./collection-action-bar";
 import { CollectionCardGrid } from "./collection-card-grid";
 import { CollectionGalleryGrid } from "./collection-gallery-grid";
@@ -234,7 +235,12 @@ export const CollectionDataGrid = () => {
           />
         }
         add={<AddLink search={{ to: "collection" }} />}
-        chips={<FilterChips filters={filters} onRemove={setFilters} />}
+        chips={
+          <FilterChips
+            filters={chipFilters(filters)}
+            onRemove={(cleared) => setFilters(withoutChip(filters, cleared))}
+          />
+        }
       />
       <CollectionActionBar
         selectedItems={selectedItems}
@@ -250,7 +256,7 @@ export const CollectionDataGrid = () => {
         isFillingCollectionItems={isFillingCollectionItems}
       />
       {viewMode === "grid" || viewMode === "gallery" ? (
-        <div className="flex w-full items-center justify-center gap-3">
+        <div className="flex min-h-7 w-full items-center justify-center gap-3">
           <GridSizeSlider value={cardWidth} onValueChange={setCardWidth} />
           {viewMode === "gallery" ? (
             <GalleryLayoutToggle value={galleryLayout} onValueChange={setGalleryLayout} />

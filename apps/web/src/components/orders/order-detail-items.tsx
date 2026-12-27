@@ -178,16 +178,16 @@ export function OrderDetailItems({
                 </ArrangedRows>
               </ScrollArea>
             </DataGridContainer>
-            {isLoading ? null : (
-              <div className="min-h-5 text-sm text-muted-foreground">
+            <div className="min-h-5 text-sm text-muted-foreground">
+              {isLoading ? null : (
                 <OrderItemsSelected
                   orderId={orderId}
                   selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
                   listed={ids.length}
                   total={totalCount}
                 />
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </DataGrid>
       )}

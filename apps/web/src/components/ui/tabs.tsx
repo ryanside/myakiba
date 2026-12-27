@@ -66,11 +66,12 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   );
 }
 
+// Base UI keeps the closing panel mounted for a frame or more. Hidden, it takes no space from the opening one.
 function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
-      className={cn("flex-1 text-sm outline-none", className)}
+      className={cn("flex-1 text-sm outline-none data-ending-style:hidden", className)}
       {...props}
     />
   );
