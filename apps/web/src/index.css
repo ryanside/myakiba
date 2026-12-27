@@ -9,9 +9,9 @@
 @import "./components/settings/settings.css";
 
 .typeset-docs {
-  --typeset-font-body: var(--font-inter);
-  --typeset-font-heading: var(--font-inter);
-  --typeset-font-mono: var(--font-inter);
+  --typeset-font-body: var(--font-allo);
+  --typeset-font-heading: var(--font-allo);
+  --typeset-font-mono: var(--font-allo);
   --typeset-size: 15px;
   --typeset-leading: 1.75;
   --typeset-flow: 1.25em;
@@ -23,7 +23,7 @@
 
 :root,
 .light {
-  --font-inter: "Inter Variable", sans-serif;
+  --font-allo: "Allo Whole", "Allo", sans-serif;
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.25 0 89.9);
@@ -61,7 +61,7 @@
   --sidebar-border: oklch(0.925 0 89.9);
   --sidebar-ring: oklch(0.925 0 89.9);
   --radius: 0.75rem;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Allo Whole", "Allo", ui-sans-serif, system-ui, sans-serif;
   --font-orbitron: "Orbitron Variable", ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, monospace;
 
@@ -217,10 +217,10 @@
 }
 
 @theme inline {
-  /* Inter sets wider than its size suggests, so body copy runs at 13px, as on recent.design and marked.dev. */
+  /* Allo, like Inter before it, sets wide, so body copy runs at 13px, as on recent.design and marked.dev. */
   --text-sm: 0.8125rem;
   --text-sm--line-height: calc(1.25 / 0.8125);
-  /* At 12px and below Inter closes up, so small text gets a touch of air. */
+  /* Tuned for Inter and kept for Allo: at 12px and below, small text gets a touch of air. */
   --text-xs--letter-spacing: 0.01em;
   --font-sans: var(--font-sans);
   --font-orbitron: var(--font-orbitron);

@@ -22,11 +22,7 @@ const drop = (selector: string) => {
  * weight while it loads.
  */
 async function loadFullFonts() {
-  await Promise.all([
-    loadFont('1em "Inter Variable"'),
-    loadMarks(),
-    loadFont('1em "Orbitron Variable"'),
-  ]);
+  await Promise.all([loadFont('1em "Allo"'), loadMarks(), loadFont('1em "Orbitron Variable"')]);
   document.documentElement.dataset.fullFonts = "";
   drop("style[data-first-letters]");
 }

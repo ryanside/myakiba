@@ -12,12 +12,23 @@ Enforced by: `apps/server/src/html-headers.test.ts` for the headers, `apps/web/s
 
 - The server sends `home.html` for `/` alone, and `index.html` when the build has none. `apps/web/scripts/prerender.ts` writes it after `vite build`: the homepage's markup, the styles and letters of its first paint, and its files in the order a reader misses them, pictures, then code, then the 3D shelf.
 - The app's whole stylesheet and the full fonts wait until a reader heads for another page. Until then the page has a stylesheet cut from the app's by the class names in its code, so spell a class out whole; `apps/web/src/lib/app-styles.ts` adds the whole one.
-- The small fonts hold the letters in `apps/web/src/prerender/letters.txt`: when the build names a missing one, add it there and run `apps/web/scripts/first-letters.sh`.
+- The small fonts hold the letters in `apps/web/src/prerender/letters.txt`: when the build names a missing one, add it there and run `apps/web/scripts/cut-fonts.py`. See [Fonts](#fonts).
 - Where the homepage shows something else per browser or width before React runs, the first view's styles in `apps/web/scripts/prerender/styles.ts` must show the same, so nothing moves when React takes over.
 - Run `apps/web/scripts/shelf-pictures.ts` again when the shelf's items change, and copy the new heights into `heading-item.tsx`.
 - Run `bun run small-items` in `apps/web` again when a photo in `apps/web/public/` changes.
 
 Enforced by: `apps/server/src/html-headers.test.ts` for which page gets the file, `apps/web/scripts/used-css.test.ts` for the styles it keeps, `apps/web/src/lib/app-styles.test.ts` for the wait, and the build for the markup's letters. That the first view matches the page, and the letters that only code or the 3D shelf writes, are judgment.
+
+## Fonts
+
+- `apps/web/scripts/cut-fonts.py` cuts Allo, Orbitron and four of Inter's marks down to what the site shows, and writes `apps/web/src/fonts/` and the fonts in `apps/web/src/prerender/`. Never edit those by hand. The build does not run it: run it yourself and commit what it writes. Its first lines name the Python packages it needs.
+- Run it again after a change to `letters.txt`, and after you change the script for one of these: a new version of a font, a text weight outside 400 to 600, an OpenType feature other than `tabular-nums`, or a letter that most pages show and `allo-core.woff2` lacks. The 3D shelf also needs a run for a letter on its canvas that `letters.txt` lacks, since the build sees only the markup.
+- Every page preloads the two core files. A browser fetches `allo-extended.woff2` for an accented letter or a symbol, `allo-rest.woff2` for Cyrillic, Vietnamese and rare letters, and `inter-marks.woff2` for the greeting's `˂˃˵˶`.
+- The extended file holds the core's letters too, and the rest file holds both, because no browser spaces two letters from different files by their pair. Once a page has fetched one, `keepWordsWhole` in `apps/web/src/lib/load-font.ts` sets all of the text in it, so keep `"Allo Whole"` before `"Allo"` in every font stack.
+- All faces of a family declare the same `font-weight`, or the browser never uses the odd one.
+- The script keeps some data that looks unused: Safari picks no optical size without `STAT`, and macOS smooths letters otherwise without the glyph names and the font's box. It fails if a cut font lost them or draws a letter elsewhere than its source.
+
+Enforced by: `apps/web/src/fonts/fonts.test.ts` for the weights and features that the styles ask for, `apps/web/e2e/web-fonts.e2e.test.ts` for which file a text fetches and for its spacing, and the script for the files. When to run it for a font's new version or a canvas letter is judgment.
 
 ## Page tags
 

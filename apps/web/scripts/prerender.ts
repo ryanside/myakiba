@@ -12,7 +12,7 @@ import {
 } from "./prerender/files";
 import { firstPage } from "./prerender/markup";
 import { FIRST_SCRIPT, inOrder, START } from "./prerender/scripts";
-import { firstStyles, homeStyles, letterFile, shelfLetters } from "./prerender/styles";
+import { firstStyles, homeStyles, restOfLetters } from "./prerender/styles";
 
 const [page, home] = await Promise.all([
   Bun.file(path.join(DIST, "index.html")).text(),
@@ -28,12 +28,11 @@ const shelf = filesOf(
 );
 
 const routeStyles = [...route.styles].filter((file) => !entry.styles.has(file));
-const [firstCss, homeCss, shelfFont] = await Promise.all([
+const [firstCss, homeCss] = await Promise.all([
   textOf([...entry.styles, ...routeStyles]),
   homeStyles(entry, allFilesOf(routeKey, entry)),
-  addAsset("inter-shelf.woff2", await letterFile("inter-shelf.woff2")),
 ]);
-const [fullFont = ""] = assetsLike(/\/inter-latin-opsz-normal-/u);
+const [coreFont = ""] = assetsLike(/\/allo-core-/u);
 const homeSheet = await addAsset("home.css", homeCss);
 
 const picture = (name: string) => `/${assetsLike(new RegExp(`/${name}-`, "u"))[0]}`;
@@ -86,7 +85,7 @@ html = html.replaceAll(REQUESTS, "");
 html = once(
   html,
   '<meta charset="utf-8" />',
-  `<meta charset="utf-8" />${await firstStyles(home.html, firstCss)}${shelfLetters(shelfFont, fullFont)}${appSheets}<script>${FIRST_SCRIPT}</script>`,
+  `<meta charset="utf-8" />${await firstStyles(home.html, firstCss)}${await restOfLetters(coreFont)}${appSheets}<script>${FIRST_SCRIPT}</script>`,
 );
 html = once(html, "</head>", `${ADDRESS}</head>`);
 html = once(

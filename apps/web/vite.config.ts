@@ -111,7 +111,8 @@ export default defineConfig({
     tanstackRouter({ autoCodeSplitting: true }),
     react({ include: /\.(js|jsx|mdx|ts|tsx)$/ }),
     buildIdTag(),
-    preloadFont("inter-latin-opsz-normal.woff2"),
+    preloadFont("allo-core.woff2"),
+    preloadFont("orbitron-core.woff2"),
     preloadPages(),
   ],
   resolve: {
@@ -121,6 +122,8 @@ export default defineConfig({
   },
   build: {
     outDir: "../server/dist",
+    // Inside the stylesheet, a small font would load on every page, not on those that show its letters.
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
     rolldownOptions: {
       output: {
         codeSplitting: {

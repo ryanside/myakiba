@@ -1,4 +1,4 @@
-import "@fontsource-variable/inter/opsz.css";
+import "../../src/fonts/fonts.css";
 import "./fill-menu.css";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { VocabularyResponse } from "@myakiba/contracts/vocabulary/schema";

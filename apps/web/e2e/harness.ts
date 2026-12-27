@@ -8,4 +8,6 @@ export const harness = (root: string): UserConfig => ({
   root,
   plugins: [tailwindcss(), react()],
   resolve: { alias: { "@": path.join(import.meta.dirname, "../src") } },
+  // As in the app, a small font stays a file of its own.
+  build: { assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined) },
 });

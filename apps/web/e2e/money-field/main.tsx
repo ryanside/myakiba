@@ -1,4 +1,4 @@
-import "@fontsource-variable/inter/opsz.css";
+import "../../src/fonts/fonts.css";
 import "./money-field.css";
 import { CURRENCIES } from "@myakiba/contracts/shared/constants";
 import { Result } from "better-result";

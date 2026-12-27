@@ -1,17 +1,17 @@
-/* The dashboard's greeting ends in ˶˃ ᵕ ˂˶. Alone, these letters save the page the 130 KB file that has them.
-   Inter has no ᵕ, so that one comes from the system's font, as it did. */
+/* The words on the 3D shelf, which are bolder than the rest of the site. */
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "Allo Shelf";
   font-style: normal;
-  font-weight: 100 900;
-  src: url("../../prerender/inter-marks.woff2") format("woff2");
-  unicode-range: U+02C2-02C3, U+02F6;
+  font-weight: 600 800;
+  src: url("../../prerender/allo-shelf.woff2") format("woff2");
 }
 
+/* The dashboard's greeting ends in ˶˃ ᵕ ˂˶. No font of the site has ᵕ, so it comes from the system's.
+   A browser adds this to Allo's other faces only while they all declare the same weights. */
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "Allo";
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400 600;
   src: local("Helvetica"), local("Segoe UI"), local("Roboto");
   unicode-range: U+1D55;
 }

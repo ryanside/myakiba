@@ -1,5 +1,4 @@
-import "@fontsource-variable/inter/opsz.css";
-import "@fontsource-variable/orbitron/index.css";
+import "@/fonts/fonts.css";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import type { AnyRoute } from "@tanstack/react-router";
@@ -9,15 +8,16 @@ import ReactDOM from "react-dom/client";
 import { noteEntrance } from "@/components/homepage/entrance";
 import { appStyles } from "@/lib/app-styles";
 import { addPagesLate } from "@/lib/late-pages";
-import { loadFont } from "@/lib/load-font";
+import { keepWordsWhole, loadFont } from "@/lib/load-font";
 import { startScrollFadeFallback } from "@/lib/scroll-fade";
 import { routerOptions } from "./router-options";
 import { Route as rootRoute } from "./routes/__root";
 import { Route as indexRoute } from "./routes/index";
 
 // Browsers lay text out in a fallback face until its webfont arrives, then move it. Starting
-// Inter here, before the first route renders, lets the first layout use it.
-void loadFont('1em "Inter Variable"');
+// Allo here, before the first route renders, lets the first layout use it.
+void loadFont('1em "Allo"');
+keepWordsWhole();
 startScrollFadeFallback();
 
 const rootElement = document.querySelector("#app");

@@ -16,7 +16,7 @@ export function formatCurrencyFromMinorUnits(
     formatOptions.maximumFractionDigits = 1;
   }
 
-  // Some ICU builds use a full-width yen sign that Inter lacks.
+  // Some ICU builds use a full-width yen sign that Allo lacks.
   return new Intl.NumberFormat(locale, formatOptions)
     .format(amountMajorUnits)
     .replaceAll("\uFFE5", "\u00A5");

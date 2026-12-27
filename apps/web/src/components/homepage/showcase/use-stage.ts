@@ -17,7 +17,7 @@ export type Stage = {
 
 /** Text on the items is drawn on a canvas, which does not wait for the page's font. */
 export async function fontReady(weight: number): Promise<void> {
-  await document.fonts.load(`${weight} 40px "Inter Variable"`);
+  await document.fonts.load(`${weight} 40px "Allo Shelf"`);
 }
 
 export async function loadModels() {

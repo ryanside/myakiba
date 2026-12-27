@@ -54,4 +54,4 @@ export function drawn(
   return { source, flip: true };
 }
 
-export const FONT = '"Inter Variable", system-ui, sans-serif';
+export const FONT = '"Allo Shelf", system-ui, sans-serif';

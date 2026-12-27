@@ -5,9 +5,7 @@ import type { Files } from "./files";
 
 const LETTERS = path.join(WEB, "src/prerender");
 
-export const letterFile = (name: string) => Bun.file(path.join(LETTERS, name)).arrayBuffer();
-
-const LETTERS_OF_OTHER_FONTS = "⌘ᵕ˂˃˶";
+const LETTERS_OF_OTHER_FONTS = "ᵕ˂˃˶";
 
 async function checkLetters(html: string) {
   const known = (await Bun.file(path.join(LETTERS, "letters.txt")).text()) + LETTERS_OF_OTHER_FONTS;
@@ -21,13 +19,15 @@ async function checkLetters(html: string) {
   );
   if (missing.length > 0) {
     throw new Error(
-      `prerender: add ${missing.join(" ")} to src/prerender/letters.txt and run scripts/first-letters.sh`,
+      `prerender: add ${missing.join(" ")} to src/prerender/letters.txt and run scripts/cut-fonts.py`,
     );
   }
 }
 
 async function firstFont(family: string, file: string, weights: string, range = "") {
-  const font = Buffer.from(await letterFile(file)).toString("base64");
+  const font = Buffer.from(await Bun.file(path.join(LETTERS, file)).arrayBuffer()).toString(
+    "base64",
+  );
   return `@font-face{font-family:"${family}";font-weight:${weights};src:url(data:font/woff2;base64,${font}) format("woff2")${range}}`;
 }
 
@@ -37,9 +37,9 @@ async function firstFont(family: string, file: string, weights: string, range = 
  * so the page keeps no anchor until then.
  */
 const FIRST_VIEW = `
-@font-face{font-family:"Inter First";font-weight:400 600;src:local("Helvetica"),local("Segoe UI"),local("Roboto");unicode-range:U+1D55}
+@font-face{font-family:"Allo First";font-weight:400 600;src:local("Helvetica"),local("Segoe UI"),local("Roboto");unicode-range:U+1D55}
 html[data-first-view]:not([data-taken-over]){overflow-anchor:none}
-html[data-first-view]:not([data-full-fonts]){--font-sans:"Inter First","Inter Rest",ui-sans-serif,system-ui,sans-serif;--font-orbitron:"Orbitron First",ui-sans-serif,sans-serif}
+html[data-first-view]:not([data-full-fonts]){--font-sans:"Allo First","Allo Rest",ui-sans-serif,system-ui,sans-serif;--font-orbitron:"Orbitron First",ui-sans-serif,sans-serif}
 html[data-first-view=Chrome] [data-for]:not([data-for=Chrome]),html[data-first-view=Firefox] [data-for]:not([data-for=Firefox]),html:not([data-first-view=Chrome],[data-first-view=Firefox]) [data-for]:not([data-for=other]){display:none}
 @media (width<768px){.home-hero-wall>div:not([class]){aspect-ratio:1.36;max-width:32rem;margin-inline:auto;background:var(--home-shelf) center/100% 100% no-repeat}}
 @media (768px<=width<1024px){.home-hero-wall>div:not([class]){height:20rem;background:var(--home-strip) calc(var(--home-gutter) - 20rem*.15/2.56) 0/calc(20rem*8.28/2.56) 20rem no-repeat}}
@@ -51,19 +51,20 @@ html[data-first-view] .home-hero-app [role=img]{container-type:inline-size}
 html[data-first-view] .home-hero-app [role=img]>[style*="visibility:hidden"]{visibility:visible!important;transform:scale(tan(atan2(100cqw,1440px)))!important}
 `.replaceAll("\n", "");
 
-/**
- * For a bold text the browser picks the first face over the full font, so app-styles.ts takes it out again. A
- * browser fetches the second only when the page shows a letter that the first letters lack.
- */
-export const shelfLetters = (file: string, full: string) =>
-  `<style data-first-letters>@font-face{font-family:"Inter Variable";font-weight:600 800;src:url(/${file}) format("woff2")}@font-face{font-family:"Inter Rest";font-weight:100 900;src:url(/${full}) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}</style>`;
+/** A browser fetches this only when the page shows a letter that the first letters lack. */
+export async function restOfLetters(core: string): Promise<string> {
+  const faces = await Bun.file(path.join(WEB, "src/fonts/fonts.css")).text();
+  const range = /allo-core[^}]*unicode-range:([^;]+);/u.exec(faces)?.[1]?.replaceAll(/\s/gu, "");
+  if (range === undefined) throw new Error("prerender: fonts.css has no range for allo-core");
+  return `<style data-first-letters>@font-face{font-family:"Allo Rest";font-weight:400 600;src:url(/${core}) format("woff2");unicode-range:${range}}</style>`;
+}
 
 export async function firstStyles(html: string, css: string): Promise<string> {
   await checkLetters(html);
   const fonts = await Promise.all([
-    firstFont("Inter First", "inter-first.woff2", "400 600"),
+    firstFont("Allo First", "allo-first.woff2", "400 600"),
     firstFont(
-      "Inter First",
+      "Allo First",
       "inter-marks-first.woff2",
       "400 600",
       ";unicode-range:U+02C2-02C3,U+02F6",
