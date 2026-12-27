@@ -7,6 +7,9 @@ import { useNarrow } from "@/components/homepage/showcase/use-narrow";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
+const SIZE_PRERENDERED_FOR_EVERY_WIDTH =
+  "mx-auto aspect-[3/4.75] max-w-md min-[768px]:aspect-auto min-[768px]:h-80 min-[768px]:max-w-none min-[1024px]:h-[clamp(20rem,33vw,42rem)]";
+
 function ClosingShelf() {
   const [focus, setFocus] = useState<CubeName | null>(null);
   const phone = useIsMobile();
@@ -15,7 +18,7 @@ function ClosingShelf() {
     return <CubeStrip plan={CLOSING_STRIP} focus={focus} onFocus={setFocus} />;
   }
   return (
-    <div className="mx-auto aspect-[3/4.75] max-w-md min-[768px]:aspect-auto min-[768px]:h-80 min-[768px]:max-w-none min-[1024px]:h-[clamp(20rem,33vw,42rem)]">
+    <div className={SIZE_PRERENDERED_FOR_EVERY_WIDTH}>
       <CubeWall
         key={phone ? "cabinet" : "shelf"}
         plan={phone ? CABINET : SHELF}

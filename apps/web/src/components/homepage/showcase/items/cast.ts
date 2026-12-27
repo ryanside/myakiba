@@ -48,15 +48,15 @@ async function fetchModels(): Promise<Uint8Array> {
   return new Uint8Array(await answer.arrayBuffer());
 }
 
+const decodeBeforeFirstDraw = (avif: ArrayBuffer) =>
+  createImageBitmap(new Blob([avif], { type: "image/avif" }), {
+    premultiplyAlpha: "none",
+    colorSpaceConversion: "none",
+  });
+
 async function fetchSheet(): Promise<Picture> {
   const answer = await fetch(sheetUrl, { priority: "low" });
-  const source = await createImageBitmap(
-    new Blob([await answer.arrayBuffer()], { type: "image/avif" }),
-    {
-      premultiplyAlpha: "none",
-      colorSpaceConversion: "none",
-    },
-  );
+  const source = await decodeBeforeFirstDraw(await answer.arrayBuffer());
   return { makeSource: () => source, flip: false };
 }
 

@@ -166,7 +166,7 @@ export class StickerPass {
     const { renderer, width, height } = this;
     const { gl, canvas } = renderer;
     if (renderer.lost) return;
-    const next = [renderer.losses, this.dark.value, ...pose];
+    const next = [renderer.timesEmptied, this.dark.value, ...pose];
     if (same(next, this.drawnPose)) return;
     this.drawnPose = next;
     const target = renderer.sheet(width, height, TILE);
