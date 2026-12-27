@@ -12,7 +12,12 @@ import {
 } from "./prerender/files";
 import { firstPage } from "./prerender/markup";
 import { FIRST_SCRIPT, inOrder, START } from "./prerender/scripts";
-import { firstStyles, homeStyles, letterFile, shelfLetters } from "./prerender/styles";
+import {
+  firstStyles,
+  fontsOfTheShelfAndOfMissingLetters,
+  homeStyles,
+  letterFile,
+} from "./prerender/styles";
 
 const [page, home] = await Promise.all([
   Bun.file(path.join(DIST, "index.html")).text(),
@@ -85,7 +90,7 @@ html = html.replaceAll(REQUESTS, "");
 html = once(
   html,
   '<meta charset="utf-8" />',
-  `<meta charset="utf-8" />${await firstStyles(home.html, firstCss)}${shelfLetters(shelfFont, fullFont)}${appSheets}<script>${FIRST_SCRIPT}</script>`,
+  `<meta charset="utf-8" />${await firstStyles(home.html, firstCss)}${fontsOfTheShelfAndOfMissingLetters(shelfFont, fullFont)}${appSheets}<script>${FIRST_SCRIPT}</script>`,
 );
 html = once(html, "</head>", `${HOMEPAGE_ONLY_TAGS}</head>`);
 html = once(
