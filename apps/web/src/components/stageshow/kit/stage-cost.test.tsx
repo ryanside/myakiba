@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import { stubResizeObserver } from "../../../../test/resize-observer";
+import { stubLoadedFonts } from "../../../../test/stage";
 import { Stage } from "./stage";
 import type { Script } from "./act";
 import type { Point } from "./measure";
@@ -28,10 +29,7 @@ Object.defineProperty(document, "elementsFromPoint", {
   },
 });
 
-Object.defineProperty(document, "fonts", {
-  configurable: true,
-  value: { status: "loaded", ready: Promise.resolve() },
-});
+stubLoadedFonts();
 
 const realIntersectionObserver = globalThis.IntersectionObserver;
 let onScreen = true;

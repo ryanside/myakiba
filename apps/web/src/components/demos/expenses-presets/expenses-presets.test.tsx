@@ -5,12 +5,10 @@ import { usd } from "@/components/showcase/screens/expenses-panel";
 import { COLLECTION_MONTHS, SPEND } from "@/components/showcase/screens/expenses-parts";
 import { CATEGORIES, ITEM_COUNT, SHOPS } from "@/components/showcase/screens/expenses-shops";
 import { isAnchor } from "@/components/stageshow/kit/measure";
+import { stubLoadedFonts } from "../../../../test/stage";
 import { ExpensesPresetsDemo, script } from ".";
 
-Object.defineProperty(document, "fonts", {
-  configurable: true,
-  value: { status: "loaded", ready: Promise.resolve() },
-});
+stubLoadedFonts();
 
 function pagePresets(): string[] {
   render(
