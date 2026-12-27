@@ -194,36 +194,34 @@ export async function k6(
   await rm(work, { recursive: true });
   const [header = "", ...lines] = csv.trim().split("\n");
   const columns = header.split(",");
-  const [metric, value, name, status] = ["metric_name", "metric_value", "name", "status"].map(
-    (column) => {
-      if (!columns.includes(column)) throw new Error(`k6 reported no ${column} column`);
-      return columns.indexOf(column);
-    },
-  );
-  const times = lines
-    .map((line) => line.split(","))
-    .filter((cells) => cells[metric ?? -1] === "http_req_duration");
-  const dropped = lines
-    .map((line) => line.split(","))
-    .filter((cells) => cells[metric ?? -1] === "dropped_iterations")
-    .reduce((total, cells) => total + Number(cells[value ?? -1]), 0);
-  const failed = times.filter((cells) => cells[status ?? -1] !== "200").length;
+  const at = (column: string) => {
+    if (!columns.includes(column)) throw new Error(`k6 reported no ${column} column`);
+    return columns.indexOf(column);
+  };
+  const metric = at("metric_name");
+  const value = at("metric_value");
+  const name = at("name");
+  const status = at("status");
+  const rows = lines.map((line) => line.split(","));
+  const times = rows.filter((cells) => cells[metric] === "http_req_duration");
+  const dropped = rows
+    .filter((cells) => cells[metric] === "dropped_iterations")
+    .reduce((total, cells) => total + Number(cells[value]), 0);
+  const failed = times.filter((cells) => cells[status] !== "200").length;
   const planned = Object.values(scenarios).reduce(
     (total, { rate, duration }) => total + rate * Number.parseInt(duration, 10),
     0,
   );
-  const measured = times.filter((cells) =>
-    Number.isFinite(Number.parseFloat(cells[value ?? -1] ?? "")),
-  );
+  const measured = times.filter((cells) => Number.isFinite(Number.parseFloat(cells[value] ?? "")));
   if (measured.length + dropped < planned * 0.99) {
     throw new Error(`k6 reported ${measured.length} times for ${planned} requests`);
   }
   if (failed > 0) throw new Error(`${failed} requests failed`);
   if (dropped > 0) return undefined;
   return times
-    .filter((cells) => cells[name ?? -1] !== "warmup")
+    .filter((cells) => cells[name] !== "warmup")
     .map((cells) => ({
-      endpoint: cells[name ?? -1] ?? "",
-      ms: Number(cells[value ?? -1]),
+      endpoint: cells[name] ?? "",
+      ms: Number(cells[value]),
     }));
 }
