@@ -91,7 +91,7 @@ function Sentence() {
             <CommitButton
               userId="sentence"
               rows={rows}
-              count={sentenceCase.selected}
+              selectedCount={sentenceCase.selected}
               destination={destination}
               emailVerified
               loading={false}

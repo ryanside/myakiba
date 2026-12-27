@@ -219,7 +219,7 @@ describe("commitPlan", () => {
 
   test("Not owned alone keeps them in Item Database", () => {
     expect(commitPlan(to({ kind: "none" }), 4, verified)).toEqual({
-      kind: "done",
+      kind: "alreadySaved",
       verb: "Keep",
       label: "Keep 4 in Item Database",
     });

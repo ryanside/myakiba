@@ -303,7 +303,7 @@ type CommitVerb = "Add" | "Create" | "Keep";
 
 export type CommitPlan = { readonly verb: CommitVerb; readonly label: string } & (
   | { readonly kind: "blocked" }
-  | { readonly kind: "done" }
+  | { readonly kind: "alreadySaved" }
   | { readonly kind: "commit" }
 );
 
@@ -353,7 +353,7 @@ export function commitPlan(
             verb,
             label: `Add ${count} to ${namedTargets(wishlist ? "Wishlist" : null, lists)}`,
           }
-        : { kind: "done", verb, label: `Keep ${count} in Item Database` };
+        : { kind: "alreadySaved", verb, label: `Keep ${count} in Item Database` };
   }
 }
 

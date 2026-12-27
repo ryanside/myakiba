@@ -25,7 +25,16 @@ import { choiceOf, choose } from "./commit-input";
 import type { ChosenList, Choice } from "./commit-input";
 import { Swap, WORDS } from "./destination-motion";
 import { ListsPicker } from "./lists-picker";
-import { ALSO_ON, AND, APART, CHOICE_ICON, GAP, ICON_WORDS, LEAD, ICONS } from "./sentence-fit";
+import {
+  ALSO_ON,
+  AND,
+  CHOICE_ICON,
+  GAP,
+  ICON_WORDS,
+  LEAD,
+  ICONS,
+  TWO_CONTROLS,
+} from "./sentence-fit";
 import { useWordsTip, WordsTip } from "./words-tip";
 
 const CHOICES: readonly {
@@ -162,7 +171,7 @@ export function DestinationSentence({
         onOpenChange={handleWishlistTip}
         content="Wishlist"
         trigger={
-          <span inert={held} className={cn("flex shrink-0 items-center gap-2", APART)}>
+          <span inert={held} className={cn("flex shrink-0 items-center gap-2", TWO_CONTROLS)}>
             <Checkbox
               id={`${baseId}-wishlist`}
               checked={form.wishlist}

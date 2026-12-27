@@ -13,7 +13,7 @@ export type CommitAnswer = InferOk<Awaited<ReturnType<ReturnType<typeof useCommi
 export function CommitButton({
   userId,
   rows,
-  count,
+  selectedCount,
   destination,
   emailVerified,
   loading,
@@ -23,7 +23,7 @@ export function CommitButton({
 }: {
   readonly userId: string;
   readonly rows: readonly CommitRow[];
-  readonly count: number;
+  readonly selectedCount: number;
   readonly destination: Destination;
   readonly emailVerified: boolean;
   readonly loading: boolean;
@@ -33,11 +33,11 @@ export function CommitButton({
 }) {
   const commit = useCommitAdd(userId);
   const { status, run } = useButtonStatus({ successDuration: 900 });
-  const plan = commitPlan(destination, count, { emailVerified });
+  const plan = commitPlan(destination, selectedCount, { emailVerified });
   const glide = useGlide<HTMLDivElement>(plan.label);
 
   const handleCommit = async () => {
-    if (plan.kind === "done") {
+    if (plan.kind === "alreadySaved") {
       onDone();
       return;
     }

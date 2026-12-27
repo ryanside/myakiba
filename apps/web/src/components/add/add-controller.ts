@@ -52,7 +52,7 @@ export function useAddController(search: AddSearchParams) {
   const [issues, setIssues] = useState<readonly CommitIssue[]>([]);
   const [announcement, setAnnouncement] = useState("");
   const { isPendingOnAnyPage: sending } = useCommitAdd(session.user.id);
-  const settling = useRef(false);
+  const justCleared = useRef(false);
   const membership = useResourceMutation(setWishlistMembership);
 
   const landedPicks = useRef(new Set<string>());
@@ -203,12 +203,12 @@ export function useAddController(search: AddSearchParams) {
     for (const itemId of itemIds) landedPicks.current.delete(itemId);
     setAnnouncement("");
     setIssues([]);
-    settling.current = true;
+    justCleared.current = true;
   };
 
   useEffect(() => {
-    if (!settling.current) return;
-    settling.current = false;
+    if (!justCleared.current) return;
+    justCleared.current = false;
     if (search.returnTo !== undefined && rows.length === 0 && intake.rows.length === 0) {
       const goBack = async (href: string) => {
         await navigate({ href, replace: true });
@@ -342,7 +342,7 @@ export function useAddController(search: AddSearchParams) {
     commitProps: {
       userId: session.user.id,
       rows: commitRows,
-      count: selectedCount,
+      selectedCount,
       destination,
       emailVerified,
       loading: pending,

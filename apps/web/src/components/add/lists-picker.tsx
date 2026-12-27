@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import type { ListInput } from "@myakiba/contracts/lists/schema";
 import { namedTargets } from "./commit-input";
 import type { ChosenList } from "./commit-input";
-import { APART, FOLDED, ICONS, ICON_WORDS, WORDS_ONLY } from "./sentence-fit";
+import { ICONS, ICON_WORDS, ONE_CONTROL, TWO_CONTROLS, WORDS_ONLY } from "./sentence-fit";
 import { useWordsTip, WordsTip } from "./words-tip";
 
 type WishlistChoice = {
@@ -79,7 +79,7 @@ export function ListsPicker({
                   disabled={disabled}
                   className="max-w-56 min-w-0 shrink justify-between press-none pr-2"
                 >
-                  <span className={cn("contents", APART)}>
+                  <span className={cn("contents", TWO_CONTROLS)}>
                     <span
                       ref={setWords}
                       aria-hidden={folded || undefined}
@@ -97,7 +97,7 @@ export function ListsPicker({
                       <ListsCount chosen={chosen} />
                     </span>
                   </span>
-                  <span className={FOLDED}>
+                  <span className={ONE_CONTROL}>
                     <span ref={setWords} aria-hidden={!folded || undefined} className="sr-only">
                       {heldName}
                     </span>
