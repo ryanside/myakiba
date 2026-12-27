@@ -62,7 +62,11 @@ async function check(label: string, underLoad: boolean): Promise<boolean> {
   const all = await paths();
   const load = underLoad ? loadOf(side, all).together(30, 0) : undefined;
   const now = await takeLock(side, all);
-  await load;
+  if ((await load) === "late") {
+    throw new Error(
+      "k6 fell behind, so the answers were not checked under the full load. Run it again",
+    );
+  }
   const recorded: Lock = await LOCK.json();
   return reportLock(recorded, now);
 }

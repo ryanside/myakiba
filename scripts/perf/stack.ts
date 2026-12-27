@@ -201,8 +201,8 @@ export async function k6(
     (total, { rate, duration }) => total + rate * Number.parseInt(duration, 10),
     0,
   );
-  const measured = times.filter((cells) => Number.isFinite(Number.parseFloat(cells[value] ?? "")));
-  if (measured.length + dropped < planned * 0.99) {
+  const measured = times.filter((cells) => Number.parseFloat(cells[value] ?? "") > 0);
+  if (measured.length !== times.length || times.length + dropped < planned) {
     throw new Error(`k6 reported ${measured.length} times for ${planned} requests`);
   }
   if (failed > 0) throw new Error(`${failed} requests failed`);
