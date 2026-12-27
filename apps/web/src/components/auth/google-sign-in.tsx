@@ -16,6 +16,7 @@ export function GoogleSignIn({ redirectTo, failureTitle }: GoogleSignInProps) {
       authClient.signIn.social({
         provider: "google",
         callbackURL: getAuthRedirectUrl(redirectTo),
+        errorCallbackURL: window.location.href,
       }),
     );
     if (started.isErr()) {

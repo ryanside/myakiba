@@ -28,6 +28,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation } from "@/data/client";
 import { Captcha } from "@/components/auth/captcha";
+import { useGoogleError } from "@/hooks/use-google-error";
 import { useResendVerification } from "@/hooks/use-resend-verification";
 import { settings } from "@/data/resources/settings";
 import { authClient, decodeAuth } from "@/lib/auth-client";
@@ -281,7 +282,7 @@ function GoogleRow() {
       if (result.kind === "needs-fresh-sign-in") showFreshSignInToast();
     },
   });
-  const linkError = settingsRoute.useSearch({ select: (search) => search.error });
+  const linkError = useGoogleError(settingsRoute.useSearch({ select: (search) => search.error }));
   const google = accounts?.find((account) => account.providerId === "google");
   const isOnlyMethod = google !== undefined && accounts?.length === 1;
   const linkProblem =
