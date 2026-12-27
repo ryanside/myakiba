@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN | psql RUN SQL | logs RUN | down RUN | list
+# Run from a myakiba checkout. up builds that checkout's db-push and server images and runs them against throwaway Postgres, Redis and S3
+# on one free 127.0.0.1 port. Every Docker resource carries the label verify-myakiba.run=RUN.
+# State and evidence live in ${VERIFY_HOME:-~/.cache/verify-myakiba}/RUN. down keeps evidence/.
 set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel 2>/dev/null || true)
