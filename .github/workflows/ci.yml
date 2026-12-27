@@ -174,11 +174,57 @@ jobs:
       - name: Test
         run: bun run test tooling
 
+  # Builds the pull request's server and the one it started from, and asks both the same questions.
+  # It fails when an answer changed or when p99 got worse by more than two runs of the same build
+  # differ. A commit that means to change an answer, or to cost time, carries the Git trailer
+  # `API-Change-Approved-By: <approver>`, and the comparison does not run.
+  api-performance:
+    name: API answers and p99
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Look for an approved API change
+        id: approval
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          by=$(git log --format='%(trailers:key=API-Change-Approved-By,valueonly)' "$BASE..$HEAD" | grep -v '^$' || true)
+          echo "Approved by: ${by:-nobody}"
+          [ -n "$by" ] || echo "compare=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the base
+        if: steps.approval.outputs.compare == 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .perf/base-checkout
+
+      - name: Set up Bun
+        if: steps.approval.outputs.compare == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        if: steps.approval.outputs.compare == 'true'
+        run: |
+          bun install --frozen-lockfile
+          bun install --frozen-lockfile --cwd .perf/base-checkout
+
+      - name: Compare the answers and the latency
+        if: steps.approval.outputs.compare == 'true'
+        run: bun scripts/perf.ts ci .perf/base-checkout
+
   # The main ruleset requires a check named Validate, so this job stands for the ones above.
   # It runs even when one of them fails or is skipped, and passes only when all of them passed.
   validate-gate:
     name: Validate
-    needs: [validate, test-web, test-server, test-db, test-packages, test-tooling]
+    needs: [validate, test-web, test-server, test-db, test-packages, test-tooling, api-performance]
     if: always()
     runs-on: ubuntu-latest
     steps:
