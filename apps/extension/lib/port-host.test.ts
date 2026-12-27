@@ -91,6 +91,7 @@ function connect(sender: PortSender, picks: Picks = pickStore().picks) {
 describe("servePort", () => {
   test.each([
     ["a foreign origin", { origin: "https://evil.example", url: "https://evil.example/" }],
+    ["a sender with no origin", { origin: undefined }],
     ["a child frame", { frameId: 1 }],
     ["another extension", { id: "theirs" }],
     ["no tab", { tab: undefined }],
@@ -101,13 +102,6 @@ describe("servePort", () => {
 
     expect(port.disconnected()).toBe(true);
     expect(port.submitted).toEqual([]);
-  });
-
-  test("accepts Firefox's sender, which has a URL but no origin", () => {
-    const port = connect({ ...OWN_CONTENT_SCRIPT, origin: undefined });
-    port.send({ type: "fetch-items", requestId: REQUEST_ID, mfcItemIds: [1] });
-
-    expect(port.submitted).toHaveLength(1);
   });
 
   test("runs a fetch for the sender's tab and streams its events back", () => {

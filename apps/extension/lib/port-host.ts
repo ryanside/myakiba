@@ -29,9 +29,8 @@ export function trustedRequester(
   expected: { readonly extensionId: string; readonly origin: string },
 ): Requester | null {
   if (sender?.id !== expected.extensionId || sender.frameId !== 0) return null;
-  const origin = sender.origin ?? URL.parse(sender.url ?? "")?.origin;
   const tab = sender.tab;
-  if (origin !== expected.origin || tab?.id === undefined || tab.incognito === undefined) {
+  if (sender.origin !== expected.origin || tab?.id === undefined || tab.incognito === undefined) {
     return null;
   }
   return {

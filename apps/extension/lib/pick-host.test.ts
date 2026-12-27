@@ -81,14 +81,11 @@ describe("an MFC Item page", () => {
     });
   });
 
-  test("accepts Firefox's sender, which has a URL but no origin, and a trailing slash or query", async () => {
+  test("accepts an item URL with a trailing slash and a query", async () => {
     const { send } = host();
 
     expect(
-      await send(
-        { type: "mfc-hello" },
-        { ...ITEM_PAGE, origin: undefined, url: `${ORIGINS.mfc}/item/98777/?ref=x` },
-      ),
+      await send({ type: "mfc-hello" }, { ...ITEM_PAGE, url: `${ORIGINS.mfc}/item/98777/?ref=x` }),
     ).toEqual(NOT_PICKED);
   });
 
