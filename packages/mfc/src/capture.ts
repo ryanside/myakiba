@@ -150,15 +150,15 @@ function copyItemField(field: Element, scrub: Scrub): Element | null {
   }
   if (continuesReleases || read) return copy;
   if (!label) return null;
-  const [first] = labels;
-  const shell = withAttributes(scrub.out.createElement(tagOf(field)), { class: "data-field" });
-  shell.append(
-    withText(
-      withAttributes(scrub.out.createElement(first?.localName ?? "div"), { class: "data-label" }),
-      label,
-    ),
+  return labelOnlyField(tagOf(field), labels[0]?.localName ?? "div", label, scrub.out);
+}
+
+function labelOnlyField(fieldTag: string, labelTag: string, label: string, out: Document): Element {
+  const field = withAttributes(out.createElement(fieldTag), { class: "data-field" });
+  field.append(
+    withText(withAttributes(out.createElement(labelTag), { class: "data-label" }), label),
   );
-  return shell;
+  return field;
 }
 
 function copyField(source: Element, out: Document): Element | null {

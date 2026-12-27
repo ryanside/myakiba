@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { parseJson } from "@myakiba/utils/parse-json";
+import { PAGE_LIMITS } from "./limits";
 
 const PAGE_BYTES = 2 * 1024 * 1024;
 const BOUND_MS = 5000;
@@ -43,10 +44,10 @@ function around(
   return padded(build(open.repeat(depth) + "x ".repeat(900) + close.repeat(depth)));
 }
 
-const FIELD_DEPTH = 32 - 1;
-const PAGE_DEPTH = 64 - 5;
-const CHILDREN = 1024;
-const NODES = 10_000;
+const FIELD_DEPTH = PAGE_LIMITS.fieldDepth - 1;
+const PAGE_DEPTH = PAGE_LIMITS.depth - 5;
+const CHILDREN = PAGE_LIMITS.children;
+const NODES = PAGE_LIMITS.nodes;
 
 const deep = (levels: number, inner: string) =>
   "<b>".repeat(levels) + inner + "</b>".repeat(levels);
