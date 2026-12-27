@@ -1,7 +1,8 @@
 @layer stageshow {
   :where(.ss-window) {
     position: relative;
-    --ss-lights-y: 19px;
+    --ss-bar-height: 38px;
+    --ss-lights-y: calc(var(--ss-bar-height) / 2);
     --ss-dot: 9px;
   }
 
@@ -19,7 +20,7 @@
     flex-shrink: 0;
     align-items: center;
     gap: 6px;
-    height: 38px;
+    height: var(--ss-bar-height);
     padding: 0 calc(var(--ss-lights-y) - var(--ss-dot) / 2);
     background: var(--ss-chrome);
     border-bottom: 1px solid var(--ss-line);
@@ -89,7 +90,7 @@
     flex-shrink: 0;
   }
 
-  .ss-bar[data-shrink] {
+  .ss-bar[data-text-line] {
     flex-shrink: 1;
     min-width: 0;
     max-width: 100%;

@@ -5,12 +5,10 @@ import { usd } from "@/components/showcase/screens/expenses-panel";
 import { COLLECTION_MONTHS, SPEND } from "@/components/showcase/screens/expenses-parts";
 import { CATEGORIES, ITEM_COUNT, SHOPS } from "@/components/showcase/screens/expenses-shops";
 import { isAnchor } from "@/components/stageshow/kit/measure";
+import { stubLoadedFonts } from "../../../../test/stage";
 import { ExpensesPresetsDemo, script } from ".";
 
-Object.defineProperty(document, "fonts", {
-  configurable: true,
-  value: { status: "loaded", ready: Promise.resolve() },
-});
+stubLoadedFonts();
 
 function pagePresets(): string[] {
   render(
@@ -62,14 +60,13 @@ test("its cursor opens Collection, then goes back to Orders", async () => {
         opened.push(pointedAt);
       },
       set: async () => {},
-      put: (patch) => {
+      setWithoutWaiting: (patch) => {
         if ("scope" in patch) opened.push(patch.scope);
       },
-      rect: () => ({ x: 0, y: 0, width: 0, height: 0 }),
+      drawnRect: () => ({ x: 0, y: 0, width: 0, height: 0 }),
       snap: async () => {},
       key: async () => {},
       stagger: async () => {},
-      mark: () => {},
       type: async () => {},
       drag: async () => {},
     };

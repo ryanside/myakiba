@@ -32,7 +32,7 @@ export function stageSpace(root: HTMLElement, fallback: number) {
   };
 }
 
-export function rectOf(
+export function rectWithoutStageScale(
   root: HTMLElement,
   el: HTMLElement,
   fallback: number,
@@ -48,13 +48,13 @@ export function rectOf(
   };
 }
 
-export function targetRectOf(
+export function rectWithoutOwnScale(
   root: HTMLElement,
   el: HTMLElement,
   fallback: number,
   space = stageSpace(root, fallback),
 ): Rect {
-  const r = rectOf(root, el, fallback, space);
+  const r = rectWithoutStageScale(root, el, fallback, space);
   const style = getComputedStyle(el);
   const t = style.transform;
   const values = t && t !== "none" ? /^matrix\(([^)]+)\)$/.exec(t)?.[1] : undefined;

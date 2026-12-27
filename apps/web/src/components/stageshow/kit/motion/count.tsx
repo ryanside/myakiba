@@ -1,6 +1,6 @@
 import { useLayoutEffect, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { HTMLAttributes } from "react";
-import { useReducedMotion } from "../reduced-motion";
+import { useMotionOff } from "../reduced-motion";
 import "./count.css";
 
 export interface CountProps extends HTMLAttributes<HTMLSpanElement> {
@@ -9,9 +9,10 @@ export interface CountProps extends HTMLAttributes<HTMLSpanElement> {
   duration?: number;
 }
 
-const STRIP = [..."012345678901234567890123456789"];
-const MIDDLE = 10;
-const STAGGER = 45;
+const DIGITS_OF_THREE_DECADES = [..."012345678901234567890123456789"];
+const MIDDLE_DECADE_START = 10;
+const STAGGER_MS = 45;
+const REST_AFTER_ROLL_MS = 60;
 
 const unitOf = (text: string) => {
   const [, head = text, unit = ""] = /^(.*\d)([^\d\s.,]+)$/.exec(text) ?? [];
@@ -29,7 +30,12 @@ const digitsFromRight = (text: string) => {
 
 const wholeNumber = (n: number) => Math.round(n).toLocaleString("en-US");
 
-type Strips = { idx: number[]; homing: boolean };
+function flushStripStyles(count: HTMLElement): void {
+  for (const strip of count.querySelectorAll<HTMLElement>(".ss-count__strip"))
+    void getComputedStyle(strip).transform;
+}
+
+type Strips = { idx: number[]; returningToMiddle: boolean };
 
 export function Count({
   value,
@@ -39,15 +45,15 @@ export function Count({
   style,
   ...rest
 }: CountProps) {
-  const reduced = useReducedMotion();
+  const motionOff = useMotionOff();
   const el = useRef<HTMLSpanElement>(null);
   const text = format(value);
   const { head, unit } = unitOf(text);
   const chars = [...head];
   const digits = digitsFromRight(text);
   const [strips, setStrips] = useState<Strips>(() => ({
-    idx: digits.map((d) => MIDDLE + d),
-    homing: false,
+    idx: digits.map((d) => MIDDLE_DECADE_START + d),
+    returningToMiddle: false,
   }));
   const shown = useRef({ text, value, idx: strips.idx });
 
@@ -56,13 +62,14 @@ export function Count({
     if (!node) return;
     const prev = shown.current;
     if (prev.text === text) return;
-    const instant = reduced || duration <= 0 || !!node.closest("[data-instant], [data-offscreen]");
+    const instant =
+      motionOff || duration <= 0 || !!node.closest("[data-instant], [data-offscreen]");
     const before = digitsFromRight(prev.text);
     const up = value >= prev.value;
     const next = digitsFromRight(text).map((d, c) => {
       const was = before[c];
       const at = prev.idx[c];
-      if (was === undefined || at === undefined || instant) return MIDDLE + d;
+      if (was === undefined || at === undefined || instant) return MIDDLE_DECADE_START + d;
       if (was === d) return at;
       return up ? at + ((d - was + 10) % 10) : at - ((was - d + 10) % 10);
     });
@@ -70,34 +77,32 @@ export function Count({
     else delete node.dataset.snap;
     if (!instant) {
       // Settle the old transforms in the browser first, so the new ones transition
-      for (const strip of node.querySelectorAll<HTMLElement>(".ss-count__strip"))
-        void getComputedStyle(strip).transform;
+      flushStripStyles(node);
       node.dataset.rolling = "";
     }
     shown.current = { text, value, idx: next };
-    setStrips({ idx: shown.current.idx, homing: false });
-  }, [text, value, reduced, duration]);
+    setStrips({ idx: shown.current.idx, returningToMiddle: false });
+  }, [text, value, motionOff, duration]);
 
-  const landed = useEffectEvent(() => duration + STAGGER * digits.length + 60);
-  const goHome = useEffectEvent((node: HTMLSpanElement) => {
+  const rollMs = useEffectEvent(() => duration + STAGGER_MS * digits.length + REST_AFTER_ROLL_MS);
+  const returnToMiddle = useEffectEvent((node: HTMLSpanElement) => {
     node.dataset.snap = "";
-    const home = digits.map((d) => MIDDLE + d);
-    shown.current.idx = home;
-    setStrips({ idx: home, homing: true });
+    const middle = digits.map((d) => MIDDLE_DECADE_START + d);
+    shown.current.idx = middle;
+    setStrips({ idx: middle, returningToMiddle: true });
     delete node.dataset.rolling;
   });
   useEffect(() => {
     const node = el.current;
-    if (!node || strips.homing || !("rolling" in node.dataset)) return;
-    const id = window.setTimeout(() => goHome(node), landed());
+    if (!node || strips.returningToMiddle || !("rolling" in node.dataset)) return;
+    const id = window.setTimeout(() => returnToMiddle(node), rollMs());
     return () => window.clearTimeout(id);
   }, [strips]);
 
   useLayoutEffect(() => {
     const node = el.current;
-    if (!node || !strips.homing) return;
-    for (const strip of node.querySelectorAll<HTMLElement>(".ss-count__strip"))
-      void getComputedStyle(strip).transform;
+    if (!node || !strips.returningToMiddle) return;
+    flushStripStyles(node);
     delete node.dataset.snap;
   }, [strips]);
 
@@ -118,18 +123,18 @@ export function Count({
             </span>
           );
         const column = --fromRight;
-        const at = strips.idx[column] ?? MIDDLE + Number(c);
+        const at = strips.idx[column] ?? MIDDLE_DECADE_START + Number(c);
         return (
-          <span key={`d${column}`} className="ss-count__digit" data-crop aria-hidden>
+          <span key={`d${column}`} className="ss-count__digit" aria-hidden>
             <span
               className="ss-count__strip"
               style={{
                 transform: `translateY(${-at}em)`,
                 transitionDuration: `${duration}ms`,
-                transitionDelay: `${column * STAGGER}ms`,
+                transitionDelay: `${column * STAGGER_MS}ms`,
               }}
             >
-              {STRIP.map((n, k) => (
+              {DIGITS_OF_THREE_DECADES.map((n, k) => (
                 <span key={k}>{n}</span>
               ))}
             </span>

@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { useReducedMotion } from "../reduced-motion";
+import { useMotionOff } from "../reduced-motion";
 import "./roll.css";
+
+type Side = "start" | "end";
 
 type RollProps = {
   children: string;
   stagger?: number;
-  align?: "start" | "end";
+  align?: Side;
   variant?: "roll" | "fade";
   className?: string;
   style?: CSSProperties;
@@ -28,7 +30,7 @@ type View = {
   old: string;
   key: number;
   numeric: boolean;
-  from: number | null;
+  widthBefore: number | null;
 };
 
 const settled = (text: string): View => ({
@@ -38,8 +40,63 @@ const settled = (text: string): View => ({
   old: "",
   key: 0,
   numeric: true,
-  from: null,
+  widthBefore: null,
 });
+
+const isAsWideAs = (a: Element, b: Element) =>
+  Math.abs(a.getBoundingClientRect().width - b.getBoundingClientRect().width) < 1;
+
+function outermostWrapperOf(el: HTMLElement): HTMLElement {
+  let box = el;
+  while (box.parentElement?.childElementCount === 1 && isAsWideAs(box.parentElement, box))
+    box = box.parentElement;
+  return box;
+}
+
+function isPushedToRowEnd(box: HTMLElement, row: HTMLElement): boolean {
+  const style = getComputedStyle(row);
+  const { left, right } = box.getBoundingClientRect();
+  const rowEnd =
+    row.getBoundingClientRect().right -
+    Number.parseFloat(style.paddingRight) -
+    Number.parseFloat(style.borderRightWidth);
+  const before = box.previousElementSibling;
+  const slack = before
+    ? left - before.getBoundingClientRect().right - (Number.parseFloat(style.columnGap) || 0)
+    : 0;
+  return Math.abs(rowEnd - right) < 1 && slack > 1;
+}
+
+function pinnedSideOf(el: HTMLElement): Side {
+  if (/right|end/.test(getComputedStyle(el).textAlign)) return "end";
+  const box = outermostWrapperOf(el);
+  const parent = box.parentElement;
+  if (!parent || box !== parent.lastElementChild) return "start";
+  const { display, flexDirection, justifyContent } = getComputedStyle(parent);
+  if (!display.includes("flex") || !flexDirection.startsWith("row")) return "start";
+  return /space-between|flex-end|^end/.test(justifyContent) || isPushedToRowEnd(box, parent)
+    ? "end"
+    : "start";
+}
+
+const OLD_TEXT_GONE_MS = 700;
+const CLOSE_AFTER_MS = 360;
+
+function animateSwapWidth(
+  el: HTMLElement,
+  { start, widest, next }: Readonly<Record<"start" | "widest" | "next", number>>,
+): (() => void) | undefined {
+  el.style.transition = "none";
+  el.style.width = `${start}px`;
+  void el.offsetWidth;
+  el.style.transition = "";
+  el.style.width = `${widest}px`;
+  if (widest === next) return undefined;
+  const id = setTimeout(() => {
+    el.style.width = `${next}px`;
+  }, CLOSE_AFTER_MS);
+  return () => clearTimeout(id);
+}
 
 export function Roll({
   children,
@@ -49,55 +106,18 @@ export function Roll({
   className,
   style,
 }: RollProps) {
-  const reduced = useReducedMotion();
+  const motionOff = useMotionOff();
   const [view, setView] = useState(() => settled(children));
   const mid = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLSpanElement>(null);
-  const [measuredSide, setMeasuredSide] = useState<"start" | "end">("start");
+  const [measuredSide, setMeasuredSide] = useState<Side>("start");
   const side = align ?? measuredSide;
   useLayoutEffect(() => {
-    if (align) return;
-    const el = root.current;
-    if (!el?.parentElement) return;
-    let box: HTMLElement = el;
-    while (
-      box.parentElement &&
-      box.parentElement.childElementCount === 1 &&
-      Math.abs(
-        box.parentElement.getBoundingClientRect().width - box.getBoundingClientRect().width,
-      ) < 1
-    )
-      box = box.parentElement;
-    const parent = box.parentElement;
-    if (!parent) return;
-    const p = getComputedStyle(parent);
-    const flex = /flex/.test(p.display) && p.flexDirection.startsWith("row");
-    const pushed = () => {
-      const prev = box.previousElementSibling;
-      const r = box.getBoundingClientRect();
-      const pr = parent.getBoundingClientRect();
-      const flush =
-        Math.abs(
-          pr.right -
-            Number.parseFloat(p.paddingRight) -
-            Number.parseFloat(p.borderRightWidth) -
-            r.right,
-        ) < 1;
-      const slack = prev
-        ? r.left - prev.getBoundingClientRect().right - (Number.parseFloat(p.columnGap) || 0)
-        : 0;
-      return flush && slack > 1;
-    };
-    const end =
-      /right|end/.test(getComputedStyle(el).textAlign) ||
-      (flex &&
-        box === parent.lastElementChild &&
-        (/space-between|flex-end|^end/.test(p.justifyContent) || pushed()));
-    setMeasuredSide(end ? "end" : "start");
+    if (!align && root.current) setMeasuredSide(pinnedSideOf(root.current));
   }, [align]);
-  if (reduced && (view.key !== 0 || view.text !== children)) setView(settled(children));
+  if (motionOff && (view.key !== 0 || view.text !== children)) setView(settled(children));
   useEffect(() => {
-    if (reduced || view.text === children) return;
+    if (motionOff || view.text === children) return;
     const a = view.text;
     const b = children;
     let head = 0;
@@ -124,13 +144,16 @@ export function Roll({
       old: a.slice(head, a.length - tail),
       key: view.key + 1,
       numeric,
-      from: rootWidthOf(root.current, mid.current),
+      widthBefore: rootWidthOf(root.current, mid.current),
     });
-  }, [children, reduced, view.text, view.key]);
+  }, [children, motionOff, view.text, view.key]);
   useEffect(() => {
     if (!view.old) return;
     const key = view.key;
-    const id = setTimeout(() => setView((v) => (v.key === key ? { ...v, old: "" } : v)), 700);
+    const id = setTimeout(
+      () => setView((v) => (v.key === key ? { ...v, old: "" } : v)),
+      OLD_TEXT_GONE_MS,
+    );
     return () => clearTimeout(id);
   }, [view.key, view.old]);
   useLayoutEffect(() => {
@@ -138,33 +161,20 @@ export function Roll({
     const live = el?.querySelector<HTMLElement>("[data-live]");
     const out = el?.querySelector<HTMLElement>("[data-out]");
     if (!el || !live) return;
-    if (reduced || view.key === 0) {
+    if (motionOff || view.key === 0) {
       el.style.transition = "none";
       el.style.width = "";
       return;
     }
+    const unchangedTextWidth = rootWidthOf(root.current, el) - widthOf(el);
+    const oldWidth = out ? widthOf(out) : 0;
+    const start =
+      view.widthBefore === null ? oldWidth : Math.max(0, view.widthBefore - unchangedTextWidth);
     const next = widthOf(live);
-    const affixes = rootWidthOf(root.current, el) - widthOf(el);
-    const previous = view.from;
-    let start = out ? widthOf(out) : 0;
-    if (previous !== null) start = Math.max(0, previous - affixes);
-    el.style.transition = "none";
-    el.style.width = `${start}px`;
-    void el.offsetWidth;
-    el.style.transition = "";
-    if (variant === "fade") {
-      el.style.width = `${next}px`;
-      return;
-    }
-    const widest = Math.max(next, start, out ? widthOf(out) : 0);
-    el.style.width = `${widest}px`;
-    if (widest === next) return;
-    const id = setTimeout(() => {
-      el.style.width = `${next}px`;
-    }, 360);
-    return () => clearTimeout(id);
-  }, [view.key, view.from, reduced, variant]);
-  const { text, head, tail, old, key, numeric } = reduced ? settled(children) : view;
+    const widest = variant === "fade" ? next : Math.max(next, start, oldWidth);
+    return animateSwapWidth(el, { start, widest, next });
+  }, [view.key, view.widthBefore, motionOff, variant]);
+  const { text, head, tail, old, key, numeric } = view;
   const now = text.slice(head, text.length - tail);
   const units = numeric ? [...now] : now.split(/(?<=\s)/);
   let live: ReactNode = now;

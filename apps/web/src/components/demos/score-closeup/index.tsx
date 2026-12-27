@@ -65,10 +65,10 @@ const BELOW: readonly Row[] = [
 const HIT = 2;
 
 function starAt(p: Point, a: Act<S>): number | null {
-  const scale = a.rect("star-1").width / 20;
+  const scale = a.drawnRect("star-1").width / 20;
   const reach = HIT * scale;
   for (const n of STARS) {
-    const r = a.rect(`star-${n}`);
+    const r = a.drawnRect(`star-${n}`);
     if (
       p.x >= r.x - reach &&
       p.x < r.x + r.width + reach &&
@@ -83,7 +83,7 @@ function starAt(p: Point, a: Act<S>): number | null {
 
 async function script(a: Act<S>): Promise<void> {
   const track = (p: Point) => {
-    a.put({ preview: starAt(p, a) });
+    a.setWithoutWaiting({ preview: starAt(p, a) });
   };
   const level = (e: number, from: Point, to: Point): Point => ({
     x: from.x + (to.x - from.x) * e,
@@ -91,15 +91,13 @@ async function script(a: Act<S>): Promise<void> {
   });
 
   await a.wait(1000);
-  a.mark("open");
   await a.moveCursor({ at: "score", x: 0.3, y: 0.6 });
   await a.wait(140);
   await a.click({ at: "score", x: 0.3, y: 0.6 });
-  a.put({ open: true });
+  a.setWithoutWaiting({ open: true });
   await a.wait(650);
   await a.moveCursor({ at: "star-1", x: 0.5, y: 0.6 }, { duration: 560, onMove: track });
   await a.wait(220);
-  a.mark("sweep");
   await a.moveCursor(
     { at: "star-10", x: 0.5, y: 0.6 },
     { duration: 1500, path: level, onMove: track },
@@ -107,9 +105,8 @@ async function script(a: Act<S>): Promise<void> {
   await a.wait(320);
   await a.moveCursor({ at: `star-${PICK}`, x: 0.5, y: 0.6 }, { duration: 360, onMove: track });
   await a.wait(260);
-  a.mark("score");
   await a.click({ at: `star-${PICK}`, x: 0.5, y: 0.6 });
-  a.put({ score: PICK });
+  a.setWithoutWaiting({ score: PICK });
   await a.wait(500);
   await a.moveCursor("rest", { duration: 800, onMove: track });
   await a.wait(2600);

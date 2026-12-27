@@ -37,6 +37,8 @@ export function Window({ url, title, body, className, children, ...rest }: Windo
   );
 }
 
+const SHORTEST_TEXT_LINE_ASPECT = 3;
+
 const INK = [
   "var(--ss-ink-1)",
   "var(--ss-ink-2)",
@@ -53,12 +55,12 @@ export interface BarProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 export function Bar({ w, h = 6, tone = 3, r = 2, className, style, ...rest }: BarProps) {
-  const gives = isPx(w) && w > h * 3;
+  const isTextLine = isPx(w) && w > h * SHORTEST_TEXT_LINE_ASPECT;
   return (
     <span
       {...rest}
       className={`ss-bar${className ? ` ${className}` : ""}`}
-      data-shrink={gives || undefined}
+      data-text-line={isTextLine || undefined}
       style={{ width: w, height: h, borderRadius: r, background: INK[tone - 1], ...style }}
     />
   );

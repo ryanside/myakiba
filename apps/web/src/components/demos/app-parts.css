@@ -1,3 +1,7 @@
+.mk-steady-text {
+  will-change: transform;
+}
+
 .mk-app-cell {
   min-width: 0;
   padding: 0 12px;

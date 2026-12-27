@@ -107,7 +107,6 @@
     padding: 16px 32px 0;
     opacity: 0;
     transform: translateY(8px);
-    will-change: transform;
     transition:
       opacity 0.2s ease,
       transform 0.2s ease;
@@ -494,7 +493,6 @@
       0 4px 12px -4px rgb(0 0 0 / 0.08);
     opacity: 0;
     transform: scale(0.98);
-    will-change: transform;
     pointer-events: none;
     transition:
       opacity 0.14s ease,

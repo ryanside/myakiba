@@ -89,30 +89,27 @@ const initial: S = { scope: "Orders", bar: null, scroll: 0 };
 export async function script(a: Act<S>): Promise<void> {
   await a.wait(1100);
   if (a.layout === "wide") {
-    a.mark("read");
     for (const bar of [FIRST, SECOND]) {
       await a.moveCursor({ at: `bar-${bar}`, x: 0.5, y: 0.45 }, { duration: 800 });
-      a.put({ bar });
+      a.setWithoutWaiting({ bar });
       await a.wait(900);
     }
   }
-  a.put({ bar: null });
+  a.setWithoutWaiting({ bar: null });
   if (a.layout === "wide") {
     await a.moveCursor({ x: 560, y: 420 }, { duration: 620 });
-    a.mark("scroll");
-    a.put({ scroll: SCROLL });
+    a.setWithoutWaiting({ scroll: SCROLL });
     await a.wait(3400);
-    a.put({ scroll: 0 });
+    a.setWithoutWaiting({ scroll: 0 });
     await a.wait(900);
   } else {
     await a.wait(1400);
   }
   for (const scope of ["Collection", "Orders"] as const) {
-    a.mark(scope);
     await a.moveCursor({ at: `tab-${scope}`, x: 0.6, y: 0.62 }, { duration: 800 });
     await a.wait(140);
     await a.click();
-    a.put({ scope });
+    a.setWithoutWaiting({ scope });
     await a.wait(scope === "Collection" ? 2600 : 500);
   }
   await a.moveCursor(REST[a.layout], { duration: 700 });
