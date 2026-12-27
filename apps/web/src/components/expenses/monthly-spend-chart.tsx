@@ -70,9 +70,13 @@ function YearDoor({
   const y = Number(label.y);
   const pitch = Number(label.width) / visibleTicksCount;
   const step = Math.ceil(DOOR_WIDTH / pitch) || 1;
-  const undrawn = (visibleTicksCount - 1 - index) % step !== 0;
-  const roomRight = pitch * (visibleTicksCount - index - 0.5) + CHART_MARGIN - 1;
-  const centre = Math.max(DOOR_WIDTH / 2 + 1, Math.min(x, x + roomRight - DOOR_WIDTH / 2));
+  const yearsAfter = visibleTicksCount - 1 - index;
+  const undrawn = yearsAfter % step !== 0;
+  const roomRight = pitch * (yearsAfter + 0.5) + CHART_MARGIN - 1;
+  const centreInsideChart = Math.max(
+    DOOR_WIDTH / 2 + 1,
+    Math.min(x, x + roomRight - DOOR_WIDTH / 2),
+  );
   return (
     <g
       role="button"
@@ -90,7 +94,7 @@ function YearDoor({
       }}
     >
       <rect
-        x={centre - DOOR_WIDTH / 2}
+        x={centreInsideChart - DOOR_WIDTH / 2}
         y={y - 7}
         width={DOOR_WIDTH}
         height={22}
@@ -100,7 +104,7 @@ function YearDoor({
       />
       <Text
         {...label}
-        x={centre}
+        x={centreInsideChart}
         className={cn(
           label.className,
           undrawn && "opacity-0",

@@ -32,9 +32,9 @@ import * as z from "zod";
 
 const DEFAULT_BAR_RADIUS = 2;
 const LOADING_BAR_DATA_KEY = "loading";
-const LOADING_ANIMATION_DURATION = 2000;
-const BAR_GROW_DURATION = 0.5;
-const BAR_STAGGER = 0.05;
+const LOADING_ANIMATION_MS = 2000;
+const BAR_GROW_MS = 500;
+const BAR_STAGGER_MS = 50;
 const REVEAL_EASE: [number, number, number, number] = [0, 0.7, 0.5, 1];
 
 type BarChartContextValue = {
@@ -280,14 +280,13 @@ const CustomBar = (props: CustomBarProps) => {
 const getBarGrowAnimation = (index: number, dataLength: number, introStartedAt: number) => {
   if (index < 0 || dataLength <= 0) return null;
 
-  const startMs = index * BAR_STAGGER * 1000;
-  const durationMs = BAR_GROW_DURATION * 1000;
-  const endMs = startMs + durationMs;
+  const startMs = index * BAR_STAGGER_MS;
+  const endMs = startMs + BAR_GROW_MS;
   const elapsed = Date.now() - introStartedAt;
 
   if (elapsed >= endMs) return null;
 
-  const from = elapsed <= startMs ? 0 : (elapsed - startMs) / durationMs;
+  const from = elapsed <= startMs ? 0 : (elapsed - startMs) / BAR_GROW_MS;
   const transition = {
     duration: (endMs - Math.max(elapsed, startMs)) / 1000,
     ease: REVEAL_EASE,
@@ -409,6 +408,7 @@ const LoadingBarPattern = ({
 
   const patternWidth = 3;
   const startX = -1;
+  const exitX = 1;
   const endX = 2;
 
   const lastXRef = useRef(startX);
@@ -441,7 +441,7 @@ const LoadingBarPattern = ({
             initial={{ x: startX }}
             animate={{ x: endX }}
             transition={{
-              duration: LOADING_ANIMATION_DURATION / 1000,
+              duration: LOADING_ANIMATION_MS / 1000,
               ease: "linear",
               repeat: Infinity,
               repeatType: "loop",
@@ -451,7 +451,7 @@ const LoadingBarPattern = ({
               const xValue = latestX.success ? latestX.data : startX;
               const lastX = lastXRef.current;
 
-              if (xValue >= 1 && lastX < 1) {
+              if (xValue >= exitX && lastX < exitX) {
                 onShimmerExit();
               }
 
