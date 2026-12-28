@@ -33,7 +33,6 @@ const routeMatcherBans = [
     message: "Routes call serve(ctx, Orders.op, input). run() is for kernel tests.",
   },
 ];
-// Hooks, observers and options builders, new ones too. Types such as UseQueryResult stay allowed.
 const reactQueryBan = {
   regex: "^@tanstack/react-query$",
   importNamePattern: "^use|Observer$|^[a-z].*Options$",
@@ -41,18 +40,14 @@ const reactQueryBan = {
     "Read and write server data through a resource module in apps/web/src/data. Declare a new query family in apps/web/src/data/catalog.ts.",
 };
 const webTestCode = ["apps/web/src/**/*.test.ts", "apps/web/src/**/*.test.tsx"];
-// The react-query hook ban skips these web files. The other import bans still cover them.
 const webOutsideHookBan = [
   "apps/web/src/data/**",
-  // Replayed tests that stand in for a screen's reads. The replay copies each into
-  // revisions from before apps/web/src/data existed, so they call react-query directly.
   "apps/web/src/components/dashboard/order-kanban.test.tsx",
   "apps/web/src/components/dashboard/order-kanban-rollback.test.tsx",
   "apps/web/src/hooks/use-wishlist.test.tsx",
 ];
 const dbClientOwners = ["apps/server/src/domain/kernel.ts", "packages/auth/src/server.ts"];
 const testCode = ["**/*.test.ts", "**/*.test.tsx", "**/test/**"];
-// Tests create and read rows directly.
 const serverTests = ["apps/server/**/*.test.ts", "apps/server/test/**"];
 
 const otherTypeAwareRules = [
@@ -228,7 +223,6 @@ export default defineConfig({
       },
     },
     {
-      // Web tests may import test helpers, as testCode allows, but not react-query hooks.
       files: webTestCode,
       excludeFiles: webOutsideHookBan,
       rules: {
@@ -240,7 +234,6 @@ export default defineConfig({
     },
     {
       files: ["apps/server/src/**"],
-      // Window totals are only safe inside paginate, which re-reads an empty page past the end with one statement.
       excludeFiles: ["apps/server/src/domain/kernel.ts"],
       rules: { "myakiba/no-window-total": "warn" },
     },
