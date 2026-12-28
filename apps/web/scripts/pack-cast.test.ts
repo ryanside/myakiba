@@ -59,19 +59,22 @@ test("the page reads back every triangle that was packed", () => {
 
 test("the page can read the file it ships", async () => {
   const read = bodiesOf(new Uint8Array(await Bun.file(CAST).arrayBuffer()));
-  const items = [read(), read(), read()].map(finished).map(({ groups, indices, positions }) => {
-    const heights = positions.filter((_, i) => i % 3 === 1);
-    return {
-      parts: groups.length,
-      triangles: indices.length / 3,
-      low: Math.min(...heights).toFixed(2),
-      high: Math.max(...heights).toFixed(2),
-    };
-  });
+  const items = [read(), read(), read(), read()]
+    .map(finished)
+    .map(({ groups, indices, positions }) => {
+      const heights = positions.filter((_, i) => i % 3 === 1);
+      return {
+        parts: groups.length,
+        triangles: indices.length / 3,
+        low: Math.min(...heights).toFixed(2),
+        high: Math.max(...heights).toFixed(2),
+      };
+    });
 
   expect(items).toEqual([
     { parts: 22, triangles: 8681, low: "0.00", high: "1.00" },
     { parts: 35, triangles: 8031, low: "0.00", high: "0.94" },
     { parts: 48, triangles: 4919, low: "0.00", high: "1.00" },
+    { parts: 14, triangles: 2575, low: "0.00", high: "1.00" },
   ]);
 });
