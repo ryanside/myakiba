@@ -20,6 +20,16 @@ Enforced by: `apps/server/src/html-headers.test.ts` for the headers, `apps/web/s
 
 Enforced by: `apps/server/src/html-headers.test.ts` for which page gets the file, `apps/web/scripts/used-css.test.ts` for the styles it keeps, `apps/web/src/lib/app-styles.test.ts` for the wait, and the build for the markup's letters. That the first view matches the page, and the letters that only code or the 3D shelf writes, are judgment.
 
+## App fonts
+
+- `apps/web/scripts/fonts.py` cuts Inter and Orbitron from the `@fontsource-variable` packages into `apps/web/src/fonts/`, and its output is committed. The build does not cut fonts. In `apps/web`, run `pip install "fonttools[woff]==4.62.1"` and `python3 scripts/fonts.py`, and commit what changes.
+- Run it again after an update of a font package, for a weight under 400, a font axis or an OpenType feature that the script leaves out, such as `slashed-zero`, or to move a character between files. New text needs no run: every character the packages have is in one of the files.
+- Each font has a core file, which `index.html` preloads, and files that a browser fetches only for a character in their `unicode-range`. Letters that kern with each other stay in one file, or the space between them changes.
+- After a run, compare screenshots with the old fonts on macOS in Chrome, Firefox and Safari. macOS fits letters to whole pixels by glyph names, the letters X and o, and the font's bounds, which font tools drop, so text can turn softer with the same outlines.
+- Both fonts allow cut copies under the SIL Open Font License, which reserves the name Orbitron, so the script renames that font inside its files. The name in CSS stays.
+
+Enforced by: `apps/web/src/fonts/fonts.test.ts` for the package versions and the light weights. The rest is judgment.
+
 ## Page tags
 
 - A public page takes its tags for search engines and link previews from `pageTags` in `apps/web/src/lib/page-tags.ts`, with its own address. A tag marked `data-site` in the HTML describes the whole site and goes once a page with an address of its own shows, so every public page, the homepage too, sets all of its tags.
