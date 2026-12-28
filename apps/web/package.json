@@ -28,8 +28,6 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@elysiajs/eden": "^1.4.8",
-    "@fontsource-variable/inter": "^5.2.8",
-    "@fontsource-variable/orbitron": "^5.3.0",
     "@hugeicons/core-free-icons": "^4.0.0",
     "@hugeicons/react": "^1.1.6",
     "@marsidev/react-turnstile": "^1.6.0",
@@ -61,6 +59,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/orbitron": "^5.3.0",
     "@happy-dom/global-registrator": "^21.0.3",
     "@mdx-js/rollup": "^3.1.1",
     "@myakiba/config": "workspace:*",

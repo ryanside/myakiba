@@ -1,4 +1,4 @@
-import "@fontsource-variable/inter/opsz.css";
+import "@/fonts/fonts.css";
 import "./sentence.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
