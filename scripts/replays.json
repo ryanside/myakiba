@@ -6343,6 +6343,15 @@
         "film.mjs --slow stretches the script's time",
         "film.mjs --dark shows any stage in its dark theme"
       ]
+    },
+    {
+      "fix": "49099abb85ee4fde4ba13d8130b2c35188dd9fe6",
+      "bug": "A demo that left the screen and returned at once lost the press or drag its new run had started.",
+      "test": "apps/web/src/components/stageshow/kit/stage-restart.test.tsx",
+      "fixed": [
+        "a demo that leaves the screen and returns at once keeps the press its new run started",
+        "a demo that leaves the screen and returns at once keeps the drag its new run started"
+      ]
     }
   ]
 }
