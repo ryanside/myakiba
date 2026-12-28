@@ -18,7 +18,7 @@ type Item = { readonly dark: string; readonly light: string; readonly height: nu
 const WIDTH = 320;
 const ITEMS: ReadonlyMap<string, Item> = new Map([
   ["how-it-works", { dark: howItWorksDark, light: howItWorksLight, height: 352 }],
-  ["collection", { dark: collectionDark, light: collectionLight, height: 373 }],
+  ["collection", { dark: collectionDark, light: collectionLight, height: 372 }],
   ["orders", { dark: ordersDark, light: ordersLight, height: 217 }],
   ["expenses", { dark: expensesDark, light: expensesLight, height: 353 }],
   ["releases", { dark: releasesDark, light: releasesLight, height: 375 }],
