@@ -3014,7 +3014,9 @@
       "fix": "a232655ea4044f5b9902fd934cd35dbe27c6cfe3",
       "bug": "The Collection's Sort menu lacked Release and showed the raw name releaseDate",
       "test": "apps/web/src/components/toolbar-search-reset.test.tsx",
-      "fixed": ["Collection sorted by its Release column names that column in the Sort menu"]
+      "fixed": ["Collection sorted by its Release column names that column in the Sort menu"],
+      "testAt": "a232655ea4044f5b9902fd934cd35dbe27c6cfe3",
+      "reason": "The test at the head imports a name that came after this fix, so it cannot load against it."
     },
     {
       "fix": "178dffc4282d06e8da78088d65e9270cbc69a130",
