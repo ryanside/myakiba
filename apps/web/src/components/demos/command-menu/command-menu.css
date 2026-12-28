@@ -2,12 +2,6 @@
    opens. Anatomy from components/command/app-command.tsx, ui/command.tsx,
    ui/dialog.tsx, the (app) route's header and orders/order-hero.tsx. */
 
-@property --mk-command-menu-fade {
-  syntax: "<length-percentage>";
-  inherits: false;
-  initial-value: 0px;
-}
-
 .mk-command-menu {
   & .ss-stage {
     overflow: hidden;

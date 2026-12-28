@@ -22,3 +22,11 @@
   --mk-shipped: var(--color-violet-500);
   --mk-owned: var(--success);
 }
+
+/* The browser restyles a whole page that a stylesheet with a registered
+   property joins later, so the command menu's stands here. */
+@property --mk-command-menu-fade {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
