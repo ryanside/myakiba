@@ -22,8 +22,9 @@ type Release = NonNullable<AddItem["latestRelease"]>;
 export type RowRelease = AddItem["latestRelease"] | undefined;
 
 /**
- * The release each row saves with: its choice, else the Item's latest. Only a row that chose another
- * release than the latest reads anything, so a hundred untouched rows make no request.
+ * The release each row saves with: its choice, else the Item's latest. A row with no choice reads
+ * nothing, so a hundred untouched rows make no request. After a reload a choice is read beside its
+ * Item, not after it, so an older release shows sooner.
  */
 export function useRowReleases(
   rows: readonly DraftRow[],
