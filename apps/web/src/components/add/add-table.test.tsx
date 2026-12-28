@@ -209,6 +209,28 @@ test("Price sorts by what each row will save, and a row with no fields stays on 
   expect(rowOrder()).toEqual(["gone00000001", "miku00000001", "rem000000001"]);
 });
 
+test("under a sort by Price, a chosen release that loads puts its row where its price belongs", async () => {
+  const chosen = { ...YEN_RELEASE, itemId: "miku00000001", price: 4000, priceCurrency: "USD" };
+  server.releases.set("miku00000001", [chosen]);
+  let read = () => {};
+  server.releasesGate = new Promise<void>((resolve) => {
+    read = resolve;
+  });
+  seedItems(item("rem000000001", { title: "Rem" }));
+  seedDraft([
+    { itemId: "rem000000001", overrides: { price: "45" }, selected: true },
+    { itemId: "miku00000001", overrides: { releaseId: chosen.id }, selected: true },
+  ]);
+  const user = userEvent.setup();
+  openAddPage("/add?to=collection");
+  await screen.findByRole("checkbox", { name: "Select Miku" });
+  await sortBy(user, "Price");
+  expect(rowOrder()).toEqual(["rem000000001", "miku00000001"]);
+
+  read();
+  await waitFor(() => expect(rowOrder()).toEqual(["miku00000001", "rem000000001"]));
+});
+
 test("an edit under a sort keeps the row where it is, with focus in it", async () => {
   seedItems(item("rem000000001", { title: "Rem" }));
   draft("miku00000001", "rem000000001");

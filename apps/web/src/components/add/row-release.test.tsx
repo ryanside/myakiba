@@ -86,16 +86,11 @@ test("a row drops a chosen release its Item no longer has, and saves as a fresh 
   await addsWithNoChosenRelease(user);
 });
 
-test("a row drops its chosen release when a pick refreshes its Item and deletes that release", async () => {
-  server.releases.set(ITEM_ID, [gone, latest]);
-  const extension = loadExtension({});
-  const user = userEvent.setup();
-  openAddPage("/add?to=collection");
-  await user.click(await screen.findByRole("button", { name: "Details for Hatsune Miku" }));
-  await waitFor(() => expect(releaseControl().textContent).toContain("05/01/2026"));
-  expect(storedChoices()).toEqual([GONE_RELEASE]);
-
-  server.releases.set(ITEM_ID, [latest]);
+async function pickRefreshesItem(
+  extension: ReturnType<typeof loadExtension>,
+  left: readonly (typeof gone | typeof latest)[],
+) {
+  server.releases.set(ITEM_ID, left);
   server.uploadAnswer = async (mfcItemId) => ({
     data: {
       saved: "refreshed",
@@ -111,6 +106,33 @@ test("a row drops its chosen release when a pick refreshes its Item and deletes 
     window.dispatchEvent(new Event("focus"));
   });
   await waitFor(() => expect(server.uploads).toEqual([MFC_ID]));
+}
+
+test("a row drops its chosen release when a pick refreshes its Item and deletes that release", async () => {
+  server.releases.set(ITEM_ID, [gone, latest]);
+  const extension = loadExtension({});
+  const user = userEvent.setup();
+  openAddPage("/add?to=collection");
+  await user.click(await screen.findByRole("button", { name: "Details for Hatsune Miku" }));
+  await waitFor(() => expect(releaseControl().textContent).toContain("05/01/2026"));
+  expect(storedChoices()).toEqual([GONE_RELEASE]);
+
+  await pickRefreshesItem(extension, [latest]);
+
+  await addsWithNoChosenRelease(user);
+});
+
+test("a row that chose its Item's latest release drops it once a pick deletes it, though the Item fails to reload", async () => {
+  seedDraft([{ itemId: ITEM_ID, overrides: { releaseId: LATEST_RELEASE }, selected: true }]);
+  server.releases.set(ITEM_ID, [gone, latest]);
+  const extension = loadExtension({});
+  const user = userEvent.setup();
+  openAddPage("/add?to=collection");
+  await user.click(await screen.findByRole("button", { name: "Details for Hatsune Miku" }));
+  await waitFor(() => expect(releaseControl().textContent).toContain("01/15/2027"));
+
+  server.itemsFailure = refused(503, "down");
+  await pickRefreshesItem(extension, [gone]);
 
   await addsWithNoChosenRelease(user);
 });
