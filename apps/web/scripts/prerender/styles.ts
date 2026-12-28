@@ -31,32 +31,54 @@ async function firstFont(family: string, file: string, weights: string, range = 
   return `@font-face{font-family:"${family}";font-weight:${weights};src:url(data:font/woff2;base64,${font}) format("woff2")${range}}`;
 }
 
-/**
- * A browser paints a page that is still arriving, so what stands beside or under a part that has not come waits
- * for it. Firefox and Safari would take a reader who has scrolled somewhere else as React replaces the markup,
- * so the page keeps no anchor until then.
- */
-const FIRST_VIEW = `
-@font-face{font-family:"Inter First";font-weight:400 600;src:local("Helvetica"),local("Segoe UI"),local("Roboto");unicode-range:U+1D55}
-html[data-first-view]:not([data-taken-over]){overflow-anchor:none}
-html[data-first-view]:not([data-full-fonts]){--font-sans:"Inter First","Inter Rest",ui-sans-serif,system-ui,sans-serif;--font-orbitron:"Orbitron First",ui-sans-serif,sans-serif}
-html[data-first-view=Chrome] [data-for]:not([data-for=Chrome]),html[data-first-view=Firefox] [data-for]:not([data-for=Firefox]),html:not([data-first-view=Chrome],[data-first-view=Firefox]) [data-for]:not([data-for=other]){display:none}
-@media (width<768px){.home-hero-wall>div:not([class]){aspect-ratio:1.36;max-width:32rem;margin-inline:auto;background:var(--home-shelf) center/100% 100% no-repeat}}
-@media (768px<=width<1024px){.home-hero-wall>div:not([class]){height:20rem;background:var(--home-strip) calc(var(--home-gutter) - 20rem*.15/2.56) 0/calc(20rem*8.28/2.56) 20rem no-repeat}}
-html[data-first-view] .home-page .animate-appear{animation:none}
-html[data-first-view] .home-hero-words>[data-phase]{min-height:round(up,2.8em,1px)}
-html[data-first-view] .home-nav:not(:has(+main)) .home-nav-end{visibility:hidden}
-html[data-first-view] .home-hero:not(:has(>.home-hero-wall))>.home-hero-app{display:none}
-html[data-first-view] .home-hero-app [role=img]{container-type:inline-size}
-html[data-first-view] .home-hero-app [role=img]>[style*="visibility:hidden"]{visibility:visible!important;transform:scale(tan(atan2(100cqw,1440px)))!important}
-`.replaceAll("\n", "");
+const HOLD_NO_SCROLL_ANCHOR_UNTIL_REACT =
+  "html[data-first-view]:not([data-taken-over]){overflow-anchor:none}";
 
-/**
- * For a bold text the browser picks the first face over the full font, so app-styles.ts takes it out again. A
- * browser fetches the second only when the page shows a letter that the first letters lack.
- */
-export const shelfLetters = (file: string, full: string) =>
-  `<style data-first-letters>@font-face{font-family:"Inter Variable";font-weight:600 800;src:url(/${file}) format("woff2")}@font-face{font-family:"Inter Rest";font-weight:100 900;src:url(/${full}) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}</style>`;
+const GREETING_MARK_FROM_THE_SYSTEM_FONT = `@font-face{font-family:"Inter First";font-weight:400 600;src:local("Helvetica"),local("Segoe UI"),local("Roboto");unicode-range:U+1D55}`;
+
+const FIRST_FONTS_UNTIL_FULL_FONTS = `html[data-first-view]:not([data-full-fonts]){--font-sans:"Inter First","Inter Rest",ui-sans-serif,system-ui,sans-serif;--font-orbitron:"Orbitron First",ui-sans-serif,sans-serif}`;
+
+const ONLY_THIS_BROWSERS_BUTTON =
+  "html[data-first-view=Chrome] [data-for]:not([data-for=Chrome]),html[data-first-view=Firefox] [data-for]:not([data-for=Firefox]),html:not([data-first-view=Chrome],[data-first-view=Firefox]) [data-for]:not([data-for=other]){display:none}";
+
+const PICTURE_OF_THE_3D_SHELF = [
+  "@media (width<768px){.home-hero-wall>div:not([class]){aspect-ratio:1.36;max-width:32rem;margin-inline:auto;background:var(--home-shelf) center/100% 100% no-repeat}}",
+  "@media (768px<=width<1024px){.home-hero-wall>div:not([class]){height:20rem;background:var(--home-strip) calc(var(--home-gutter) - 20rem*.15/2.56) 0/calc(20rem*8.28/2.56) 20rem no-repeat}}",
+].join("");
+
+const HEADLINE_AT_REST = [
+  "html[data-first-view] .home-page .animate-appear{animation:none}",
+  "html[data-first-view] .home-hero-words>[data-phase]{min-height:round(up,2.8em,1px)}",
+].join("");
+
+const HIDE_UNTIL_THE_NEXT_PART_ARRIVES = [
+  "html[data-first-view] .home-nav:not(:has(+main)) .home-nav-end{visibility:hidden}",
+  "html[data-first-view] .home-hero:not(:has(>.home-hero-wall))>.home-hero-app{display:none}",
+].join("");
+
+const DASHBOARD_SCALED_WITHOUT_REACT = [
+  "html[data-first-view] .home-hero-app [role=img]{container-type:inline-size}",
+  'html[data-first-view] .home-hero-app [role=img]>[style*="visibility:hidden"]{visibility:visible!important;transform:scale(tan(atan2(100cqw,1440px)))!important}',
+].join("");
+
+const FIRST_VIEW = [
+  GREETING_MARK_FROM_THE_SYSTEM_FONT,
+  HOLD_NO_SCROLL_ANCHOR_UNTIL_REACT,
+  FIRST_FONTS_UNTIL_FULL_FONTS,
+  ONLY_THIS_BROWSERS_BUTTON,
+  PICTURE_OF_THE_3D_SHELF,
+  HEADLINE_AT_REST,
+  HIDE_UNTIL_THE_NEXT_PART_ARRIVES,
+  DASHBOARD_SCALED_WITHOUT_REACT,
+].join("");
+
+const droppedOnceFullFontsLoad = (css: string) => `<style data-first-letters>${css}</style>`;
+
+export function fontsOfTheShelfAndOfMissingLetters(shelf: string, full: string): string {
+  const shelfInPlaceOfFullFont = `@font-face{font-family:"Inter Variable";font-weight:600 800;src:url(/${shelf}) format("woff2")}`;
+  const lettersNoFirstFontHas = `@font-face{font-family:"Inter Rest";font-weight:100 900;src:url(/${full}) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}`;
+  return droppedOnceFullFontsLoad(shelfInPlaceOfFullFont + lettersNoFirstFontHas);
+}
 
 export async function firstStyles(html: string, css: string): Promise<string> {
   await checkLetters(html);
@@ -64,7 +86,7 @@ export async function firstStyles(html: string, css: string): Promise<string> {
     firstFont("Inter First", "inter-first.woff2", "400 600"),
     firstFont(
       "Inter First",
-      "inter-marks-first.woff2",
+      "inter-greeting-marks-first.woff2",
       "400 600",
       ";unicode-range:U+02C2-02C3,U+02F6",
     ),
@@ -72,7 +94,7 @@ export async function firstStyles(html: string, css: string): Promise<string> {
   ]);
   const page = pageOfMarkup(`<html class="dark light" lang="en"><body>${html}`);
   const used = usedCss(css, page, { readers: html + FIRST_VIEW, atRest: true });
-  return `<style data-first-letters>${fonts.join("")}${used}</style><style>${FIRST_VIEW}</style>`;
+  return `${droppedOnceFullFontsLoad(fonts.join("") + used)}<style>${FIRST_VIEW}</style>`;
 }
 
 export async function homeStyles(entry: Files, home: Files): Promise<string> {

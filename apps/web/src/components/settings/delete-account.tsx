@@ -8,7 +8,11 @@ import { isStaleSignIn, settings } from "@/data/resources/settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { StatusButton, formSubmitStatus, useButtonStatus } from "@/components/ui/status-button";
+import {
+  StatusButton,
+  loadingWhileSubmitting,
+  useButtonStatus,
+} from "@/components/ui/status-button";
 import { FieldError } from "@/components/ui/field";
 import {
   Dialog,
@@ -169,7 +173,7 @@ export function DeleteAccount() {
                     <StatusButton
                       type="submit"
                       variant="destructive"
-                      status={formSubmitStatus(status, state.isSubmitting)}
+                      status={loadingWhileSubmitting(status, state.isSubmitting)}
                       disabled={!state.canSubmit}
                     >
                       Delete Account Permanently

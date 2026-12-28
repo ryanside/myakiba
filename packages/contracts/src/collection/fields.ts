@@ -3,7 +3,6 @@ import { countSchema } from "../add/schema";
 import { ORDER_STATUSES, CONDITIONS, SHIPPING_METHODS } from "../shared/constants";
 import { WRITE_LIMITS } from "../shared/write-limits";
 
-/** The value a client may write to each field of a Collection Item. */
 export const COLLECTION_FIELD = {
   status: z.enum(ORDER_STATUSES),
   count: countSchema,

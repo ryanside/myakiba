@@ -4,6 +4,7 @@ import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
+import { USERNAME_LENGTH } from "@/components/auth/username-length";
 import { Input } from "@/components/ui/input";
 import { StatusButton, useButtonStatus } from "@/components/ui/status-button";
 import { toast } from "@/components/ui/toast";
@@ -23,10 +24,10 @@ type UsernameCheck =
   | { readonly kind: "taken" }
   | { readonly kind: "failed"; readonly message: string };
 
-// The server lowercases usernames and allows 3 to 30 of these characters.
 function usernameProblem(username: string): string | null {
-  if (username.length < 3) return "Use at least 3 characters";
-  if (username.length > 30) return "Use 30 characters or fewer";
+  const { min, max } = USERNAME_LENGTH;
+  if (username.length < min) return `Use at least ${min} characters`;
+  if (username.length > max) return `Use ${max} characters or fewer`;
   if (!/^[a-z0-9_.]+$/.test(username)) return "Use only letters, numbers, dots and underscores";
   return null;
 }
@@ -84,8 +85,8 @@ export function Profile({ user }: { user: User }) {
   const updateUser = useResourceMutation(settings.updateUser);
 
   const save = async () => {
-    // After a check that got no answer, the server checks the username as it saves.
-    if (check.kind !== "available" && check.kind !== "failed") {
+    const serverCanDecide = check.kind === "available" || check.kind === "failed";
+    if (!serverCanDecide) {
       inputRef.current?.focus();
       return;
     }

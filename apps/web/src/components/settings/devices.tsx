@@ -22,7 +22,7 @@ const DEVICE_ICONS = {
   tablet: Tablet01Icon,
 } as const satisfies Record<DeviceKind, IconSvgElement>;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const SESSION_RENEWAL_MS = 24 * 60 * 60 * 1000;
 
 type DeviceSession = Extract<DevicesResult, { kind: "listed" }>["sessions"][number];
 
@@ -88,9 +88,8 @@ export function Devices({ dateFormat }: { readonly dateFormat: DateFormat }) {
   );
 }
 
-// The server renews a session at most once a day, so its last update dates activity to the day.
 function lastActive(updatedAt: Date): string {
-  return Date.now() - updatedAt.getTime() < DAY_MS
+  return Date.now() - updatedAt.getTime() < SESSION_RENEWAL_MS
     ? "Active in the last day"
     : `Last active ${formatRelativeTimeToNow(updatedAt)}`;
 }

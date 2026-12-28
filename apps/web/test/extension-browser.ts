@@ -38,14 +38,12 @@ await mock.module("@/lib/extension-listings", () => ({
   EXTENSION_LISTINGS: listings,
 }));
 
-/** Lists the extension in these stores, and leaves every other store reviewing it. */
 export function listIn(...stores: readonly ExtensionStore[]) {
   for (const store of STORES) {
     listings[store] = stores.includes(store) ? LISTING_URLS[store] : null;
   }
 }
 
-// The stores' extension runs on this site alone.
 window.happyDOM.setURL("https://myakiba.app/");
 
 export function browseWith(userAgent: string) {

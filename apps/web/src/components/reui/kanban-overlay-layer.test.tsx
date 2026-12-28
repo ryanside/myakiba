@@ -20,7 +20,6 @@ afterEach(async () => {
 
 beforeAll(() => stubKanbanLayout(() => 100));
 
-// Dialog, sheet, popover, select and tooltip popups all use z-50.
 const DIALOG_LAYER = 50;
 
 function Board() {
@@ -45,7 +44,6 @@ function Board() {
   );
 }
 
-// happy-dom loads no stylesheet, so a Tailwind z-* class stands in where no inline z-index is set.
 function zIndexOf(node: Element): number {
   const inline = Number.parseInt(getComputedStyle(node).zIndex, 10);
   if (!Number.isNaN(inline)) return inline;
@@ -53,7 +51,6 @@ function zIndexOf(node: Element): number {
   return utility ? Number(utility[1]) : Number.NaN;
 }
 
-// The z-index of the outermost ancestor that sets one, which orders it in the root stacking context.
 function rootStackLevel(element: Element): number {
   let level = Number.NaN;
   let node: Element | null = element;

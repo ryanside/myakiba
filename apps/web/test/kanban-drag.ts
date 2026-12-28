@@ -51,10 +51,10 @@ const pass = (ms: number) =>
 
 export const frame = () => pass(DRAG_FRAME_MS);
 
+export const untilClicksLandAfterDrop = () => pass(CLICKS_SWALLOWED_MS);
+
 const pointer = { isPrimary: true, button: 0, pointerId: 1 };
 
-// A test that times out keeps running its drag, and one that ends on a drop still swallows clicks.
-// Stop both before the next test renders.
 let dragAbort = new AbortController();
 let dragInFlight: Promise<unknown> = Promise.resolve();
 
@@ -62,7 +62,7 @@ export async function stopDrags(): Promise<void> {
   dragAbort.abort();
   await dragInFlight.catch(() => {});
   dragAbort = new AbortController();
-  await pass(CLICKS_SWALLOWED_MS);
+  await untilClicksLandAfterDrop();
 }
 
 function track<T>(step: Promise<T>): Promise<T> {

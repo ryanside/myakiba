@@ -39,7 +39,6 @@ const buttonVariants = cva(
   },
 );
 
-// CSS can't read an element's own width, and the press caps its travel in px (`press` in index.css).
 function handPressWidth(button: HTMLElement): void {
   button.style.setProperty("--press-width", String(button.offsetWidth));
 }

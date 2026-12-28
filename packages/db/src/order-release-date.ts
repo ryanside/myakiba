@@ -5,14 +5,6 @@ import type { Tx } from "./tx";
 
 const precisionRank = sql`CASE ${item_release.datePrecision} WHEN 'year' THEN 2 WHEN 'month' THEN 1 ELSE 0 END`;
 
-/**
- * Locks the Orders the matched Collection Items are in, then the items, each in id order, the
- * order every route that writes an Order and its items takes. It reads which Orders those are
- * before it holds the items, so when a locked item is in an Order it did not lock, it gives back
- * every lock it took and reads them again. The item moved there meanwhile, or the Order was deleted
- * before its lock and came back from Trash. It answers how many items it locked, since one that was
- * missing may come back from Trash before the caller writes.
- */
 export async function lockCollectionItemsAfterTheirOrders(
   tx: Tx,
   items: SQL | undefined,
@@ -48,8 +40,7 @@ export async function lockCollectionItemsAfterTheirOrders(
   }
 }
 
-/** Writes the Orders of these items, so a caller that found the items first locks them with lockCollectionItemsAfterTheirOrders. */
-export async function advanceOrderReleaseDatesForCollectionItems(
+export async function advanceReleaseDatesOfLockedOrders(
   tx: Tx,
   collectionItemIds: readonly string[],
 ): Promise<void> {

@@ -12,10 +12,6 @@ export type ButtonStatus = "idle" | "loading" | "success";
 
 export const DEFAULT_SUCCESS_DURATION = 1500;
 
-/**
- * Tracks the status of a button's async work. `run` only observes `work`: it returns what `work`
- * returns and rethrows what it throws. `succeeded` decides whether a resolved value shows success.
- */
 export function useButtonStatus({
   successDuration = DEFAULT_SUCCESS_DURATION,
 }: { successDuration?: number } = {}) {
@@ -28,7 +24,7 @@ export function useButtonStatus({
   }, [status, successDuration]);
 
   const run = useCallback(
-    async <T,>(work: () => Promise<T>, succeeded: (value: T) => boolean = () => true) => {
+    async <T,>(work: () => Promise<T>, showsSuccess: (value: T) => boolean = () => true) => {
       setStatus("loading");
       let value: T;
       try {
@@ -37,7 +33,7 @@ export function useButtonStatus({
         setStatus("idle");
         throw error;
       }
-      setStatus(succeeded(value) ? "success" : "idle");
+      setStatus(showsSuccess(value) ? "success" : "idle");
       return value;
     },
     [],
@@ -46,15 +42,9 @@ export function useButtonStatus({
   return { status, run } as const;
 }
 
-/** A `succeeded` for a button whose dialog closes on success, so the check never shows. */
-export const closesOnSuccess = (): boolean => false;
+export const neverShowsSuccess = (): boolean => false;
 
-/**
- * The status for a TanStack Form submit button. TanStack sets `isSubmitting` before `run` starts
- * and clears it after `run` settles, so the button shows loading across both gaps instead of
- * needing `disabled`, which would drop focus.
- */
-export function formSubmitStatus(status: ButtonStatus, isSubmitting: boolean): ButtonStatus {
+export function loadingWhileSubmitting(status: ButtonStatus, isSubmitting: boolean): ButtonStatus {
   return isSubmitting && status === "idle" ? "loading" : status;
 }
 
@@ -80,7 +70,6 @@ const successVariants: Variants = {
 
 type StatusButtonProps = React.ComponentProps<typeof Button> & {
   status: ButtonStatus;
-  /** Shown next to the check, e.g. "Saved" for a "Save" button. */
   successLabel?: ReactNode;
 };
 
@@ -92,8 +81,6 @@ export function StatusButton({
   onClick,
   ...props
 }: StatusButtonProps) {
-  // Not AnimatePresence with its animations skipped: a status that comes back before the next frame
-  // would keep the hidden look of the exit it skipped.
   const { reduce } = useMotionPreference();
   const isBusy = status !== "idle";
   const ignoresClicks = status === "loading" || (status === "success" && Boolean(disabled));

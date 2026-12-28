@@ -90,8 +90,6 @@ function collectionChild(element: HTMLElement): HTMLElement | null {
   return parent.hasAttribute("aria-busy") ? element : collectionChild(parent);
 }
 
-// Lays the tiles out in one row and places the drag overlay where its inline style puts it, so
-// the keyboard sensor can move from tile to tile.
 function stubRowLayout(): void {
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect(this: HTMLElement) {
     const overlay = this.closest<HTMLElement>('[style*="position: fixed"]');
@@ -139,7 +137,6 @@ function toPx(value: string): number {
   return arbitrary ? Number(arbitrary[1]) : Number(value) * 4;
 }
 
-// The value a utility takes at a breakpoint: its unprefixed class, overridden by the breakpoint's.
 function valueAt(element: Element, breakpoint: string, pattern: RegExp): number | undefined {
   let value: number | undefined;
   for (const variant of ["", breakpoint]) {

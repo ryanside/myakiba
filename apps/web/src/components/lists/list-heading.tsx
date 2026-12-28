@@ -26,7 +26,6 @@ export function ListHeading({
       setTruncated(lines.some((line) => line.scrollWidth > line.clientWidth));
     };
     const measureAfterFonts = async (): Promise<void> => {
-      // Inter swaps in after first paint and changes how much of a line fits.
       await document.fonts.ready;
       measure();
     };

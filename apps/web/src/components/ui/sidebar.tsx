@@ -46,6 +46,13 @@ function useSidebar() {
   return context;
 }
 
+function afterNextPaint(run: () => void): () => void {
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(run);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
 function SidebarProvider({
   defaultOpen = false,
   open: openProp,
@@ -84,15 +91,7 @@ function SidebarProvider({
 
   React.useEffect(() => {
     if (!instant) return;
-    // Two frames: the toggled width is painted before the transition comes back.
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => setInstant(false));
-    });
-    return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-    };
+    return afterNextPaint(() => setInstant(false));
   }, [instant]);
 
   const state = open ? "expanded" : "collapsed";

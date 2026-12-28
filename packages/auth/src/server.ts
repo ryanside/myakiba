@@ -19,6 +19,14 @@ import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { accessSessionStore } from "./session-store";
 import { sendAuthEmail } from "./send-auth-email";
 
+const SESSIONLESS_PASSWORD_AND_MAIL_ENDPOINTS = [
+  "/sign-up/email",
+  "/sign-in/email",
+  "/sign-in/username",
+  "/request-password-reset",
+  "/send-verification-email",
+];
+
 const resend = new Resend(env.RESEND_API_KEY);
 
 /** Better Auth leaves a user's name and image unbounded, and every session read loads them. */
@@ -43,7 +51,6 @@ const capProfileText = createAuthMiddleware(async (ctx) => {
   });
 });
 
-/** Every Better Auth route here that deletes a user through `internalAdapter.deleteUser`. */
 const USER_DELETION_PATHS: ReadonlySet<string> = new Set([
   "/delete-user",
   "/delete-user/callback",
@@ -160,14 +167,7 @@ export const auth = betterAuth({
     captcha({
       provider: "cloudflare-turnstile",
       secretKey: env.TURNSTILE_SECRET_KEY,
-      // Every endpoint that checks a password or sends mail without a session or a mailed token.
-      endpoints: [
-        "/sign-up/email",
-        "/sign-in/email",
-        "/sign-in/username",
-        "/request-password-reset",
-        "/send-verification-email",
-      ],
+      endpoints: SESSIONLESS_PASSWORD_AND_MAIL_ENDPOINTS,
     }),
     username(),
     emailHarmony({}),
@@ -223,15 +223,10 @@ export const auth = betterAuth({
   },
 });
 
-/** Whether a request carries a session cookie at all, valid or not. */
 export const hasSessionCookie = (headers: Headers): boolean => getSessionCookie(headers) !== null;
 
 type OpenAPISchema = Awaited<ReturnType<typeof auth.api.generateOpenAPISchema>>;
-type OpenAPIOperation = { tags?: string[] };
-// Intentionally loose: `better-auth` and `@elysiajs/openapi` describe OpenAPI
-// shapes that do not assign to each other, so the consumer re-assigns via
-// structural duck-typing.
-type OpenAPIPaths = Record<string, Record<string, OpenAPIOperation>>;
+type OpenAPIPaths = OpenAPISchema["paths"];
 type OpenAPIComponents = NonNullable<OpenAPISchema["components"]>;
 
 let schemaPromise: ReturnType<typeof auth.api.generateOpenAPISchema> | undefined;
@@ -242,14 +237,10 @@ export const OpenAPI = {
     const { paths } = await getSchema();
     const reference: OpenAPIPaths = Object.create(null);
 
-    for (const path of Object.keys(paths)) {
-      const key = prefix + path;
-      const pathItem = paths[path] as Record<string, OpenAPIOperation>;
-      reference[key] = pathItem;
+    for (const [path, pathItem] of Object.entries(paths)) {
+      reference[prefix + path] = pathItem;
 
-      for (const method of Object.keys(pathItem)) {
-        const operation = pathItem[method];
-
+      for (const operation of Object.values(pathItem)) {
         if (operation) operation.tags = ["Better Auth"];
       }
     }

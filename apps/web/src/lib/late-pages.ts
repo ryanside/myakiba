@@ -53,7 +53,7 @@ export function addPagesLate(router: AnyRouter, add: () => Promise<void>): () =>
 
 function openInBrowser(href: string) {
   const { location } = window;
-  // The Back button has changed the address already.
-  if (href === `${location.pathname}${location.search}${location.hash}`) location.reload();
+  const addressAlreadyChanged = href === `${location.pathname}${location.search}${location.hash}`;
+  if (addressAlreadyChanged) location.reload();
   else location.assign(href);
 }

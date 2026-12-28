@@ -2,7 +2,6 @@ import { mock } from "bun:test";
 import type { ReactNode } from "react";
 import { stillRouter } from "./still-router";
 
-/** Mocks the router and gives the page of the Order "od-alpha", to render outside one. Each suite calls this, since a mock another file made can replace this one. */
 export async function mockOrderPage() {
   const realRouter = await import("@tanstack/react-router");
   await mock.module("@tanstack/react-router", () => ({

@@ -48,17 +48,16 @@ async function fetchModels(): Promise<Uint8Array> {
   return new Uint8Array(await answer.arrayBuffer());
 }
 
+const decodeBeforeFirstDraw = (avif: ArrayBuffer) =>
+  createImageBitmap(new Blob([avif], { type: "image/avif" }), {
+    premultiplyAlpha: "none",
+    colorSpaceConversion: "none",
+  });
+
 async function fetchSheet(): Promise<Picture> {
   const answer = await fetch(sheetUrl, { priority: "low" });
-  // From the file's bytes the browser reads the colours beside the page's work, not in the first picture.
-  const source = await createImageBitmap(
-    new Blob([await answer.arrayBuffer()], { type: "image/avif" }),
-    {
-      premultiplyAlpha: "none",
-      colorSpaceConversion: "none",
-    },
-  );
-  return { source: () => source, flip: false };
+  const source = await decodeBeforeFirstDraw(await answer.arrayBuffer());
+  return { makeSource: () => source, flip: false };
 }
 
 const FIRST_WAIT_MS = 250;
@@ -98,7 +97,6 @@ async function fetchCast(): Promise<Cast> {
     const plush = await calmly(read());
     return { figure, plush, mecha: await calmly(read()), sheet };
   } catch (error) {
-    // This canvas shows its other items, and the next one to open asks for the figures again.
     cast = undefined;
     reportDefect(error);
     return { figure: NOBODY, plush: NOBODY, mecha: NOBODY, sheet: drawn(1, 1, () => {}) };

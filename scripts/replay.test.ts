@@ -27,7 +27,7 @@ type Entry = {
   test?: string;
   fixed?: string[];
   testAt?: string;
-  atHead?: string[];
+  headTestNames?: string[];
 };
 
 async function fixture() {
@@ -141,7 +141,7 @@ test("a pinned WORKTREE replay uses the same assertions on both sides and preser
     fix: "WORKTREE",
     base: repo.base,
     testAt: repo.fix,
-    atHead: ["current assertions"],
+    headTestNames: ["current assertions"],
   });
   expect(exitCode, output).toBe(0);
   expect(output).toContain("every replay matched");
@@ -185,7 +185,7 @@ test("a pinned replay accepts an explicit renamed guarding test at HEAD", async 
   const { exitCode, output } = await repo.run({
     fix: repo.fix,
     testAt: repo.fix,
-    atHead: ["renamed guarding test"],
+    headTestNames: ["renamed guarding test"],
   });
   expect(exitCode, output).toBe(0);
   expect(output).toContain("every replay matched");
@@ -196,13 +196,12 @@ test("a pinned replay fails when an explicit HEAD alias is missing", async () =>
   const { exitCode, output } = await repo.run({
     fix: repo.fix,
     testAt: repo.fix,
-    atHead: [testName, "missing guarding test"],
+    headTestNames: [testName, "missing guarding test"],
   });
   expect(exitCode, output).toBe(1);
   expect(output).toContain("not passed at head: missing guarding test");
 }, 30_000);
 
-/** A test body that writes a file named after its process, then waits for `count` such files. */
 const meet = (dir: string, count: number) => `
   const { mkdir, readdir } = await import("node:fs/promises");
   await mkdir(${JSON.stringify(dir)}, { recursive: true });

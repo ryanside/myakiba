@@ -1,10 +1,6 @@
 import type { SQL } from "bun";
 
-/**
- * Neither drizzle-kit push nor an older image's db-push writes column comments, so a rollback
- * that re-adds collection.paid keeps it.
- */
-const ORDER_PAID_MARK = "Covers every Order Item and all Order Fees.";
+const ORDER_PAID_MIGRATED_COMMENT = "Covers every Order Item and all Order Fees.";
 
 export type OrderPaidReport =
   | { readonly status: "fresh-database" | "already-migrated" | "readded-column-dropped" }
@@ -16,8 +12,8 @@ export type OrderPaidReport =
       readonly leftAlone: number;
     };
 
-export async function markOrderPaid(sql: SQL): Promise<void> {
-  await sql.unsafe(`COMMENT ON COLUMN "order"."paid" IS '${ORDER_PAID_MARK}'`);
+export async function writeOrderPaidMigratedComment(sql: SQL): Promise<void> {
+  await sql.unsafe(`COMMENT ON COLUMN "order"."paid" IS '${ORDER_PAID_MIGRATED_COMMENT}'`);
 }
 
 async function itemPaidState(tx: SQL) {
@@ -26,7 +22,7 @@ async function itemPaidState(tx: SQL) {
       EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'public.collection'::regclass
         AND attname = 'paid' AND NOT attisdropped) AS "hasItemPaid",
       col_description('public.order'::regclass, (SELECT attnum FROM pg_attribute
-        WHERE attrelid = 'public.order'::regclass AND attname = 'paid')) IS NOT DISTINCT FROM ${ORDER_PAID_MARK}
+        WHERE attrelid = 'public.order'::regclass AND attname = 'paid')) IS NOT DISTINCT FROM ${ORDER_PAID_MIGRATED_COMMENT}
         AS converted
   `;
   return state;
@@ -41,8 +37,6 @@ export async function migrateOrderPaid(sql: SQL): Promise<OrderPaidReport> {
     const unlocked = await itemPaidState(tx);
     if (!unlocked.hasItemPaid) return { status: "already-migrated" };
 
-    // The order the app's own writes lock them in. Another db-push may have dropped the column
-    // while this one waited, so look again under the locks.
     await tx`LOCK TABLE "order" IN EXCLUSIVE MODE`;
     await tx`LOCK TABLE collection IN ACCESS EXCLUSIVE MODE`;
     const { hasItemPaid, converted } = await itemPaidState(tx);
@@ -67,7 +61,7 @@ export async function migrateOrderPaid(sql: SQL): Promise<OrderPaidReport> {
       FROM turned
     `;
     await tx`ALTER TABLE "collection" DROP COLUMN "paid"`;
-    await markOrderPaid(tx);
+    await writeOrderPaidMigratedComment(tx);
     return {
       status: "migrated",
       ...counts,

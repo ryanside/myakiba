@@ -29,15 +29,6 @@ import type { DemoItem } from "../items";
 import "../thumb.css";
 import "./collection-layouts.css";
 
-// Collection, the view toggle: Compact to Gallery and back. Each figure keeps
-// its identity across the switch: its row thumbnail grows into its gallery
-// tile on a short stagger while the rows' words fade, and on the way back
-// every tile flies home to its own row. Nothing cross-fades between two
-// layouts: there is one image per figure the whole time.
-//
-// The Item cell is ItemTitleCell: the title over the category, without the
-// MFC number.
-
 type State = { gallery: boolean };
 
 const initial: State = { gallery: false };
@@ -66,13 +57,10 @@ const FIGURES: readonly Figure[] = [
 ];
 
 interface Geometry {
-  /** Header and row heights of the compact table */
   readonly head: number;
   readonly row: number;
-  /** The thumbnail's left edge inside the content column */
   readonly thumbX: number;
   readonly thumb: number;
-  /** The gallery: columns, tile size and gap */
   readonly cols: number;
   readonly tile: number;
   readonly gap: number;
@@ -98,8 +86,6 @@ function tileBox(g: Geometry, i: number): Box {
   return { left: (i % g.cols) * pitch, top: Math.floor(i / g.cols) * pitch, size: g.tile };
 }
 
-// Where the pointer waits: the toolbar's empty run beside the view toggle,
-// clear of the highlight it is about to move.
 const REST = { wide: { x: 600, y: 100 }, compact: { x: 152, y: 86 } } as const;
 const AIM = { x: 0.7, y: 0.74 } as const;
 
@@ -113,7 +99,6 @@ async function script(a: Act<State>): Promise<void> {
   a.mark("gallery");
   await a.set({ gallery: true });
   await a.wait(500);
-  // Off the toggle while the figures settle into their tiles
   await a.moveCursor(REST[a.layout], { duration: 750 });
   await a.wait(2300);
   a.mark("back");
@@ -172,7 +157,6 @@ function Toolbar({
           <span className="mk-collection-layouts-button">
             <HugeiconsIcon icon={UnsortedIcon} size={16} />
           </span>
-          {/* Columns is a table control: the app drops it in Gallery */}
           <span className="mk-collection-layouts-button" data-gone={gallery || undefined}>
             <HugeiconsIcon icon={DragDropVerticalIcon} size={16} />
           </span>
@@ -235,9 +219,6 @@ function Rows({ compact }: { readonly compact: boolean }): ReactNode {
   );
 }
 
-/** One element per figure, laid over the table and the gallery: in Compact it
- * sits on its row's thumbnail slot, in Gallery on its tile, and it travels
- * between the two, so the figure never stops being itself. */
 function Figures({ gallery, layout }: { readonly gallery: boolean; readonly layout: Layout }) {
   const g = GEOMETRY[layout];
   return (

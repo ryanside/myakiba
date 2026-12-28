@@ -129,10 +129,10 @@ const itemRead = prepared("item", (tx) =>
 
 export const Items = {
   releases: query(
-    { action: "item.getReleases", failure: "Failed to get item releases" },
+    { action: "item.getReleases", internalErrorMessage: "Failed to get item releases" },
     async (scope, input: { readonly id: string }) => {
       scope.log.set({ item: { id: input.id } });
-      const releases = await scope.tx
+      const releases = await scope.pool
         .select({
           id: item_release.id,
           itemId: item_release.itemId,
@@ -154,7 +154,7 @@ export const Items = {
   ),
 
   get: query(
-    { action: "item.get", failure: "Failed to get item" },
+    { action: "item.get", internalErrorMessage: "Failed to get item" },
     async (scope, input: { readonly id: number }) => {
       scope.log.set({ item: { externalId: input.id } });
       const [itemData] = await scope.read(itemRead, {
@@ -177,10 +177,10 @@ export const Items = {
   ),
 
   relatedOrders: query(
-    { action: "item.getRelatedOrders", failure: "Failed to get item related orders" },
+    { action: "item.getRelatedOrders", internalErrorMessage: "Failed to get item related orders" },
     async (scope, input: { readonly id: number }) => {
       scope.log.set({ item: { externalId: input.id } });
-      const orders = await scope.tx
+      const orders = await scope.pool
         .select({
           id: order.id,
           title: order.title,
@@ -204,10 +204,13 @@ export const Items = {
   ),
 
   relatedCollection: query(
-    { action: "item.getRelatedCollection", failure: "Failed to get item related collections" },
+    {
+      action: "item.getRelatedCollection",
+      internalErrorMessage: "Failed to get item related collections",
+    },
     async (scope, input: { readonly id: number }) => {
       scope.log.set({ item: { externalId: input.id } });
-      const collectionItems = await scope.tx
+      const collectionItems = await scope.pool
         .select({
           id: collection.id,
           itemId: collection.itemId,
@@ -246,11 +249,11 @@ export const Items = {
   resync: command(
     {
       action: "item.requestResync",
-      failure: "Failed to request item refresh",
+      internalErrorMessage: "Failed to request item refresh",
       operational: [StoreItemPictureFailed],
       before: async (scope, input: { readonly id: number } & ItemRefresh) => {
         scope.log.set({ item: { externalId: input.id } });
-        const found = await findResyncItem(scope.tx, scope.viewer, input.id);
+        const found = await findResyncItem(scope.pool, scope.viewer, input.id);
         if (!found) return Result.err(new ItemNotFound());
         const read = await readMfcItemPage(found.id, input);
         if (read.isErr()) {
@@ -261,7 +264,7 @@ export const Items = {
         const picture = await readPagePicture(page, input.picture);
         return scope.proceed({ itemId: found.itemId, page, picture });
       },
-      reserve: (tx, viewer, pending) => reservePagePicture(tx, viewer, pending),
+      commitFirst: (tx, viewer, pending) => reservePagePicture(tx, viewer, pending),
       store: (reserved) => storePagePicture(reserved),
     },
     async (scope, { itemId, page, picture }) => {

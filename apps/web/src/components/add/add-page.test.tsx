@@ -235,7 +235,6 @@ test("an empty page keeps its shape, with only search and the one action working
   for (const name of ["Lists", "Fill all"]) {
     expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
   }
-  // The commit stays at the end of the sentence, with nothing yet to do.
   const commit = screen.getByRole("button", { name: "Select items to add" });
   expect(commit.hasAttribute("disabled")).toBe(true);
   expect(screen.getByRole("region", { name: "Destination" }).contains(commit)).toBe(true);
@@ -252,7 +251,6 @@ test("an empty page keeps its shape, with only search and the one action working
     expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
   }
   expect(screen.getByRole("columnheader", { name: "Item" })).toBeDefined();
-  // Fill all heads the row actions' column, and the searches sit under the message, outside the table.
   const fillAll = screen.getByRole("button", { name: "Fill all" });
   expect(fillAll.closest("th")?.dataset.col).toBe("actions");
   expect(searchButton().closest("table")).toBeNull();

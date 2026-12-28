@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { parseJson } from "@myakiba/utils/parse-json";
+import { PAGE_LIMITS } from "./limits";
 
 const PAGE_BYTES = 2 * 1024 * 1024;
-// Proves a page answers in seconds, not minutes, even on a busy CI runner. Each row also names its
-// outcome, so a page the tree limits reject is proven rejected before any reader runs.
 const BOUND_MS = 5000;
 const DEADLINE_MS = 10_000;
 const TIME_PARSE = new URL("../../test/time-parse.ts", import.meta.url).pathname;
@@ -36,7 +35,6 @@ function nested(open: string, close: string, build: (filler: string) => Page): s
   return shell(build(open.repeat(depth) + close.repeat(depth)));
 }
 
-/** A value just inside PAGE_LIMITS.valueLength, nested `depth` deep, on a page padded to the limit. */
 function around(
   open: string,
   close: string,
@@ -46,34 +44,22 @@ function around(
   return padded(build(open.repeat(depth) + "x ".repeat(900) + close.repeat(depth)));
 }
 
-/**
- * PAGE_LIMITS.fieldDepth, .depth, .children and .nodes, written out so this file also loads at
- * revisions before the limits existed. A field's own .data-value is one level of its depth; html,
- * body, .item-object and the field are four more of the page's.
- */
-const FIELD_DEPTH = 32 - 1;
-const PAGE_DEPTH = 64 - 5;
-const CHILDREN = 1024;
-const NODES = 10_000;
+const FIELD_DEPTH = PAGE_LIMITS.fieldDepth - 1;
+const PAGE_DEPTH = PAGE_LIMITS.depth - 5;
+const CHILDREN = PAGE_LIMITS.children;
+const NODES = PAGE_LIMITS.nodes;
 
-/** `levels` elements around `inner`, so a field inside sits that much deeper. */
 const deep = (levels: number, inner: string) =>
   "<b>".repeat(levels) + inner + "</b>".repeat(levels);
 
-/** Pads a page to the upload limit with text no reader reads. */
 const padded = (page: Page) => fill("x ", (run) => ({ ...page, after: run }));
 
-/** As many copies of `unit`, each `nodes` nodes, as the nodes limit leaves room for. */
 const asManyAsFit = (unit: string, nodes: number) => unit.repeat(Math.floor((NODES - 200) / nodes));
 
 const release = (value: string) => field("Releases", `<a class="time">01/01/2020</a> ${value}`);
 const entry = (id: string, label: string) =>
   `<a href="/entry/${id}" class="item-entry"><span switch="">${label}</span></a>`;
 
-/**
- * Material groups nested `groups` deep around `count` entries in rows of 500, the first `named` of
- * them named, so a reader that reads an entry once per group around it passes the entries limit.
- */
 function nestedMaterialGroups(groups: number, count: number, named: number): string {
   const rows: string[] = [];
   for (let start = 0; start < count; start += 500) {

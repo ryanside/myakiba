@@ -11,7 +11,6 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-/** Decodes JSON whose shape the caller checks itself. `parseJson` checks it with a schema. */
 export function decodeJson(text: string): Result<JsonValue, InvalidJson> {
   return Result.try({
     try: () => JSON.parse(text),

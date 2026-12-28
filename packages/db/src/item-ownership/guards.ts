@@ -1,12 +1,7 @@
 import type { SQL } from "bun";
 
-/**
- * The SQLSTATE every owner guard raises. Class 23 is integrity constraint violation, and
- * Postgres defines no `23M` subclass. The error's constraint field names the check that failed.
- */
-export const OWNER_MISMATCH = "23M01";
+export const OWNER_MISMATCH_SQLSTATE = "23M01";
 
-/** The checks a guard can fail, as the error's constraint field names them. */
 export const OWNER_CHECKS = {
   collection_item_owner: "a Collection Item must point at an Item its user owns",
   collection_release_of_item:
@@ -31,7 +26,7 @@ export const OWNER_CHECKS = {
 export type OwnerCheck = keyof typeof OWNER_CHECKS;
 
 function raise(check: OwnerCheck, detail: string): string {
-  return `RAISE EXCEPTION USING ERRCODE = '${OWNER_MISMATCH}', CONSTRAINT = '${check}',
+  return `RAISE EXCEPTION USING ERRCODE = '${OWNER_MISMATCH_SQLSTATE}', CONSTRAINT = '${check}',
     MESSAGE = ${literal(OWNER_CHECKS[check])}, DETAIL = ${detail}, TABLE = TG_TABLE_NAME, SCHEMA = TG_TABLE_SCHEMA;`;
 }
 
@@ -39,73 +34,57 @@ function literal(text: string): string {
   return `'${text.replaceAll("'", "''")}'`;
 }
 
-/** True on INSERT, and on an UPDATE that changes any of these columns. */
 function written(columns: readonly string[]): string {
   return `(TG_OP = 'INSERT' OR ${columns.map((c) => `NEW.${c} IS DISTINCT FROM OLD.${c}`).join(" OR ")})`;
 }
 
-/**
- * A child guard checks the row it writes against its parents. A parent it cannot see fails the
- * check, so a parent committed by another transaction after the check began never passes it.
- * KEY SHARE holds the parent until the write commits, as a foreign key check does: a parent
- * deleted while the guard waits for it fails the check, even if its id is reissued.
- * It checks only the columns the write changes: a cascade that clears release_id, or deletes the
- * row's Item first, then has nothing to look up.
- */
+const LOCKED_AGAINST_DELETE = "FOR KEY SHARE";
+
+function noParentKept(table: string, matchesNewRow: string): string {
+  return `NOT EXISTS
+      (SELECT 1 FROM public.${table} WHERE ${matchesNewRow} ${LOCKED_AGAINST_DELETE})`;
+}
+
 const CHILD_GUARDS = {
   collection: `
     IF TG_OP = 'UPDATE' AND NEW.user_id IS DISTINCT FROM OLD.user_id THEN
       ${raise("collection_owner_fixed", "format('collection %s: %s to %s', OLD.id, OLD.user_id, NEW.user_id)")}
     END IF;
-    IF ${written(["user_id", "item_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item WHERE id = NEW.item_id AND owner_id = NEW.user_id FOR KEY SHARE) THEN
+    IF ${written(["user_id", "item_id"])} AND ${noParentKept("item", "id = NEW.item_id AND owner_id = NEW.user_id")} THEN
       ${raise("collection_item_owner", "format('user %s, Item %s', NEW.user_id, NEW.item_id)")}
     END IF;
-    IF NEW.release_id IS NOT NULL AND ${written(["item_id", "release_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item_release WHERE id = NEW.release_id AND item_id = NEW.item_id FOR KEY SHARE) THEN
+    IF NEW.release_id IS NOT NULL AND ${written(["item_id", "release_id"])} AND ${noParentKept("item_release", "id = NEW.release_id AND item_id = NEW.item_id")} THEN
       ${raise("collection_release_of_item", "format('Item %s, release %s', NEW.item_id, NEW.release_id)")}
     END IF;
-    IF NEW.order_id IS NOT NULL AND ${written(["user_id", "order_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public."order" WHERE id = NEW.order_id AND user_id = NEW.user_id FOR KEY SHARE) THEN
+    IF NEW.order_id IS NOT NULL AND ${written(["user_id", "order_id"])} AND ${noParentKept('"order"', "id = NEW.order_id AND user_id = NEW.user_id")} THEN
       ${raise("collection_order_owner", "format('user %s, Order %s', NEW.user_id, NEW.order_id)")}
     END IF;`,
   wishlist_item: `
-    IF ${written(["user_id", "item_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item WHERE id = NEW.item_id AND owner_id = NEW.user_id FOR KEY SHARE) THEN
+    IF ${written(["user_id", "item_id"])} AND ${noParentKept("item", "id = NEW.item_id AND owner_id = NEW.user_id")} THEN
       ${raise("wishlist_item_item_owner", "format('user %s, Item %s', NEW.user_id, NEW.item_id)")}
     END IF;`,
   list_member: `
-    IF ${written(["user_id", "list_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.list WHERE id = NEW.list_id AND user_id = NEW.user_id FOR KEY SHARE) THEN
+    IF ${written(["user_id", "list_id"])} AND ${noParentKept("list", "id = NEW.list_id AND user_id = NEW.user_id")} THEN
       ${raise("list_member_list_owner", "format('user %s, List %s', NEW.user_id, NEW.list_id)")}
     END IF;
-    IF NEW.item_id IS NOT NULL AND ${written(["user_id", "item_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item WHERE id = NEW.item_id AND owner_id = NEW.user_id FOR KEY SHARE) THEN
+    IF NEW.item_id IS NOT NULL AND ${written(["user_id", "item_id"])} AND ${noParentKept("item", "id = NEW.item_id AND owner_id = NEW.user_id")} THEN
       ${raise("list_member_item_owner", "format('user %s, Item %s', NEW.user_id, NEW.item_id)")}
     END IF;
-    IF NEW.collection_id IS NOT NULL AND ${written(["user_id", "collection_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.collection WHERE id = NEW.collection_id AND user_id = NEW.user_id FOR KEY SHARE) THEN
+    IF NEW.collection_id IS NOT NULL AND ${written(["user_id", "collection_id"])} AND ${noParentKept("collection", "id = NEW.collection_id AND user_id = NEW.user_id")} THEN
       ${raise("list_member_collection_owner", "format('user %s, Collection Item %s', NEW.user_id, NEW.collection_id)")}
     END IF;
-    IF NEW.order_id IS NOT NULL AND ${written(["user_id", "order_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public."order" WHERE id = NEW.order_id AND user_id = NEW.user_id FOR KEY SHARE) THEN
+    IF NEW.order_id IS NOT NULL AND ${written(["user_id", "order_id"])} AND ${noParentKept('"order"', "id = NEW.order_id AND user_id = NEW.user_id")} THEN
       ${raise("list_member_order_owner", "format('user %s, Order %s', NEW.user_id, NEW.order_id)")}
     END IF;`,
   entry_to_item: `
-    IF ${written(["owner_id", "item_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.item WHERE id = NEW.item_id AND owner_id = NEW.owner_id FOR KEY SHARE) THEN
+    IF ${written(["owner_id", "item_id"])} AND ${noParentKept("item", "id = NEW.item_id AND owner_id = NEW.owner_id")} THEN
       ${raise("entry_to_item_item_owner", "format('owner %s, Item %s', NEW.owner_id, NEW.item_id)")}
     END IF;
-    IF ${written(["owner_id", "entry_id"])} AND NOT EXISTS
-      (SELECT 1 FROM public.entry WHERE id = NEW.entry_id AND owner_id = NEW.owner_id FOR KEY SHARE) THEN
+    IF ${written(["owner_id", "entry_id"])} AND ${noParentKept("entry", "id = NEW.entry_id AND owner_id = NEW.owner_id")} THEN
       ${raise("entry_to_item_entry_owner", "format('owner %s, Item Entry %s', NEW.owner_id, NEW.entry_id)")}
     END IF;`,
 } as const;
 
-/**
- * A parent's owner column never changes, so a child guard's check stays true for the row's life.
- * A Collection Item is a parent too, and its own guard keeps its user.
- */
 const FIXED_OWNERS = [
   { table: "item", column: "owner_id", check: "item_owner_fixed" },
   { table: "entry", column: "owner_id", check: "entry_owner_fixed" },
@@ -138,12 +117,6 @@ const GUARDS_SQL = [
   ),
 ].join("\n");
 
-/**
- * Creates or replaces the triggers that keep every reference to an Item, Item Entry, List,
- * Collection Item or Order with its owner. drizzle-kit push does not read triggers, so db-push
- * runs this after every push.
- * Idempotent, and atomic: one statement batch, which Postgres runs as one transaction.
- */
 export async function installOwnerGuards(sql: SQL): Promise<void> {
   await sql.unsafe(GUARDS_SQL);
 }

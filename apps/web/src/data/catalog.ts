@@ -8,11 +8,6 @@ type FamilySpec =
     }
   | { readonly kind: "live" | "account" | "static"; readonly roots: readonly string[] };
 
-/**
- * Every query family the web app caches. A persisted family refreshes after every
- * Item Refresh. `roots` lists the roots of the family's hand-built keys, so an Item
- * Refresh and the family's writes refresh them.
- */
 const catalog = {
   analytics: { kind: "persisted", roots: ["analytics"], collectionWrites: true },
   calendar: { kind: "persisted", roots: ["calendar", "releaseCalendar"], collectionWrites: true },
@@ -49,7 +44,6 @@ type PersistedFamily = {
   [F in Family]: (typeof catalog)[F]["kind"] extends "persisted" ? F : never;
 }[Family];
 
-/** Families a write can refetch: the persisted data, the account's own lists and live reads. */
 export type WritableFamily = {
   [F in Family]: (typeof catalog)[F]["kind"] extends "persisted" | "account" | "live" ? F : never;
 }[Family];
@@ -69,12 +63,10 @@ export const refreshResultFamilies = nonEmpty(
   (Object.keys(catalog) as Family[]).filter(isPersisted),
 );
 
-/** Every family a collection or order write can change. Each such write refreshes all of them. */
 export const collectionWriteFamilies = nonEmpty(
   refreshResultFamilies.filter((family) => catalog[family].collectionWrites),
 );
 
-/** Matches a hand-built key under one of the families' roots. */
 export function inFamilies(queryKey: QueryKey, families: readonly Family[]): boolean {
   return families.some((family) =>
     (catalog[family].roots as readonly unknown[]).includes(queryKey[0]),

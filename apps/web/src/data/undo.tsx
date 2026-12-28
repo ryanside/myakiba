@@ -114,7 +114,12 @@ async function restoreAfter(earlier: Promise<void>, deletion: Deletion) {
   toast.close(loadingId);
 }
 
-async function restoreBatch(deletion: Deletion, { batchId, undone }: Answer) {
+type ShownNotice = { readonly id: string; readonly isPartial: boolean };
+
+async function restoreShowingNotice(
+  deletion: Deletion,
+  { batchId, undone }: Answer,
+): Promise<ShownNotice | null> {
   const noticeId = `${deletion.id}:notice:${crypto.randomUUID()}`;
   const saved = await runWrite(
     deletion.queryClient,
@@ -122,13 +127,21 @@ async function restoreBatch(deletion: Deletion, { batchId, undone }: Answer) {
     { body: { batchId }, ...undone, noticeId },
     { onFailed: (_input, shown, failure) => undoFailed(deletion, shown, failure) },
   );
-  if (saved.isErr() || !isKept(deletion)) return;
-  if (saved.value.left.length > 0) tryLast(deletion);
-  else forget(deletion);
-  // After the result's toast, so focus on Undo moves there and not off the page.
+  return saved.isOk() ? { id: noticeId, isPartial: saved.value.left.length > 0 } : null;
+}
+
+function closeToastsBehind(notice: ShownNotice, deletion: Deletion) {
   toast.close(deletion.id);
   if (deletion.noticeId !== undefined) toast.close(deletion.noticeId);
-  deletion.noticeId = noticeId;
+  deletion.noticeId = notice.id;
+}
+
+async function restoreBatch(deletion: Deletion, answer: Answer) {
+  const notice = await restoreShowingNotice(deletion, answer);
+  if (notice === null || !isKept(deletion)) return;
+  if (notice.isPartial) tryLast(deletion);
+  else forget(deletion);
+  closeToastsBehind(notice, deletion);
 }
 
 function undoFailed(deletion: Deletion, shown: FailureToast, failure: Error | null) {

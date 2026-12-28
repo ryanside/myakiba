@@ -30,7 +30,6 @@ export const Route = createFileRoute("/(app)/item_/$externalId")({
         preload(queryClient, items.relatedOrders, params.externalId),
         preload(queryClient, items.relatedCollection, params.externalId),
       ];
-      // Not awaited: the Lists line is last on the page, so arriving late shifts nothing.
       void preloadItemLists(queryClient, params.externalId);
       return firstReads;
     }),
@@ -92,15 +91,10 @@ function RouteComponent(): ReactNode {
     withWaitingEdits(row),
   );
   const readOrders = relatedOrders.data?.orders ?? [];
-  // After a failed read, a copy whose Order was not read before still links to it.
-  const ordersList = relatedOrders.isError
-    ? [
-        ...readOrders,
-        ...collectionItems.flatMap(({ orderId }) =>
-          orderId ? [{ id: orderId, title: "View Order" }] : [],
-        ),
-      ]
-    : readOrders;
+  const fallbackOrderLinks = collectionItems.flatMap(({ orderId }) =>
+    orderId ? [{ id: orderId, title: "View Order" }] : [],
+  );
+  const ordersList = relatedOrders.isError ? [...readOrders, ...fallbackOrderLinks] : readOrders;
 
   return (
     <div className="flex flex-col gap-6 mx-auto max-w-352" aria-busy={isPending} aria-live="polite">

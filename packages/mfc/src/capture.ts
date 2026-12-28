@@ -8,8 +8,6 @@ const SIGN_IN_PATH = "/session/signin/";
 
 const DOCUMENT_SKELETON = new Set(["html", "head", "body"]);
 
-// A kept element under any other name takes this one, so its name carries nothing out. No
-// reader selects on it, so it matches no reader the original name did not.
 const UNKNOWN_ELEMENT = "x-unknown";
 
 const HTML_ELEMENTS = new Set(
@@ -26,7 +24,6 @@ const HTML_ELEMENTS = new Set(
   ].flatMap((names) => names.split(" ")),
 );
 
-// Inside a field every element keeps its text, except these, whose content is not text.
 const NON_TEXT_ELEMENTS = new Set(
   [
     "script style template noscript noembed noframes plaintext title meta link base",
@@ -44,16 +41,9 @@ type Scrub = {
   readonly out: Document;
   readonly firsts: ReadonlyMap<Element, (source: Element) => Element | null>;
   readonly itemObject: Element | null;
-  /** The parent of the `Releases…` field, whose unlabelled sibling fields hold further releases. */
-  releasesParent: Element | null;
+  parentOfReleaseFields: Element | null;
 };
 
-/**
- * Serializes only the parts of an MFC page that `MFC_PAGE_READS` names, so the page can leave
- * the MFC tab with nothing else of the signed-in user. Every other element becomes a bare
- * ancestor of a kept part or is dropped, so the readers see the kept parts in the same order
- * and under the same siblings as on the page.
- */
 export function scrubMfcPage(doc: Document): string {
   const out = doc.implementation.createHTMLDocument("");
   const firsts = new Map<Element, (source: Element) => Element | null>();
@@ -85,7 +75,7 @@ export function scrubMfcPage(doc: Document): string {
     out,
     firsts,
     itemObject: doc.querySelector(READS.itemObject),
-    releasesParent: null,
+    parentOfReleaseFields: null,
   };
   const root = prune(doc.documentElement, scrub, false) ?? out.createElement("html");
   return `<!DOCTYPE html>\n${root.outerHTML}`;
@@ -137,11 +127,6 @@ function isGuestMenu(menu: Element): boolean {
   );
 }
 
-/**
- * Copies a field a reader reads, or a further release, whole. Of a field no reader reads, it keeps
- * only the label, so the parser still warns of it, and it drops a field with no label that no
- * release continues.
- */
 function copyItemField(field: Element, scrub: Scrub): Element | null {
   const copy = copyField(field, scrub.out);
   if (!copy) return null;
@@ -154,25 +139,25 @@ function copyItemField(field: Element, scrub: Scrub): Element | null {
     .join("")
     .trim();
   const continuesReleases =
-    scrub.releasesParent !== null &&
-    scrub.releasesParent === field.parentElement &&
+    scrub.parentOfReleaseFields !== null &&
+    scrub.parentOfReleaseFields === field.parentElement &&
     (labels.length === 0 || field.classList.contains(READS.extraReleaseClass));
   const read = READS.fieldLabels.has(label);
   if (!read && label.startsWith(READS.releasesLabel)) {
-    scrub.releasesParent = field.parentElement;
+    scrub.parentOfReleaseFields = field.parentElement;
     return copy;
   }
   if (continuesReleases || read) return copy;
   if (!label) return null;
-  const [first] = labels;
-  const shell = withAttributes(scrub.out.createElement(tagOf(field)), { class: "data-field" });
-  shell.append(
-    withText(
-      withAttributes(scrub.out.createElement(first?.localName ?? "div"), { class: "data-label" }),
-      label,
-    ),
+  return labelOnlyField(tagOf(field), labels[0]?.localName ?? "div", label, scrub.out);
+}
+
+function labelOnlyField(fieldTag: string, labelTag: string, label: string, out: Document): Element {
+  const field = withAttributes(out.createElement(fieldTag), { class: "data-field" });
+  field.append(
+    withText(withAttributes(out.createElement(labelTag), { class: "data-label" }), label),
   );
-  return shell;
+  return field;
 }
 
 function copyField(source: Element, out: Document): Element | null {

@@ -3,7 +3,6 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { collection, item, wishlistItem } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
 
-/** The viewer's badges for each `item` row a select reads: Collection Items owned, those not yet owned, and Wishlist. */
 export function itemSummaryColumns(tx: ReadTx, userId: string) {
   const count = (status: SQL) =>
     tx

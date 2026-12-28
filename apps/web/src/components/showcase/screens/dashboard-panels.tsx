@@ -11,20 +11,20 @@ type CategoryShare = {
 };
 
 const CATEGORIES = [
-  { name: "Prepainted", color: "var(--category-prepainted)", count: 145, value: 15_490.76 },
-  { name: "Plushes", color: "var(--category-plushes)", count: 23, value: 627.04 },
-  { name: "Books", color: "var(--category-books)", count: 20, value: 564.03 },
-  { name: "Trading", color: "var(--category-trading)", count: 19, value: 183.02 },
-  { name: "Action/Dolls", color: "var(--category-action-dolls)", count: 9, value: 637.76 },
-  { name: "Model Kits", color: "var(--category-model-kits)", count: 8, value: 363.32 },
-  { name: "Misc", color: "var(--category-misc)", count: 6, value: 103.2 },
-  { name: "Hanged up", color: "var(--category-hanged-up)", count: 3, value: 94.65 },
-  { name: "Linens", color: "var(--category-linens)", count: 3, value: 139.8 },
-  { name: "Music", color: "var(--category-music)", count: 1, value: 23.94 },
+  { name: "Prepainted", color: "var(--mfc-category-prepainted)", count: 145, value: 15_490.76 },
+  { name: "Plushes", color: "var(--mfc-category-plushes)", count: 23, value: 627.04 },
+  { name: "Books", color: "var(--mfc-category-books)", count: 20, value: 564.03 },
+  { name: "Trading", color: "var(--mfc-category-trading)", count: 19, value: 183.02 },
+  { name: "Action/Dolls", color: "var(--mfc-category-action-dolls)", count: 9, value: 637.76 },
+  { name: "Model Kits", color: "var(--mfc-category-model-kits)", count: 8, value: 363.32 },
+  { name: "Misc", color: "var(--mfc-category-misc)", count: 6, value: 103.2 },
+  { name: "Hanged up", color: "var(--mfc-category-hanged-up)", count: 3, value: 94.65 },
+  { name: "Linens", color: "var(--mfc-category-linens)", count: 3, value: 139.8 },
+  { name: "Music", color: "var(--mfc-category-music)", count: 1, value: 23.94 },
 ] as const satisfies readonly CategoryShare[];
 
-/** The legend rows above the list's clipped edge. */
 const VISIBLE_LEGEND_ROWS = 8;
+const OWN_LAYER_LIKE_APP_CHART = "will-change-transform";
 
 const MONTHLY_ORDERS: readonly number[] = [4, 6, 3, 5, 4, 8, 5, 6, 6, 6, 5, 8];
 
@@ -42,7 +42,7 @@ const RELEASES = [
     day: 1,
     title: "Saya no Uta - Saya - 1/7 (Wing)",
     category: "Prepainted",
-    color: "var(--category-prepainted)",
+    color: "var(--mfc-category-prepainted)",
     image: "/example-item7-small.webp",
     price: "¥18,700",
   },
@@ -50,7 +50,7 @@ const RELEASES = [
     day: 11,
     title: "Vocaloid - Hatsune Miku - 1/7 - Happy 16th Birthday Ver. (Good Smile Company)",
     category: "Prepainted",
-    color: "var(--category-prepainted)",
+    color: "var(--mfc-category-prepainted)",
     image: "/example-item8-small.webp",
     price: "¥29,390",
   },
@@ -58,7 +58,7 @@ const RELEASES = [
     day: 14,
     title: "Vocaloid - Hatsune Miku - 1/7 - Shaohua (Myethos)",
     category: "Prepainted",
-    color: "var(--category-prepainted)",
+    color: "var(--mfc-category-prepainted)",
     image: "/example-item4-small.webp",
     price: "¥19,800",
   },
@@ -66,7 +66,7 @@ const RELEASES = [
     day: 18,
     title: "Vocaloid - Hatsune Miku - 1/7 - Blue Archive Ver. (Max Factory)",
     category: "Prepainted",
-    color: "var(--category-prepainted)",
+    color: "var(--mfc-category-prepainted)",
     image: "/example-item10-small.webp",
     price: "¥26,000",
   },
@@ -161,12 +161,11 @@ export function OrdersBarChart({ now }: { readonly now: Date }) {
       }
     >
       <div className="relative min-h-56 flex-1">
-        {/* The app's chart is its own compositing layer, which rounds the faded bars' colour. */}
         <svg
           width={CHART.width}
           height={CHART.height}
           viewBox={`0 0 ${CHART.width} ${CHART.height}`}
-          className="absolute inset-0 block text-xs will-change-transform"
+          className={`absolute inset-0 block text-xs ${OWN_LAYER_LIKE_APP_CHART}`}
         >
           {MONTHLY_ORDERS.map((count, index) => {
             const height = (count / CHART_MAX) * plotHeight;

@@ -1,7 +1,7 @@
 import { Result, panic } from "better-result";
 import { and, asc, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
-  advanceOrderReleaseDatesForCollectionItems,
+  advanceReleaseDatesOfLockedOrders,
   lockCollectionItemsAfterTheirOrders,
 } from "@myakiba/db/order-release-date";
 import {
@@ -53,12 +53,6 @@ export async function itemDatabaseIsFull(tx: ReadTx, viewer: Viewer): Promise<bo
   return (held?.items ?? 0) >= MAX_ITEMS_PER_ACCOUNT;
 }
 
-/**
- * Records a picture in the owner's ledger before it is stored, unless it would take the owner's
- * ledger past the quota. A key the owner already recorded counts once, and its `reserved_at` is
- * stamped again. Rows stay when an Item stops showing the picture, so the ledger bounds what an
- * account stores.
- */
 export async function reservePicture(
   tx: Tx,
   viewer: Viewer,
@@ -152,8 +146,7 @@ async function linkEntries(
   );
 }
 
-/** The caller holds the owner's lock and found no Item with this MFC id, so the insert cannot conflict. */
-async function createMfcItem(
+async function insertMissingMfcItem(
   tx: Tx,
   ownerId: string,
   page: MfcItemPage,
@@ -183,10 +176,6 @@ type Added =
   | { readonly created: false; readonly itemId: string }
   | { readonly created: true; readonly itemId: string; readonly picture: PictureOutcome };
 
-/**
- * Adds the page's Item to the viewer's Item Database, or answers the one they already have for
- * that MFC id. A full Item Database adds nothing, and a picture over the quota is left out.
- */
 export async function addMfcItemIfMissing(
   tx: Tx,
   viewer: Viewer,
@@ -198,7 +187,7 @@ export async function addMfcItemIfMissing(
   if (existingId) return Result.ok({ itemId: existingId, created: false });
   if (await itemDatabaseIsFull(tx, viewer)) return Result.err(new ItemDatabaseFull());
   const { shown, outcome } = pictureToShow(picture);
-  const createdId = await createMfcItem(tx, viewer.userId, page, shown);
+  const createdId = await insertMissingMfcItem(tx, viewer.userId, page, shown);
   return Result.ok({ itemId: createdId, created: true, picture: outcome });
 }
 
@@ -293,7 +282,6 @@ type KeyedRelease = { readonly key: string; readonly precision: string };
 const sortedKeys = (releases: readonly KeyedRelease[]) =>
   releases.map((release) => `${release.key} ${release.precision}`).toSorted();
 
-/** A release the page still lists keeps its id and selections, and takes the precision it reads. */
 async function rereadPrecisions(
   tx: Tx,
   existing: Awaited<ReturnType<typeof storedReleases>>,
@@ -359,7 +347,7 @@ async function applyReleases(
         and(eq(item_release.itemId, itemId), inArray(item_release.id, [...plan.staleReleaseIds])),
       );
   }
-  await advanceOrderReleaseDatesForCollectionItems(tx, moved);
+  await advanceReleaseDatesOfLockedOrders(tx, moved);
   return { moved: moved.length, cleared: cleared.length };
 }
 
@@ -369,7 +357,6 @@ type Refreshed = {
   readonly picture: PictureOutcome;
 };
 
-/** Replaces one of the viewer's Items' details. A picture over the quota keeps the current one. */
 export async function refreshItem(
   tx: Tx,
   viewer: Viewer,

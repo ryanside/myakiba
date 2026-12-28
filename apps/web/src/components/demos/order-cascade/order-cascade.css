@@ -1,12 +1,7 @@
-/* Order cascade: the orders table with one order open, its status changed and
-   its items following. Anatomy from orders-columns.tsx, order-item-sub-*.tsx,
-   select-cell.tsx and the reui data grid. */
-
 .mk-order-cascade .ss-stage {
   overflow: hidden;
 }
 
-/* The window: inset top and left, off the bottom */
 .mk-order-cascade .mk-order-cascade-window {
   position: absolute;
   top: 24px;
@@ -17,8 +12,6 @@
 }
 
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-window {
-  /* A square of the table, off the right only: in a column taller than
-     wide, the window keeps a desktop's shape by stopping short of the foot */
   width: 380px;
   height: 334px;
 }
@@ -41,7 +34,6 @@
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-body {
   display: flex;
   flex-direction: column;
-  /* Past the stage's right edge, so the rules and the items' panel bleed */
   width: 358px;
   padding: 12px 0 0 12px;
   box-sizing: content-box;
@@ -59,7 +51,6 @@
   grid-template-columns: 24px minmax(0, 1fr) 96px 48px;
 }
 
-/* The phone column shows the open order alone */
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-other {
   display: none;
 }
@@ -68,7 +59,6 @@
   grid-column: span 2;
 }
 
-/* With the select column gone, Order's header starts over the expand column */
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-head-expand {
   display: none;
 }
@@ -130,7 +120,6 @@
   opacity: 0.8;
 }
 
-/* The status cell: the app's quiet select trigger, a dot and the status */
 .mk-order-cascade .mk-order-cascade-trigger {
   display: flex;
   align-items: center;
@@ -173,14 +162,12 @@
   transition: background-color 0.2s ease;
 }
 
-/* The open order's items: the subtable on its tinted panel */
 .mk-order-cascade .mk-order-cascade-sub {
   padding: 16px;
   border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
   background: color-mix(in oklab, var(--muted) 30%, transparent);
 }
 
-/* The open order's panel runs to the window's foot */
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-sub {
   flex: 1;
   padding: 12px;
@@ -199,7 +186,6 @@
   white-space: nowrap;
 }
 
-/* An item has no Paid, so its menu skips the Paid column and its status stays under the Order's */
 .mk-order-cascade .mk-order-cascade-sub-row > .mk-order-cascade-cell-more {
   grid-column: -2;
 }
@@ -245,7 +231,6 @@
   text-overflow: ellipsis;
 }
 
-/* Where the pointer rests between beats: empty surface past the status column */
 .mk-order-cascade .mk-order-cascade-rest {
   position: absolute;
   top: 262px;
@@ -260,7 +245,6 @@
   left: 196px;
 }
 
-/* The status list: the app's select popup, its selected row over the trigger */
 .mk-order-cascade .mk-order-cascade-list {
   --ss-popover-bg: var(--popover);
   --ss-popover-shadow:
@@ -297,7 +281,6 @@
   display: flex;
 }
 
-/* The rolling label holds one line box, so a roll never lifts its row */
 .mk-order-cascade .mk-order-cascade-status-label {
   display: inline-flex;
   align-items: center;
@@ -310,8 +293,6 @@
   vertical-align: top;
 }
 
-/* In the phone column the list is shifted in from the stage edge, so the open
-   trigger's ring and chevron would peek out beside it: the list covers the cell */
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-trigger[data-open] {
   border-color: transparent;
   background: transparent;

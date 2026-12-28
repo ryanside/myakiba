@@ -13,7 +13,6 @@ function authResponse({ request, set }: Context) {
   });
 }
 
-/** Every route that answers without a session. Everything else goes through privateApi. */
 export const publicRoutes = new Elysia()
   .get("/api/auth/*", authResponse)
   .post("/api/auth/*", authResponse, { parse: "none" })

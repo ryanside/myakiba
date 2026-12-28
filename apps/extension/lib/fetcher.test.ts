@@ -73,7 +73,6 @@ function slowFor(clock: FakeClock, slowId: number, ms: number) {
   };
 }
 
-/** MFC answers `ids` with a challenge until the user solves it in the tab, which reloads into the item. */
 function challengeOn(ids: readonly number[], options: { readonly solved?: boolean } = {}) {
   const solved = new Set(options.solved ? ids : []);
   return {
@@ -117,7 +116,6 @@ function asked(
   return events.some((event) => event.type === "status" && event.state === state);
 }
 
-/** Storage refuses the first write that records a pause, as a full quota would. */
 function refusingFirstPause(fail: () => Result<void, SessionStorageUnavailable>) {
   const stored = memoryValue(OPEN_THROTTLE);
   let refused = false;
@@ -254,7 +252,6 @@ describe("the throttle's books", () => {
     const unavailable = (op: "get" | "set", message: string) =>
       new SessionStorageUnavailable({ key: "throttle", op, cause: new Error(message) });
 
-    /** Fails the `nth` write of the books once the arming item's page has answered, by refusing it or by throwing. */
     function failingBooks(nth: number, how: "refuses" | "throws" = "refuses") {
       const stored = memoryValue(OPEN_THROTTLE);
       let armed = false;
@@ -1180,7 +1177,7 @@ describe("the MFC tab", () => {
     const left = extension.tabs.open(`${ORIGINS.mfc}/item/7`);
     await ownedTab.save({ state: "landed", tabId: left });
 
-    extension.fetcher.resume();
+    extension.fetcher.closeLeftoverTabs();
     await extension.settle();
 
     expect(extension.tabs.log).toEqual([`remove ${left}`]);

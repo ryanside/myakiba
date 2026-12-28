@@ -466,7 +466,6 @@ test("a row removed under a sort sends focus to the row below it on screen", asy
 });
 
 test.each([
-  // 1280 wide with the sidebar open and a classic scrollbar has the narrowest frame that holds them.
   [965, false],
   [2000, false],
   [400, true],
@@ -508,7 +507,6 @@ test("the last row offers both searches and is no row of the table, so keys and 
     expect(table.contains(action)).toBe(false);
     expect(action.closest('[data-slot="data-grid"]')).not.toBeNull();
   }
-  // The header row and Miku's, and nothing for the searches.
   expect(within(table).getAllByRole("row")).toHaveLength(2);
 
   await user.click(price);

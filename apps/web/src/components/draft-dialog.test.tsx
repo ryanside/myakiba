@@ -79,18 +79,12 @@ function renderToolbar(FiltersForm: ComponentType<FiltersFormProps>) {
     await user.click(screen.getByRole("button", { name: "Filters" }));
     return screen.findByRole("dialog");
   };
-  // A failed expect on the open dialog hangs Bun while it prints the React-owned node.
-  const waitForClose = () =>
-    waitFor(() => {
-      if (screen.queryByRole("dialog")) throw new Error("dialog still open");
-    });
+  const waitForClose = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const pickShop = async (dialog: HTMLElement, shop: string) => {
     await user.click(within(dialog).getByRole("button", { name: "Select shops" }));
     await user.click(await screen.findByRole("menuitemcheckbox", { name: new RegExp(`^${shop}`) }));
     await user.keyboard("{Escape}");
-    await waitFor(() => {
-      if (screen.queryByRole("menu")) throw new Error("shop menu still open");
-    });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   };
   const cancel = async (dialog: HTMLElement) => {
     await user.click(within(dialog).getByText("Cancel"));

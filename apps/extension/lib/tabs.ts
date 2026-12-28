@@ -23,7 +23,6 @@ type NewTab = { url: string; active: boolean; windowId: number; cookieStoreId?: 
 
 type TabChange = { url?: string; active?: boolean };
 
-/** The part of `browser.tabs` the extension uses, which rejects when the browser refuses a call. */
 export type TabsApi = {
   readonly get: (tabId: number) => Promise<Tab>;
   readonly query: (query: TabQuery) => Promise<Tab[]>;
@@ -36,7 +35,6 @@ export type WindowsApi = {
   readonly update: (windowId: number, info: { focused: boolean }) => Promise<{ id?: number }>;
 };
 
-/** `browser.tabs` and `browser.windows`, answering each refusal as a tagged error. */
 export type Tabs = ReturnType<typeof resultTabs>;
 
 export function resultTabs(tabs: TabsApi, windows: WindowsApi) {

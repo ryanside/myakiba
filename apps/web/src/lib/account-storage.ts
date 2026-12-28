@@ -3,10 +3,6 @@ import * as z from "zod";
 
 const PREFIX = "myakiba:account:";
 
-/**
- * A `sessionStorage` value that belongs to the account that wrote it. Another account reads
- * nothing, and its read removes the value.
- */
 export function accountSlot<Value>(name: string, schema: z.ZodType<Value>) {
   const key = `${PREFIX}${name}`;
   const stored = z.object({ userId: z.string(), value: schema });
@@ -28,7 +24,6 @@ export function accountSlot<Value>(name: string, schema: z.ZodType<Value>) {
   };
 }
 
-/** Removes every account's values from this tab, for when the signed-in account goes away. */
 export function forgetAccountStorage() {
   const keys = Array.from({ length: sessionStorage.length }, (_, index) =>
     sessionStorage.key(index),

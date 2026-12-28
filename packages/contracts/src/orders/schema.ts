@@ -32,7 +32,6 @@ export const orderFiltersSchema = z.object({
   status: z.array(z.enum(ORDER_STATUSES)).optional(),
   paid: z.boolean().optional(),
   overdue: z.boolean().optional(),
-  /** Orders with no Realized Expense Date. */
   undated: z.boolean().optional(),
   totalMin: z.coerce.number().int().optional(),
   totalMax: z.coerce.number().int().optional(),
@@ -80,7 +79,6 @@ export const newOrderSchema = z.strictObject({
 export const orderEditSchema = newOrderSchema.partial();
 
 export const cascadeOptionSchema = z.enum(ORDER_CASCADE_OPTIONS);
-/** A drop on the Dashboard board: the card it lands beside, and the status when its column changes. */
 export const boardMoveSchema = positionOrderInputSchema.omit({ movedIds: true }).extend({
   status: z.enum(ORDER_STATUSES).optional(),
   anchorId: z.string().trim().min(1).max(WRITE_LIMITS.id),

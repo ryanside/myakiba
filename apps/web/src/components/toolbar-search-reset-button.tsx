@@ -1,8 +1,11 @@
 import FilterResetIcon from "@hugeicons/core-free-icons/FilterResetIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ControlLabel, ControlTooltip } from "@/components/ui/control-tooltip";
 import { TOOLBAR_LABEL_CLASS } from "@/components/ui/data-toolbar";
+
+const keepSearchFocusedUntilClick = (event: PointerEvent) => event.preventDefault();
 
 export function ToolbarSearchResetButton({
   disabled,
@@ -14,8 +17,7 @@ export function ToolbarSearchResetButton({
   return (
     <ControlTooltip label="Reset Filters">
       <Button
-        // Keeps focus in the search, because its blur would disable this button before the click lands.
-        onPointerDown={(event) => event.preventDefault()}
+        onPointerDown={keepSearchFocusedUntilClick}
         onClick={onReset}
         disabled={disabled}
         variant="ghost"

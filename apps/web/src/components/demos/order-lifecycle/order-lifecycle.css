@@ -1,18 +1,10 @@
-/* One preorder's life on its order page, with the dashboard's totals as a
-   satellite over the app's sidebar. The page and the Edit Order sheet are
-   drawn after order-hero.tsx, order-summary.tsx and order-form.tsx; the
-   satellite after overview-tab.tsx's KPI group. Every rule is scoped. */
 .mk-order-lifecycle {
-  /* The crop is the stage's foot only, so the window's shadow falls on the
-     page at the sides and top instead of ending in a straight line */
   & .ss-stage {
     overflow: clip;
     overflow-clip-margin: 64px;
     clip-path: inset(-64px -64px 0 -64px);
   }
 
-  /* Inset a gutter from the top and right, off the foot. Its left edge sits
-     half a satellite in, so the totals straddle it over the sidebar */
   .mk-order-lifecycle-window {
     position: absolute;
     top: 24px;
@@ -101,7 +93,6 @@
     padding-top: 6px;
   }
 
-  /* The app's outline button: a pill with a hairline */
   .mk-order-lifecycle-button {
     display: inline-flex;
     flex: none;
@@ -129,7 +120,6 @@
     background: color-mix(in oklab, var(--foreground) 8%, var(--muted));
   }
 
-  /* A status: its color dot and its name */
   .mk-order-lifecycle-status {
     display: inline-flex;
     flex: none;
@@ -272,8 +262,6 @@
     opacity: 1;
   }
 
-  /* Progress: the app's horizontal Timeline. A step is reached when its
-     ring fills; the line to it fills first, from the step before */
   .mk-order-lifecycle-steps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -314,7 +302,6 @@
     box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 15%, transparent);
   }
 
-  /* The ring leaving the step before goes at once, as the line sets off */
   .mk-order-lifecycle-step[data-done]:not([data-active]) .mk-order-lifecycle-indicator {
     transition:
       border-color 0.2s ease 0.5s,
@@ -373,7 +360,6 @@
     vertical-align: top;
   }
 
-  /* The order's item beside its cost breakdown */
   .mk-order-lifecycle-lower {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 200px;
@@ -419,7 +405,7 @@
   .mk-order-lifecycle-category {
     font-size: 12px;
     line-height: 16px;
-    color: var(--category-prepainted);
+    color: var(--mfc-category-prepainted);
   }
 
   .mk-order-lifecycle-item-status {
@@ -468,7 +454,6 @@
     letter-spacing: -0.02em;
   }
 
-  /* The sheet: the page dims behind it, and it slides in from the right */
   .mk-order-lifecycle-scrim {
     position: absolute;
     inset: 0;
@@ -598,7 +583,6 @@
     font-weight: 400;
   }
 
-  /* Inputs, selects and date pickers share the app's pill */
   .mk-order-lifecycle-input {
     display: flex;
     align-items: center;
@@ -677,7 +661,6 @@
     background: color-mix(in oklab, var(--primary) 75%, var(--background));
   }
 
-  /* The date picker's calendar, opened above its field where there is room */
   .mk-order-lifecycle-calendar {
     position: absolute;
     z-index: 25;
@@ -786,8 +769,6 @@
     color: var(--primary-foreground);
   }
 
-  /* The dashboard's totals, straddling the window's left edge over its
-     sidebar: the KPI group in its two-column form */
   .mk-order-lifecycle-satellite {
     position: absolute;
     top: 196px;
@@ -815,7 +796,6 @@
     min-width: 0;
   }
 
-  /* The app's eyebrow: Orbitron, small, lowercase */
   .mk-order-lifecycle-kpi-label {
     font-family: var(--font-orbitron);
     font-size: 12px;
@@ -825,7 +805,6 @@
     color: var(--muted-foreground);
   }
 
-  /* The value's line held by padding: a rolling figure is one em tall */
   .mk-order-lifecycle-kpi-row {
     display: flex;
     align-items: baseline;
@@ -856,8 +835,6 @@
     pointer-events: none;
   }
 
-  /* Compact: a phone column. The page, a gutter in from the top, left and
-     bottom and off the right */
   & .ss-stage[data-layout="compact"] {
     .mk-order-lifecycle-panel {
       position: absolute;

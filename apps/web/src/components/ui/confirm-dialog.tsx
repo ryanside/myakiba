@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Result } from "better-result";
-import { StatusButton, closesOnSuccess, useButtonStatus } from "@/components/ui/status-button";
+import { StatusButton, neverShowsSuccess, useButtonStatus } from "@/components/ui/status-button";
 import { reportDefect } from "@/lib/as-panic";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,6 @@ interface ConfirmDialogProps {
   readonly confirmLabel?: string;
   readonly variant?: keyof typeof ACCENT_BY_VARIANT;
   readonly icon?: IconSvgElement;
-  /** Resolves Ok to close the dialog, or Err to keep it open once it has said why. It never rejects. */
   readonly onConfirm: () => Promise<Result<unknown, unknown>>;
   readonly finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
 }
@@ -69,10 +68,9 @@ export function ConfirmDialog({
 
   const handleConfirm = async (): Promise<void> => {
     try {
-      const confirmed = await run(onConfirm, closesOnSuccess);
+      const confirmed = await run(onConfirm, neverShowsSuccess);
       if (confirmed.isOk()) closeDialog();
     } catch (error) {
-      // onConfirm never rejects, so a rejection is a defect. Keep this dialog open for another attempt.
       reportDefect(error);
     }
   };

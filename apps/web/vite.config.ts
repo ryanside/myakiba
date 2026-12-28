@@ -10,10 +10,6 @@ import { defineConfig } from "vite";
 
 const dirname = import.meta.dirname;
 
-/**
- * The build id stands in the HTML. A script that held it would get a new name in every deploy, and so would every
- * script that imports it, and a returning reader would download them all again.
- */
 const buildIdTag = (): Plugin => {
   let buildId: string | undefined;
   return {

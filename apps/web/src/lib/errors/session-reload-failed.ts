@@ -1,6 +1,5 @@
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
-/** The routes or the server data did not reload after the signed-in account changed. */
 export class SessionReloadFailed extends tagged("SessionReloadFailed")<{
   readonly cause: unknown;
   readonly message: string;

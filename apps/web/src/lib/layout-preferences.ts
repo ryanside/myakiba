@@ -14,7 +14,6 @@ const MEDIA_VIEW_MODES = ["grid", "list", "gallery"] as const satisfies readonly
 const DATA_VIEW_MODE = z.enum(DATA_VIEW_MODES);
 const MEDIA_VIEW_MODE = z.enum(MEDIA_VIEW_MODES);
 
-/** Where each page keeps the view it opens in. Settings writes the same keys the pages read. */
 export const VIEW_PREFERENCES = {
   collection: {
     key: "collection:viewMode",
@@ -64,11 +63,6 @@ function defaultView<M extends string>(
   return isMobile ? phoneFallback : fallback;
 }
 
-/**
- * The view a page opens in: the one saved, or its default for this screen when none is saved or
- * the page doesn't know it. The default holds until the page opens again, so turning a phone never
- * swaps the view under an open edit.
- */
 export function useViewPreference<M extends string>(preference: ViewPreference<M>) {
   const openingView = useMemo(() => defaultView(preference, isMobileNow()), [preference]);
   return useLocalStorage(preference.key, openingView, preference.schema);
@@ -84,7 +78,6 @@ export function useNextView<M extends string>(preference: ViewPreference<M>) {
   return [saved ?? nextView, setView] as const;
 }
 
-/** Where each table keeps the columns the user hid, moved, resized or pinned. */
 export const TABLE_LAYOUTS = {
   collection: {
     visibility: "collection:columnVisibility",

@@ -1,5 +1,3 @@
-// A focused field's ring, laid out by a real browser with the app's stylesheet. Unit tests run in a
-// DOM that applies no CSS, so they cannot see an overflow container cut a ring off at its edge.
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
@@ -22,10 +20,6 @@ afterAll(async () => {
 
 type Cut = { readonly control: string; readonly clippedBy: string; readonly px: number };
 
-/**
- * How far the window and each ancestor that clips cut into the focused element's ring, on any side. A scroller
- * counts only where the element's own box is in view, since the rest is out of view by scrolling.
- */
 function cutsOfFocused(): { control: string; cuts: Cut[] } | null {
   const element = document.activeElement;
   if (!(element instanceof HTMLElement) || element === document.body) return null;
@@ -144,7 +138,6 @@ test.each([
   }
   const overflow = await dialog.evaluate((element) => {
     const sheetBox = element.getBoundingClientRect();
-    // A sheet still sliding in measures up to 0.00003 px wide of itself, so count tenths of a pixel.
     const pastWindow = Math.round((sheetBox.width - window.innerWidth) * 10) / 10;
     return {
       pastWindow: Math.max(0, pastWindow),

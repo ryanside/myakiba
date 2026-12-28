@@ -17,6 +17,7 @@ import {
   handleOf,
   stopDrags,
   stubKanbanLayout,
+  untilClicksLandAfterDrop,
 } from "../../../test/kanban-drag";
 import OrderKanban from "./order-kanban";
 
@@ -146,8 +147,7 @@ const undo = () =>
     await frame();
   });
 const deleteRin = async () => {
-  // dnd-kit swallows a click in the 50 ms after a drop.
-  await act(() => Bun.sleep(60));
+  await untilClicksLandAfterDrop();
   fireEvent.click(screen.getByRole("button", { name: "Delete rin" }));
   await frame();
 };

@@ -46,7 +46,6 @@ function clearedReleasesText(cleared: number): string {
 
 type Refreshed = InferOk<Awaited<ReturnType<typeof refreshItemWithExtension>>>;
 
-/** What a refresh left out: a new picture over the quota, or release choices it cleared. */
 export function refreshWarning(
   externalId: number,
   {

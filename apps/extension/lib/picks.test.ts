@@ -5,14 +5,13 @@ import { fakeStorageArea, ok, itemId } from "../test/fake-browser";
 import { createPicks, forgetPrivatePicksOnceClosed } from "./picks";
 import type { Picks } from "./picks";
 import type { TabContext } from "./queue";
-import { storedBytes } from "./stored-bytes";
+import { approximateStoredBytes } from "./stored-bytes";
 
 const NORMAL: TabContext = { incognito: false, cookieStoreId: null };
 const CONTAINER: TabContext = { incognito: false, cookieStoreId: "firefox-container-1" };
 const PRIVATE: TabContext = { incognito: true, cookieStoreId: null };
 const PICTURE = { base64: "/9j/2Q==", contentType: "image/jpeg" };
 const MIB = 1024 * 1024;
-/** A capture id as stored, which the store makes with `crypto.randomUUID`, so every one has this length. */
 const CAPTURE_ID = "00000000-0000-4000-8000-000000000000";
 
 function capture(id: number, html = `<html>${id}</html>`) {
@@ -44,7 +43,6 @@ function store(options: { localQuota?: number; now?: number } = {}) {
     advance: (ms: number) => {
       now += ms;
     },
-    /** The store a restarted background worker opens over the same storage. */
     restart: open,
   };
 }
@@ -96,8 +94,8 @@ describe("removing picks", () => {
     for (const id of [1, 2, 3]) await ok(picks.add(NORMAL, capture(id)));
     await ok(picks.add(CONTAINER, capture(2)));
 
-    await ok(picks.remove(NORMAL, [itemId(2), itemId(3)]));
-    await ok(picks.remove(NORMAL, [itemId(2), itemId(3), itemId(9)]));
+    await ok(picks.removeItems(NORMAL, [itemId(2), itemId(3)]));
+    await ok(picks.removeItems(NORMAL, [itemId(2), itemId(3), itemId(9)]));
 
     expect(await ids(NORMAL)).toEqual([itemId(1)]);
     expect(await ids(CONTAINER)).toEqual([itemId(2)]);
@@ -109,11 +107,11 @@ describe("removing picks", () => {
     await ok(picks.add(NORMAL, capture(1)));
     await ok(picks.add(NORMAL, capture(2)));
     const taken = await ok(picks.read(NORMAL));
-    await ok(picks.remove(NORMAL, [itemId(1)]));
+    await ok(picks.removeItems(NORMAL, [itemId(1)]));
     await ok(picks.add(NORMAL, capture(1, "<html>again</html>")));
 
     await ok(
-      picks.settle(
+      picks.removeCaptures(
         NORMAL,
         taken.map((pick) => pick.captureId),
       ),
@@ -131,7 +129,7 @@ describe("removing picks", () => {
     const [taken] = await ok(picks.read(NORMAL));
     await ok(picks.add(NORMAL, capture(1, "<html>again</html>")));
 
-    await ok(picks.settle(NORMAL, taken ? [taken.captureId] : []));
+    await ok(picks.removeCaptures(NORMAL, taken ? [taken.captureId] : []));
 
     const kept = await ok(picks.read(NORMAL));
     expect(kept.map((pick) => pick.html)).toEqual(["<html>again</html>"]);
@@ -143,7 +141,7 @@ describe("removing picks", () => {
     const taken = await ok(picks.read(NORMAL));
 
     await ok(
-      picks.settle(
+      picks.removeCaptures(
         CONTAINER,
         taken.map((pick) => pick.captureId),
       ),
@@ -175,7 +173,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(PRIVATE, capture(1)));
     await ok(picks.add({ incognito: true, cookieStoreId: "firefox-private" }, capture(2)));
     await picks.read(PRIVATE);
-    await ok(picks.remove(PRIVATE, [itemId(1)]));
+    await ok(picks.removeItems(PRIVATE, [itemId(1)]));
 
     expect(local.keys()).toEqual([]);
     expect(session.keys()).toEqual(["pick:p:firefox-private:2", "picks"]);
@@ -187,7 +185,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(NORMAL, capture(1)));
     await ok(picks.add(PRIVATE, capture(2)));
 
-    await ok(picks.forgetPrivate(async () => false));
+    await ok(picks.forgetPrivateUnless(async () => false));
 
     expect(await ids(PRIVATE)).toEqual([]);
     expect(await ids(NORMAL)).toEqual([itemId(1)]);
@@ -200,7 +198,7 @@ describe("browsing contexts", () => {
     await ok(picks.add(PRIVATE, capture(1)));
     session.put("pick:p:default:2", { ...capture(2), captureId: CAPTURE_ID, pickedAt: 1_000_000 });
 
-    await ok(picks.forgetPrivate(async () => false));
+    await ok(picks.forgetPrivateUnless(async () => false));
 
     expect(session.keys()).toEqual([]);
   });
@@ -262,7 +260,6 @@ describe("the byte cap", () => {
 
   test("refuses a page full of `<` before Chrome's count of the store would pass the cap", async () => {
     const { picks, local } = store();
-    // 1,960,000 characters, which Chrome counts as 4,410,000 bytes.
     const markup = "<p>x</p>".repeat(245_000);
     await ok(picks.add(NORMAL, capture(1, markup)));
 
@@ -274,7 +271,7 @@ describe("the byte cap", () => {
 
   test("counts the index, so the stored picks never take more than the cap", async () => {
     const { picks, local } = store();
-    const page = storedBytes("pick:n:default:1", {
+    const page = approximateStoredBytes("pick:n:default:1", {
       ...capture(1, ""),
       captureId: CAPTURE_ID,
       pickedAt: 1_000_000,
@@ -327,7 +324,7 @@ describe("a store call stopped partway", () => {
     for (const id of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       await ok(picks.add(NORMAL, capture(id, "a".repeat(MIB))));
       local.refuse("remove");
-      const removed = await picks.remove(NORMAL, [itemId(id)]);
+      const removed = await picks.removeItems(NORMAL, [itemId(id)]);
       expect(removed.isErr() && removed.error._tag).toBe("PickStorageFailed");
     }
 

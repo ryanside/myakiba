@@ -24,16 +24,23 @@ export const HEAD = { count: ORDERED_HEAD_ROWS, fields: ["head"] } as const;
 export const utcInstant = (column: AnyPgColumn) =>
   sql<string>`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
-/**
- * A row as one JSON value beside its id, so the id read can carry its first rows. The fields must
- * read as the API sends them, because this skips their decoders.
- */
+type NeedsDrizzleDecoder = {
+  readonly _:
+    | { readonly data: Date }
+    | { readonly type: Date }
+    | { readonly columnType: "PgNumeric" };
+};
+
+type ReadsTheSameAsJson<TField> = TField extends NeedsDrizzleDecoder
+  ? { readonly fix: "json_build_object skips Drizzle's decoder, so convert the column in SQL" }
+  : TField;
+
 export const jsonRow = <TFields extends Record<string, AnyColumn | SQL>>(
   id: AnyPgColumn,
-  fields: TFields,
+  fields: TFields & { readonly [K in keyof TFields]: ReadsTheSameAsJson<TFields[K]> },
 ) => ({
   id: sql<string>`${id}`,
-  head: sql<SelectResultFields<TFields> | null>`json_build_object(${sql.join(
+  head: sql<SelectResultFields<TFields>>`json_build_object(${sql.join(
     Object.entries(fields).map(([name, field]) => sql`${sql.raw(`'${name}'`)}, ${field}`),
     sql`, `,
   )})`,

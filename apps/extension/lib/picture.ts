@@ -41,7 +41,6 @@ async function readAtMost(
   return Result.ok(bytes);
 }
 
-/** Only an image of a known format leaves the tab, so an HTML error page never passes as a picture. */
 export async function readPicture(
   response: Response,
 ): Promise<Result<PortPicture, PictureRejected>> {
@@ -63,10 +62,6 @@ export async function readPicture(
   });
 }
 
-/**
- * The picture to read in a static-origin tab, only when the tab shows the one asked for, so a redirect or a page the user
- * opened there never passes as the item's picture. It allows only item pictures, as `@myakiba/mfc/page` does.
- */
 export function pictureToRead(requested: string, shown: string, origins: Origins): URL | null {
   const url = toConfiguredUrl(requested, origins);
   if (url?.origin !== origins.mfcStatic || !isItemPicturePath(url.pathname)) return null;

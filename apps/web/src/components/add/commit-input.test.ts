@@ -39,7 +39,6 @@ const COMMIT_ID = "0b2f1c3e-8a7d-4e6f-9b1a-2c3d4e5f6a7b";
 function built(rows: readonly CommitRow[], destination: Destination) {
   const choices = buildCommitChoices(rows, destination);
   if (choices.isErr()) throw new Error(`issues: ${JSON.stringify(choices.error)}`);
-  // Everything the page builds must pass the server's contract.
   addCommitSchema.parse({ ...choices.value, commitId: COMMIT_ID });
   return choices.value;
 }
@@ -220,7 +219,7 @@ describe("commitPlan", () => {
 
   test("Not owned alone keeps them in Item Database", () => {
     expect(commitPlan(to({ kind: "none" }), 4, verified)).toEqual({
-      kind: "done",
+      kind: "alreadySaved",
       verb: "Keep",
       label: "Keep 4 in Item Database",
     });

@@ -81,13 +81,6 @@ function withPagesLoaded(base: OrderedPages, answered: OrderedPages): OrderedPag
 
 type PositionOrderMove = Command<PositionOrderInput, unknown, ApiFailure | StalePositionOrder>;
 
-/**
- * A move of items within one ordered list. It patches the list's cache at once. Until every move
- * of the list has settled, through any fetch, the list shows what it held when the first of them
- * started, with the new rows of each page load, and every move that has not failed applied in
- * the order made. The last move to settle cancels any fetch in flight and refetches the list. A
- * list the cache removes or resets, as at sign-out, is no longer drawn by its moves.
- */
 export function positionOrderCommand<const F extends WritableFamily>({
   family,
   queryKey,

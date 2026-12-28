@@ -82,7 +82,6 @@ export function ReleaseItemTile({
           <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 self-stretch py-0.5">
             <MediaRowTitle title={item.title} destination={destination} />
             <CategoryLabel category={item.category} />
-            {/* Narrow rows show the release facts here instead of in their own column. */}
             <span className="flex min-w-0 items-baseline gap-2 text-xs leading-4 text-muted-foreground tabular-nums sm:hidden">
               <span className={cn(priced && "font-medium text-foreground")}>{price}</span>
               <span className="truncate">{date}</span>

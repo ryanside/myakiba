@@ -5,10 +5,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { SuggestedEntriesResponse } from "@myakiba/contracts/search/schema";
 import { Button } from "@/components/ui/button";
+import { shownMoney } from "../../../test/money-text";
 import { pickDay } from "../../../test/pick-day";
 import FiltersForm from "./filters-form";
 
-function renderFilters(
+async function renderFilters(
   suggested: SuggestedEntriesResponse,
   {
     refetchFailed = false,
@@ -20,11 +21,11 @@ function renderFilters(
   client.setQueryData(["vocabulary"], { shops: [], tags: [], scales: [] });
   client.setQueryData(["entry-uses"], suggested);
   if (refetchFailed) {
-    // A refetch that failed keeps the last counts beside its error.
-    client
-      .getQueryCache()
-      .find({ queryKey: ["entry-uses"] })
-      ?.setState({ status: "error", error: new Error("Failed to load your most used entries") });
+    await client.prefetchQuery({
+      queryKey: ["entry-uses"],
+      queryFn: () => Promise.reject(new Error("Failed to load your most used entries")),
+      retry: false,
+    });
   }
   render(
     <QueryClientProvider client={client}>
@@ -47,7 +48,7 @@ async function openEntries() {
 }
 
 test("an empty entry search offers the most used entries, and picking one filters by it", async () => {
-  const applied = renderFilters({
+  const applied = await renderFilters({
     entries: [
       { id: "entry-miku", name: "Hatsune Miku", category: "Characters", uses: 12 },
       { id: "entry-gsc", name: "Good Smile Company", category: "Companies", uses: 4 },
@@ -77,7 +78,7 @@ test("an empty entry search offers the most used entries, and picking one filter
 });
 
 test("a user whose Collection uses no entries is asked to type", async () => {
-  renderFilters({ entries: [] });
+  await renderFilters({ entries: [] });
   await openEntries();
 
   expect(await screen.findByText("Type to search for entries")).toBeTruthy();
@@ -85,7 +86,7 @@ test("a user whose Collection uses no entries is asked to type", async () => {
 });
 
 test("counts from before a failed refetch are not offered, since they may no longer match", async () => {
-  renderFilters(
+  await renderFilters(
     { entries: [{ id: "entry-miku", name: "Hatsune Miku", category: "Characters", uses: 2 }] },
     { refetchFailed: true },
   );
@@ -96,7 +97,7 @@ test("counts from before a failed refetch are not offered, since they may no lon
 });
 
 test("each field of the dialog is a group named by its title", async () => {
-  renderFilters({ entries: [] });
+  await renderFilters({ entries: [] });
   await userEvent.setup().click(screen.getByRole("button", { name: "Filters" }));
   const dialog = within(await screen.findByRole("dialog"));
   const controlsOf = (title: string) =>
@@ -142,7 +143,7 @@ test("each field of the dialog is a group named by its title", async () => {
 });
 
 test("the release price fields show their one picked currency, and none otherwise", async () => {
-  const applied = renderFilters(
+  const applied = await renderFilters(
     { entries: [] },
     { currentFilters: { relPriceMin: 1_000_000, relCurrency: ["JPY"] } },
   );
@@ -151,7 +152,7 @@ test("the release price fields show their one picked currency, and none otherwis
   const range = within(await screen.findByRole("group", { name: "Release Price Range" }));
   const [min, max] = range.getAllByRole<HTMLInputElement>("textbox");
   if (!min || !max) throw new Error("the Release Price filter has no Min and Max");
-  expect(min.value).toMatch(/^[\u00A5\uFFE5]10,000$/);
+  expect(shownMoney(min)).toBe("¥10,000");
 
   await user.click(screen.getByRole("button", { name: "JPY" }));
   await user.click(await screen.findByRole("menuitemcheckbox", { name: "JPY" }));
@@ -176,7 +177,7 @@ test("both ends of every date range reach the filter they are labelled with", as
     relDateStart: march,
     relDateEnd: march,
   };
-  const applied = renderFilters({ entries: [] }, { currentFilters });
+  const applied = await renderFilters({ entries: [] }, { currentFilters });
   const user = userEvent.setup({ delay: null });
   await user.click(screen.getByRole("button", { name: "Filters" }));
   const dialog = within(await screen.findByRole("dialog"));

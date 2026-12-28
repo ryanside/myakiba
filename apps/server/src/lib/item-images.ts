@@ -6,7 +6,6 @@ import { env } from "@myakiba/env/server";
 export type ReadPicture =
   | {
       readonly kind: "read";
-      /** `items/<sha256>.<ext>`: the same bytes are one object, whoever stores them. */
       readonly key: string;
       readonly body: Uint8Array;
       readonly contentType: string;
@@ -14,7 +13,6 @@ export type ReadPicture =
   | { readonly kind: "rejected"; readonly reason: "not_an_image" | "too_large" };
 
 export type SavedPicture =
-  /** In the bucket, and in the owner's picture ledger. */
   | { readonly kind: "stored"; readonly key: string }
   | {
       readonly kind: "rejected";
@@ -24,12 +22,7 @@ export type SavedPicture =
 export type PictureOutcome = "stored" | "absent" | "rejected" | "over_quota";
 
 export type ItemImages = {
-  /** Sniffs and hashes the picture. It stores nothing. */
   readonly read: (picture: Blob) => Promise<ReadPicture>;
-  /**
-   * Stores a read picture at its key, unless an object is already there, which it never
-   * overwrites. Throws when S3 does not answer within 5 s.
-   */
   readonly store: (picture: Extract<ReadPicture, { readonly kind: "read" }>) => Promise<void>;
 };
 
@@ -53,9 +46,11 @@ function racingAbort<T>(put: Promise<T>, signal: AbortSignal): Promise<T> {
   return Promise.race([put, aborted]);
 }
 
-/** S3 refuses a put with `If-None-Match: *` when an object is already at its key. */
-const isAlreadyStored = (cause: unknown) =>
-  cause instanceof S3ServiceException && cause.$metadata.httpStatusCode === 412;
+const HTTP_PRECONDITION_FAILED = 412;
+
+const contentHashIsStored = (cause: unknown) =>
+  cause instanceof S3ServiceException &&
+  cause.$metadata.httpStatusCode === HTTP_PRECONDITION_FAILED;
 
 export function createItemImages(bucket: Bucket): ItemImages {
   return {
@@ -85,7 +80,7 @@ export function createItemImages(bucket: Bucket): ItemImages {
       try {
         await racingAbort(bucket.client.send(put, { abortSignal: timeout }), timeout);
       } catch (error) {
-        if (isAlreadyStored(error)) return;
+        if (contentHashIsStored(error)) return;
         throw error;
       }
     },

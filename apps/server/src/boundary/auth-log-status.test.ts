@@ -3,6 +3,7 @@ import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import type { DrainContext } from "evlog";
 import * as z from "zod";
+import { countingEval } from "../../test/redis-counter";
 
 const redisStore = new Map<string, string>();
 await mock.module("@myakiba/redis/client", () => ({
@@ -18,12 +19,7 @@ await mock.module("@myakiba/redis/client", () => ({
       redisStore.delete(key);
       return value;
     },
-    // The auth package's only eval is its rate-limit counter script.
-    eval: async (_script: string, _keys: number, key: string) => {
-      const count = Number(redisStore.get(key) ?? 0) + 1;
-      redisStore.set(key, String(count));
-      return count;
-    },
+    eval: countingEval(redisStore),
   },
 }));
 

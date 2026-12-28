@@ -11,7 +11,6 @@ import { FieldTrigger } from "@/components/ui/field-trigger";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { multiSelectDisplay } from "@/lib/list-text";
 
-/** A form whose field at `Name` holds a `Value`. */
 type FilterForm<Name extends string, Value> = {
   readonly Field: (props: {
     readonly name: Name;
@@ -22,7 +21,6 @@ type FilterForm<Name extends string, Value> = {
   }) => ReactNode | Promise<ReactNode>;
 };
 
-/** A filter that takes any of a fixed set of options. */
 export function CheckboxMenuField<Name extends string, Option extends string>({
   form,
   name,
@@ -74,7 +72,6 @@ export function CheckboxMenuField<Name extends string, Option extends string>({
   );
 }
 
-/** A filter between two dates, held as text and blank when unset. */
 export function DateRangeField<Name extends string>({
   form,
   title,

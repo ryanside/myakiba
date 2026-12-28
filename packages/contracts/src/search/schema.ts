@@ -93,7 +93,6 @@ const searchCommandItemResultSchema = itemDatabaseItemSchema.omit({ latestReleas
 const searchCommandCharacterResultSchema = z.object({
   entryId: z.string(),
   name: z.string(),
-  /** The character's Owned Collection Items, the ones the Collection page lists. */
   ownedCount: z.number().int().nonnegative(),
 });
 

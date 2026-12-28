@@ -112,7 +112,6 @@ test("removing an Owned and an Ordered item and a fill of both at once both fini
     .finally(() => {
       fillFinished = true;
     });
-  // The fill waits for the removal, or, holding nothing it needs, finishes first.
   await waitForLockWaits(2, () => fillFinished);
   await commit();
 

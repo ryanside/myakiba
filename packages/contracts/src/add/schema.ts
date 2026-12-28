@@ -25,7 +25,6 @@ export const addItemSchema = z.object({
 
 const idsParam = z.string().max((MAX_ITEM_ID_LENGTH + 1) * MAX_ADD_ROWS);
 
-/** `ids=a,b` arrives as a string from a URL and as an array from Elysia, which splits it on commas. */
 export const addItemsQuerySchema = z.object({
   ids: z
     .union([idsParam, z.array(idsParam).max(MAX_ADD_ROWS)])
@@ -85,7 +84,6 @@ export const addOwnershipSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("none") }),
 ]);
 
-/** One Add click. A retry of the same click sends the same `commitId`, so the server answers it once. */
 export const addCommitSchema = z
   .strictObject({
     commitId: z.uuidv4(),
@@ -131,7 +129,6 @@ export const addCommitResponseSchema = z.object({
 
 export type AddCommitResponse = z.output<typeof addCommitResponseSchema>;
 
-/** The price a row gets when the user leaves it blank, in the user's currency's minor units. */
 export function releasePriceDefault(
   release: { readonly price: number | null; readonly priceCurrency: string | null } | null,
   userCurrency: string,

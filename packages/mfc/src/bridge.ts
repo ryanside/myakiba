@@ -32,10 +32,6 @@ const itemIdsSchema = z
   .max(MAX_ITEMS_PER_REQUEST)
   .refine((ids) => new Set(ids).size === ids.length, "MFC item ids must be unique");
 
-/**
- * The captures an acknowledgement settles. It names captures, not Items, so a late one never deletes a re-pick of the
- * same Item. The pick store is capped by size, not count, so it may name any number of them.
- */
 const captureIdsSchema = z
   .array(z.uuid())
   .min(1)
@@ -55,10 +51,8 @@ export const bridgeRequestSchema = z.strictObject({
   ]),
 });
 
-/** An item the extension fetched: its page, and its picture when it could read one. */
 export type ItemPage<Picture> = { readonly html: string; readonly picture: Picture | null };
 
-/** Why the extension could not fetch an item. Only the code crosses the bridge. */
 export type ItemFailure<Code extends string = ItemFetchErrorCode> = { readonly code: Code };
 
 type StatusEvent = {
@@ -79,7 +73,6 @@ export type RunEvent<Picture> =
   | StatusEvent
   | DoneEvent;
 
-/** A run event as it crosses the bridge: an item's result is better-result's serialized envelope. */
 type WireEvent<Picture> =
   | {
       readonly type: "item";
@@ -89,9 +82,7 @@ type WireEvent<Picture> =
   | StatusEvent
   | DoneEvent;
 
-/** A pick as the extension keeps it: the Item page the user picked, scrubbed, and its picture. */
 type PickedItem<Picture> = {
-  /** Names this capture, which the page's acknowledgement settles. A re-pick of the Item is a new capture. */
   readonly captureId: string;
   readonly mfcItemId: MfcItemId;
   readonly title: string | null;
@@ -111,7 +102,6 @@ type AnnounceEvent = {
   readonly protocols: { readonly min: number; readonly max: number };
 };
 
-/** The picture as the page gets it: bytes the content script transfers rather than copies. */
 export type BridgePicture = { readonly bytes: ArrayBuffer; readonly contentType: string };
 
 export type BridgeEventMessage = {
@@ -175,10 +165,6 @@ const portItemPageFromWire = synchronous(
 );
 const portItemFailureFromWire = synchronous(itemFailureSchema);
 
-/**
- * An item's result between the background and the content script. One build holds both ends, so each side uses the
- * unsafe methods, and a result they disagree on is a defect.
- */
 export const portItemCodec = Result.codec({
   serialize: { ok: portItemPageToWire, err: portItemFailureToWire },
   deserialize: { ok: portItemPageFromWire, err: portItemFailureFromWire },
@@ -203,10 +189,6 @@ const pageItemPageFromWire = synchronous(
 );
 const pageItemFailureFromWire = synchronous(z.object({ code: leniently(ITEM_FETCH_ERROR_CODES) }));
 
-/**
- * An item's result between the content script and the web page, which the browser's store and the deploy release
- * apart. The page reads it with the safe methods and leniently: a newer extension's error code reads as "unknown".
- */
 export const pageItemCodec = Result.codec({
   serialize: { ok: pageItemPageToWire, err: pageItemFailureToWire },
   deserialize: { ok: pageItemPageFromWire, err: pageItemFailureFromWire },
@@ -244,10 +226,6 @@ const receivedEventSchema = z.union([
   z.object({ type: z.string() }).transform(() => ({ type: "unknown" as const })),
 ]);
 
-/**
- * Lenient, for the web page: a newer extension's event types and states read as "unknown". An item's result is left
- * for `pageItemCodec` to read.
- */
 export const bridgeEventSchema = z.object({
   channel: z.literal(BRIDGE_CHANNEL),
   requestId: z.string().nullable(),

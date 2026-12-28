@@ -231,9 +231,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
   );
 }
 
-/** Optional extras a toast can carry in its `data`. */
 type ToastExtras = {
-  /** Shown in place of the type's icon, beside the title. */
   readonly media?: React.ReactNode;
   readonly primaryAction?: true;
   readonly link?: React.ReactNode;

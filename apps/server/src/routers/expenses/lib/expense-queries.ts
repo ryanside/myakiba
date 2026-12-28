@@ -65,7 +65,6 @@ export interface UnpaidCostsRow {
   readonly unpaidCosts: number;
 }
 
-/** The columns of a select. A literal that `satisfies` it can name no column beyond these. */
 export type Selected<Name extends string> = Record<Name, AnyColumn | SQL | SQL.Aliased>;
 
 export function realizedOrderDateWithPrecisionSql() {

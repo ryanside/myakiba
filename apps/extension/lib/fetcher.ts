@@ -60,13 +60,11 @@ export type FetcherDeps = {
     request: PageRequest,
     signal: AbortSignal,
   ) => Promise<Result<CollectedPage, PageCollectFailure>>;
-  /** Runs in the MFC tab, so the request carries the user's MFC cookies. */
   readonly fetchGatedPicture: (
     tabId: number,
     url: string,
     signal: AbortSignal,
   ) => Promise<Result<PortPicture | null, PictureCollectFailure>>;
-  /** Runs in the picture tab, and answers no picture unless the tab shows `url`. */
   readonly fetchPublicPicture: (
     tabId: number,
     url: string,
@@ -81,7 +79,6 @@ export type FetchRun = {
   readonly emit: (event: RunEvent<PortPicture>) => void;
 };
 
-/** What MFC showed for the item: the item itself, or a challenge for the user to solve. */
 type Reading =
   | { readonly kind: "item"; readonly ogImage: MfcOgImage }
   | { readonly kind: "challenge"; readonly status: number; readonly pausedUntil: number | null };
@@ -116,23 +113,18 @@ type ItemContext = {
   readonly signal: AbortSignal;
 };
 
-/**
- * What a failed page fetch says about its tab. The browser's error page keeps the MFC URL, so an owned tab whose collector
- * failed is closed rather than reused. A page that never came back from a borrowed tab is the tab's fault, so it is tried
- * once more in one of the extension's own.
- */
 const AFTER_PAGE_FAILURE = {
-  CollectorInjectionFailed: { closeOwned: true, retryOwned: true },
-  CollectorAnswerInvalid: { closeOwned: true, retryOwned: true },
-  MfcPageFetchFailed: { closeOwned: true, retryOwned: true },
-  MfcLoadTimedOut: { closeOwned: false, retryOwned: true },
-  MfcQueueHalted: { closeOwned: false, retryOwned: false },
+  CollectorInjectionFailed: { closeOwnedTab: true, retryInOwnedTab: true },
+  CollectorAnswerInvalid: { closeOwnedTab: true, retryInOwnedTab: true },
+  MfcPageFetchFailed: { closeOwnedTab: true, retryInOwnedTab: true },
+  MfcLoadTimedOut: { closeOwnedTab: false, retryInOwnedTab: true },
+  TurnAbandoned: { closeOwnedTab: false, retryInOwnedTab: false },
+  MfcQueueHalted: { closeOwnedTab: false, retryInOwnedTab: false },
 } as const satisfies Record<
   PageFailure["_tag"],
-  { readonly closeOwned: boolean; readonly retryOwned: boolean }
+  { readonly closeOwnedTab: boolean; readonly retryInOwnedTab: boolean }
 >;
 
-/** Only a halt keeps its meaning when the challenge's tab cannot be shown. */
 function notShown(
   error: ChallengeShowFailure,
   mfcItemId: MfcItemId,
@@ -141,6 +133,7 @@ function notShown(
   return error.match({
     MfcQueueHalted: (halted) => halted,
     MfcLoadTimedOut: unsolved,
+    TurnAbandoned: unsolved,
     MfcTabUnavailable: unsolved,
     TabClosed: unsolved,
     TabEditRefused: unsolved,
@@ -150,7 +143,6 @@ function notShown(
   });
 }
 
-/** What each failure means for the runs waiting for its item. */
 function outcomeOf(failure: AttemptFailure): ItemOutcome {
   const failed = (code: ItemFetchErrorCode) => (): ItemOutcome => ({ kind: "failed", code });
   return failure.match({
@@ -160,6 +152,7 @@ function outcomeOf(failure: AttemptFailure): ItemOutcome {
     MfcSignedOut: failed("mfc_signed_out"),
     MfcItemHiddenOrMissing: failed("hidden_or_missing"),
     MfcLoadTimedOut: failed("timeout"),
+    TurnAbandoned: failed("timeout"),
     MfcWrongItem: failed("unexpected_page"),
     MfcPageUnrecognized: failed("unexpected_page"),
     MfcPageFetchFailed: failed("unexpected_page"),
@@ -177,7 +170,6 @@ function outcomeOf(failure: AttemptFailure): ItemOutcome {
 function readPage(page: CollectedPage, job: Job, now: number): Result<Reading, PageRejected> {
   const { mfcItemId } = job;
   const pauseMs = parseRetryAfter(page.retryAfter, now);
-  // Cloudflare may serve its challenge with 503 and Retry-After. It still wants a person, after the pause.
   const challenged = isCloudflareChallenge(page.cfMitigated);
   if (!challenged && RATE_LIMIT_STATUSES.has(page.status)) {
     const pausedUntil = now + (pauseMs ?? THROTTLE.defaultPauseMs);
@@ -264,7 +256,6 @@ export function createFetcher(deps: FetcherDeps) {
     );
   }
 
-  /** A picture is optional, so an item whose picture fails refreshes without one, and the failure is only logged. */
   async function itemPage(
     page: CollectedPage,
     ogImage: MfcOgImage,
@@ -281,10 +272,6 @@ export function createFetcher(deps: FetcherDeps) {
     return { html: page.html, picture: logged.unwrapOr(null) };
   }
 
-  /**
-   * The turn's timeout stops the collector, and the throttle reads what it then answers as that timeout. The item fails
-   * for its page, so a tab that closed but could not be forgotten in storage is only logged.
-   */
   async function fetchPage(
     lease: MfcTabLease,
     job: Job,
@@ -297,7 +284,7 @@ export function createFetcher(deps: FetcherDeps) {
     if (
       page.isErr() &&
       lease.kind === "owned" &&
-      AFTER_PAGE_FAILURE[page.error._tag].closeOwned &&
+      AFTER_PAGE_FAILURE[page.error._tag].closeOwnedTab &&
       !signal.aborted
     ) {
       const closed = await mfcTabs.closeOwned();
@@ -320,7 +307,7 @@ export function createFetcher(deps: FetcherDeps) {
       const retry =
         page.isErr() &&
         first.kind === "borrowed" &&
-        AFTER_PAGE_FAILURE[page.error._tag].retryOwned &&
+        AFTER_PAGE_FAILURE[page.error._tag].retryInOwnedTab &&
         !signal.aborted;
       if (!retry) return page.map((collected) => ({ page: collected, tabId: first.tabId }));
       mfcTabs.stopBorrowing();
@@ -330,7 +317,6 @@ export function createFetcher(deps: FetcherDeps) {
     });
   }
 
-  /** Any read that fails means the page is not ready yet. */
   async function readShown(
     tabId: number,
     job: Job,
@@ -346,15 +332,13 @@ export function createFetcher(deps: FetcherDeps) {
     return null;
   }
 
-  /** Waits for the challenge's tab to show something else. Null means it never did. */
   async function afterChallenge(
     tabId: number,
     job: Job,
     servedWith: number,
     deadline: number,
     signal: AbortSignal,
-  ): Promise<Result<ShownItem, PageRejected | SessionStorageUnavailable> | null> {
-    // Shown in the tab, a challenge Cloudflare served with 503 reads as a bare 503.
+  ): Promise<Result<ShownItem, PageRejected | MfcChallengeUnsolved | SessionStorageUnavailable>> {
     const stillShown = (status: number) =>
       status === CHALLENGE_STATUS || (status === servedWith && status !== 200);
     const done = new AbortController();
@@ -364,7 +348,6 @@ export function createFetcher(deps: FetcherDeps) {
     ]);
     try {
       for await (const navigation of mfcTabs.navigations(tabId, open)) {
-        // The user's solve reloads the page, and that load counts against the throttle like the extension's own.
         if (navigation === "reloaded") {
           const noted = await throttle.noteLoad();
           if (noted.isErr()) return Result.err(noted.error);
@@ -377,7 +360,13 @@ export function createFetcher(deps: FetcherDeps) {
           return Result.ok({ page, ogImage: reading.value.ogImage });
         }
       }
-      return null;
+      return Result.err(
+        new MfcChallengeUnsolved({
+          mfcItemId: job.mfcItemId,
+          reason: "unanswered",
+          cause: undefined,
+        }),
+      );
     } finally {
       done.abort();
     }
@@ -396,31 +385,17 @@ export function createFetcher(deps: FetcherDeps) {
       const deadline = clock.now() + CHALLENGE_WINDOW_MS;
       dispatch({ type: "needs_user", untilMs: deadline });
       const answer = await afterChallenge(tabId, job, servedWith, deadline, signal);
-      // Handing focus back is a courtesy: a run whose tab closed meanwhile still gets its answer.
-      await mfcTabs.handBack(requester, signal);
-      if (answer === null) {
-        return Result.err(
-          new MfcChallengeUnsolved({ mfcItemId, reason: "unanswered", cause: undefined }),
-        );
-      }
+      await mfcTabs.handBackIfPossible(requester, signal);
       const { page, ogImage } = yield* answer;
       return Result.ok(await itemPage(page, ogImage, { mfcItemId, tabId, requester, signal }));
     });
   }
 
-  /**
-   * A defect, whatever step throws it, is reported with this and answered as unexpected_page, so the queue moves on
-   * instead of retrying it forever.
-   */
   const defect = (job: Job) => ({
     report: `MFC item ${job.mfcItemId} failed on a defect, so it answers unexpected_page`,
     outcome: { kind: "failed", code: "unexpected_page" } as const satisfies ItemOutcome,
   });
 
-  /**
-   * Answers one item, and is where its failures end. An expected failure is logged and answered as it is, and a defect
-   * as `defect` says. Null answers nothing, because the signal aborted: no run waits for the item any more.
-   */
   async function attempt(job: Job, signal: AbortSignal): Promise<ItemOutcome | null> {
     const requester = liveRequester(job);
     let answer: Result<ItemPage, AttemptFailure>;
@@ -457,11 +432,7 @@ export function createFetcher(deps: FetcherDeps) {
     return outcomeOf(error);
   }
 
-  /**
-   * A rate limit is booked as one, which may halt the queue. A halt was booked when it happened. Any other answer is
-   * kept even when storage refuses its booking, which the throttle only logs, as it does a turn's.
-   */
-  async function booking(
+  async function bookOutcome(
     outcome: ItemOutcome,
     mfcItemId: number,
   ): Promise<Result<ItemOutcome, SessionStorageUnavailable>> {
@@ -476,13 +447,9 @@ export function createFetcher(deps: FetcherDeps) {
     return Result.ok(outcome);
   }
 
-  /**
-   * A rate limit whose booking storage refuses fails its item with that refusal, and an answer whose booking throws
-   * fails it as a defect, so the run still ends.
-   */
-  async function booked(job: Job, outcome: ItemOutcome): Promise<ItemOutcome> {
+  async function bookOutcomeOrFailItem(job: Job, outcome: ItemOutcome): Promise<ItemOutcome> {
     try {
-      const written = await booking(outcome, job.mfcItemId);
+      const written = await bookOutcome(outcome, job.mfcItemId);
       return written.match({
         ok: (kept) => kept,
         err: (failure) => {
@@ -507,7 +474,7 @@ export function createFetcher(deps: FetcherDeps) {
       const outcome = await attempt(job, controller.signal);
       current = null;
       if (outcome === null) continue;
-      dispatch({ type: "answered", job, outcome: await booked(job, outcome) });
+      dispatch({ type: "answered", job, outcome: await bookOutcomeOrFailItem(job, outcome) });
     }
     return Result.gen(async function* () {
       yield* Result.await(mfcTabs.release());
@@ -516,7 +483,6 @@ export function createFetcher(deps: FetcherDeps) {
     });
   }
 
-  /** Where the queue's failures end: a tab it could not release, or a defect. Either is logged, and pending work restarts it. */
   function kick(): void {
     const stopped = (cause: unknown) => {
       console.error("the MFC fetch queue stopped", cause);
@@ -553,8 +519,7 @@ export function createFetcher(deps: FetcherDeps) {
       const claims = await Promise.all([mfcTabs.claim(tabId), pictureTab.claim(tabId)]);
       return Result.all(claims).andThen(() => Result.ok());
     },
-    /** Runs the queue once, which closes a tab left open by a worker that stopped mid-run. */
-    resume: kick,
+    closeLeftoverTabs: kick,
   };
 }
 

@@ -19,10 +19,6 @@ import { WriteFailed } from "@/lib/errors/write-failed";
 import { inFamilies } from "./catalog";
 import type { Family, RootOf, WritableFamily } from "./catalog";
 
-/**
- * The app's one cache. A read defect is reported here, once its query has failed for good, so a
- * retried read reports it once and its log keeps what was thrown.
- */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     queryCache: new QueryCache({
@@ -33,14 +29,8 @@ export function createQueryClient(): QueryClient {
   });
 }
 
-/** What a read's `error` can be: the failures its load declares, or a defect. */
 type ReadFailure<Failure> = Failure | Panic;
 
-/**
- * Runs a load for react-query, which reads a failure only from a throw. A failed Result is thrown
- * as its own error when it is declared. Anything else, and anything the load throws, is a defect:
- * a Panic whose message is the safe text. So a screen shows any read's `error.message`.
- */
 async function settle<Value, Failure>(load: () => Promise<Result<Value, Failure>>): Promise<Value> {
   let result: Result<Value, Failure>;
   try {
@@ -60,11 +50,6 @@ type Preloadable<Input> = {
 
 type InputArg<Input> = undefined extends Input ? [input?: Input] : [input: Input];
 
-/**
- * Loads a read into the cache entry its screen reads, so a route loader can start a page's data
- * before the page renders. It never rejects: a failed preload leaves the failure for the
- * screen's own read to show.
- */
 export function preload<Input>(
   queryClient: QueryClient,
   read: Preloadable<Input>,
@@ -73,12 +58,6 @@ export function preload<Input>(
   return read[prefetch](queryClient, input as Input);
 }
 
-/**
- * What a route loader returns for its page's preloads. A hover waits for them, so the click finds
- * the data cached, and a click during that wait waits with it. A navigation without a hover starts
- * them and renders at once, so the page shows its own loading state. A navigation within the page
- * leaves its reads to the page.
- */
 export async function preloadPage(
   cause: "preload" | "enter" | "stay",
   preloads: () => readonly Promise<void>[],
@@ -103,14 +82,11 @@ type ReadCache = {
 
 type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
   readonly retry?: false | ((failures: number, error: ReadFailure<Failure>) => boolean);
-  /** A hand-built key under one of the family's cataloged roots, so an Item Refresh and the family's writes refresh it. */
   readonly key: (input: Input) => readonly [RootOf<F>, ...unknown[]];
-  /** Its failure is what the screen sees as `error`. */
   readonly load: (
     input: Input,
     context: Pick<QueryFunctionContext, "client" | "signal">,
   ) => Promise<Result<Data, Failure>>;
-  /** Shows the previous input's data while this input loads, when it still applies. */
   readonly keepPrevious?: (previousData: Data, input: Input) => boolean;
 };
 
@@ -151,7 +127,6 @@ type ReadArgs<Input> = undefined extends Input
   ? [input?: Input, readSwitch?: ReadSwitch]
   : [input: Input, readSwitch?: ReadSwitch];
 
-/** `error` is the read's declared failure or a defect, and its `message` is the text to show. */
 export function useRead<F extends Family, Input, Data, Failure>(
   read: RootedRead<F, Input, Data, Failure>,
   ...[input, readSwitch]: ReadArgs<Input>
@@ -160,7 +135,6 @@ export function useRead<F extends Family, Input, Data, Failure>(
   return useQuery({ ...read.options(input as Input), ...(enabled !== undefined && { enabled }) });
 }
 
-/** One read per input, for a list whose length changes. Each input shares its read's cache. */
 export function useReads<F extends Family, Input, Data, Failure>(
   read: RootedRead<F, Input, Data, Failure>,
   inputs: readonly Input[],
@@ -237,7 +211,6 @@ export function invalidate(
   return queryClient.invalidateQueries(filters);
 }
 
-/** Refetches every query of these families, the way a write's refetch does. */
 export function invalidateFamilies(
   queryClient: QueryClient,
   families: readonly Family[],
@@ -248,16 +221,13 @@ export function invalidateFamilies(
 export type Rollback = () => void;
 
 export type FailureToast = {
-  /** Toasts with one id show as one: each replaces the one before it. */
   readonly id?: string;
   readonly title: string;
   readonly description?: string;
-  /** In milliseconds. 0 keeps it until it is dismissed. */
   readonly timeout?: number;
   readonly data?: ToastExtras;
 };
 
-/** A failure toast titled `title` that shows a declared failure's message as its title or under it. */
 export function messageAs<Input>(place: "title" | "description", title: (input: Input) => string) {
   return (input: Input, failure: Error | null): FailureToast => {
     if (failure === null) return { title: title(input) };
@@ -269,26 +239,15 @@ export function messageAs<Input>(place: "title" | "description", title: (input: 
 export type RefetchKey<F extends WritableFamily> = {
   readonly queryKey: readonly [RootOf<F>, ...unknown[]];
   readonly exact?: true;
-  /** Marks the queries stale without refetching them. */
   readonly refetchType?: "none";
 };
 
 type RefetchTiming<Input, Output, F extends WritableFamily> =
   | {
-      /**
-       * Narrows the refetch after a save to these keys of the invalidated families. When it
-       * returns undefined, every invalidated family refetches.
-       */
       readonly refetchKeys?: (input: Input, output: Output) => readonly RefetchKey<F>[] | undefined;
-      /** `"background"` starts the refetch after a save and lets `run` resolve without it. */
       readonly refetchBy?: "background";
     }
   | {
-      /**
-       * `"settled"` refetches every invalidated family once the write settles, saved or failed.
-       * `"unawaited"` does too, and lets `run` resolve and the write's queue move on without it.
-       * `"caller"` leaves it to the command's own `settled`, like a queue that settles several writes.
-       */
       readonly refetchBy: "settled" | "unawaited" | "caller";
       readonly refetchKeys?: never;
     };
@@ -300,38 +259,20 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
 > & {
   readonly queue?: string;
   readonly name?: string;
-  /** Families this write can change, or `"nothing"` for one that changes no cached data. */
   readonly invalidates: readonly [F, ...F[]] | "nothing";
   readonly sentOnce?: (queryClient: QueryClient) => (output: Output | null) => void;
   readonly networkMode?: "always";
-  /** The write. Its failure is the command's declared failure, and a throw is a defect. */
   readonly persist: (input: Input) => Promise<Result<Output, Failure>>;
-  /**
-   * Patches the cache before the write and returns what puts it back if the write fails, or null
-   * when it patched nothing. Its failure stops the write as a declared failure, and a throw is a
-   * defect. A failed write refetches every invalidated family after its rollback, unless its
-   * caller refetches.
-   */
   readonly optimistic?: (
     queryClient: QueryClient,
     input: Input,
   ) => Promise<Result<Rollback | null, Failure>>;
-  /** A success toast's title, or no toast when it returns undefined. */
   readonly successTitle?: (input: Input, output: Output) => string | undefined;
   readonly successDescription?: (input: Input, output: Output) => string;
-  /** A warning toast for a write that saved without part of what it was sent, or none. */
   readonly warningToast?: (input: Input, output: Output) => FailureToast | undefined;
-  /**
-   * The failure toast for a declared failure, or for a defect when `failure` is null. A defect
-   * always shows the safe text under its title. A command without one, or one that returns
-   * undefined, shows no failure toast.
-   */
   readonly failureToast?: (input: Input, failure: Failure | null) => FailureToast | undefined;
-  /** Cache patches that run after the write and before the refetch. */
   readonly saved?: (queryClient: QueryClient, input: Input, output: Output) => Promise<void>;
-  /** Runs after a failed write, for a cache the server just contradicted. */
   readonly failed?: (queryClient: QueryClient, input: Input) => void;
-  /** Runs last, once the write saved or failed. */
   readonly settled?: (queryClient: QueryClient, input: Input) => void;
 };
 
@@ -356,7 +297,6 @@ type Unanswered<Input, Output> = {
 const commandSpec = Symbol("commandSpec");
 const unanswered = Symbol("unanswered");
 
-/** Screens cannot reach `persist`, so every write goes through `useResourceMutation`. */
 export type Command<Input, Output, Failure extends Error> = {
   readonly [commandSpec]: CommandSpec<Input, Output, Failure, WritableFamily>;
   readonly [unanswered]: WeakMap<object, Map<string, Unanswered<Input, Output>>>;
@@ -371,25 +311,16 @@ export function defineCommand<Input, Output, Failure extends Error, const F exte
   };
 }
 
-/** What every write resolves with. A write never rejects. */
 type Saved<Output> = Result<Output, WriteFailed>;
 
-/** What a write handler returns, such as a form's `onSubmit` prop. */
 export type Saving<Output = unknown> = Promise<Saved<Output>>;
 
 type WriteOptions<Input, Output> = {
-  /** Feedback that needs the screen, like a toast whose action navigates. The write waits for it. */
   readonly onSaved?: (input: Input, output: Output) => void | Promise<void>;
-  /**
-   * Shows the command's failure toast in place of the runner, such as with an action. `failure` is
-   * null for a defect.
-   */
   readonly onFailed?: (input: Input, failureToast: FailureToast, failure: Error | null) => void;
-  /** Writes that share a key count as one save in progress for `useIsMutating`. */
   readonly mutationKey?: readonly unknown[];
 };
 
-/** Runs one step of a write. Whatever it throws is a defect. */
 async function attempt<Value, Failure>(
   step: () => Promise<Result<Value, Failure>>,
 ): Promise<Result<Value, Failure | Panic>> {
@@ -406,13 +337,6 @@ function familiesOf(spec: {
   return spec.invalidates === "nothing" ? [] : spec.invalidates;
 }
 
-/**
- * One write from start to end: the optimistic patch, the write, then the success feedback and
- * refetch, or the rollback, failure toast and failure refetch. A throw in a success step fails
- * the write like a defect in the write itself, and a throw while failing replaces the failure
- * after the refetch and `settled` still run. A write whose account went away does nothing after
- * its answer.
- */
 async function runCommand<Input, Output, Failure extends Error>(
   spec: CommandSpec<Input, Output, Failure, WritableFamily>,
   queryClient: QueryClient,
@@ -502,11 +426,6 @@ export function runWrite<Input, Output, Failure extends Error>(
   return supervise(() => runCommand(command[commandSpec], queryClient, input, options));
 }
 
-/**
- * `run` never rejects. It resolves after the write and every refetch it waits for, and a failure
- * resolves as WriteFailed once the write has told the user. A defect is reported here, once.
- * react-query holds only whether a write is in flight, its input and its last Result.
- */
 export function useResourceMutation<Input, Output, Failure extends Error>(
   command: Command<Input, Output, Failure>,
   options: WriteOptions<Input, Output> = {},
@@ -563,7 +482,6 @@ export function useResourceMutation<Input, Output, Failure extends Error>(
       return saving;
     },
     isPending: mutation.isPending,
-    /** The last write's Result, until the next write starts or `reset` clears it. */
     last: mutation.data,
     reset: mutation.reset,
     pendingInput: mutation.isPending ? mutation.variables : undefined,

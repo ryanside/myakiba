@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import vm from "node:vm";
 import { Panic, Result } from "better-result";
 import { itemId } from "../test/fake-browser";
 import {
@@ -6,7 +7,7 @@ import {
   pageAnswerCodec,
   pictureAnswerCodec,
   readAnswer,
-  reportDefect,
+  serializeDefect,
   runArmed,
   stopCollector,
 } from "./collect";
@@ -25,6 +26,19 @@ afterEach(() => {
 });
 
 describe("the functions injected into the MFC tab", () => {
+  test("run from their source text alone, as the browser injects them", () => {
+    const tab = vm.createContext({ AbortController });
+    vm.runInContext(`(${armCollector.toString()})(${JSON.stringify(REQUEST)})`, tab);
+    const armed = vm.runInContext("myakibaCollectAbort.signal.aborted", tab);
+    vm.runInContext(`(${stopCollector.toString()})()`, tab);
+
+    expect(vm.runInContext("myakibaCollectRequest", tab)).toEqual(REQUEST);
+    expect([armed, vm.runInContext("myakibaCollectAbort.signal.aborted", tab)]).toEqual([
+      false,
+      true,
+    ]);
+  });
+
   test("a stop that lands before the collector runs still aborts its fetch", async () => {
     armCollector(REQUEST);
     stopCollector();
@@ -54,7 +68,6 @@ describe("the collector's answer", () => {
     retryAfter: "5",
     html: "<html></html>",
   };
-  /** The answer crosses from the tab to the background by structured clone. */
   const injected = <Answer>(answer: Answer) => ({ result: structuredClone(answer) });
 
   test("a page goes through intact", async () => {
@@ -101,7 +114,7 @@ describe("the collector's answer", () => {
   });
 
   test("a defect the collector reported panics with its name, message and stack", async () => {
-    const answer = reportDefect(new TypeError("toBase64 is not a function"));
+    const answer = serializeDefect(new TypeError("toBase64 is not a function"));
     const read = readAnswer(pictureAnswerCodec, injected(answer), TAB_ID, "gated-picture");
 
     await expect(read).rejects.toBeInstanceOf(Panic);

@@ -21,10 +21,8 @@ const FIELD_LABELS = [
   "Various",
 ] as const;
 
-/** The labels of the item fields a field reader reads, besides the `Releases…` field. */
 export type FieldLabel = (typeof FIELD_LABELS)[number];
 
-/** Every part of an MFC page that `readMfcEnvelope` and `parseMfcItemPage` read, and all that `scrubMfcPage` keeps. */
 export const MFC_PAGE_READS = {
   title: "title",
   canonicalLink: 'link[rel="canonical"]',
@@ -40,7 +38,6 @@ export const MFC_PAGE_READS = {
   fieldLabels: new Set<string>(FIELD_LABELS),
   releasesLabel: "Releases",
   extraReleaseClass: "item-extra-release",
-  /** Every class a field reader selects on. */
   fieldClasses: new Set([
     "data-field",
     "data-label",

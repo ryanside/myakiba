@@ -11,7 +11,6 @@ import type { DestinationForm } from "./commit-input";
 const dateOverride = z.iso.date().nullable().optional();
 
 const rowOverridesSchema = z.object({
-  /** The text the user typed, in the user's currency. Blank means the release price default. */
   price: z.string().optional(),
   count: z.number().int().min(1).max(999).optional(),
   condition: z.enum(CONDITIONS).optional(),
@@ -20,10 +19,8 @@ const rowOverridesSchema = z.object({
   orderDate: dateOverride,
   paymentDate: dateOverride,
   shippingDate: dateOverride,
-  /** A row's date wins over the shared date, and null clears the shared date for that row. */
   collectionDate: dateOverride,
   shippingMethod: z.enum(SHIPPING_METHODS).optional(),
-  /** The release this row saves with. Unset means the Item's latest release. */
   releaseId: z.string().optional(),
   tags: z.array(z.string()).optional(),
   notes: z.string().optional(),
@@ -168,12 +165,6 @@ function changeDraft(userId: string, edit: (draft: AddDraft) => Partial<AddDraft
   for (const show of openPages) show(tabDraft);
 }
 
-/**
- * The signed-in account's Add rows, the Items waiting for one, and the destination with its
- * fields. They live in `sessionStorage`, so a reload keeps them and closing the tab drops them, and
- * another account in the tab starts empty. A link's Item is a row from the first render, or waits
- * when the page is full, and its `to` applies on top of the kept form.
- */
 export function useAddDraft(arrival: Arrival) {
   const userId = appRouteApi.useRouteContext().session.user.id;
   const [draft, setDraft] = useState(() => openDraft(userId, arrival));

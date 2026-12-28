@@ -118,7 +118,6 @@ export function useStage<S extends Stage>(
           if (near) {
             await stage.wake();
             if (!live) {
-              // What it made since the page let it go.
               stage.dispose();
               return;
             }

@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 
-/** Stands in for Cloudflare's widget: it passes its check once it mounts. */
 export function PassingTurnstile({
   onSuccess,
 }: {

@@ -27,7 +27,6 @@ const THEME_PREVIEWS = {
 
 const themeChoice = z.enum(THEME_OPTIONS.map(({ value }) => value));
 
-/** System draws the light app on the left and the dark app on the right, split on a slant. */
 const HALF_CLIP = {
   start: "[clip-path:polygon(0_0,62%_0,38%_100%,0_100%)]",
   end: "[clip-path:polygon(62%_0,100%_0,100%_100%,38%_100%)]",

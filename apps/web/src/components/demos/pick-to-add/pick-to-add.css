@@ -1,22 +1,12 @@
-/* A figure picked on another site, then placed from myakiba's Add page, in one
-   browser. The toggle and note copy apps/extension/lib/mfc-page/ui.ts; the
-   Add page copies components/add (add-page, destination-sentence,
-   commit-button, add-table, pick-status, empty-state) and ui/toast.tsx.
-   Every rule is scoped to the demo. */
-
 .mk-pick-to-add-root {
   --mk-pick-to-add-settle: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* The window is whole, so its shadow falls on the page on every side
-     instead of ending in a straight line a gutter out, which reads as a plate */
   & .ss-stage {
     overflow: clip;
     overflow-clip-margin: 64px;
     clip-path: inset(-64px);
   }
 
-  /* The browser fills the stage, a gutter in on every side: the extension's
-     note lives on the page's foot corner, so the foot stays in frame */
   & .mk-pick-to-add-window,
   & .mk-pick-to-add-panel {
     position: absolute;
@@ -39,9 +29,6 @@
     color: var(--foreground);
   }
 
-  /* ---- Pages: one crossfades to the next ---- */
-
-  /* A page that has faded out also leaves the layout's hit area and checks */
   & .mk-pick-to-add-page {
     position: absolute;
     inset: 0;
@@ -60,8 +47,6 @@
       visibility 0s,
       opacity 0.24s ease 0.1s;
   }
-
-  /* ==== The other site: quiet grays in its own face ==== */
 
   & .mk-pick-to-add-page:first-child {
     font:
@@ -154,8 +139,6 @@
     line-height: 28px;
   }
 
-  /* The site's action bar. The toggle copies its neighbors' metrics, as the
-     extension does: 48px tall, 16px in, 4px apart, tinted from the text */
   & .mk-pick-to-add-actions {
     display: flex;
     align-items: center;
@@ -200,8 +183,6 @@
     background: color-mix(in srgb, currentColor 18%, transparent);
   }
 
-  /* Every label shares one cell, so the toggle keeps its width */
-  /* The old label is gone before the new one shows, so the two never cross */
   & .mk-pick-to-add-toggle-label {
     grid-area: 1 / 1;
     text-align: center;
@@ -267,7 +248,6 @@
     white-space: nowrap;
   }
 
-  /* The extension's note: its own dark surface, fixed to the page's corner */
   & .mk-pick-to-add-note {
     position: absolute;
     right: 16px;
@@ -301,9 +281,6 @@
     text-decoration: underline;
   }
 
-  /* ==== myakiba ==== */
-
-  /* The header is the app's, over both of its pages; the pages start under it */
   & .mk-pick-to-add-app-layer {
     position: absolute;
     top: 0;
@@ -323,7 +300,6 @@
     top: 56px;
   }
 
-  /* The collection's rows come in as the table's data does: a short rise */
   & .mk-pick-to-add-row[data-arrive] {
     opacity: 0;
     transform: translateY(6px);
@@ -412,8 +388,6 @@
     color: var(--muted-foreground);
   }
 
-  /* ---- The destination, as one sentence ending in its commit ---- */
-
   & .mk-pick-to-add-sentence {
     position: relative;
     z-index: 2;
@@ -436,7 +410,6 @@
     color: var(--muted-foreground);
   }
 
-  /* The select's trigger: the primary cue while nothing is chosen */
   & .mk-pick-to-add-choose {
     display: inline-flex;
     box-sizing: border-box;
@@ -509,7 +482,6 @@
     color: var(--primary-foreground);
   }
 
-  /* Disabled: nothing on the page to choose for */
   & .mk-pick-to-add-sentence[data-disabled] .mk-pick-to-add-choose {
     opacity: 0.5;
     color: var(--muted-foreground);
@@ -559,7 +531,6 @@
     color: var(--muted-foreground);
   }
 
-  /* The commit: one slot for its label, its spinner and its check */
   & .mk-pick-to-add-commit {
     display: inline-grid;
     box-sizing: border-box;
@@ -599,7 +570,6 @@
       filter 0.3s ease-out;
   }
 
-  /* The label comes back once the fill has changed under it */
   & .mk-pick-to-add-commit:not([data-busy]) .mk-pick-to-add-commit-label {
     transition-delay: 0.12s;
   }
@@ -627,7 +597,6 @@
     animation: ss-spin 0.8s linear infinite;
   }
 
-  /* The select's popup, under its trigger, start-aligned */
   & .mk-pick-to-add-menu {
     position: absolute;
     z-index: 5;
@@ -668,8 +637,6 @@
     margin: 4px -4px;
     background: color-mix(in oklab, var(--foreground) 5%, transparent);
   }
-
-  /* ---- The table: one grid template for the head and the row ---- */
 
   & .mk-pick-to-add-table {
     --cols: 32px minmax(0, 1fr) 120px 72px 112px 136px;
@@ -967,8 +934,6 @@
     color: var(--muted-foreground);
   }
 
-  /* ---- Words that change in place ---- */
-
   & .mk-pick-to-add-swap {
     display: inline-grid;
     max-width: 100%;
@@ -993,8 +958,6 @@
       opacity 0.24s ease-out 0.1s,
       transform 0.4s var(--mk-pick-to-add-settle) 0.1s;
   }
-
-  /* ---- The Collection, filtered to what was just added ---- */
 
   & .mk-pick-to-add-toolbar {
     display: flex;
@@ -1024,7 +987,6 @@
     width: 224px;
   }
 
-  /* The view toggle, compact (the default) pressed */
   & .mk-pick-to-add-views {
     display: inline-flex;
     box-sizing: border-box;
@@ -1089,8 +1051,6 @@
   & .mk-pick-to-add-table[data-collection] .mk-pick-to-add-row {
     border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
   }
-
-  /* ---- The toast: top center, the figure, what happened, View ---- */
 
   & .mk-pick-to-add-toast {
     position: absolute;
@@ -1164,8 +1124,6 @@
     color: var(--muted-foreground);
   }
 
-  /* ==== Compact: a phone column, the browser's page without its lights ==== */
-
   & .ss-stage[data-layout="compact"] {
     & .mk-pick-to-add-site-head {
       gap: 0;
@@ -1224,8 +1182,6 @@
       padding: 12px 16px 0;
     }
 
-    /* The narrow table keeps the row's title and its remove; Details waits
-       for a wider screen */
     & .mk-pick-to-add-table {
       --cols: 32px minmax(0, 1fr) 36px;
     }

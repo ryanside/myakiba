@@ -35,9 +35,9 @@ const outcomes = (events: readonly ExtensionFetchEvent[]) =>
     return [[event.mfcItemId, outcome]];
   });
 
-/** Longer than a probe waits for an answer. */
-const PROBE_MS = 600;
-const probe = (bridge: ExtensionBridge) => elapseDuring(PROBE_MS, () => bridge.probe());
+const PAST_PROBE_TIMEOUT_MS = 600;
+const probe = (bridge: ExtensionBridge) =>
+  elapseDuring(PAST_PROBE_TIMEOUT_MS, () => bridge.probe());
 
 describe("probe", () => {
   beforeEach(() => {
@@ -104,7 +104,7 @@ describe("probe", () => {
     const extension = fakeExtension({ installed: false });
     const bridge = createExtensionBridge(extension.window);
 
-    const [first, second] = await elapseDuring(PROBE_MS, () =>
+    const [first, second] = await elapseDuring(PAST_PROBE_TIMEOUT_MS, () =>
       Promise.all([bridge.probe(), bridge.probe()]),
     );
 
@@ -133,7 +133,7 @@ describe("probe", () => {
     const fresh = bridge.probe();
     extension.announce(earlierHello);
 
-    await elapse(PROBE_MS);
+    await elapse(PAST_PROBE_TIMEOUT_MS);
     expect(await fresh).toEqual({ kind: "absent" });
   });
 
@@ -145,7 +145,7 @@ describe("probe", () => {
     extension.announce(null);
     expect(bridge.status().kind).toBe("ready");
 
-    await elapse(PROBE_MS);
+    await elapse(PAST_PROBE_TIMEOUT_MS);
     expect(await probing).toEqual({ kind: "absent" });
   });
 

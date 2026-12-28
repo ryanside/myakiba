@@ -1,5 +1,3 @@
-// A money field typed, pasted, edited and composed into in real browsers. A DOM without a layout
-// places no caret and pastes nothing by itself, and each browser brings its own Intl data.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { CURRENCIES } from "@myakiba/contracts/shared/constants";
 import type { Currency } from "@myakiba/contracts/shared/types";
@@ -118,7 +116,6 @@ function savesWhatIsEntered(name: string, type: BrowserType) {
         input.setSelectionRange(at, at);
       }, after);
 
-    /** Opens the cell with `text` on the clipboard. */
     async function openAfterCopying(text: string, currency: Currency, value = 5000) {
       await page.goto(`${server.href}?currency=${currency}&value=${value}`);
       await page.getByLabel("Copy from").fill(text);
@@ -197,8 +194,8 @@ function savesWhatIsEntered(name: string, type: BrowserType) {
             await send(new InputEvent("input", { bubbles: true, isComposing: true }));
           }
           await send(new CompositionEvent("compositionend", { bubbles: true }));
-          // Firefox sends one more input event once composing has ended.
-          await send(new InputEvent("input", { bubbles: true }));
+          const inputFirefoxSendsAfterComposing = new InputEvent("input", { bubbles: true });
+          await send(inputFirefoxSendsAfterComposing);
         });
       }
       await saves(123_400);

@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SAFARI, SUPPORTED_BROWSERS, browseWith, listIn } from "../../../test/extension-browser";
 import { stopFakeTime } from "../../../test/fake-time";
+import { stubLoadedFonts } from "../../../test/stage";
 
 const {
   click,
@@ -22,11 +23,7 @@ const { default: FAQsSection } = await import("@/components/homepage/faqs");
 const { HowItWorks } = await import("@/components/homepage/how-it-works");
 const { InstallAction } = await import("@/components/homepage/kit");
 
-// How it works plays a demo that waits on the page's fonts, which happy-dom does not have.
-Object.defineProperty(document, "fonts", {
-  configurable: true,
-  value: { status: "loaded", ready: Promise.resolve() },
-});
+stubLoadedFonts();
 
 const GUIDE =
   "https://github.com/ryanside/myakiba/blob/main/SETUP.md#run-the-extension-against-a-local-instance";

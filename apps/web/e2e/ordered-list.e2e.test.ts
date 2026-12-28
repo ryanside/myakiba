@@ -129,6 +129,8 @@ async function expectSteadyWheel(page: Page): Promise<void> {
   expect(largestJump).toBeLessThan(1000);
 }
 
+const clickWithoutScrolling = (target: Locator) => target.dispatchEvent("click");
+
 type ShownTile = {
   readonly id: string | undefined;
   readonly left: number;
@@ -136,20 +138,15 @@ type ShownTile = {
   readonly bottom: number;
 };
 
-/**
- * The tiles in the window as the next frame paints them, and what they still wait for. A frame lays
- * out, then tells the page's observers of new sizes, then paints. A gallery moves its tiles when it
- * is told, and an observer made now is told after it. Between frames a picture can be complete while
- * the tiles below it stand where they stood before it came.
- */
 const tilesAsPainted = (page: Page) =>
   page.evaluate(async () => {
-    await new Promise<null>((resolve) => {
+    const pageObserversToldOfNewSizes = new Promise<null>((resolve) => {
       new ResizeObserver((_, observer) => {
         observer.disconnect();
         resolve(null);
       }).observe(document.body);
     });
+    await pageObserversToldOfNewSizes;
     const shown = [...document.querySelectorAll<HTMLElement>("[data-tile]")].filter((tile) => {
       const { top, bottom } = tile.getBoundingClientRect();
       return bottom > 0 && top < window.innerHeight;
@@ -171,7 +168,6 @@ const tilesAsPainted = (page: Page) =>
     };
   });
 
-/** The tiles in the window once their rows and pictures have come and two frames paint them alike. */
 const settledTiles = async (page: Page): Promise<readonly ShownTile[]> => {
   const end = Date.now() + 10_000;
   let before = await tilesAsPainted(page);
@@ -183,7 +179,6 @@ const settledTiles = async (page: Page): Promise<readonly ShownTile[]> => {
   throw new Error(`The tiles never settled. Still to come: ${before.late.join(", ") || "nothing"}`);
 };
 
-/** The columns with a wrong gap between two tiles, or with room for one more at either end of the window. */
 const columnsWithHoles = (tiles: readonly ShownTile[], windowHeight: number): number[] =>
   [...Map.groupBy(tiles, ({ left }) => left)].flatMap(([left, column]) => {
     const edges = column.toSorted((a, b) => a.top - b.top);
@@ -270,10 +265,6 @@ const scrollMasonry = (page: Page, step: number, steps: number) =>
     [step, steps] as const,
   );
 
-/**
- * Scrolls until the rows of half the tiles in the window have not come. Those rows come soon
- * after the other tiles' pictures.
- */
 const scrollToLateRows = (page: Page) =>
   page.evaluate(async () => {
     const { fetch } = window;
@@ -359,8 +350,7 @@ async function expectUndoInPlace(
   const before = await placeOf(row);
   const top = await scrollY();
   await row.getByRole("button", { name: "Open menu" }).click();
-  // Playwright's own click scrolls the page to the menu first in Firefox and WebKit.
-  await page.getByRole("menuitem", { name: deleteOne }).dispatchEvent("click");
+  await clickWithoutScrolling(page.getByRole("menuitem", { name: deleteOne }));
   await counted.deleted();
   await page.getByRole("button", { name: "Undo" }).waitFor();
   await standStill(page);
@@ -439,10 +429,11 @@ async function expectSameAfterBack(page: Page, count: string, view: string): Pro
   await scrollTo(page, 20_000);
   await settle(page, view);
   const before = await firstShown(page);
-  await page
-    .locator("[data-index] a[href*='/orders/'], [data-tile] a, [data-index] a, .contents a")
-    .first()
-    .dispatchEvent("click");
+  await clickWithoutScrolling(
+    page
+      .locator("[data-index] a[href*='/orders/'], [data-tile] a, [data-index] a, .contents a")
+      .first(),
+  );
   await page.getByRole("heading", { name: /^(?:Order \d|One Item)/u }).waitFor();
   await page.evaluate(() => {
     window.forgetAnswers();
@@ -506,8 +497,6 @@ describe.each<[string, BrowserType]>([
   ["WebKit", webkit],
 ])("a list loads as you scroll in %s", (_name, type) => {
   const test = testIn(type, 120_000);
-  // In WebKit, 2 of 120 of these land a row off when other tests run beside them, and none of 120 did
-  // alone.
   const inputTest = testIn(type, 120_000, { alone: type === webkit });
 
   test.each(["table", "compact", "grid", "gallery"])(
@@ -571,8 +560,7 @@ describe.each<[string, BrowserType]>([
       const before = await settledTiles(page);
       expect(before.length).toBeGreaterThan(1);
       expect(columnsWithHoles(before, 800)).toEqual([]);
-      // A real click first scrolls a tile that is partly out of the window into it.
-      await page.locator(`[data-tile="${before[0]?.id}"] a`).dispatchEvent("click");
+      await clickWithoutScrolling(page.locator(`[data-tile="${before[0]?.id}"] a`));
       await page.waitForFunction(() => document.querySelector("[data-tile]") === null);
       await page.goBack();
       await page.locator("[data-tile]").first().waitFor();

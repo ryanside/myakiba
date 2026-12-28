@@ -20,9 +20,8 @@ await mock.module("@myakiba/auth/server", () => ({
 }));
 
 const db = await createTestDatabase();
-const statements = recordStatements(db);
-const { default: searchRouter } = await import("./index");
-const app = new Elysia({ prefix: "/api" }).use(searchRouter);
+const { statements, routers } = await recordStatements(db, () => import("./index"));
+const app = new Elysia({ prefix: "/api" }).use(routers.default);
 const planner = new SQL({ url: process.env.DATABASE_URL, max: 1 });
 
 beforeAll(async () => {
@@ -56,7 +55,6 @@ type Node = {
   readonly Plans?: readonly Node[];
 };
 
-/** The rows each read of `table` took from it, whether the read kept them or not. */
 const rowsRead = (node: Node, table: string): number[] => [
   ...(node["Relation Name"] === table
     ? [

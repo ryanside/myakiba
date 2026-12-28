@@ -88,7 +88,6 @@ a { color: #9dc1ff; }
 a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 `;
 
-/** A closed root, so MFC's scripts and styles cannot reach in and the captured page cannot hold its contents. */
 function shadowHost(window: Window & typeof globalThis, name: string, css: string) {
   const doc = window.document;
   const host = doc.createElement("div");
@@ -148,7 +147,6 @@ export function createPickUi(
     element(doc, "span", "label busy", "Working…"),
   );
   button.addEventListener("click", () => {
-    // The pointer is still on the button after a click, and the result should show before "Unpick" does.
     button.dataset["justToggled"] = "";
     deps.onToggle();
   });
@@ -183,7 +181,6 @@ export function createPickUi(
     dismiss.setAttribute("aria-label", "Dismiss");
     dismiss.addEventListener("click", () => {
       deps.onDismiss();
-      // Dismiss has just left the page, and the keyboard's place would go with it.
       button.focus();
     });
     node.append(dismiss);

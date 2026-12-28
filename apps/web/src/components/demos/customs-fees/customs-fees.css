@@ -1,15 +1,7 @@
-/* Customs fees: the orders table with a shipped order's Fees & Charges
-   popover open over its Total, and the Expenses page's Spend by cost type as
-   a satellite over the app's sidebar. Anatomy from orders-columns.tsx,
-   popover-multi-input-cell.tsx, expenses/orders/breakdown.tsx and
-   breakdown-chart.tsx. Every rule is scoped. */
-
 .mk-customs-fees .ss-stage {
   overflow: hidden;
 }
 
-/* Inset a gutter from the top and right, off the foot. Its left edge sits
-   half a card in, so the card straddles it over the sidebar */
 .mk-customs-fees .mk-customs-fees-window {
   position: absolute;
   top: 24px;
@@ -19,11 +11,9 @@
   box-shadow: var(--ss-shadow-hero);
 }
 
-/* The phone column: one 24px gutter above, left and below, off the right */
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-window {
   left: 24px;
   width: 420px;
-  /* What shows stays at least square: 334 wide, 334 tall */
   height: 334px;
 }
 
@@ -53,12 +43,10 @@
 }
 
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-page {
-  /* Past the stage's right edge, so the rules bleed */
   width: 346px;
   padding: 15px 0 0 12px;
 }
 
-/* The page's title, as PageHeader sets it */
 .mk-customs-fees .mk-customs-fees-title {
   display: flex;
   align-items: center;
@@ -70,7 +58,6 @@
   letter-spacing: -0.01em;
 }
 
-/* The toolbar over the table: search and filters, quiet */
 .mk-customs-fees .mk-customs-fees-toolbar {
   display: flex;
   align-items: center;
@@ -147,13 +134,10 @@
   text-align: right;
 }
 
-/* The numeric cell keeps its trigger's ring and fill inside the cell */
 .mk-customs-fees .mk-customs-fees-subject .mk-customs-fees-num {
   overflow: visible;
 }
 
-/* The Total: a ghost button over the cell, its value right-aligned. Open,
-   it keeps the pressed fill, as aria-expanded does */
 .mk-customs-fees .mk-customs-fees-trigger {
   position: relative;
   display: flex;
@@ -172,7 +156,6 @@
   background: var(--muted);
 }
 
-/* One wash once the fees are saved, then gone */
 .mk-customs-fees .mk-customs-fees-trigger::before {
   content: "";
   position: absolute;
@@ -192,7 +175,6 @@
   position: relative;
 }
 
-/* Fees & Charges: the app's popover, w-72 p-0 */
 .mk-customs-fees .mk-customs-fees-popover {
   --ss-popover-bg: var(--popover);
   --ss-popover-shadow:
@@ -246,7 +228,6 @@
   white-space: nowrap;
 }
 
-/* MaskInput at h-7: a pill with a hairline, the value at text-sm */
 .mk-customs-fees .mk-customs-fees-input {
   display: flex;
   align-items: center;
@@ -321,8 +302,6 @@
   background: color-mix(in oklab, var(--primary) 85%, transparent);
 }
 
-/* Spend by cost type, the Expenses page's card, straddling the window's left
-   edge over its sidebar */
 .mk-customs-fees .mk-customs-fees-card {
   position: absolute;
   top: 176px;
@@ -339,16 +318,12 @@
   background: var(--popover);
   color: var(--foreground);
   box-shadow: var(--ss-shadow-satellite);
-  /* On a layer for good, so its text doesn't hop as the rise ends */
-  will-change: transform;
   transition:
     opacity 0.28s ease,
     transform 0.9s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-/* The phone column brings it in at its beat, over the rows above the order */
 .mk-customs-fees .ss-stage[data-layout="compact"] .mk-customs-fees-card {
-  /* Clear of the title bar, over the toolbar and the quiet rows only */
   top: 77px;
   gap: 10px;
   width: 310px;
@@ -422,7 +397,6 @@
   line-height: 20px;
 }
 
-/* Where the pointer rests between beats: empty surface beside a title */
 .mk-customs-fees .mk-customs-fees-rest {
   position: absolute;
   top: 336px;

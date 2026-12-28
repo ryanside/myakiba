@@ -4,11 +4,13 @@ import { composeRefs } from "@/lib/compose-refs";
 import { Input } from "./ui/input";
 import { CommandInput } from "./ui/command";
 
+export const SEARCH_DEBOUNCE_MS = 200;
+
 export function DebouncedInput({
   value,
   onChange,
   onTextChange,
-  debounce = 200,
+  debounce = SEARCH_DEBOUNCE_MS,
   isCommandInput = false,
   ref,
   ...props
@@ -39,7 +41,6 @@ export function DebouncedInput({
 
     if (!inputElement) return;
 
-    // Incoming values can be stale acknowledgements while the user is still typing.
     if (document.activeElement === inputElement) {
       if (pendingLocalAcknowledgementsRef.current.delete(value)) {
         return;

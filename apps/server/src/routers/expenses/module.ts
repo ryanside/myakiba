@@ -24,16 +24,19 @@ import { getScopedShopRows, loadScopedShopExpansion } from "./lib/shop-aggregate
 
 export const Expenses = {
   filterOptions: query(
-    { action: "get_expense_filter_options", failure: "Failed to get expense filter options" },
+    {
+      action: "get_expense_filter_options",
+      internalErrorMessage: "Failed to get expense filter options",
+    },
     async (scope) => {
       const userId = scope.viewer.userId;
       const [collectionShops, orderShops] = await Promise.all([
-        scope.tx
+        scope.pool
           .select({ shop: collection.shop })
           .from(collection)
           .where(and(eq(collection.userId, userId), eq(collection.status, "Owned")))
           .groupBy(collection.shop),
-        scope.tx
+        scope.pool
           .select({ shop: order.shop })
           .from(order)
           .where(eq(order.userId, userId))
@@ -48,15 +51,18 @@ export const Expenses = {
   ),
 
   collection: query(
-    { action: "get_expenses_collection", failure: "Failed to get collection expenses" },
+    {
+      action: "get_expenses_collection",
+      internalErrorMessage: "Failed to get collection expenses",
+    },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
       const [spend, summary, categories, months] = await Promise.all([
-        getSpend(scope.tx, userId, filters),
-        getCollectionSummary(scope.tx, userId, filters),
-        getCollectionCategoryRows(scope.tx, userId, filters),
-        getOwnedItemMonths(scope.tx, userId, filters),
+        getSpend(scope.pool, userId, filters),
+        getCollectionSummary(scope.pool, userId, filters),
+        getCollectionCategoryRows(scope.pool, userId, filters),
+        getOwnedItemMonths(scope.pool, userId, filters),
       ]);
 
       return Result.ok(projectCollectionDashboard({ filters, spend, summary, categories, months }));
@@ -64,23 +70,23 @@ export const Expenses = {
   ),
 
   shops: query(
-    { action: "get_expenses_shops", failure: "Failed to get expense shops" },
+    { action: "get_expenses_shops", internalErrorMessage: "Failed to get expense shops" },
     async (scope, filters: ExpenseShopFilters) => {
       scope.log.set({ query: filters });
-      return Result.ok(await getScopedShopRows(scope.tx, scope.viewer.userId, filters));
+      return Result.ok(await getScopedShopRows(scope.pool, scope.viewer.userId, filters));
     },
   ),
 
   orders: query(
-    { action: "get_expenses_orders", failure: "Failed to get order expenses" },
+    { action: "get_expenses_orders", internalErrorMessage: "Failed to get order expenses" },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
       const [spend, totals, months, unpaid] = await Promise.all([
-        getSpend(scope.tx, userId, filters),
-        getOrderTotals(scope.tx, userId, filters),
-        getOrderMonths(scope.tx, userId, filters),
-        getUnpaidCosts(scope.tx, userId, filters.shop),
+        getSpend(scope.pool, userId, filters),
+        getOrderTotals(scope.pool, userId, filters),
+        getOrderMonths(scope.pool, userId, filters),
+        getUnpaidCosts(scope.pool, userId, filters.shop),
       ]);
 
       return Result.ok(
@@ -96,14 +102,14 @@ export const Expenses = {
   ),
 
   shipping: query(
-    { action: "get_expenses_shipping", failure: "Failed to get expenses shipping" },
+    { action: "get_expenses_shipping", internalErrorMessage: "Failed to get expenses shipping" },
     async (scope, filters: ExpenseFilters) => {
       scope.log.set({ query: filters });
       const userId = scope.viewer.userId;
       const [spend, methodTotals, months] = await Promise.all([
-        getSpend(scope.tx, userId, filters),
-        getShippingMethodTotals(scope.tx, userId, filters),
-        getShippingMonths(scope.tx, userId, filters),
+        getSpend(scope.pool, userId, filters),
+        getShippingMethodTotals(scope.pool, userId, filters),
+        getShippingMonths(scope.pool, userId, filters),
       ]);
 
       return Result.ok(projectShippingDashboard({ filters, spend, methodTotals, months }));
@@ -111,11 +117,11 @@ export const Expenses = {
   ),
 
   shopExpansion: query(
-    { action: "get_expenses_shop_expansion", failure: "Failed to get shop expansion" },
+    { action: "get_expenses_shop_expansion", internalErrorMessage: "Failed to get shop expansion" },
     async (scope, input: { readonly shopId: string; readonly filters: ExpenseShopFilters }) => {
       scope.log.set({ shop: input.shopId, query: input.filters });
       return Result.ok(
-        await loadScopedShopExpansion(scope.tx, scope.viewer.userId, input.shopId, input.filters),
+        await loadScopedShopExpansion(scope.pool, scope.viewer.userId, input.shopId, input.filters),
       );
     },
   ),

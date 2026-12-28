@@ -10,6 +10,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { ComponentProps, ReactNode } from "react";
 import { ItemControl } from "@/components/ui/item-controls";
 import type { SortableItems } from "@/hooks/use-sortable-items";
+import { cn } from "@/lib/utils";
 
 export function SortableMediaCollection({
   sortable,
@@ -33,6 +34,7 @@ export function SortableMediaCollection({
   );
 }
 
+const GAP_FROM_WINDOW_EDGE = "p-2";
 const LABEL_PLACE = [snapCenterToCursor, restrictToWindowEdges];
 
 export function DragLabel({ label }: { readonly label: string | null }): React.JSX.Element {
@@ -44,8 +46,7 @@ export function DragLabel({ label }: { readonly label: string | null }): React.J
       zIndex={50}
     >
       {label === null ? null : (
-        // dnd-kit measures this box, so its padding is the label's gap from the window's edge.
-        <div className="shrink-0 p-2">
+        <div className={cn("shrink-0", GAP_FROM_WINDOW_EDGE)}>
           <div
             aria-hidden="true"
             className="w-max max-w-64 truncate rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"

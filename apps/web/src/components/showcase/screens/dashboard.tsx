@@ -51,7 +51,6 @@ function Kpis() {
   );
 }
 
-/** The page the app shows at /dashboard, under the app frame. */
 export function Screen({ now }: { readonly now: Date }) {
   return (
     <div className="mx-auto flex max-w-[88rem] flex-col gap-8">

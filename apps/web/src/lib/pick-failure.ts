@@ -1,7 +1,6 @@
 import { mfcItemUrl } from "@myakiba/contracts/add/constants";
 import { ApiRejected } from "@/lib/errors/api-rejected";
 
-/** Why a pick is not in the Item Database yet. Every kind but `stopped` keeps the pick for a retry. */
 export type PickFailure =
   | { readonly kind: "rejected"; readonly message: string }
   | { readonly kind: "unverified" }
@@ -14,7 +13,6 @@ type PickAction =
   | { readonly kind: "retry" }
   | { readonly kind: "open"; readonly label: string; readonly href: string };
 
-/** What a failed pick upload means for the pick. A 400 is the server's reason the page cannot be read. */
 export function pickFailureOf(cause: unknown): PickFailure {
   if (!ApiRejected.is(cause)) return { kind: "unsaved" };
   if (cause.status === 400) return { kind: "rejected", message: cause.message };

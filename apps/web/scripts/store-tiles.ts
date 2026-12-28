@@ -18,16 +18,18 @@ const background = `data:image/webp;base64,${Buffer.from(await Bun.file(BACKGROU
 type Layout = {
   readonly width: number;
   readonly height: number;
-  /** Wordmark width and its left edge; it is centred vertically. */
   readonly logo: { readonly x: number; readonly w: number };
-  /** The picked card: its box and the size unit everything inside it scales with. */
-  readonly card: { readonly x: number; readonly y: number; readonly w: number; readonly u: number };
+  readonly card: {
+    readonly x: number;
+    readonly y: number;
+    readonly w: number;
+    readonly unit: number;
+  };
   readonly shade: string;
 };
 
-/** The Akihabara street the app signs in over, the wordmark, and a picked item arriving. */
 function tile({ width, height, logo, card, shade }: Layout): string {
-  const { u } = card;
+  const { unit } = card;
   return `<!doctype html><html><head><style>
   * { box-sizing: border-box; margin: 0; }
   body { width: ${width}px; height: ${height}px; overflow: hidden; background: #08080a; }
@@ -35,24 +37,24 @@ function tile({ width, height, logo, card, shade }: Layout): string {
         image-rendering: pixelated; filter: saturate(1.15) contrast(1.05); }
   .shade { position: absolute; inset: 0; background: ${shade}; }
   .logo { position: absolute; left: ${logo.x}px; top: ${(height - (logo.w * 30) / 154) / 2}px; width: ${logo.w}px;
-          filter: drop-shadow(0 ${u * 0.3}px ${u * 1.2}px rgba(0,0,0,.55)); }
-  .card { position: absolute; left: ${card.x}px; top: ${card.y}px; width: ${card.w}px; padding: ${u * 1.1}px;
-          border-radius: ${u * 1.4}px; background: rgba(14,14,16,.72); backdrop-filter: blur(${u * 0.9}px);
+          filter: drop-shadow(0 ${unit * 0.3}px ${unit * 1.2}px rgba(0,0,0,.55)); }
+  .card { position: absolute; left: ${card.x}px; top: ${card.y}px; width: ${card.w}px; padding: ${unit * 1.1}px;
+          border-radius: ${unit * 1.4}px; background: rgba(14,14,16,.72); backdrop-filter: blur(${unit * 0.9}px);
           border: 1px solid rgba(255,255,255,.16);
-          box-shadow: 0 ${u * 1.6}px ${u * 4}px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
-  .row { display: flex; align-items: center; gap: ${u * 1.1}px; }
-  .thumb { width: ${u * 4.4}px; height: ${u * 4.4}px; border-radius: ${u * 0.9}px; flex: none;
+          box-shadow: 0 ${unit * 1.6}px ${unit * 4}px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+  .row { display: flex; align-items: center; gap: ${unit * 1.1}px; }
+  .thumb { width: ${unit * 4.4}px; height: ${unit * 4.4}px; border-radius: ${unit * 0.9}px; flex: none;
            background: linear-gradient(145deg, #2c2c33, #121215); border: 1px solid rgba(255,255,255,.14);
            display: grid; place-items: center; }
   .thumb svg { width: 62%; }
-  .lines { flex: 1; display: grid; gap: ${u * 0.7}px; }
-  .line { height: ${u * 0.75}px; border-radius: ${u}px; background: rgba(255,255,255,.88); }
-  .line.short { width: 55%; height: ${u * 0.6}px; background: rgba(255,255,255,.4); }
-  .pill { position: absolute; left: ${card.x + card.w - u * 7.5}px; top: ${card.y - u * 2.6}px;
-          width: ${u * 8.6}px; height: ${u * 4}px; border-radius: ${u * 2}px; background: #fff;
+  .lines { flex: 1; display: grid; gap: ${unit * 0.7}px; }
+  .line { height: ${unit * 0.75}px; border-radius: ${unit}px; background: rgba(255,255,255,.88); }
+  .line.short { width: 55%; height: ${unit * 0.6}px; background: rgba(255,255,255,.4); }
+  .pill { position: absolute; left: ${card.x + card.w - unit * 7.5}px; top: ${card.y - unit * 2.6}px;
+          width: ${unit * 8.6}px; height: ${unit * 4}px; border-radius: ${unit * 2}px; background: #fff;
           display: grid; place-items: center; transform: rotate(-4deg);
-          box-shadow: 0 ${u * 0.9}px ${u * 2.4}px rgba(0,0,0,.45); }
-  .pill svg { width: ${u * 2.2}px; }
+          box-shadow: 0 ${unit * 0.9}px ${unit * 2.4}px rgba(0,0,0,.45); }
+  .pill svg { width: ${unit * 2.2}px; }
 </style></head><body>
   <img class="bg" src="${background}" alt="">
   <div class="shade"></div>
@@ -71,7 +73,7 @@ const TILES: readonly ({ readonly file: string } & Layout)[] = [
     width: 440,
     height: 280,
     logo: { x: 30, w: 190 },
-    card: { x: 236, y: 124, w: 184, u: 9 },
+    card: { x: 236, y: 124, w: 184, unit: 9 },
     shade:
       "linear-gradient(90deg, rgba(8,8,10,.9) 0%, rgba(8,8,10,.72) 48%, rgba(8,8,10,.25) 100%)",
   },
@@ -80,7 +82,7 @@ const TILES: readonly ({ readonly file: string } & Layout)[] = [
     width: 1400,
     height: 560,
     logo: { x: 110, w: 520 },
-    card: { x: 820, y: 250, w: 470, u: 20 },
+    card: { x: 820, y: 250, w: 470, unit: 20 },
     shade:
       "linear-gradient(90deg, rgba(8,8,10,.9) 0%, rgba(8,8,10,.74) 40%, rgba(8,8,10,.2) 75%, rgba(8,8,10,.38) 100%)",
   },

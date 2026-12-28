@@ -76,7 +76,6 @@ test("a tooltip label that is not a period shows nothing instead of failing", ()
   const months = spendChart(series("2024-01", 12));
   const years = spendChart(series("2015-01", 30));
 
-  // The tooltip hands the series name ("Spend") when its label is not a string.
   for (const label of ["Spend", "", "2024-13", undefined, null, 2024]) {
     expect(months.tooltipLabel(label)).toBe("");
     expect(years.tooltipLabel(label)).toBe("");
@@ -115,7 +114,6 @@ test("each tab's chart is named by the bars it draws", () => {
   }
 });
 
-// The chart lays out in a 700 by 200 box, and each axis label measures like a short word.
 spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
   return this instanceof SVGElement ? new DOMRect(0, 0, 30, 12) : new DOMRect(0, 0, 700, 200);
 });

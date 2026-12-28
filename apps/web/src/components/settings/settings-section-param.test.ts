@@ -1,21 +1,16 @@
-import { expect, mock, test } from "bun:test";
+import { expect, test } from "bun:test";
 import {
   createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
+import { mockViteOnlyChangelog } from "../../../test/changelog";
 
-// The changelog collects its entries with Vite's import.meta.glob, which bun cannot run.
-await mock.module("@/lib/changelog", () => ({
-  changelogEntries: [],
-  formatChangelogDate: (value: string) => value,
-  loadChangelogEntry: () => null,
-}));
+await mockViteOnlyChangelog();
 
 const { Route } = await import("@/routes/(app)/settings");
 
-/** Opens a Settings URL in a router that reads its search the way the Settings route does. */
 async function openSettings(url: string) {
   const root = createRootRoute();
   const settings = createRoute({

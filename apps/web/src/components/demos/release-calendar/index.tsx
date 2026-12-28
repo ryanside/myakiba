@@ -62,11 +62,10 @@ const RELEASES_IN = { 11: RELEASES, 12: DECEMBER } as const satisfies Record<
 >;
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-// November 2026 starts on a Sunday: five whole weeks, the last ending in December.
-const CELLS: readonly { readonly day: number; readonly inMonth: boolean }[] = Array.from(
-  { length: 35 },
-  (_, i) => (i < 30 ? { day: i + 1, inMonth: true } : { day: i - 29, inMonth: false }),
-);
+const NOVEMBER_2026_CELLS: readonly { readonly day: number; readonly inMonth: boolean }[] =
+  Array.from({ length: 35 }, (_, i) =>
+    i < 30 ? { day: i + 1, inMonth: true } : { day: i - 29, inMonth: false },
+  );
 
 const MAX_THUMBS = 3;
 
@@ -84,10 +83,8 @@ const REST = {
   wide: { x: 398, y: 446 },
   compact: { x: 296, y: 66 },
 } as const;
-// Where it reads the result from: the empty Saturday after its second day.
 const READ = { x: 652, y: 426 } as const;
 
-// Aim in the cell's empty lower right, clear of its number and thumbnails.
 const cellAim = (day: number) => ({ at: `day-${day}`, x: 0.8, y: 0.78 });
 
 async function toggle(a: Act<State>, day: number): Promise<void> {
@@ -192,7 +189,7 @@ function MonthGrid({ state }: { readonly state: State }) {
         ))}
       </div>
       <div className="mk-release-calendar-cells">
-        {CELLS.map(({ day, inMonth }) => (
+        {NOVEMBER_2026_CELLS.map(({ day, inMonth }) => (
           <DayCell
             key={`${inMonth ? "nov" : "dec"}-${day}`}
             day={day}

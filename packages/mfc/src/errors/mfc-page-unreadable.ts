@@ -1,8 +1,7 @@
 import type { MfcItemId } from "../page";
 import type { MfcPageProblem } from "../parse";
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
-/** The HTML is not a readable MFC page for the item that was asked for. `problem` says why. */
 export class MfcPageUnreadable extends tagged("MfcPageUnreadable")<{
   readonly mfcItemId: MfcItemId;
   readonly problem: MfcPageProblem;

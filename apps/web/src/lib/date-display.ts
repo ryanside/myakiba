@@ -103,7 +103,6 @@ export function releasePeriodEnd({ start, precision }: ReleaseDate): string {
   return formatDateFns(end, "yyyy-MM-dd");
 }
 
-/** A month view names its month already, so a release known only to that month has no caption. */
 export function releaseGroupCaption(date: ReleaseDate): string | null {
   return date.precision === "month" ? null : formatReleaseDate(date, "weekday");
 }

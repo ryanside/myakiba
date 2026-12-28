@@ -34,8 +34,14 @@ const app = new Elysia({ prefix: "/api" })
 
 const userId = "user-1";
 const pauseLock = 984_149;
-/** Every read of the table then waits for the pause lock, after its statement took a snapshot. */
-const pauseReadsOf = async (table: string) => {
+const BUN_POOL_SIZE = 10;
+const holdAllButOneConnection = () =>
+  Promise.all(
+    Array.from({ length: BUN_POOL_SIZE - 1 }, () =>
+      db.$client.reserve({ signal: AbortSignal.timeout(5000) }),
+    ),
+  );
+const makeReadsWaitForPauseLock = async (table: string) => {
   await db.execute(`ALTER TABLE "${table}" RENAME TO "${table}_rows"`);
   await db.execute(
     `CREATE VIEW "${table}" AS SELECT * FROM "${table}_rows" WHERE pg_advisory_xact_lock_shared(${pauseLock})::text = ''`,
@@ -64,13 +70,10 @@ test("a delete committed while a page is read leaves its rows and totals in agre
     orderId: "order-1",
     releaseId: "00000000-0000-4000-8000-000000000001",
   });
-  await pauseReadsOf("item_release");
+  await makeReadsWaitForPauseLock("item_release");
 
   const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
-  // The pool keeps one free connection, so a second statement of the request queues behind the first.
-  const held = await Promise.all(
-    Array.from({ length: 9 }, () => db.$client.reserve({ signal: AbortSignal.timeout(5000) })),
-  );
+  const held = await holdAllButOneConnection();
   await controller`select pg_advisory_lock(${pauseLock})`;
   try {
     const response = app.handle(
@@ -169,13 +172,9 @@ test.each([
   15_000,
 );
 
-/** What the path answers when `write` commits while its first statement still reads. */
 const answerDuring = async (path: string, write: string) => {
   const controller = new SQL({ url: process.env.DATABASE_URL, max: 1 });
-  // The pool keeps one free connection, so a second statement of the request queues behind the first.
-  const held = await Promise.all(
-    Array.from({ length: 9 }, () => db.$client.reserve({ signal: AbortSignal.timeout(5000) })),
-  );
+  const held = await holdAllButOneConnection();
   await controller`select pg_advisory_lock(${pauseLock})`;
   try {
     const response = app.handle(
@@ -210,7 +209,7 @@ describe("the rows and the total of one moment while another tab adds a row", ()
     await db
       .insert(listMember)
       .values({ id: "m-1", listId: "list-1", userId, itemId: "item-1", position: 0 });
-    await pauseReadsOf("list_member");
+    await makeReadsWaitForPauseLock("list_member");
   });
 
   test.each([
@@ -277,7 +276,7 @@ describe("an Analytics section's rows and totals of one moment while another tab
       shop: "AmiAmi",
       price: 500,
     });
-    await pauseReadsOf("order");
+    await makeReadsWaitForPauseLock("order");
   });
 
   test.each([

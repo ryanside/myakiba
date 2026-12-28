@@ -39,8 +39,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
+  neverShowsSuccess,
+  loadingWhileSubmitting,
   useButtonStatus,
 } from "@/components/ui/status-button";
 import {
@@ -133,7 +133,7 @@ function CreateListForm({
                           variant="ghost"
                           data-size="xs"
                           className={INPUT_GROUP_BUTTON_CLASS_NAME}
-                          status={formSubmitStatus(status, isSubmitting)}
+                          status={loadingWhileSubmitting(status, isSubmitting)}
                           successLabel="Created"
                           disabled={disabled}
                         >
@@ -238,7 +238,6 @@ function ListOptionRow({
               aria-describedby={removeFailed ? errorId : undefined}
               onClick={async () => {
                 onRemoveStarted();
-                // A failed removal shows its inline row error, which stays for a retry.
                 await removeMutation.run(list.id);
               }}
             >
@@ -276,8 +275,7 @@ function AddToListsForm({
   const form = useForm({
     defaultValues: { selectedListIds: [] as string[] },
     onSubmit: async ({ value }) => {
-      const added = await run(() => addToLists(value.selectedListIds), closesOnSuccess);
-      // A failed add shows its inline error, and the dialog stays open to retry.
+      const added = await run(() => addToLists(value.selectedListIds), neverShowsSuccess);
       if (added.isErr()) return;
       close();
       onSuccess?.();
@@ -359,7 +357,7 @@ function AddToListsForm({
                 </DialogClose>
                 <StatusButton
                   type="submit"
-                  status={formSubmitStatus(status, isSubmitting)}
+                  status={loadingWhileSubmitting(status, isSubmitting)}
                   disabled={selectedListIds.length === 0}
                 >
                   Save

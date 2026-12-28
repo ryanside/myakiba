@@ -69,7 +69,6 @@ async function renderInApp(
   return router;
 }
 
-/** A Button that renders a link has the button role. */
 const opened = (name: string | RegExp, role: "link" | "button" = "link") => {
   const link = screen.getByRole(role, { name });
   const { pathname, search } = new URL(link.getAttribute("href") ?? "", "http://myakiba.test");

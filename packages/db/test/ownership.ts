@@ -12,7 +12,6 @@ const GUARDED_TABLES = [
   "order",
 ];
 
-/** True while all 9 owner guards fire on the primary. */
 export async function ownerGuardsInstalled(sql: SQL): Promise<boolean> {
   const rows = await sql<{ guard: string }[]>`
     SELECT c.relname || '.' || t.tgname AS guard FROM pg_trigger t

@@ -2,8 +2,7 @@ import { breathe } from "./breathe";
 import type { Solid } from "./solids";
 
 export type Picture = {
-  /** The renderer empties a canvas once it is sent, so each call must make a new one. */
-  readonly source: () => HTMLCanvasElement | ImageBitmap;
+  readonly makeSource: () => HTMLCanvasElement | ImageBitmap;
   readonly flip: boolean;
 };
 
@@ -33,13 +32,16 @@ precision highp int;
 precision highp sampler2D;
 `;
 
+const freeMemoryOf = (drawn: HTMLCanvasElement) => {
+  drawn.width = 0;
+};
+
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
   readonly gl: WebGL2RenderingContext;
   lost = false;
   disposed = false;
-  /** A lost context empties the canvas, so what was drawn before the last one is gone. */
-  losses = 0;
+  timesEmptied = 0;
   private readonly programs = new Map<Shader, Program>();
   private readonly solids = new Map<Solid, WebGLVertexArrayObject>();
   private readonly buffers: WebGLBuffer[] = [];
@@ -66,7 +68,7 @@ export class Renderer {
   private readonly onLost = (event: Event) => {
     event.preventDefault();
     this.lost = true;
-    this.losses += 1;
+    this.timesEmptied += 1;
   };
 
   private readonly onRestored = () => {
@@ -191,10 +193,9 @@ export class Renderer {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, picture.flip);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    const source = picture.source();
+    const source = picture.makeSource();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    // An empty canvas gives its memory back now, not when the page next clears its waste.
-    if (source instanceof HTMLCanvasElement) source.width = 0;
+    if (source instanceof HTMLCanvasElement) freeMemoryOf(source);
     gl.generateMipmap(gl.TEXTURE_2D);
     this.sample(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
     const slanted = gl.getExtension("EXT_texture_filter_anisotropic");

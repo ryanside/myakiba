@@ -24,19 +24,11 @@ export function Preferences({ user }: { user: User }) {
   };
   const { save, saving: anySaveInFlight } = usePreferencesSave();
   const { status, run } = useButtonStatus();
-  const [saved, setSaved] = useState(session);
+  const { saved, noteSaved } = useSavedFormats(session);
   const [edits, setEdits] = useState<Partial<Formats>>({});
-  const [seenSession, setSeenSession] = useState(session);
   const draft = { ...saved, ...edits };
   const changes = changesFrom(saved, draft);
   const dirty = Object.keys(changes).length > 0;
-
-  // The session catches up with this form's own save a render late, so only a change to the
-  // session itself, like a save from another tab, moves the formats the user hasn't edited.
-  if (!sameFormats(session, seenSession)) {
-    setSeenSession(session);
-    setSaved(session);
-  }
 
   const edit = (next: Partial<Formats>) => setEdits((current) => ({ ...current, ...next }));
 
@@ -51,7 +43,7 @@ export function Preferences({ user }: { user: User }) {
           (result) => result.isOk(),
         );
         if (updated.isErr()) return;
-        setSaved((current) => ({ ...current, ...changes }));
+        noteSaved(changes);
         setEdits({});
       }}
     >
@@ -106,11 +98,23 @@ export function Preferences({ user }: { user: User }) {
   );
 }
 
+function useSavedFormats(session: Formats) {
+  const [saved, setSaved] = useState(session);
+  const [lastSession, setLastSession] = useState(session);
+  if (!sameFormats(session, lastSession)) {
+    setLastSession(session);
+    setSaved(session);
+  }
+  return {
+    saved,
+    noteSaved: (changes: Partial<Formats>) => setSaved((current) => ({ ...current, ...changes })),
+  };
+}
+
 function sameFormats(a: Formats, b: Formats): boolean {
   return a.currency === b.currency && a.dateFormat === b.dateFormat;
 }
 
-/** The formats in `draft` that differ from `saved`, which is all a save sends. */
 function changesFrom(saved: Formats, draft: Formats): Partial<Formats> {
   return {
     ...(draft.currency !== saved.currency && { currency: draft.currency }),
@@ -125,7 +129,6 @@ const PREVIEW_DATES = [
   { label: "Payment", daysFromToday: -9 },
 ] as const;
 
-/** An example order, as it reads with the formats not yet saved. */
 function FormatPreview({ currency, dateFormat }: Formats) {
   const today = parseLocalDateOnly(useToday()) ?? new Date();
 

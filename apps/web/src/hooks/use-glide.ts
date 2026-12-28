@@ -3,11 +3,6 @@ import { easing, motionOff } from "@/lib/motion-policy";
 
 const DURATION_MS = 200;
 
-/**
- * Lets an element whose content has no known size reach its new size smoothly when `change` changes,
- * from wherever it is, instead of snapping there. Nothing moves on first paint, and a change made
- * from the keyboard stays instant. Put the returned ref on the element.
- */
 export function useGlide<T extends HTMLElement>(
   change: string | null,
   {
@@ -45,7 +40,6 @@ export function useGlide<T extends HTMLElement>(
     };
   }, [axis, change, clip]);
 
-  // A resize can re-wrap the content with nothing to glide for, and the next glide starts from that.
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;

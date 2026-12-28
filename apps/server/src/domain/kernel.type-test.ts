@@ -1,7 +1,3 @@
-/**
- * Each `@ts-expect-error` is a past mistake rewritten against the kernel, so
- * `tsc -b` fails if one of them compiles.
- */
 import { Elysia, status } from "elysia";
 import type { ElysiaCustomStatusResponse } from "elysia";
 import type { Treaty } from "@elysiajs/eden";
@@ -16,16 +12,16 @@ import { privateApi } from "@/boundary/private-api";
 import { Orders } from "@/routers/orders/module";
 import { Failure } from "./failure";
 import { command, paginate, query, serve } from "./kernel";
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
-const config = { action: "probe", failure: "Probe failed" };
+const config = { action: "probe", internalErrorMessage: "Probe failed" };
 
 // @ts-expect-error 58a5d423: a list query grew positional params; a body takes one input
 query(config, async (_scope, _limit: number, _offset: number) => Result.ok(1));
 
 query(config, async (scope) => {
   // @ts-expect-error a read that starts writing; a query's ReadTx has no delete
-  await scope.tx.delete(order);
+  await scope.pool.delete(order);
   return Result.ok(1);
 });
 
@@ -57,7 +53,7 @@ void serve({ viewer: handBuiltViewer, log: createRequestLogger() }, Orders.remov
 
 query(config, async (scope, input: PageRequest<"title" | "shop">) => {
   const select = { id: order.id };
-  const rows = (fields: typeof select) => scope.tx.select(fields).from(order).$dynamic();
+  const rows = (fields: typeof select) => scope.pool.select(fields).from(order).$dynamic();
   const sortBy = { title: order.title, shop: order.shop };
 
   // @ts-expect-error a1f6ff78: pages ordered by a non-unique key repeated rows; end on a primary key
@@ -81,10 +77,8 @@ privateApi("/probe").delete("/:orderId/items/:collectionId", (ctx) =>
 );
 
 type FailuresOf<O> = O extends { readonly "~types"?: { readonly failure: infer F } } ? F : never;
-// A body that never fails gives Eden no failure entry, so the list answers no 404.
 void (true satisfies [FailuresOf<typeof Orders.ids>] extends [never] ? true : false);
 
-// A message body stays a literal, and an object body stays mutable, as a handler's return was.
 void (Result.ok("List order saved" as const).value satisfies "List order saved");
 Result.ok({ listIds: ["l1"] }).value.listIds.push("l2");
 
@@ -92,10 +86,10 @@ Result.ok({ listIds: ["l1"] }).value.listIds.push("l2");
 command(config, async () => Result.ok("Saved"));
 
 query(config, async (scope) => {
-  const owned = scope.tx.$with("owned").as(scope.tx.select({ id: order.id }).from(order));
+  const owned = scope.pool.$with("owned").as(scope.pool.select({ id: order.id }).from(order));
   // @ts-expect-error a read that writes through a CTE; a ReadTx's with() only selects
-  await scope.tx.with(owned).delete(order);
-  return Result.ok(await scope.tx.with(owned).select().from(owned));
+  await scope.pool.with(owned).delete(order);
+  return Result.ok(await scope.pool.with(owned).select().from(owned));
 });
 
 command(
@@ -103,7 +97,7 @@ command(
     ...config,
     before: async (scope) => {
       // @ts-expect-error a slow step that writes before the transaction; its ReadTx has no insert
-      await scope.tx.insert(order).values({ userId: "u1", title: "Order" });
+      await scope.pool.insert(order).values({ userId: "u1", title: "Order" });
       return scope.proceed(1);
     },
   },
@@ -114,7 +108,7 @@ command(
   {
     ...config,
     before: async (scope) => scope.proceed(1),
-    reserve: async (tx, _viewer, input) => {
+    commitFirst: async (tx, _viewer, input) => {
       await tx.insert(order).values({ userId: "u1", title: "Order" });
       return input;
     },
@@ -127,7 +121,7 @@ command(
   {
     ...config,
     before: async (scope) => scope.proceed(1),
-    reserve: async (_tx, _viewer, input) => input,
+    commitFirst: async (_tx, _viewer, input) => input,
     store: async (...handed) => {
       // @ts-expect-error store runs outside any transaction: it is handed reserve's value and no Tx
       const [value, tx]: [number, Tx] = handed;
@@ -140,10 +134,10 @@ command(
 const writesBeforeTheTransaction = {
   ...config,
   before: async (scope: {
-    readonly tx: Tx;
+    readonly pool: Tx;
     readonly proceed: <P>(value: P) => Result<P, never>;
   }) => {
-    await scope.tx.insert(order).values({ userId: "u1", title: "Order" });
+    await scope.pool.insert(order).values({ userId: "u1", title: "Order" });
     return scope.proceed(1);
   },
 };
@@ -152,7 +146,7 @@ command(writesBeforeTheTransaction, async () => Result.ok(1));
 
 const stagesWithoutBefore = {
   ...config,
-  reserve: async () => "reserved",
+  commitFirst: async () => "reserved",
   store: async (reserved: string) => Result.ok(reserved),
 };
 // @ts-expect-error reserve and store run only after a before, or the body is handed store's string as its input
@@ -256,7 +250,6 @@ void (true satisfies Equal<
 // @ts-expect-error a message computed from props needs those props
 void new PageRefused();
 
-/** The literals Eden reads come from a real Elysia route and the installed Eden client. */
 const Missing = Failure("Missing", "not_found", "Missing row");
 declare const caller: Parameters<typeof serve>[0];
 const answers = command(config, async (_scope, input: { readonly id: string }) =>
@@ -293,7 +286,6 @@ void (true satisfies Equal<Extract<PlainError, { status: 404 }>, never>);
 
 const unreachable = () => new DependencyUnavailable({ message: "Redis is down" });
 
-// An operation that lists an internal error's class answers it with its logged 500.
 const outage = query(
   { ...config, operational: [DependencyUnavailable] },
   async (_scope, input: number) => (input > 0 ? Result.ok(input) : Result.err(unreachable())),

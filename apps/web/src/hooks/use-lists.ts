@@ -23,7 +23,6 @@ export const TARGET_NOUNS = {
   order: "Order",
 } as const satisfies Record<ListTarget["type"], string>;
 
-/** Every screen that adds to Lists sends targets of one type, so the first names them all. */
 export function targetNoun(targets: readonly ListTarget[], count: number): string {
   const noun = TARGET_NOUNS[targets[0]?.type ?? "item"];
   return count === 1 ? noun : `${noun}s`;
@@ -41,7 +40,6 @@ export function useListMembersQuery(listId: string) {
   return useRootedInfiniteRead(lists.members, listId);
 }
 
-/** Undefined until every page is loaded, since a row that is not loaded may still be there. */
 export function everyIdOf({
   data,
   hasNextPage,

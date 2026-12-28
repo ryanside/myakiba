@@ -20,7 +20,7 @@ import {
   bodies,
   poolBodies,
   befores,
-  reservations,
+  committedStages,
   SNAPSHOT,
   snapshots,
   customPlans,
@@ -33,6 +33,7 @@ import type {
   CommandScope,
   Op,
   Plan,
+  PoolScope,
   Prepared,
   Placeholders,
 } from "./operations";
@@ -42,15 +43,11 @@ export type { Op } from "./operations";
 
 const pools = { auto: db, custom: customPlanDb } satisfies Record<Plan, ReadTx>;
 const readsOf = (plan: Plan) => ({
-  tx: pools[plan],
+  pool: pools[plan],
   read: <T>(statement: Prepared<T>, placeholders?: Placeholders) =>
     statement[plan].execute(placeholders),
 });
 
-/**
- * A pool read whose SQL is built at module load, once for each pool. Pass per-call values
- * through `sql.placeholder(name)` and run it with `scope.read(statement, values)`.
- */
 export function prepared<T>(
   name: string,
   build: (pool: ReadTx) => { readonly prepare: (name: string) => Statement<T> },
@@ -61,7 +58,6 @@ export function prepared<T>(
   };
 }
 
-/** Runs `select 1` on the pool for `plan`, for the readiness check. */
 export async function ping(plan: Plan): Promise<void> {
   await pools[plan].execute(sql`select 1`);
 }
@@ -73,8 +69,7 @@ type FailureResponse<F> = F extends {
   ? ElysiaCustomStatusResponse<(typeof FAILURE_STATUS)[C], M>
   : never;
 
-/** Carries an Err out of the transaction callback, so that the transaction rolls back. */
-class Stop {
+class RollbackWith {
   readonly result: Err<unknown, AnyTaggedError>;
 
   constructor(result: Err<unknown, AnyTaggedError>) {
@@ -82,7 +77,6 @@ class Stop {
   }
 }
 
-/** What a body or `before` answers: its value or its Failure. Any other Err ends like a throw. */
 function settle(result: AnyResult): Result<unknown, AnyFailure> {
   if (result.isOk()) return Result.ok(result.value);
   if (isFailure(result.error)) return Result.err(result.error);
@@ -95,15 +89,14 @@ function bodyOf(op: AnyOp) {
   return body;
 }
 
-/** Runs a query that reads the pool, one autocommit statement at a time. */
 async function readPool(op: AnyOp, viewer: Viewer, input: never, log: RequestLogger) {
   const body = poolBodies.get(op);
   if (!body) panic(`${op.action} has no pool query body to run`);
   const reads = readsOf(customPlans.has(op) ? "custom" : "auto");
-  return settle(await body({ viewer, ...reads, log }, input));
+  const scope: PoolScope = { viewer, ...reads, log };
+  return settle(await body(scope as never, input));
 }
 
-/** Runs `before`, then `reserve` and `store`, each if declared, then the body in one transaction. */
 async function runInTransaction(
   op: AnyOp,
   viewer: Viewer,
@@ -125,12 +118,12 @@ async function runInTransaction(
     if (!isProceed(first)) return settle(first);
     handoff = first.value["~proceed"];
   }
-  const reservation = reservations.get(op);
-  if (reservation) {
-    const reserved = await db.transaction((tx) =>
-      reservation.reserve(tx, viewer, handoff as never),
+  const stages = committedStages.get(op);
+  if (stages) {
+    const committed = await db.transaction((tx) =>
+      stages.commitFirst(tx, viewer, handoff as never),
     );
-    const stored = await reservation.store(reserved as never);
+    const stored = await stages.store(committed as never);
     if (stored.isErr()) return settle(stored);
     handoff = stored.value;
   }
@@ -140,24 +133,18 @@ async function runInTransaction(
       async (tx) => {
         const scope: CommandScope = { viewer, tx, log };
         const answered = await body(scope as never, handoff as never);
-        if (answered.isErr()) throw new Stop(answered);
+        if (answered.isErr()) throw new RollbackWith(answered);
         return answered;
       },
       snapshots.has(op) ? SNAPSHOT : undefined,
     );
     return settle(result);
   } catch (error) {
-    if (error instanceof Stop) return settle(error.result);
+    if (error instanceof RollbackWith) return settle(error.result);
     throw error;
   }
 }
 
-/**
- * Runs `op` and returns its Result. Routes call `serve`; tests call this.
- *
- * Expected failures come back as Err. A defect throws its Panic, and an operational error
- * throws itself.
- */
 export async function run<I, T, F extends AnyFailure, M extends string>(
   viewer: Viewer,
   op: Op<I, T, F, M>,
@@ -200,7 +187,6 @@ function errorCauses(error: Error) {
   return causes;
 }
 
-/** Logs an operation failure, including the driver diagnostics in its cause chain. */
 function logOperationError(log: RequestLogger, action: string, error: Error): void {
   log.error(error, { step: action });
   const causes = errorCauses(error);
@@ -210,10 +196,6 @@ function logOperationError(log: RequestLogger, action: string, error: Error): vo
 
 type Caller = { readonly viewer: Viewer; readonly log: RequestLogger };
 
-/**
- * Runs `op` for the signed-in caller and answers with its value, its failure's
- * status and message, or a 500. Eden sees one entry per Failure class.
- */
 export async function serve<I, T, F extends AnyFailure, M extends string>(
   caller: Caller,
   op: Op<I, T, F, M>,
@@ -226,7 +208,6 @@ export async function serve<I, T, F extends AnyFailure, M extends string>(
   try {
     const result = await run(caller.viewer, op, input, caller.log);
     if (result.isOk()) {
-      // An operation may name its own outcome in place of "success".
       caller.log.set({ outcome: caller.log.getContext().outcome ?? "success" });
       return result.value;
     }
@@ -241,39 +222,41 @@ export async function serve<I, T, F extends AnyFailure, M extends string>(
       op.action,
       error instanceof Error ? error : new Error(String(error)),
     );
-    return status(500, op.failure) as ElysiaCustomStatusResponse<500, M>;
+    return status(500, op.internalErrorMessage) as ElysiaCustomStatusResponse<500, M>;
   }
 }
 
 type SortColumn = AnyColumn | SQL | SQL.Aliased;
 type Direction = "asc" | "desc";
 
-/** A flat selection, as a list query passes to `scope.tx.select(...)`. */
 type Fields = Readonly<Record<string, SortColumn>>;
 
-/**
- * A total over the whole filtered set: the sum of a column or expression, optionally
- * filtered, the count of rows that match a condition, or a value that `rows` joins to
- * every row, for a total the rows themselves cannot add up to.
- */
 type Total =
   | { readonly sum: SortColumn; readonly where?: SQL }
   | { readonly count: SQL }
   | { readonly value: SortColumn };
 type Totals = Readonly<Record<string, Total>>;
 
-type PageOf<TRows extends PgSelect, TTotals extends Totals> = Page<Awaited<TRows>[number]> & {
+type SortTerm = readonly [SortColumn, Direction];
+
+type NullPastFirst<TRow, TNames extends PropertyKey> = {
+  [K in keyof TRow]: K extends TNames ? TRow[K] | null : TRow[K];
+};
+
+type PageOf<
+  TRows extends PgSelect,
+  TTotals extends Totals,
+  TOnlyOnFirst extends PropertyKey = never,
+> = Page<NullPastFirst<Awaited<TRows>[number], TOnlyOnFirst>> & {
   readonly [K in keyof TTotals]: number;
 };
 
 type PageSource<TFields extends Fields, TRows extends PgSelect, TTotals extends Totals> = {
   readonly select: TFields;
-  /** Builds the filtered rows from `select`, such as `(fields) => scope.tx.select(fields).from(...)`. */
   readonly rows: (fields: TFields) => TRows;
   readonly totals?: TTotals;
 };
 
-/** A total that each row of the page carries: a window over every filtered row, or a joined value. */
 function windowTotal(total: Total): SQL<number> {
   if ("count" in total) {
     return sql<number>`COUNT(*) FILTER (WHERE ${total.count}) OVER ()`.mapWith(Number);
@@ -286,18 +269,8 @@ function windowTotal(total: Total): SQL<number> {
 const valuesOf = <T>(row: Readonly<Record<string, T>>, names: readonly string[]) =>
   Object.fromEntries(names.map((name) => [name, row[name]]));
 
-/** Prefix the kernel gives the totals it adds to a list's own fields. */
 const RESERVED_NAME = /^total_/u;
 
-/**
- * Cuts one page of `rows` in `orderBy` order, with `totalCount` and `totals`
- * over the whole filtered set. One statement reads the page with each total as
- * a window over the filtered rows, so the page and its totals share a snapshot.
- * A page with no rows reads nothing more at offset 0, where the filtered set is
- * empty. Past the end, one more statement reads the totals, and when rows have
- * arrived up to the offset the page is read again. `orderBy` must end in a key
- * that is unique within `rows`. A list the user sorts goes through `paginate`.
- */
 export async function paginateBy<
   TFields extends Fields,
   TRows extends PgSelect,
@@ -305,7 +278,8 @@ export async function paginateBy<
 >(
   window: { readonly limit: number; readonly offset: number },
   source: PageSource<TFields, TRows, TTotals> & {
-    readonly orderBy: readonly (readonly [SortColumn, Direction])[];
+    readonly orderBy: readonly SortTerm[];
+    readonly uniqueKey: SortTerm;
   },
 ): Promise<PageOf<TRows, TTotals>> {
   const keys = Object.keys(source.select);
@@ -319,17 +293,13 @@ export async function paginateBy<
   ];
   const totalKeys = totals.map(([key]) => key);
   const totalFields = Object.fromEntries(totals.map(([key, total]) => [`total_${key}`, total]));
-  const orderBy = source.orderBy.map(([by, direction]) => (direction === "asc" ? asc : desc)(by));
+  const orderBy = [...source.orderBy, source.uniqueKey].map(([by, direction]) =>
+    (direction === "asc" ? asc : desc)(by),
+  );
   const fields = { ...source.select, ...totalFields } satisfies Fields;
   const rows = source.rows(fields as TFields);
   // Postgres computes windows before DISTINCT, so the totals would count duplicates.
   if (rows["config"].distinct) panic("paginateBy cannot page a DISTINCT source; page a subquery");
-  const cut = (limit: number, offset: number) =>
-    source
-      .rows(fields as TFields)
-      .orderBy(...orderBy)
-      .limit(limit)
-      .offset(offset);
   const page = await rows
     .orderBy(...orderBy)
     .limit(window.limit)
@@ -337,12 +307,13 @@ export async function paginateBy<
   const [first] = page;
   if (first) return pageOf(page, first);
   if (window.offset === 0) return pageOf([], {});
-  // Past the end, one statement reads the totals. When its count stops short of the offset,
-  // its snapshot has no rows there either, so the empty page and those totals agree.
-  const [head] = await cut(1, 0);
-  if (!head) return pageOf([], {});
-  if (Number(head["total_totalCount"]) <= window.offset) return pageOf([], head);
-  // Rows arrived, so read again: each page statement carries its own totals.
+  const [firstRowWithTotals] = await source
+    .rows(fields as TFields)
+    .orderBy(...orderBy)
+    .limit(1);
+  if (!firstRowWithTotals) return pageOf([], {});
+  const stillPastTheEnd = Number(firstRowWithTotals["total_totalCount"]) <= window.offset;
+  if (stillPastTheEnd) return pageOf([], firstRowWithTotals);
   return paginateBy(window, source);
 
   function pageOf<T>(
@@ -358,44 +329,40 @@ export async function paginateBy<
   }
 }
 
-/**
- * Orders `rows` by the requested sort, then by `tiebreak`, and cuts the page.
- * `sortBy` names a column for every sort key the contract accepts, and the
- * tiebreak ends in a primary key, so the order is total and pages never overlap.
- * The `first.fields` are computed for the first `first.count` matches only, and
- * are null after them, so a long page can carry its first rows whole.
- */
 export function paginate<
   TSort extends string,
   TFields extends Fields,
   TRows extends PgSelect,
   TTotals extends Totals = Record<never, never>,
+  TOnlyOnFirst extends keyof TFields = never,
 >(
   request: PageRequest<TSort>,
   source: PageSource<TFields, TRows, TTotals> & {
     readonly sortBy: { readonly [K in TSort]: SortColumn };
     readonly tiebreak: readonly [...SortColumn[], AnyPgColumn<{ isPrimaryKey: true }>];
-    readonly first?: { readonly count: number; readonly fields: readonly (keyof TFields)[] };
+    readonly onlyOnFirst?: { readonly count: number; readonly fields: readonly TOnlyOnFirst[] };
   },
-): Promise<PageOf<TRows, TTotals>> {
+): Promise<PageOf<TRows, TTotals, TOnlyOnFirst>> {
   const sort = source.sortBy[request.sort];
   const columns = [sort, ...source.tiebreak.filter((column) => column !== sort)];
-  const { first } = source;
+  const { onlyOnFirst } = source;
   const order = sql.join(columns.map(request.order === "asc" ? asc : desc), sql`, `);
-  const select = first
+  const select = onlyOnFirst
     ? Object.fromEntries(
         Object.entries(source.select).map(([key, field]) => [
           key,
-          first.fields.includes(key)
-            ? sql`CASE WHEN ROW_NUMBER() OVER (ORDER BY ${order}) <= ${first.count} THEN ${field} END`
+          onlyOnFirst.fields.some((name) => name === key)
+            ? sql`CASE WHEN ROW_NUMBER() OVER (ORDER BY ${order}) <= ${onlyOnFirst.count} THEN ${field} END`
             : field,
         ]),
       )
     : source.select;
-  return paginateBy(request, {
+  const page = paginateBy(request, {
     select: select as TFields,
     rows: source.rows,
-    orderBy: columns.map((column) => [column, request.order] as const),
+    orderBy: columns.slice(0, -1).map((column) => [column, request.order] as const),
+    uniqueKey: [columns.at(-1) ?? sort, request.order],
     totals: source.totals,
   });
+  return page as Promise<PageOf<TRows, TTotals, TOnlyOnFirst>>;
 }

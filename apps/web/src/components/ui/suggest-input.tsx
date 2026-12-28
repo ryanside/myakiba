@@ -4,10 +4,6 @@ import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 import { isComposingKey } from "@/lib/composing-key";
 
-/**
- * The popup a suggest input sits in. Its suggestions then open outside that popup, above one that
- * opens up and below any other, so they cover nothing inside it.
- */
 export const SuggestionsHost = createContext<HTMLElement | null>(null);
 
 type SuggestInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange"> & {
@@ -17,10 +13,6 @@ type SuggestInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue" 
   onPick?: (value: string) => void;
 };
 
-/**
- * A free-text input that offers suggestions. Enter picks the highlighted suggestion. With none
- * highlighted, Enter reaches the input's own handler and its form.
- */
 export function SuggestInput({
   value,
   onValueChange,
@@ -59,7 +51,6 @@ export function SuggestInput({
             event.preventBaseUIHandler();
             return;
           }
-          // The popup owns Escape, and Enter on a highlighted suggestion, so the field never sees them.
           const ownedByPopup =
             shown &&
             (event.key === "Escape" || (event.key === "Enter" && highlighted !== undefined));

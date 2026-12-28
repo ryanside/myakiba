@@ -1,4 +1,3 @@
-/** Each side holds one release per key; a page release's id is the id it gets if added. */
 type PlannedRelease = {
   readonly id: string;
   readonly key: string;
@@ -10,7 +9,6 @@ type PlannedRelease = {
 
 type Move = { readonly from: string; readonly to: string };
 
-/** Selections of a stale release in `moves` move to its added release; all other stale selections clear. */
 export type ReleasePlan = {
   readonly staleReleaseIds: readonly string[];
   readonly addedReleaseIds: readonly string[];

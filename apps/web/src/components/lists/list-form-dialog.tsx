@@ -19,8 +19,8 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import {
   StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
+  neverShowsSuccess,
+  loadingWhileSubmitting,
   useButtonStatus,
 } from "@/components/ui/status-button";
 import { Textarea } from "@/components/ui/textarea";
@@ -71,7 +71,6 @@ export function ListFormDialog({
               setIsSubmitting(true);
               try {
                 const saved = await formProps.onSubmit(input);
-                // A failed write already said why, so the dialog stays open to retry.
                 if (saved.isOk()) setOpen(false);
                 return saved;
               } finally {
@@ -92,7 +91,6 @@ type ListFormProps = {
   readonly onSubmit: (input: ListInput) => Saving;
 };
 
-// Mounted per open, so each open starts from the List's current title and description.
 function ListForm({
   initialTitle = "",
   initialDescription = "",
@@ -110,7 +108,7 @@ function ListForm({
     onSubmit: ({ value }) =>
       run(
         () => onSubmit({ title: value.title.trim(), description: value.description.trim() }),
-        closesOnSuccess,
+        neverShowsSuccess,
       ),
   });
 
@@ -168,7 +166,7 @@ function ListForm({
             </DialogClose>
             <StatusButton
               type="submit"
-              status={formSubmitStatus(status, isSubmitting)}
+              status={loadingWhileSubmitting(status, isSubmitting)}
               disabled={!canSubmit}
             >
               {submitLabel}

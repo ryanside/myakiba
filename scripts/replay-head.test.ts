@@ -51,7 +51,7 @@ test("a replay head remap replaces a deleted historical test file", async () => 
             bug: "fixture returned 1",
             test: "legacy.test.ts",
             fixed: ["legacy case"],
-            head: [
+            renamedHeadCoverage: [
               { test: "current.test.ts", fixed: ["current case"], reason: "Test file renamed" },
             ],
           },

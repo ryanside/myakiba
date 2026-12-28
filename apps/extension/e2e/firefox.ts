@@ -10,10 +10,9 @@ const CACHE = path.join(homedir(), ".cache", "myakiba-e2e", `firefox-${VERSION}`
 const LISTEN_TIMEOUT_MS = 30_000;
 const VERIFIED = ".verified-sha512";
 
-/** `sha512` is the archive's digest from Mozilla's SHA512SUMS for this version, pinned here so a download is checked against a reviewed value, not a list the same host serves in the same run. */
 type Release = {
   readonly file: string;
-  readonly sha512: string;
+  readonly reviewedSha512: string;
   readonly executable: string;
   readonly unpack: (archive: string, into: string) => Promise<void>;
 };
@@ -27,7 +26,7 @@ function run(command: readonly string[]): void {
 
 const MAC: Release = {
   file: `mac/en-US/Firefox ${VERSION}.dmg`,
-  sha512:
+  reviewedSha512:
     "d760a14787964825a427f400eedd4c16f17359f4e903096cc4862d04bd28ff3cc5a614d606c2c7a4fec1cbab78b74873b2e1e1032e41d203da1da684dceb0fad",
   executable: "Firefox.app/Contents/MacOS/firefox",
   async unpack(archive, into) {
@@ -51,9 +50,9 @@ const MAC: Release = {
   },
 };
 
-const linux = (arch: string, sha512: string): Release => ({
+const linux = (arch: string, reviewedSha512: string): Release => ({
   file: `linux-${arch}/en-US/firefox-${VERSION}.tar.xz`,
-  sha512,
+  reviewedSha512,
   executable: "firefox/firefox",
   async unpack(archive, into) {
     run(["tar", "-xJf", archive, "-C", into]);
@@ -77,21 +76,23 @@ function releaseForThisMachine(): Release {
   );
 }
 
-/** The pinned release Firefox, downloaded once from Mozilla and checked against its pinned SHA-512. The cache keeps the digest it was installed from, so an install from any other archive is replaced. */
 export async function releaseFirefox(): Promise<string> {
   const release = releaseForThisMachine();
   const installed = path.join(CACHE, path.dirname(release.file));
   const executable = path.join(installed, release.executable);
   const verified = Bun.file(path.join(installed, VERIFIED));
-  if ((await verified.exists()) && (await verified.text()) === release.sha512) return executable;
+  if ((await verified.exists()) && (await verified.text()) === release.reviewedSha512)
+    return executable;
 
   const url = `${RELEASES_URL}/${encodeURI(release.file)}`;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   const archive = await response.bytes();
   const sha512 = new Bun.CryptoHasher("sha512").update(archive).digest("hex");
-  if (sha512 !== release.sha512) {
-    throw new Error(`${release.file} has SHA-512 ${sha512}, not the pinned ${release.sha512}`);
+  if (sha512 !== release.reviewedSha512) {
+    throw new Error(
+      `${release.file} has SHA-512 ${sha512}, not the pinned ${release.reviewedSha512}`,
+    );
   }
 
   await mkdir(CACHE, { recursive: true });
@@ -102,7 +103,7 @@ export async function releaseFirefox(): Promise<string> {
     const unpacked = path.join(staging, "unpacked");
     await mkdir(unpacked);
     await release.unpack(saved, unpacked);
-    await Bun.write(path.join(unpacked, VERIFIED), release.sha512);
+    await Bun.write(path.join(unpacked, VERIFIED), release.reviewedSha512);
     await rm(installed, { recursive: true, force: true });
     await mkdir(path.dirname(installed), { recursive: true });
     await rename(unpacked, installed);
@@ -158,7 +159,6 @@ async function connect(url: string, deadline: number): Promise<WebSocket> {
   }
 }
 
-/** A headless release Firefox on a fresh profile, driven over WebDriver BiDi. Playwright's Firefox cannot load extensions. */
 export async function launchFirefox(executable: string) {
   const profile = await mkdtemp(path.join(tmpdir(), "myakiba-firefox-profile-"));
   const port = freePort();
@@ -178,7 +178,6 @@ export async function launchFirefox(executable: string) {
     await firefox.exited;
     await rm(profile, { recursive: true, force: true });
   }
-  /** Quits Firefox and removes its profile when `work` fails, so a failed launch leaves nothing running. */
   async function orQuit<T>(work: Promise<T>): Promise<T> {
     try {
       return await work;
@@ -246,7 +245,6 @@ export async function launchFirefox(executable: string) {
       await send("browsingContext.close", { context }, ignored);
     },
 
-    /** The tabs the browser opens while `work` runs. */
     async tabsOpenedDuring(work: () => Promise<void>): Promise<string[]> {
       const { contexts } = await send("browsingContext.getTree", { maxDepth: 0 }, treeSchema);
       const before = new Set(contexts.map(({ context }) => context));
@@ -263,7 +261,6 @@ export async function launchFirefox(executable: string) {
       return opened;
     },
 
-    /** Runs `fn` in the tab's page and answers its result, JSON-encoded there and read here with `schema`. */
     async evaluate<T, Args extends Json[]>(
       context: string,
       schema: z.ZodType<T>,
@@ -284,7 +281,6 @@ export async function launchFirefox(executable: string) {
       return parseJson(schema, answered.result.value).unwrap();
     },
 
-    /** A trusted click at a point of the tab's viewport, as a user's mouse makes. */
     async click(context: string, x: number, y: number): Promise<void> {
       await send(
         "input.performActions",
@@ -309,11 +305,10 @@ export async function launchFirefox(executable: string) {
     async close(): Promise<void> {
       try {
         await send("browser.close", {}, ignored);
-      } catch {
-        // Firefox may close the socket before it answers.
+        await Promise.race([firefox.exited, Bun.sleep(5000)]);
+      } finally {
+        await quit();
       }
-      await Promise.race([firefox.exited, Bun.sleep(5000)]);
-      await quit();
     },
   };
 }

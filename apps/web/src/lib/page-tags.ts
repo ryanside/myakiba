@@ -1,8 +1,6 @@
 export const SITE = "https://myakiba.app";
-/** The addresses that answer with the live site. */
 export const SITE_ORIGINS: readonly string[] = [SITE, "https://www.myakiba.app"];
 
-/** A public page's tags for search engines and link previews. */
 export function pageTags({
   path,
   title,

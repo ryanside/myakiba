@@ -6,10 +6,6 @@ import { Button } from "@/components/ui/button";
 import { useExtensionGate } from "@/lib/extension-gate";
 import { cn } from "@/lib/utils";
 
-/**
- * Asks for the extension before it starts an Item Refresh, so the notice shows before anything
- * opens or sends. It shows it is checking and ignores clicks until the check ends.
- */
 export function ItemRefreshButton({
   isPending,
   onRequest,

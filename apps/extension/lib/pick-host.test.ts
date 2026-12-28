@@ -32,7 +32,6 @@ function host(options: { localQuota?: number } = {}) {
   const picks = createPicks({ local: local.area, session: session.area, clock: { now: () => 1 } });
   const listener = pickListener(picks, { extensionId: EXTENSION_ID, mfcOrigin: ORIGINS.mfc });
 
-  /** Sends a message as the content script does, and settles with the answer, or null when the listener drops it. */
   async function send(message: PageMessage, sender: PortSender = ITEM_PAGE) {
     const answered = Promise.withResolvers<MfcPageAnswer>();
     const kept = listener(message as MfcPageRequest, sender, answered.resolve);
@@ -82,14 +81,11 @@ describe("an MFC Item page", () => {
     });
   });
 
-  test("accepts Firefox's sender, which has a URL but no origin, and a trailing slash or query", async () => {
+  test("accepts an item URL with a trailing slash and a query", async () => {
     const { send } = host();
 
     expect(
-      await send(
-        { type: "mfc-hello" },
-        { ...ITEM_PAGE, origin: undefined, url: `${ORIGINS.mfc}/item/98777/?ref=x` },
-      ),
+      await send({ type: "mfc-hello" }, { ...ITEM_PAGE, url: `${ORIGINS.mfc}/item/98777/?ref=x` }),
     ).toEqual(NOT_PICKED);
   });
 

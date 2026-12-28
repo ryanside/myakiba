@@ -12,14 +12,8 @@ const inOrder = and(eq(collection.orderId, order.id), eq(collection.userId, orde
 
 export const orderItemsJoin = [collection, inOrder] as const;
 
-/**
- * Each Collection Item's Order, joined once. Every query that reads `itemIsPaid`, `paidItemPrice`
- * or `paidItemCount` joins it with `.leftJoin(...itemOrderJoin)`. A left join on the Order's
- * primary key adds no rows.
- */
 export const itemOrderJoin = [order, inOrder] as const;
 
-/** A Collection Item outside an Order counts as paid; an Order Item counts as its Order's Paid. */
 export const itemIsPaid = sql`(${collection.orderId} IS NULL OR ${order.paid})`;
 
 export const paidItemPrice = sql<number>`CASE WHEN ${itemIsPaid} THEN ${collection.price} ELSE 0 END`;

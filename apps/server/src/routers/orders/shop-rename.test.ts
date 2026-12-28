@@ -34,7 +34,6 @@ beforeEach(async () => {
     { id: "order-1", userId, title: "AmiAmi preorder", shop: "AmiAmi" },
     { id: "order-2", userId, title: "HLJ preorder", shop: "HLJ" },
   ]);
-  // The Order Item comes first, so a rename reaches it before the item the test holds.
   await db.insert(collection).values({
     id: "c-ordered",
     userId,
@@ -185,8 +184,8 @@ describe("a shop rename holds that shop's Orders while it waits for its items", 
 
 test("a shop rename of Order Items alone and a merge of their Orders at once both finish", async () => {
   await db.insert(order).values({ id: "order-3", userId, title: "HLJ restock", shop: "HLJ" });
-  // c-b lies first in the table, so a statement that reads the rows in table order meets it first.
-  for (const id of ["c-b", "c-a"]) {
+  const idsInReverseLockOrder = ["c-b", "c-a"];
+  for (const id of idsInReverseLockOrder) {
     await db.insert(collection).values({
       id,
       userId,

@@ -6,7 +6,6 @@ import { app } from "@/lib/treaty-client";
 import type { ItemReleasesResponse } from "@myakiba/contracts/item/schema";
 import type { ItemRefresh } from "@myakiba/contracts/mfc-items/schema";
 
-/** The item's page, or null when it has no row: the screen shows its not-found view for that. */
 export function getItem(externalId: number) {
   return dataOf(app.api.item({ id: externalId }).get(), "Failed to get item").then(
     Result.tryRecover((failure) =>

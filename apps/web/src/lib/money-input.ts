@@ -13,24 +13,20 @@ export function zeroPlaceholder(currency: string): string {
   return (0).toFixed(currencyFractionDigits(currency));
 }
 
-/** Field validator for an amount `parseMoneyInputToMinorUnits` reads. Empty input reads as 0. */
 export const moneyInput = z
   .string()
   .refine((text) => parseMoneyInputToMinorUnits(text).isOk(), MONEY_INPUT_HINT);
 
-/** Minor units of an amount its field's `moneyInput` validator already accepted. */
 export function acceptedMoneyToMinorUnits(text: string): number {
   return parseMoneyInputToMinorUnits(text).unwrap(
     `a submitted money field holds ${JSON.stringify(text)}, which its moneyInput validator rejects`,
   );
 }
 
-/** Minor units of an optional amount its field's `moneyInput` validator already accepted, or undefined when it is empty. */
 export function optionalMinorUnits(text: string): number | undefined {
   return text.trim() === "" ? undefined : acceptedMoneyToMinorUnits(text);
 }
 
-/** A stored price of 0 is no price. */
 export function isNoPrice(minorUnits: number): boolean {
   return minorUnits === 0;
 }
@@ -40,7 +36,6 @@ export function moneyDraft(minorUnits: number, currency: string): string {
   return currencyFractionDigits(currency) === 0 ? text.replace(/\.00$/, "") : text;
 }
 
-/** The text a Price field opens with: empty for no price. */
 export function priceDraft(minorUnits: number, currency: string): string {
   return isNoPrice(minorUnits) ? "" : moneyDraft(minorUnits, currency);
 }

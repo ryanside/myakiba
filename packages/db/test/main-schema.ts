@@ -1,8 +1,4 @@
-/**
- * main's schema at 4ca795e8, as drizzle-kit 0.31.10 generates it. Production deploys from main, so
- * its database has this shape before the ownership deploy, retired tables included.
- */
-export const MAIN_SCHEMA: readonly string[] = [
+export const PRE_OWNERSHIP_MAIN_SCHEMA: readonly string[] = [
   `CREATE TABLE "account" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,

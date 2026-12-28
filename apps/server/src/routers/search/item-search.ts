@@ -4,23 +4,30 @@ import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { entry, entry_to_item, item } from "@myakiba/db/schema/figure";
 import type { ReadTx } from "@myakiba/db/tx";
-import { containing, holdsTrigram, isLikeOnlyIfContained, searchedText } from "@/lib/searched-text";
+import {
+  containing,
+  trigramIndexNarrows,
+  isLikeOnlyIfContained,
+  searchedText,
+} from "@/lib/searched-text";
 
 const found = alias(item, "found");
 
+type SearchOrder = readonly [AnyPgColumn | SQL, "asc" | "desc"];
 type ItemSearch = {
   readonly where: SQL | undefined;
   readonly byTitleOrMfcId: SQL | undefined;
-  readonly orderBy: readonly (readonly [AnyPgColumn | SQL, "asc" | "desc"])[];
+  readonly orderBy: readonly SearchOrder[];
+  readonly uniqueKey: SearchOrder;
 };
 
 export function itemSearch(tx: ReadTx, userId: string, search: string | undefined): ItemSearch {
   const listed = and(eq(item.ownerId, userId), eq(item.source, "mfc"), isNotNull(item.externalId));
-  const newestFirst = [
-    [item.createdAt, "desc"],
-    [item.id, "desc"],
-  ] as const;
-  if (!search) return { where: listed, byTitleOrMfcId: listed, orderBy: newestFirst };
+  const newestFirst: SearchOrder = [item.createdAt, "desc"];
+  const uniqueKey: SearchOrder = [item.id, "desc"];
+  if (!search) {
+    return { where: listed, byTitleOrMfcId: listed, orderBy: [newestFirst], uniqueKey };
+  }
 
   const isDigits = /^\d+$/.test(search);
   const titleContains = (title: AnyPgColumn) =>
@@ -47,9 +54,7 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
       .where(and(eq(entry.ownerId, userId), eq(entry.source, "mfc"), match));
 
   const hasFoundId = or(hasExternalId(found.externalId), hasExternalIdPrefix(found.externalId));
-  // With an index each match has its own branch, so that each can use one. Without, one read of the
-  // viewer's rows tests them all.
-  const matches = holdsTrigram(search)
+  const matches = trigramIndexNarrows(search)
     ? unionAll(
         itemsWhere(titleContains(found.title)),
         itemsWhere(isLike(found.title)),
@@ -89,7 +94,8 @@ export function itemSearch(tx: ReadTx, userId: string, search: string | undefine
     orderBy: [
       [relevance, "asc"],
       ...(isShort ? [] : [[titleSimilarity, "desc"] as const]),
-      ...newestFirst,
+      newestFirst,
     ],
+    uniqueKey,
   };
 }

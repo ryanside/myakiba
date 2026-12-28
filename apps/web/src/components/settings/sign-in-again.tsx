@@ -6,11 +6,9 @@ import { toast } from "@/components/ui/toast";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import type { SettingsSectionId } from "./settings-registry";
 
-/** Where Better Auth's redirects and the login page bring the user back to. */
 export const RETURN_TO_ACCOUNT: `/settings?section=${SettingsSectionId}` =
   "/settings?section=account";
 
-/** Signs out and opens the login page, which brings the user back to Account afterwards. */
 export async function signInAgain(): Promise<void> {
   const signedOut = await decodeAuth(() => authClient.signOut());
   if (signedOut.isErr()) {
@@ -42,7 +40,6 @@ function SignInAgainButton() {
   );
 }
 
-/** Better Auth allows some account changes only within a day of signing in. */
 export function FreshSignInNotice({
   title,
   description,

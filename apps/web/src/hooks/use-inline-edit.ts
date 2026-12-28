@@ -6,16 +6,12 @@ import { isComposingKey } from "@/lib/composing-key";
 import { runSubmit } from "@/lib/form-submit";
 
 interface InlineEditOptions<Value, Draft extends string | number> {
-  /** What the cell holds, such as "Shop", for the trigger's accessible name. */
   label: string;
   value: Value;
   onSubmit: (value: Value) => Saving;
-  /** The text the trigger shows. An empty string reads as Empty. */
   format: (value: Value) => string;
   toDraft: (value: Value) => Draft;
-  /** The value a draft saves, or null when it saves nothing. */
   parse: (draft: Draft) => Value | null;
-  /** Runs only on a changed value. A string is the error to show instead of saving. */
   validate?: (value: Value) => true | string;
   disabled?: boolean;
   placeholder?: string;
@@ -28,11 +24,9 @@ interface InlineEdit<Draft> {
   triggerLabel: string;
   triggerRef: RefObject<HTMLButtonElement | null>;
   isReturningFocus: () => boolean;
-  /** What the editor holds, or null while the cell is closed. */
   draft: Draft | null;
   setDraft: (draft: Draft) => void;
   handleOpen: () => void;
-  /** Saves `draft` at once, as a picked suggestion does. */
   commit: (draft: Draft) => Promise<void>;
   editorHandlers: {
     onBlur: () => Promise<void>;
@@ -145,7 +139,6 @@ function useInlineEdit<Value, Draft extends string | number>({
           returningFocus.current = true;
           await runSubmit(saveTyped);
         } else if (event.key === "Escape") {
-          // The action bar clears the selection on an Escape that nothing else took.
           event.preventDefault();
           returningFocus.current = true;
           closeEditor();

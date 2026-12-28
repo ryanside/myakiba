@@ -1,7 +1,3 @@
-/**
- * The signed-in caller. Only the `auth` macro creates one, so a route without a
- * session cannot call `serve`, and the private field stops an object literal passing as one.
- */
 export class Viewer {
   readonly #userId: string;
 

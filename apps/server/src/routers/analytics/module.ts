@@ -44,6 +44,10 @@ const RELATIONSHIP_PREVIEW_LIMIT = 3;
 
 type SortColumn = AnyColumn | SQL | SQL.Aliased;
 type SectionOrder = readonly [SortColumn, "asc" | "desc"];
+type SectionSort = {
+  readonly orderBy: readonly SectionOrder[];
+  readonly uniqueKey: SectionOrder;
+};
 type SectionOrderFields = {
   readonly name: SortColumn;
   readonly itemCount: SortColumn;
@@ -51,25 +55,36 @@ type SectionOrderFields = {
   readonly id: SortColumn;
 };
 
-function getSectionOrderBy(
+function sectionSort(
   fields: SectionOrderFields,
   sort?: AnalyticsSectionSort,
   order?: AnalyticsSectionSortOrder,
-): SectionOrder[] {
+): SectionSort {
   const name = sql`LOWER(${fields.name})`;
-  const stableId: SectionOrder = [fields.id, "asc"];
+  const uniqueKey: SectionOrder = [fields.id, "asc"];
   const stableName: SectionOrder[] = [
     [name, "asc"],
     [fields.name, "asc"],
   ];
 
   if (!sort || !order) {
-    return [[fields.itemCount, "desc"], [fields.totalSpent, "desc"], ...stableName, stableId];
+    return {
+      orderBy: [[fields.itemCount, "desc"], [fields.totalSpent, "desc"], ...stableName],
+      uniqueKey,
+    };
   }
 
-  if (sort === "name") return [[name, order], [fields.name, order], stableId];
+  if (sort === "name") {
+    return {
+      orderBy: [
+        [name, order],
+        [fields.name, order],
+      ],
+      uniqueKey,
+    };
+  }
 
-  return [[fields[sort], order], ...stableName, stableId];
+  return { orderBy: [[fields[sort], order], ...stableName], uniqueKey };
 }
 
 const entryCategoryBySection = {
@@ -351,7 +366,7 @@ async function getSectionAnalytics(
           totalSpent: summary.totalSpent,
         },
         rows: (fields) => tx.select(fields).from(summary).$dynamic(),
-        orderBy: getSectionOrderBy(summary, sort, order),
+        ...sectionSort(summary, sort, order),
         totals: {
           totalItemCount: { sum: summary.itemCount },
           totalPaidItemCount: { sum: summary.paidItemCount },
@@ -397,7 +412,6 @@ async function getSectionAnalytics(
       .groupBy(links.entryId, links.name)
       .as("analytics_entries_page_summary");
 
-    // An item with two of these entries is in both rows, so the rows cannot add up to its totals.
     const matchedCollections = tx
       .selectDistinct({ id: links.collectionId, price: links.price, paid: links.paid })
       .from(links)
@@ -416,7 +430,7 @@ async function getSectionAnalytics(
           totalSpent: entrySummary.totalSpent,
         },
         rows: (fields) => tx.with(links).select(fields).from(entrySummary).$dynamic(),
-        orderBy: getSectionOrderBy(entrySummary, sort, order),
+        ...sectionSort(entrySummary, sort, order),
         totals: {
           totalItemCount: { value: totalOf(count()) },
           totalPaidItemCount: {
@@ -473,10 +487,8 @@ async function getSectionItems(
         image: matchedItems.image,
       },
       rows: (fields) => tx.select(fields).from(matchedItems).$dynamic(),
-      orderBy: [
-        [sql`LOWER(${matchedItems.title})`, "asc"],
-        [matchedItems.id, "asc"],
-      ],
+      orderBy: [[sql`LOWER(${matchedItems.title})`, "asc"]],
+      uniqueKey: [matchedItems.id, "asc"],
     },
   );
 
@@ -551,8 +563,8 @@ async function getSectionRelationships(
         [summary.itemCount, "desc"],
         [sql`LOWER(${summary.name})`, "asc"],
         [summary.name, "asc"],
-        [summary.id, "asc"],
       ],
+      uniqueKey: [summary.id, "asc"],
     },
   );
   const relationshipRows = page.items;
@@ -641,7 +653,11 @@ type SectionInput = { readonly sectionName: AnalyticsSection };
 
 export const Analytics = {
   overview: query(
-    { action: "analytics.overview", failure: "Failed to get analytics", plan: "custom" },
+    {
+      action: "analytics.overview",
+      internalErrorMessage: "Failed to get analytics",
+      plan: "custom",
+    },
     async (scope) => {
       const userId = scope.viewer.userId;
       const [entryRows, shopRows, scaleRows] = await Promise.all([
@@ -655,7 +671,11 @@ export const Analytics = {
   ),
 
   section: query(
-    { action: "analytics.section", failure: "Failed to get analytics section", plan: "custom" },
+    {
+      action: "analytics.section",
+      internalErrorMessage: "Failed to get analytics section",
+      plan: "custom",
+    },
     async (
       scope,
       input: SectionInput & {
@@ -668,7 +688,7 @@ export const Analytics = {
     ) => {
       scope.log.set({ analytics: { section: input.sectionName } });
       const analytics = await getSectionAnalytics(
-        scope.tx,
+        scope.pool,
         scope.viewer.userId,
         input.sectionName,
         input.limit,
@@ -689,7 +709,10 @@ export const Analytics = {
   ),
 
   sectionItems: query(
-    { action: "analytics.section_items", failure: "Failed to get analytics section items" },
+    {
+      action: "analytics.section_items",
+      internalErrorMessage: "Failed to get analytics section items",
+    },
     async (
       scope,
       input: SectionInput & {
@@ -700,7 +723,7 @@ export const Analytics = {
     ) => {
       scope.log.set({ analytics: { section: input.sectionName, match: input.match } });
       const items = await getSectionItems(
-        scope.tx,
+        scope.pool,
         scope.viewer.userId,
         input.sectionName,
         input.match,
@@ -722,7 +745,7 @@ export const Analytics = {
   sectionRelationships: query(
     {
       action: "analytics.section_relationships",
-      failure: "Failed to get analytics section relationships",
+      internalErrorMessage: "Failed to get analytics section relationships",
     },
     async (
       scope,
@@ -744,7 +767,7 @@ export const Analytics = {
       };
       scope.log.set({ analytics });
       const relationships = await getSectionRelationships(
-        scope.tx,
+        scope.pool,
         scope.viewer.userId,
         input.sectionName,
         input.match,

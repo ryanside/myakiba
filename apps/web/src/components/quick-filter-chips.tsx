@@ -10,7 +10,6 @@ export function QuickFilterChips<T extends string>({
 }: {
   readonly options: readonly T[];
   readonly selected: readonly T[];
-  /** Whether no filter is on. Pass it when a filter can be on without any chip selected. */
   readonly isAll?: boolean;
   readonly onChange: (selected: T[], isAll: boolean) => void;
 }): React.ReactElement {

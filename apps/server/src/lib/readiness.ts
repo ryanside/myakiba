@@ -6,7 +6,6 @@ export type Dependency = {
   readonly ping: () => Promise<void>;
 };
 
-/** An Err holds the reason the ping failed. */
 type Ping = Result<void, string>;
 type Waiter = (answer: Ping) => void;
 

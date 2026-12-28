@@ -67,7 +67,6 @@ const rejectedFields = {
   unknownField: "x",
 } as const;
 
-/** What the Orders table and the edit form sent before the route refused them. */
 const readOnlyOrderFields = {
   orderId: "order-1",
   payment: "paid",

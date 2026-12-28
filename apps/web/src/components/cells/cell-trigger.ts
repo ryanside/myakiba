@@ -1,4 +1,3 @@
-// The trigger reaches the cell's clipping edge, so its focus ring is drawn inside it.
 export const CELL_TRIGGER_CLASS_NAME =
   "-mx-2 w-[calc(100%+1rem)] rounded-lg px-2 press-none focus-visible:ring-inset";
 

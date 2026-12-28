@@ -146,7 +146,6 @@ test("a sign-in refused without a message shows the status text", async () => {
   expect(await screen.findByText("Too Many Requests")).toBeTruthy();
 });
 
-// A proxy's block page has no JSON body, and HTTP/2 has no status text.
 test.each([
   ["Sign in", "Couldn't sign in"],
   ["Continue with Google", "Couldn't sign in with Google"],

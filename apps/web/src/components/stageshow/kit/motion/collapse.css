@@ -1,15 +1,4 @@
-/* Collapse */
-
 @layer stageshow {
-  /* The space and the content move together, so there's never an empty band
-     where a row was or is about to be. Closing, the content dims fast (to a
-     third in the first 100ms, before the closing edge reaches it) and then
-     dissolves over the rest of the height's travel, so it is faint while
-     the edge passes and still there while the space closes: the fade and
-     the height overlap to the end and no empty box is shown. A fade that
-     finished before the height had moved left a blank band for about 100ms.
-     Opening, the content comes in as the edge passes it. No mask, so no
-     gradient wash. */
   .ss-collapse {
     display: grid;
     grid-template-rows: 0fr;
@@ -27,8 +16,6 @@
       opacity 0.24s ease-out 0.15s;
   }
 
-  /* solid: a surface unlike the ground opens and closes without fading
-     (a dark panel would pass through gray); only the height moves */
   .ss-collapse[data-solid],
   .ss-collapse[data-solid][data-open] {
     opacity: 1;
@@ -40,20 +27,13 @@
     overflow-clip-margin: 3px;
   }
 
-  /* A clip reveal unfolds from the content's middle line: the space clips it
-     equally above and below, so a row's text (in its middle) is whole by about
-     half the height and can be seen early without ever looking sliced. Closing
-     folds back into that line. */
   .ss-collapse[data-reveal="clip"] > .ss-collapse__inner {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    /* Thin rows side by side: a margin would let their windows overlap */
     overflow-clip-margin: 0;
   }
 
-  /* Taller than a row (a comment, a card): it reveals from the top, and its
-     content comes in as the space finishes opening, so no line is seen cut. */
   .ss-collapse[data-reveal="clip"][data-tall] > .ss-collapse__inner {
     justify-content: flex-start;
   }
@@ -64,7 +44,6 @@
       opacity 0.24s ease-out 0.3s;
   }
 
-  /* Settled open, nothing clips: a toolbar or popover can hang off a row */
   .ss-collapse[data-open]:not([data-moving]) > .ss-collapse__inner {
     overflow: visible;
   }

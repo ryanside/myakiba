@@ -49,7 +49,6 @@ async function enforce(tx: SQL, format: Format) {
   const state = await checkStateOf(tx, format);
   if (state === "current") return { reset: 0, replaced: [] };
 
-  // drizzle-kit push compares checks by name, so it never updates one whose list has changed.
   await tx.unsafe(`ALTER TABLE "user" DROP CONSTRAINT IF EXISTS "${format.check}"`);
   const { count } = await tx.unsafe(
     `UPDATE "user" SET ${format.column} = '${format.fallback}' WHERE NOT (${inList(format)})`,

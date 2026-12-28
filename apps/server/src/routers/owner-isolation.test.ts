@@ -203,7 +203,6 @@ async function aliceHolds() {
   };
 }
 
-/** Bob's own Item for the same MFC id, a Collection Item of it in his own Order, and his List. */
 async function bobHolds() {
   const { itemId } = await ingest(BOB);
   await db.insert(order).values({ id: "order-bob", userId: BOB, title: "Bob's order" });

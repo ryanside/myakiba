@@ -14,10 +14,7 @@ import { Button } from "@/components/ui/button";
 import { MaskInput } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
 import { collectionItem } from "../../test/collection-item";
-
-/** Intl puts a no-break space beside some symbols, and some ICU builds write a full-width yen sign. */
-const shown = (input: HTMLInputElement) =>
-  input.value.replaceAll("\u00A0", " ").replaceAll("\uFFE5", "\u00A5");
+import { shownMoney, withoutIcuVariants } from "../../test/money-text";
 
 async function openCell(currency: Currency, value: number) {
   const user = userEvent.setup();
@@ -50,12 +47,12 @@ for (const [currency, opened, typed] of [
 ] as const) {
   test(`a ${currency} cell opens on a whole amount and saves the whole amount typed`, async () => {
     const { user, writes, input } = await openCell(currency, 500_000);
-    expect(shown(input)).toBe(opened);
+    expect(shownMoney(input)).toBe(opened);
     expect(input.inputMode).toBe("numeric");
 
     await user.clear(input);
     await user.type(input, "12345");
-    expect(shown(input)).toBe(typed);
+    expect(shownMoney(input)).toBe(typed);
     await user.keyboard("{Enter}");
 
     await waitFor(() => expect(writes).toEqual([1_234_500]));
@@ -72,7 +69,7 @@ for (const [currency, rest] of [
     const { user, writes, input } = await openCell(currency, 123_400);
     placeCaret(input, input.value.indexOf("4") + 1);
     await user.keyboard("{Backspace}");
-    expect(shown(input)).toBe(rest);
+    expect(shownMoney(input)).toBe(rest);
     await user.keyboard("{Enter}");
     await waitFor(() => expect(writes).toEqual([12_300]));
   });
@@ -89,7 +86,7 @@ for (const [currency, decimal, typed, ended, split] of [
     const { user, writes, input } = await openCell(currency, 500_000);
     await user.clear(input);
     await user.keyboard(`1234${decimal}50`);
-    expect(shown(input)).toBe(typed);
+    expect(shownMoney(input)).toBe(typed);
     await user.keyboard("{Enter}");
     await waitFor(() => expect(writes).toEqual([123_450]));
   });
@@ -98,11 +95,11 @@ for (const [currency, decimal, typed, ended, split] of [
     const { user, writes, input } = await openCell(currency, 500_000);
     await user.clear(input);
     await user.keyboard(`1234${decimal}`);
-    expect(shown(input)).toBe(ended);
+    expect(shownMoney(input)).toBe(ended);
     for (const digit of ["4", "3", "2", "1"]) {
       placeCaret(input, input.value.indexOf(digit));
       await user.keyboard(decimal);
-      expect(shown(input)).toBe(ended);
+      expect(shownMoney(input)).toBe(ended);
     }
     await user.keyboard("{Enter}");
     await waitFor(() => expect(writes).toEqual([123_400]));
@@ -114,7 +111,7 @@ for (const [currency, decimal, typed, ended, split] of [
     await user.keyboard("1234");
     placeCaret(input, input.value.indexOf("3"));
     await user.keyboard(decimal);
-    expect(shown(input)).toBe(split);
+    expect(shownMoney(input)).toBe(split);
     await user.keyboard("{Enter}");
     await waitFor(() => expect(writes).toEqual([1234]));
   });
@@ -146,13 +143,13 @@ for (const [currency, opened] of [
 ] as const) {
   test(`a ${currency} cell opens on a stored fraction, and keys it rejects leave it`, async () => {
     const { user, writes, input } = await openCell(currency, 123_425);
-    expect(shown(input)).toBe(opened);
+    expect(shownMoney(input)).toBe(opened);
     expect(input.inputMode).toBe(currency === "USD" ? "decimal" : "numeric");
     await user.keyboard("x");
-    expect(shown(input)).toBe(opened);
+    expect(shownMoney(input)).toBe(opened);
     placeCaret(input, input.value.indexOf("2"));
     await user.keyboard("{Backspace}");
-    expect(shown(input)).toBe(opened);
+    expect(shownMoney(input)).toBe(opened);
     await user.tab();
     await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
     expect(writes).toEqual([]);
@@ -195,20 +192,20 @@ test("an amount set from outside replaces a typed yen separator", async () => {
   const { user, input, press } = openControlled("1234");
   await user.click(input);
   await user.keyboard(".");
-  expect(shown(input)).toBe("¥1,234.");
+  expect(shownMoney(input)).toBe("¥1,234.");
   press("Set 5000");
-  expect(shown(input)).toBe("¥5,000");
+  expect(shownMoney(input)).toBe("¥5,000");
   press("Set 1234");
-  expect(shown(input)).toBe("¥1,234");
+  expect(shownMoney(input)).toBe("¥1,234");
 });
 
 test("a fraction set to a whole amount from outside shows the whole amount", async () => {
   const { user, input, press } = openControlled("50.25");
   await user.click(input);
   await user.keyboard("{Backspace}{Backspace}");
-  expect(shown(input)).toBe("¥50.");
+  expect(shownMoney(input)).toBe("¥50.");
   press("Set 50");
-  expect(shown(input)).toBe("¥50");
+  expect(shownMoney(input)).toBe("¥50");
 });
 
 test("a separator typed in an empty yen field leaves nothing behind in another currency", async () => {
@@ -221,7 +218,7 @@ test("a separator typed in an empty yen field leaves nothing behind in another c
 
 test("a yen cell whose button rounds a stored fraction opens on the exact amount", async () => {
   const { user, writes, input } = await openCell("JPY", 5050);
-  expect(shown(input)).toBe("¥50.50");
+  expect(shownMoney(input)).toBe("¥50.50");
   await user.keyboard("{Enter}");
   await user.click(screen.getByRole("button", { name: "¥51, edit Price" }));
   await user.tab();
@@ -248,8 +245,8 @@ test("a won fee left alone keeps its stored fraction when another fee is saved",
     />,
   );
   await user.click(screen.getByRole("button", { name: "₩50" }));
-  expect(shown(await screen.findByLabelText("Shipping"))).toBe("₩50.25");
-  expect(shown(screen.getByLabelText("Taxes"))).toBe("₩0");
+  expect(shownMoney(await screen.findByLabelText("Shipping"))).toBe("₩50.25");
+  expect(shownMoney(screen.getByLabelText("Taxes"))).toBe("₩0");
 
   await user.type(screen.getByLabelText("Taxes"), "300");
   await user.click(screen.getByRole("button", { name: "Save" }));
@@ -277,7 +274,7 @@ test("Edit Item shows a stored yen fraction and saves it when no edit changes it
   );
   await user.click(screen.getByRole("button", { name: "Edit" }));
   const price = await screen.findByLabelText<HTMLInputElement>("Price");
-  expect(shown(price)).toBe("¥50.25");
+  expect(shownMoney(price)).toBe("¥50.25");
   expect(price.placeholder).toBe("0");
   await user.type(price, "x");
   await user.type(screen.getByLabelText("Count"), "2");
@@ -302,12 +299,14 @@ test("a yen price filter shows a stored fraction and applies it unchanged beside
     </QueryClientProvider>,
   );
   await user.click(screen.getByRole("button", { name: "Filters" }));
-  const min = await screen.findByDisplayValue<HTMLInputElement>(/^[\u00A5\uFFE5]50\.25$/);
+  const min = await screen.findByDisplayValue<HTMLInputElement>(
+    (value) => withoutIcuVariants(value) === "¥50.25",
+  );
   const max =
     min.parentElement?.parentElement?.querySelector<HTMLInputElement>("[placeholder=Max]");
   if (!max) throw new Error("the Price filter has no Max field");
   await user.type(max, "9000");
-  expect(shown(max)).toBe("¥9,000");
+  expect(shownMoney(max)).toBe("¥9,000");
 
   await user.click(screen.getByRole("button", { name: "Apply Filters" }));
   await waitFor(() =>

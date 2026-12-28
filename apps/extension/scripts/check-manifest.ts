@@ -1,4 +1,3 @@
-// Checks the built manifests ask for exactly what lib/manifest-policy.ts allows. Run it after `bun run zip`.
 import { fileURLToPath } from "node:url";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { checkManifest, manifestSchema } from "../lib/manifest-policy";

@@ -1,7 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { answerFetch } from "./fetch";
 
-/** One request Better Auth's client sent, by its path under `/api/auth`. */
 export type AuthRequest = { readonly path: string; readonly body: unknown };
 
 type Respond = (request: AuthRequest) => Response | Promise<Response>;
@@ -22,7 +21,6 @@ answerFetch(async (request) => {
   return respond(seen);
 });
 
-/** Answers every Better Auth request with `answer`, and returns the requests it sees. */
 export function answerAuth(answer: Respond): readonly AuthRequest[] {
   respond = answer;
   requests = [];
@@ -34,7 +32,6 @@ export function resetAuthAnswers() {
   requests = [];
 }
 
-/** Better Auth's refusal: a JSON body with its code and message, and the status line. */
 export function refuse(
   status: number,
   statusText: string,

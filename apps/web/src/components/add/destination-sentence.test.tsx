@@ -12,6 +12,7 @@ import {
   ITEM_ID,
   rowsLoaded,
 } from "../../../test/add-app";
+import { forgetLastKeyPress } from "../../../test/key-press";
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -30,7 +31,6 @@ const sentence = () => screen.getByRole("region", { name: "Destination" });
 // Base UI gives a tooltip no role, as its words are already the control's name.
 const tooltip = () => document.querySelector('[data-slot="tooltip-content"]');
 
-/** A narrow sentence hides or cuts words with CSS, which a test's DOM never lays out, so it fakes a cut. */
 function cutEveryWord() {
   Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
     configurable: true,
@@ -49,7 +49,6 @@ test("the sentence holds every word a width may hide, and each control its whole
   for (const words of ["Add 1 item to", "also on", "Wishlist", "and", "Lists"]) {
     expect(text).toContain(words);
   }
-  // Each control's name leaves out its icons and count.
   expect(within(sentence()).getByRole("checkbox", { name: "Wishlist" })).toBeDefined();
   const user = userEvent.setup();
   await user.click(within(sentence()).getByRole("button", { name: "Lists" }));
@@ -69,8 +68,6 @@ test("the sentence has one Lists control at every width, so a resize keeps its p
 });
 
 test("folded, the Lists control names what it holds, and its popup holds the sentence's Wishlist", async () => {
-  // A container query shows the folded face, which the browser check proves. Here every observed
-  // box reports a size, as that face does when it shows.
   const realResizeObserver = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class extends realResizeObserver {
     constructor(onResize: ResizeObserverCallback) {
@@ -104,7 +101,6 @@ test("folded, the Lists control names what it holds, and its popup holds the sen
     await user.keyboard("{Escape}");
     await waitFor(() => expect(document.activeElement).toBe(folded));
 
-    // It is the same choice as the separate controls, so the commit carries it.
     expect(
       within(sentence()).getByRole("checkbox", { name: "Wishlist" }).getAttribute("aria-checked"),
     ).toBe("true");
@@ -160,10 +156,7 @@ test("the destination menu opens without motion from the keyboard, and with it f
   const destination = within(sentence()).getByRole("combobox", { name: "Where these go" });
   const menu = () => document.querySelector<HTMLElement>('[data-slot="select-content"]');
 
-  // A key pressed this soon before the click would make the click count as the key's doing.
-  await new Promise((resolve) => {
-    setTimeout(resolve, 600);
-  });
+  forgetLastKeyPress();
   await user.click(destination);
   await screen.findByRole("listbox");
   expect(menu()?.dataset.instant).toBeUndefined();

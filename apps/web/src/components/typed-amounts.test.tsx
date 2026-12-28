@@ -11,16 +11,8 @@ import { MoneyField } from "@/components/money-field";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { getCurrencyLocale } from "@/lib/locale";
 import { acceptedMoneyToMinorUnits } from "@/lib/money-input";
+import { shownMoney, withoutIcuVariants } from "../../test/money-text";
 
-/** ICU builds differ: no-break spaces, a full-width yen sign, and a curly apostrophe in Swiss francs. */
-const plain = (text: string) =>
-  text
-    .replaceAll(/[\u00A0\u202F]/g, " ")
-    .replaceAll("\uFFE5", "\u00A5")
-    .replaceAll("\u2019", "'");
-const shown = (input: HTMLInputElement) => plain(input.value);
-
-/** An open Price cell that holds 50, or nothing when `value` is 0. */
 async function openCell(currency: Currency, value = 5000) {
   const user = userEvent.setup();
   const writes: number[] = [];
@@ -72,7 +64,6 @@ function PriceForm({
   );
 }
 
-/** A Price field in a form, whose `saved` submits the form and answers what it saves. */
 function openForm(currency: Currency, opened = "") {
   const user = userEvent.setup();
   const saves: number[] = [];
@@ -162,7 +153,7 @@ for (const [currency, keys, text, amount] of [
     const { user, input, saves } = await openCell(currency);
     await user.clear(input);
     await user.keyboard(keys);
-    expect(shown(input)).toBe(text);
+    expect(shownMoney(input)).toBe(text);
     await saves(amount);
   });
 }
@@ -203,7 +194,7 @@ for (const [currency, pasted, text, amount] of [
     const { user, input, saves } = await openCell(currency);
     input.select();
     await user.paste(pasted);
-    expect(shown(input)).toBe(text);
+    expect(shownMoney(input)).toBe(text);
     await saves(amount);
   });
 }
@@ -220,7 +211,7 @@ for (const [currency, opened, keep, pasted, text, amount] of [
     await user.click(input);
     caretAfter(input, currency === "JPY" ? "1" : keep);
     await user.paste(pasted);
-    expect(shown(input)).toBe(text);
+    expect(shownMoney(input)).toBe(text);
     expect(await saved()).toBe(amount);
     await user.keyboard("{Backspace}");
     for (let left = pasted.length - 1; left > 0; left -= 1) await user.keyboard("{Backspace}");
@@ -233,7 +224,7 @@ test("a paste over part of a selection replaces only that part", async () => {
   await user.click(input);
   input.setSelectionRange(input.value.indexOf("2"), input.value.indexOf("."));
   await user.paste("99");
-  expect(shown(input)).toBe("$199.50");
+  expect(shownMoney(input)).toBe("$199.50");
   expect(await saved()).toBe(19_950);
 });
 
@@ -254,9 +245,9 @@ for (const [currency, minorUnits, gone, left, text, amount] of [
       const at = key === "Backspace" ? first + 1 : first;
       input.setSelectionRange(at, at);
       await user.keyboard(`{${key}}`);
-      expect(shown(input)).toBe(gone);
+      expect(shownMoney(input)).toBe(gone);
       await user.keyboard("5");
-      expect(shown(input)).toBe(text);
+      expect(shownMoney(input)).toBe(text);
       await saves(amount);
     });
   }
@@ -265,7 +256,7 @@ for (const [currency, minorUnits, gone, left, text, amount] of [
     const { user, input, saves } = await openCell(currency, minorUnits);
     caretAfter(input, "1");
     await user.keyboard("{Backspace}");
-    expect(shown(input)).toBe(gone);
+    expect(shownMoney(input)).toBe(gone);
     await saves(left);
   });
 }
@@ -274,7 +265,7 @@ test("a digit typed inside the decimals pushes out the last one", async () => {
   const { user, input, saves } = await openCell("USD", 1250);
   caretAfter(input, ".");
   await user.keyboard("7");
-  expect(shown(input)).toBe("$12.75");
+  expect(shownMoney(input)).toBe("$12.75");
   await saves(1275);
 });
 
@@ -283,10 +274,10 @@ test("Backspace beside a group separator or in the currency symbol deletes no di
   await user.click(input);
   caretAfter(input, ".");
   await user.keyboard("{Backspace}");
-  expect(shown(input)).toBe("1.234,50 kr.");
+  expect(shownMoney(input)).toBe("1.234,50 kr.");
   input.setSelectionRange(input.value.length, input.value.length);
   await user.keyboard("{Backspace}");
-  expect(shown(input)).toBe("1.234,50 kr.");
+  expect(shownMoney(input)).toBe("1.234,50 kr.");
   expect(await saved()).toBe(123_450);
 });
 
@@ -305,16 +296,15 @@ for (const [name, interrupt] of [
     const form = openForm("USD");
     await form.user.click(form.input);
     await form.user.keyboard("12,50");
-    expect(shown(form.input)).toBe("$12.50");
+    expect(shownMoney(form.input)).toBe("$12.50");
     interrupt(form);
     form.input.setSelectionRange(form.input.value.length, form.input.value.length);
     fireEvent.input(form.input, { target: { value: `${form.input.value}0` } });
-    expect(shown(form.input)).toBe("$12.50");
+    expect(shownMoney(form.input)).toBe("$12.50");
     expect(await form.saved()).toBe(1250);
   });
 }
 
-/** What a browser does while an input method composes: it writes each step into the field itself. */
 function compose(input: HTMLInputElement, steps: readonly string[]) {
   const start = input.selectionStart ?? 0;
   const before = input.value.slice(0, start);
@@ -339,7 +329,7 @@ for (const [currency, opened, steps, text, amount] of [
     await user.click(input);
     input.setSelectionRange(0, 0);
     compose(input, steps);
-    expect(shown(input)).toBe(text);
+    expect(shownMoney(input)).toBe(text);
     expect(await saved()).toBe(amount);
   });
 }
@@ -351,7 +341,7 @@ test("an amount set from outside while an input method composes wins", async () 
   fireEvent.input(input, { target: { value: "$123" } });
   press("Set 5000");
   fireEvent.compositionEnd(input);
-  expect(shown(input)).toBe("$5,000");
+  expect(shownMoney(input)).toBe("$5,000");
   expect(await saved()).toBe(500_000);
 });
 
@@ -361,7 +351,6 @@ const GROUPED = [
   ["1,250,000", 125_000_000],
   ["1.250.000", 125_000_000],
 ] as const;
-/** What the amounts grouped with a dot save where a dot starts the decimals for sure. */
 const CUT_TO_CENTS = new Map<string, number>([
   ["50.000", 5000],
   ["1.250.000", 125],
@@ -417,7 +406,7 @@ for (const [how, replace] of [
     input.setSelectionRange(input.value.indexOf("5"), input.value.length);
     await replace(user, "7");
     await user.keyboard("59");
-    expect(shown(input)).toBe("$12.75");
+    expect(shownMoney(input)).toBe("$12.75");
     await saves(1275);
   });
 }
@@ -427,7 +416,7 @@ test("digits pasted behind 12,50 dollars are ignored", async () => {
   await user.clear(input);
   await user.keyboard("12,50");
   await user.paste("9");
-  expect(shown(input)).toBe("$12.50");
+  expect(shownMoney(input)).toBe("$12.50");
   await saves(1250);
 });
 
@@ -443,7 +432,7 @@ for (const [currency, pasted, text, typed, amount] of [
     const { user, input, saves } = await openCell(currency);
     input.select();
     await user.paste(pasted);
-    expect(shown(input)).toBe(text);
+    expect(shownMoney(input)).toBe(text);
     await user.keyboard(typed);
     await saves(amount);
   });
@@ -453,7 +442,7 @@ test("a digit typed after composing １２。 in a dollar field is a decimal", a
   const { user, input, saves } = await openCell("USD");
   await user.clear(input);
   compose(input, ["１", "１２", "１２。"]);
-  expect(shown(input)).toBe("$12.");
+  expect(shownMoney(input)).toBe("$12.");
   await user.keyboard("5");
   await saves(1250);
 });
@@ -462,7 +451,7 @@ test("a third decimal typed after a stored yen fraction is ignored", async () =>
   const { user, input, saves } = await openCell("JPY", 123_425);
   caretAfter(input, ".25");
   await user.keyboard("0");
-  expect(shown(input)).toBe("¥1,234.25");
+  expect(shownMoney(input)).toBe("¥1,234.25");
   await user.keyboard("{Backspace}6");
   await saves(123_426);
 });
@@ -488,7 +477,7 @@ for (const currency of CURRENCIES) {
             minimumFractionDigits: decimals,
             maximumFractionDigits: 2,
           }).format(Number(left));
-          expect(shown(input)).toBe(plain(written));
+          expect(shownMoney(input)).toBe(withoutIcuVariants(written));
         }
         await user.keyboard("{Backspace}");
       }

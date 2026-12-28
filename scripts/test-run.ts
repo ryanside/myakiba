@@ -1,13 +1,11 @@
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
-/** A suite is one named part of the full test run. */
 export const suites = ["web", "server", "db", "packages", "tooling"] as const;
 export type Suite = (typeof suites)[number];
 export interface TestRun {
   readonly reportFile: string;
   readonly suites: readonly Suite[];
-  /** Each tested directory's report. */
   readonly reports: ReadonlyMap<string, string>;
 }
 
@@ -21,7 +19,6 @@ export async function suiteOf(root: string, directory: string): Promise<Suite> {
   return "packages";
 }
 
-/** Each run writes its reports to directories of its own, so it never reads another run's. */
 export async function beginTestRun(
   root: string,
   selected: readonly Suite[] = suites,

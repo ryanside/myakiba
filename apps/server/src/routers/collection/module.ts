@@ -1,7 +1,7 @@
 import { and, arrayContains, asc, eq, gte, ilike, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import {
-  advanceOrderReleaseDatesForCollectionItems,
+  advanceReleaseDatesOfLockedOrders,
   lockCollectionItemsAfterTheirOrders,
 } from "@myakiba/db/order-release-date";
 import {
@@ -51,7 +51,6 @@ import { containing } from "@/lib/searched-text";
 import { deletedItems, lockItemsForTrash, moveToTrash } from "@/lib/trash/trash";
 import { ownItem } from "@/lib/owned-item";
 
-/** A Collection Item outside an Order has arrived, so only an Order Item is Ordered or Shipped. */
 const statusFitsOrder = (status: OrderStatus, orderId: string | null) =>
   status === "Owned" || orderId !== null;
 
@@ -125,7 +124,7 @@ async function deleteItems(
 
 export const Collection = {
   ids: query(
-    { action: "collection.ids", failure: "Failed to get collection table" },
+    { action: "collection.ids", internalErrorMessage: "Failed to get collection table" },
     async (scope, input: CollectionQuery) => {
       const filters = and(
         eq(collection.userId, scope.viewer.userId),
@@ -158,7 +157,7 @@ export const Collection = {
         input.entries && input.entries.length > 0
           ? inArray(
               item.id,
-              scope.tx
+              scope.pool
                 .select({ itemId: entry_to_item.itemId })
                 .from(entry_to_item)
                 .where(inArray(entry_to_item.entryId, input.entries)),
@@ -170,9 +169,9 @@ export const Collection = {
       const page = await paginate(
         { sort: input.sort, order: directionOf(input), ...EVERY_MATCH },
         {
-          select: rowLookedUpAfterSort(scope.tx),
-          first: HEAD,
-          rows: (fields) => collectionItemRows(scope.tx, fields, filters),
+          select: rowLookedUpAfterSort(scope.pool),
+          onlyOnFirst: HEAD,
+          rows: (fields) => collectionItemRows(scope.pool, fields, filters),
           sortBy: {
             manual: collection.manualRank,
             itemTitle: item.title,
@@ -208,10 +207,10 @@ export const Collection = {
   ),
 
   rows: query(
-    { action: "collection.rows", failure: "Failed to get collection table" },
+    { action: "collection.rows", internalErrorMessage: "Failed to get collection table" },
     async (scope, { ids }: { readonly ids: readonly string[] }) => {
       const found = await collectionItemRows(
-        scope.tx,
+        scope.pool,
         collectionItemRow,
         and(eq(collection.userId, scope.viewer.userId), inArray(collection.id, ids)),
       );
@@ -220,7 +219,7 @@ export const Collection = {
   ),
 
   update: command(
-    { action: "collection.update", failure: "Failed to update collection item" },
+    { action: "collection.update", internalErrorMessage: "Failed to update collection item" },
     async (
       scope,
       input: {
@@ -278,7 +277,7 @@ export const Collection = {
       const updated = written.value;
 
       if (releaseId !== null && releaseId !== existing.releaseId) {
-        await advanceOrderReleaseDatesForCollectionItems(
+        await advanceReleaseDatesOfLockedOrders(
           scope.tx,
           updated.map(({ id }) => id),
         );
@@ -288,13 +287,8 @@ export const Collection = {
     },
   ),
 
-  /**
-   * Writes one field to every listed Collection Item, or to none, and a status fill also dates
-   * each row it moves. It locks the rows in id order, as Orders.fill locks its Order Items after
-   * their Orders, so overlapping fills wait instead of deadlocking.
-   */
   fill: command(
-    { action: "collection.fill", failure: "Failed to fill collection items" },
+    { action: "collection.fill", internalErrorMessage: "Failed to fill collection items" },
     async (scope, input: FillItemsBody & { readonly today: string }) => {
       scope.log.set({ collection: { fill: input.fill.field, itemCount: input.ids.length } });
       const selected = and(
@@ -334,7 +328,7 @@ export const Collection = {
   ),
 
   move: command(
-    { action: "collection.move", failure: "Failed to move collection items" },
+    { action: "collection.move", internalErrorMessage: "Failed to move collection items" },
     async (scope, input: PositionOrderInput) => {
       scope.log.set({ collection: { movedCount: input.movedIds.length } });
       const rows = await lockInManualOrder(scope.tx, {
@@ -352,7 +346,10 @@ export const Collection = {
   ),
 
   removeMany: command(
-    { action: "collection.bulkDelete", failure: "Failed to delete collection item(s)" },
+    {
+      action: "collection.bulkDelete",
+      internalErrorMessage: "Failed to delete collection item(s)",
+    },
     async (scope, input: { readonly ids: string[] }) => {
       scope.log.set({ collection: { itemCount: input.ids.length } });
       const selected = and(

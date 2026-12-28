@@ -11,16 +11,15 @@ async function latePicture(index: number): Promise<Response> {
   );
 }
 
-/**
- * Builds and serves the page in `e2e/<name>/`. A route answers the page, and a missing file 404. The
- * mode "test" keeps React's development warnings, for a check that reads the console.
- */
-export async function serveHarness(name: string, mode: "production" | "test" = "production") {
+export async function serveHarness(
+  name: string,
+  { reactWarnings = false }: { readonly reactWarnings?: boolean } = {},
+) {
   const out = mkdtempSync(path.join(tmpdir(), `${name}-`));
   const build = Bun.spawnSync(
     [
       "env",
-      `NODE_ENV=${mode}`,
+      `NODE_ENV=${reactWarnings ? "test" : "production"}`,
       "VITE_SERVER_URL=http://127.0.0.1:9",
       "VITE_TURNSTILE_SITE_KEY=e2e",
       "bun",

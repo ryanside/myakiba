@@ -1,5 +1,3 @@
-/* A picture tile in a demo, as the app frames one: the image fills it from the
-   top, under a hairline edge. The demo sets its size, radius and background. */
 .look-myakiba .mk-thumb {
   &::after {
     content: "";

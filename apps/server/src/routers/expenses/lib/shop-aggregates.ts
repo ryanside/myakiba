@@ -97,10 +97,8 @@ async function getCollectionShopRows(
           .from(grouped)
           .where(matchesShop(grouped.shop, filters.search))
           .$dynamic(),
-      orderBy: [
-        [grouped.spend, "desc"],
-        [grouped.shop, "asc"],
-      ],
+      orderBy: [[grouped.spend, "desc"]],
+      uniqueKey: [grouped.shop, "asc"],
     },
   );
 
@@ -157,10 +155,8 @@ async function getOrdersShopRows(
           .from(grouped)
           .where(matchesShop(grouped.shop, filters.search))
           .$dynamic(),
-      orderBy: [
-        [grouped.spend, "desc"],
-        [grouped.shop, "asc"],
-      ],
+      orderBy: [[grouped.spend, "desc"]],
+      uniqueKey: [grouped.shop, "asc"],
     },
   );
 
@@ -212,10 +208,8 @@ async function getShippingShopRows(
           .from(grouped)
           .where(matchesShop(grouped.shop, filters.search))
           .$dynamic(),
-      orderBy: [
-        [grouped.spend, "desc"],
-        [grouped.shop, "asc"],
-      ],
+      orderBy: [[grouped.spend, "desc"]],
+      uniqueKey: [grouped.shop, "asc"],
     },
   );
 

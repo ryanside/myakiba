@@ -22,6 +22,8 @@ const ORDER = {
   itemCount: 0,
 };
 
+const READERS_OF_LIST_OPTIONS = ["the page's Lists line", "the Add to Lists dialog"];
+
 const OPTIONS = { lists: [{ id: "l1", title: "Grails", memberCount: 0 }] };
 
 type Write = { readonly url: string; readonly method: string };
@@ -93,8 +95,7 @@ test("a removal whose refresh fails once keeps the dialog and its unsaved choice
   answerFetch(async ({ url, method }) => {
     if (method === "DELETE" && url.endsWith("/lists/targets")) {
       inGrails = false;
-      // The removal refreshes the page's Lists line and the dialog. Each refresh fails once.
-      refreshFailures = 2;
+      refreshFailures = READERS_OF_LIST_OPTIONS.length;
       return Response.json({ listId: "l1", removedCount: 1 });
     }
     if (url.includes("/lists/targets/options")) {

@@ -36,7 +36,6 @@ type Server = {
   sessions: ReturnType<typeof session>[];
   current: string;
   devices: "listed" | "needs-fresh-sign-in" | "unavailable";
-  /** What the session check answers once the password has changed. */
   checkAfterChange: "ok" | "unavailable";
   changed: boolean;
 };

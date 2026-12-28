@@ -8,7 +8,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useExtensionPrompt } from "@/lib/extension-prompt";
 import type { ExtensionPrompt } from "@/lib/extension-prompt";
 
-/** What the extension asks of this tab during an Item Refresh. It takes no room when it asks nothing. */
 export function ExtensionPromptPopover() {
   const prompt = useExtensionPrompt();
   return prompt === null ? null : <PromptPopover prompt={prompt} />;

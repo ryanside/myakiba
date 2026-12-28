@@ -26,15 +26,12 @@ const searchText = z
   .optional();
 
 const settingsSearchSchema = z.object({
-  /** A link to a section that no longer exists, or never did, opens Settings without one. */
   section: z
     .unknown()
     .transform((value) => SETTINGS_SECTION_IDS.find((id) => id === value))
     .optional(),
   q: searchText,
-  /** Better Auth's code for a Google link that failed, on the way back from Google. */
   error: searchText,
-  /** Google's own words for it, which no page shows. */
   error_description: searchText,
 });
 
@@ -73,7 +70,6 @@ function RouteComponent() {
   const query = q.trim();
   const isSearching = query.length > 0;
   const section = selected ?? "preferences";
-  // On a phone the nav and a section are separate screens, and search results replace the nav.
   const isPhoneDetail = selected !== undefined && !isSearching;
 
   return (
@@ -97,7 +93,7 @@ function RouteComponent() {
           {isSearching ? (
             <SettingsSearchResults query={query} />
           ) : (
-            <SettingsContent key={section} section={section} isSelected={selected !== undefined}>
+            <SettingsContent key={section} section={section} openedByUser={selected !== undefined}>
               {SECTION_CONTENT[section](session)}
             </SettingsContent>
           )}

@@ -26,7 +26,6 @@ function browsers(stores: readonly ExtensionStore[]): string {
   return stores.map((store) => BROWSER_NAMES[store]).join(" or ");
 }
 
-/** Which browsers install the extension now, and which still wait on store review. */
 function installWhere(): string {
   const listed = EXTENSION_STORES.filter((store) => EXTENSION_LISTINGS[store] !== null);
   const reviewing = EXTENSION_STORES.filter((store) => EXTENSION_LISTINGS[store] === null);

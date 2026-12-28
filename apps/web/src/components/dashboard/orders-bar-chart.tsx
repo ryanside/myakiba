@@ -116,7 +116,6 @@ export function OrdersBarChart({ data, isLoading }: OrdersBarChartProps): React.
     [navigate, chartData],
   );
 
-  // The pointer's month wins, then the focused month, then the current month.
   const maxValueIndex = useMemo(() => {
     const index = activeIndex ?? focusedIndex ?? currentMonthIndex;
     return { index, value: chartData[index]?.desktop ?? 0 };
@@ -191,7 +190,6 @@ function OrderBarsChart({
       isLoading={isLoading}
       className="animate-data-in w-full h-full"
       chartProps={{
-        // Each bar is its own tab stop, so the surface is not one.
         accessibilityLayer: false,
         onMouseLeave: onChartLeave,
         margin: {
@@ -300,7 +298,6 @@ function OrderBar(props: OrderBarProps): React.ReactNode {
         className="cursor-pointer transition-opacity duration-200"
         opacity={isActive ? 1 : 0.32}
       />
-      {/* Ring the whole column so a month with no orders still shows focus. */}
       {column?.y == null ? null : (
         <rect
           x={props.x - 3}

@@ -91,6 +91,7 @@ function connect(sender: PortSender, picks: Picks = pickStore().picks) {
 describe("servePort", () => {
   test.each([
     ["a foreign origin", { origin: "https://evil.example", url: "https://evil.example/" }],
+    ["a sender with no origin", { origin: undefined }],
     ["a child frame", { frameId: 1 }],
     ["another extension", { id: "theirs" }],
     ["no tab", { tab: undefined }],
@@ -101,13 +102,6 @@ describe("servePort", () => {
 
     expect(port.disconnected()).toBe(true);
     expect(port.submitted).toEqual([]);
-  });
-
-  test("accepts Firefox's sender, which has a URL but no origin", () => {
-    const port = connect({ ...OWN_CONTENT_SCRIPT, origin: undefined });
-    port.send({ type: "fetch-items", requestId: REQUEST_ID, mfcItemIds: [1] });
-
-    expect(port.submitted).toHaveLength(1);
   });
 
   test("runs a fetch for the sender's tab and streams its events back", () => {
@@ -292,7 +286,7 @@ describe("picks over the port", () => {
       const [taken] = await answered(port, 1);
       const takenIds =
         taken?.event.type === "picks" ? taken.event.picks.map((pick) => pick.captureId) : [];
-      await ok(picks.remove(NORMAL, [itemId(1)]));
+      await ok(picks.removeItems(NORMAL, [itemId(1)]));
       await ok(picks.add(NORMAL, { ...capture(1), html: "<html>again</html>" }));
 
       port.send({ type, requestId: OTHER_REQUEST_ID, captureIds: takenIds });
@@ -327,7 +321,7 @@ describe("picks over the port", () => {
     const store = await stocked();
     const refusing = {
       ...store.picks,
-      settle: async () =>
+      removeCaptures: async () =>
         Result.err(
           new PickStorageFailed({ area: "local", op: "write", cause: new Error("quota") }),
         ),

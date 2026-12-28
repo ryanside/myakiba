@@ -32,7 +32,6 @@ async function runCollector<Ok extends StandardSchemaV1, Fails extends StandardS
       try: script,
       catch: (cause) => new CollectorInjectionFailed({ tabId, kind: request.kind, cause }),
     });
-  // Each step that touches the tab first checks the signal, so a stopped load starts no new script.
   const stopped = () =>
     Result.err(new CollectorInjectionFailed({ tabId, kind: request.kind, cause: signal?.reason }));
   if (signal?.aborted) return stopped();
@@ -41,14 +40,13 @@ async function runCollector<Ok extends StandardSchemaV1, Fails extends StandardS
   );
   if (armed.isErr()) return Result.err(armed.error);
   if (signal?.aborted) return stopped();
-  const stop = async () => {
-    try {
-      await browser.scripting.executeScript({ target: { tabId }, func: stopCollector });
-    } catch {
-      // The tab closed or moved on, which stops the collector as well.
-    }
+  const stopIfTabReachable = async (): Promise<boolean> => {
+    const reached = await inject(() =>
+      browser.scripting.executeScript({ target: { tabId }, func: stopCollector }),
+    );
+    return reached.isOk();
   };
-  signal?.addEventListener("abort", stop, { once: true });
+  signal?.addEventListener("abort", stopIfTabReachable, { once: true });
   try {
     const injected = await inject(() =>
       browser.scripting.executeScript({ target: { tabId }, files: ["/collector.js"] }),
@@ -56,7 +54,7 @@ async function runCollector<Ok extends StandardSchemaV1, Fails extends StandardS
     if (injected.isErr()) return Result.err(injected.error);
     return await readAnswer(codec, injected.value[0], tabId, request.kind);
   } finally {
-    signal?.removeEventListener("abort", stop);
+    signal?.removeEventListener("abort", stopIfTabReachable);
   }
 }
 
@@ -110,5 +108,5 @@ export default defineBackground(() => {
   browser.runtime.onConnect.addListener((port) => {
     servePort(port, fetcher, picks, { extensionId: browser.runtime.id, webOrigin: ORIGINS.web });
   });
-  fetcher.resume();
+  fetcher.closeLeftoverTabs();
 });

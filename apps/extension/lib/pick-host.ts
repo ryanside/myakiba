@@ -1,7 +1,7 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
 import type * as z from "zod";
 import { PickStoreFull } from "./errors/pick-store-full";
-import { fromMfcPageSchema } from "./messages";
+import { PICKS_UNREADABLE, fromMfcPageSchema } from "./messages";
 import type { mfcPageAnswerSchema, mfcPageStateSchema } from "./messages";
 import { itemIdOfPath } from "./mfc-page/item-page";
 import type { Picks } from "./picks";
@@ -17,7 +17,6 @@ export type MfcPageRequest = z.output<typeof fromMfcPageSchema>;
 
 type ItemPageSender = { readonly mfcItemId: MfcItemId; readonly context: TabContext };
 
-/** The top frame of an MFC Item page in a tab of known browsing context, or null for any other sender. */
 function itemPageSender(
   sender: PortSender,
   expected: { readonly extensionId: string; readonly mfcOrigin: string },
@@ -28,7 +27,6 @@ function itemPageSender(
   return requester && mfcItemId ? { mfcItemId, context: requester.context } : null;
 }
 
-/** The Item a message is about. A page may only pick or unpick its own. */
 function itemNamed(request: MfcPageRequest, page: ItemPageSender): MfcItemId {
   switch (request.type) {
     case "mfc-hello":
@@ -40,10 +38,6 @@ function itemNamed(request: MfcPageRequest, page: ItemPageSender): MfcItemId {
   }
 }
 
-/**
- * A `runtime.onMessage` listener for the MFC content script. It answers each message with the page's state for the
- * sender's context, through `sendResponse`, and drops a message from any other sender or about any other Item.
- */
 export function pickListener(
   picks: Picks,
   expected: { readonly extensionId: string; readonly mfcOrigin: string },
@@ -57,13 +51,13 @@ export function pickListener(
         refused = PickStoreFull.is(added.error) ? "full" : "storage_failed";
       }
     } else if (message.type === "mfc-unpick") {
-      const removed = await picks.remove(page.context, [message.mfcItemId]);
+      const removed = await picks.removeItems(page.context, [message.mfcItemId]);
       if (removed.isErr()) console.warn(`${removed.error._tag}: ${removed.error.message}`);
     }
     const state = await picks.state(page.context, page.mfcItemId);
     if (state.isErr()) {
       console.warn(`${state.error._tag}: ${state.error.message}`);
-      return "storage_failed";
+      return PICKS_UNREADABLE;
     }
     return { ...state.value, full: refused === "full", refused };
   }

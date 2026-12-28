@@ -7,7 +7,6 @@ const realTimeZone = process.env.TZ;
 type HeldTimer = { readonly due: number; readonly callback: () => void };
 let midnightTimers: HeldTimer[] = [];
 
-/** Holds each timer of a minute or more until `advanceTo` reaches it. */
 export function holdLongTimers() {
   globalThis.setTimeout = ((callback: () => void, delay = 0, ...args: unknown[]) => {
     if (delay < 60_000) return realSetTimeout(callback, delay, ...args);

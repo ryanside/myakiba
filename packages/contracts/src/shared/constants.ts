@@ -68,8 +68,7 @@ export const ITEM_CATEGORY_GROUPS = {
   Media: ["Books", "Music", "Video", "Games", "Software"],
 } as const satisfies Readonly<Record<string, readonly (typeof CATEGORIES)[number][]>>;
 
-/** MFC item ids fit `item.external_id`, a Postgres integer. */
-export const MAX_MFC_ITEM_ID = 2 ** 31 - 1;
+export const MAX_POSTGRES_INTEGER = 2 ** 31 - 1;
 
 export const CONTENT_LABELS = ["intermediate", "explicit", "controversial"] as const;
 

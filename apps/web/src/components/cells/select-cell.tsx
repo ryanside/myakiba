@@ -14,7 +14,6 @@ import { EmptyValue } from "./empty-value";
 
 interface SelectCellProps<Value extends string> {
   id?: string;
-  /** What the cell holds, such as "Status", for the combobox's accessible name. */
   label: string;
   value: Value;
   options: readonly Value[];

@@ -17,7 +17,6 @@ const hashOf = (choices: AddChoices) =>
 const keyOf = ({ userId, commitId }: CommitKey) =>
   and(eq(addCommit.userId, userId), eq(addCommit.commitId, commitId));
 
-/** Deletes the viewer's expired records that no other commit holds, so a user keeps about 10 minutes of them. */
 async function sweepExpired(tx: Tx, userId: string) {
   const stale = tx
     .select({ commitId: addCommit.commitId })
@@ -29,13 +28,6 @@ async function sweepExpired(tx: Tx, userId: string) {
     .where(and(eq(addCommit.userId, userId), inArray(addCommit.commitId, stale)));
 }
 
-/**
- * Runs `write` at most once per commit id for 10 minutes, answering a repeat of the same choices
- * with the first answer. The record is a row of the commit's own transaction, so it exists only
- * if the commit's writes do. Claiming it is the commit's first lock: a request with an id another
- * request holds waits for that one to commit, then replays its answer, or to roll back, then
- * claims the id itself. An expired record is claimed like a missing one.
- */
 export async function commitOnce<E>(
   tx: Tx,
   key: CommitKey,

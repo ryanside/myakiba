@@ -1,6 +1,5 @@
 import { Result } from "better-result";
 import type { Cheerio, CheerioAPI } from "cheerio";
-import { select } from "cheerio-select";
 import { isTag, isText } from "domhandler";
 import type { AnyNode, Element } from "domhandler";
 import type { EntryCategory } from "@myakiba/contracts/shared/types";
@@ -34,47 +33,44 @@ export type ItemFields = {
   warnings: string[];
 };
 
-type FieldReader = (field: Cheerio<Element>, $: CheerioAPI, fields: ItemFields) => void;
+type FieldReader = (field: Cheerio<Element>, fields: ItemFields, $: CheerioAPI) => void;
 
 const INT4_MAX = 2_147_483_647;
 const BULLET = "\u2022";
 
-// A lookbehind lets a repeated run match only from where the run starts, so a long run is scanned once.
 const PATTERNS = {
   height: /H=([\d,]+)mm/,
   width: /W=([\d,]+)mm/,
   depth: /[DL]=([\d,]+)mm/,
-  price: /(?<![\d,.])(\d[\d,]*(?:\.\d+)?)\s+([A-Z]{3})/,
+  priceFromRunStart: /(?<![\d,.])(\d[\d,]*(?:\.\d+)?)\s+([A-Z]{3})/,
   barcode: /^[A-Z0-9-]+$/,
   entryId: READS.entryHref,
-  materialPercentage: /(?<!\d)(\d+(?:\.\d+)?)\s*%/,
+  materialPercentageFromRunStart: /(?<!\d)(\d+(?:\.\d+)?)\s*%/,
   ratingId: READS.ratingHref,
 } as const;
 
 const plainEntries =
   (category: EntryCategory): FieldReader =>
-  (field, $, fields) => {
-    for (const link of find($, field, ".item-entry")) {
-      const entry = readEntryLink($(link), $, fields);
+  (field, fields, $) => {
+    for (const link of field.find(".item-entry")) {
+      const entry = readEntryLink($(link), fields);
       if (entry) fields.mentions.push({ ...entry, category, role: "", materialPercentage: null });
     }
   };
 
 const entriesWithRoles =
   (category: EntryCategory): FieldReader =>
-  (field, $, fields) => {
-    for (const group of find($, field, ".item-entries")) {
+  (field, fields, $) => {
+    for (const group of field.find(".item-entries")) {
       let pending: { externalId: number; sourceLabel: string }[] = [];
       let role = "";
       for (const node of $(group).contents()) {
         const $node = $(node);
         if ($node.hasClass("item-entry")) {
-          const entry = readEntryLink($node, $, fields);
+          const entry = readEntryLink($node, fields);
           if (entry) pending.push(entry);
-        } else if ($node.is("small.light") && find($, $node, "em").length > 0) {
-          role = outermost(find($, $node, "em"))
-            .text()
-            .trim();
+        } else if ($node.is("small.light") && $node.find("em").length > 0) {
+          role = outermost($node.find("em")).text().trim();
           for (const entry of pending) {
             fields.mentions.push({ ...entry, category, role, materialPercentage: null });
           }
@@ -87,15 +83,15 @@ const entriesWithRoles =
     }
   };
 
-const readMaterials: FieldReader = (field, $, fields) => {
-  for (const group of outermost(find($, field, ".item-entries"))) {
+const readMaterials: FieldReader = (field, fields, $) => {
+  for (const group of outermost(field.find(".item-entries"))) {
     const $group = $(group);
-    const match = PATTERNS.materialPercentage.exec(
-      outermost(find($, $group, "small.light")).text(),
+    const match = PATTERNS.materialPercentageFromRunStart.exec(
+      outermost($group.find("small.light")).text(),
     );
     const materialPercentage = match?.[1] ? storedPercentage(match[1], fields) : null;
-    for (const link of find($, $group, ".item-entry")) {
-      const entry = readEntryLink($(link), $, fields);
+    for (const link of $group.find(".item-entry")) {
+      const entry = readEntryLink($(link), fields);
       if (entry) {
         fields.mentions.push({ ...entry, category: "Materials", role: "", materialPercentage });
       }
@@ -103,48 +99,43 @@ const readMaterials: FieldReader = (field, $, fields) => {
   }
 };
 
-const readCategory: FieldReader = (field, $, fields) => {
-  fields.rawCategory = find($, find($, field, ".data-value").first(), "span")
-    .first()
-    .text()
-    .trim();
+const readCategory: FieldReader = (field, fields) => {
+  fields.rawCategory = field.find(".data-value").first().find("span").first().text().trim();
 };
 
-const readMfcTitle: FieldReader = (field, $, fields) => {
-  fields.mfcTitle = valueText(field, $) || null;
+const readMfcTitle: FieldReader = (field, fields) => {
+  fields.mfcTitle = valueText(field) || null;
 };
 
-const readNumbering: FieldReader = (field, $, fields) => {
-  fields.numbering = valueText(field, $) || null;
+const readNumbering: FieldReader = (field, fields) => {
+  fields.numbering = valueText(field) || null;
 };
 
-const readVersion: FieldReader = (field, $, fields) => {
-  for (const link of outermost(find($, field, "a"))) {
+const readVersion: FieldReader = (field, fields, $) => {
+  for (const link of outermost(field.find("a"))) {
     const text = $(link).text().trim();
     if (text) fields.version.push(text);
   }
 };
 
-const readDimensions: FieldReader = (field, $, fields) => {
-  const text = valueText(field, $);
-  fields.scale = outermost(find($, field, "a.item-scale"))
-    .text()
-    .trim();
+const readDimensions: FieldReader = (field, fields) => {
+  const text = valueText(field);
+  fields.scale = outermost(field.find("a.item-scale")).text().trim();
   fields.height = millimetres("height", PATTERNS.height.exec(text), fields);
   fields.width = millimetres("width", PATTERNS.width.exec(text), fields);
   fields.depth = millimetres("depth", PATTERNS.depth.exec(text), fields);
 };
 
-const readVarious: FieldReader = (field, $, fields) => {
-  const href = find($, field, 'a[href*="ratingId="]').first().attr("href") ?? "";
+const readVarious: FieldReader = (field, fields) => {
+  const href = field.find('a[href*="ratingId="]').first().attr("href") ?? "";
   const match = PATTERNS.ratingId.exec(href);
   fields.mfcRatingId = match?.[1] ? storedInteger("rating id", match[1], fields) : null;
 };
 
 function readRelease($release: Cheerio<Element>, $: CheerioAPI, fields: ItemFields): void {
-  const dateLink = outermost(find($, $release, "a.time"));
+  const dateLink = outermost($release.find("a.time"));
   if (dateLink.length === 0) return;
-  const value = find($, $release, ".data-value").first();
+  const value = $release.find(".data-value").first();
   // The price is in the value's own text, never in a link (its date or its barcode) or its type, so an
   // event such as "Magical Mirai 2023 TOKYO" is not read as 2,023 TOK. MFC's conversion link sits
   // inside the currency's <small>, which stays. A space between child nodes keeps the parts apart.
@@ -155,11 +146,11 @@ function readRelease($release: Cheerio<Element>, $: CheerioAPI, fields: ItemFiel
     .map((node) => $(node).text())
     .join(" ");
   const types: string[] = [];
-  for (const em of outermost(find($, $release, "small.light em"))) {
+  for (const em of outermost($release.find("small.light em"))) {
     const part = $(em).text().trim();
     if (part) types.push(part);
   }
-  const price = PATTERNS.price.exec(text);
+  const price = PATTERNS.priceFromRunStart.exec(text);
   fields.releases.push({
     rawDate: dateLink.text().trim(),
     type: types.join(" "),
@@ -169,12 +160,7 @@ function readRelease($release: Cheerio<Element>, $: CheerioAPI, fields: ItemFiel
   });
 }
 
-/**
- * MFC writes a release's barcode after a bullet that follows its price, usually as a link. With no
- * price there may be no bullet, so then the barcode is the value's last link other than its date,
- * when that link reads like one.
- */
-function readBarcode(value: Cheerio<Element>, $: CheerioAPI, fields: ItemFields): string | null {
+function textAfterBullet(value: Cheerio<Element>, $: CheerioAPI): string | null {
   const after: string[] = [];
   for (const node of value.contents()) {
     if (after.length > 0) after.push($(node).text());
@@ -182,28 +168,22 @@ function readBarcode(value: Cheerio<Element>, $: CheerioAPI, fields: ItemFields)
       after.push(node.data.slice(node.data.indexOf(BULLET) + 1));
     }
   }
-  if (after.length === 0) {
-    // With no bullet, only a link that reads like a JAN, EAN, UPC or ISBN is the barcode, so a shop,
-    // region or second date link is not stored as one.
-    const link = value.children("a").not(".time").last().text().trim();
-    if (looksLikeBarcode(link)) return link;
-    // A long link with a digit that fails the barcode pattern is worth a look, as after a bullet.
-    if (link.length >= 8 && hasDigit(link))
-      fields.warnings.push(`unreadable barcode ${clippedQuote(link)}`);
-    return null;
+  return after.length === 0 ? null : after.join("").trim();
+}
+
+function readBarcode(value: Cheerio<Element>, $: CheerioAPI, fields: ItemFields): string | null {
+  const afterBullet = textAfterBullet(value, $);
+  if (afterBullet === null) {
+    const lastLinkButDate = value.children("a").not(".time").last().text().trim();
+    return mayBeBarcode(lastLinkButDate) ? storedBarcode(lastLinkButDate, fields) : null;
   }
-  const barcode = after.join("").trim();
-  if (barcode === "") return null;
-  if (PATTERNS.barcode.test(barcode)) return barcode;
-  fields.warnings.push(`unreadable barcode ${clippedQuote(barcode)}`);
-  return null;
+  return afterBullet === "" ? null : storedBarcode(afterBullet, fields);
 }
 
 const hasDigit = (text: string): boolean =>
   [...text].some((character) => character >= "0" && character <= "9");
 
-const looksLikeBarcode = (text: string): boolean =>
-  text.length >= 8 && hasDigit(text) && PATTERNS.barcode.test(text);
+const mayBeBarcode = (text: string): boolean => text.length >= 8 && hasDigit(text);
 
 const READERS_BY_LABEL = {
   Category: readCategory,
@@ -283,7 +263,7 @@ export function readItemFields($: CheerioAPI): Result<ItemFields, TooLarge> {
   const releases: ReleaseGroup = { parent: null, fields: [] };
   for (const element of found.fields) {
     const field = $(element);
-    const labels = outermost(find($, field, READS.fieldLabel));
+    const labels = outermost(field.find(READS.fieldLabel));
     if (
       releases.fields.length > 0 &&
       releases.parent === element.parent &&
@@ -294,7 +274,7 @@ export function readItemFields($: CheerioAPI): Result<ItemFields, TooLarge> {
     const label = labels.text().trim();
     if (!label) continue;
     const reader = FIELD_READERS.get(label);
-    if (reader) reader(field, $, fields);
+    if (reader) reader(field, fields, $);
     else if (label.startsWith(READS.releasesLabel)) {
       releases.parent = element.parent;
       releases.fields = [field];
@@ -325,7 +305,6 @@ function longest(values: readonly string[]): number {
   return length;
 }
 
-/** The elements of `selection` that no other element of it contains, so nested matches never repeat text. */
 function outermost<T extends AnyNode>(selection: Cheerio<T>): Cheerio<T> {
   const matched = new Set<AnyNode>(selection.toArray());
   return selection.filter((_index, element) => {
@@ -342,32 +321,17 @@ function hasClass(element: Element, name: string): boolean {
 
 function readEntryLink(
   $entry: Cheerio<AnyNode>,
-  $: CheerioAPI,
   fields: ItemFields,
 ): { externalId: number; sourceLabel: string } | null {
-  const sourceLabel = outermost(find($, $entry, "span[switch]"))
-    .text()
-    .trim();
+  const sourceLabel = outermost($entry.find("span[switch]")).text().trim();
   const id = PATTERNS.entryId.exec($entry.attr("href") ?? "")?.[1];
   if (!sourceLabel || !id) return null;
   const externalId = storedInteger("entry id", id, fields);
   return externalId === null ? null : { externalId, sourceLabel };
 }
 
-function valueText(field: Cheerio<Element>, $: CheerioAPI): string {
-  return find($, field, ".data-value").first().text().replaceAll(/\s+/g, " ").trim();
-}
-
-/**
- * `selection.find(selector)` for a selection of one element. cheerio's find hands css-select the
- * element's children as an array, and css-select runs domutils' removeSubsets over that array,
- * which costs children² × depth. One element's children hold no duplicates and none contains
- * another, so searching from the element itself finds the same nodes without that pass.
- */
-function find($: CheerioAPI, selection: Cheerio<AnyNode>, selector: string): Cheerio<Element> {
-  const [element, ...rest] = selection.toArray();
-  if (!element || rest.length > 0) return selection.find(selector);
-  return $(select(selector, element, { context: [element] }));
+function valueText(field: Cheerio<Element>): string {
+  return field.find(".data-value").first().text().replaceAll(/\s+/g, " ").trim();
 }
 
 function storedInteger(name: string, text: string, fields: ItemFields): number | null {
@@ -389,6 +353,12 @@ function storedPercentage(text: string, fields: ItemFields): number | null {
   const value = Number.parseFloat(text);
   if (value <= 100) return value;
   fields.warnings.push(`unreadable material percentage ${clippedQuote(text)}`);
+  return null;
+}
+
+function storedBarcode(text: string, fields: ItemFields): string | null {
+  if (PATTERNS.barcode.test(text)) return text;
+  fields.warnings.push(`unreadable barcode ${clippedQuote(text)}`);
   return null;
 }
 

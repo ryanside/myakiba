@@ -1,8 +1,8 @@
 import { MfcLoadTimedOut } from "./errors/mfc-load-timed-out";
+import { TurnAbandoned } from "./errors/turn-abandoned";
 
 export type Clock = {
   readonly now: () => number;
-  /** Resolves after `ms`, or as soon as `signal` aborts. */
   readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
 };
 
@@ -26,7 +26,6 @@ export const systemClock: Clock = {
     }),
 };
 
-/** Aborts with MfcLoadTimedOut once `ms` pass on `clock`, unless `cancelled` aborts first. */
 export function timeoutSignal(clock: Clock, ms: number, cancelled: AbortSignal): AbortSignal {
   const controller = new AbortController();
   void (async () => {
@@ -36,7 +35,11 @@ export function timeoutSignal(clock: Clock, ms: number, cancelled: AbortSignal):
   return controller.signal;
 }
 
-/** Settles as `work` does, or answers null once `signal` aborts, even when `work` ignores it. */
+export function stoppedBy(signal: AbortSignal): MfcLoadTimedOut | TurnAbandoned {
+  const cause: unknown = signal.reason;
+  return MfcLoadTimedOut.is(cause) ? cause : new TurnAbandoned({ cause });
+}
+
 export async function unlessAborted<T>(signal: AbortSignal, work: Promise<T>): Promise<T | null> {
   const aborted = Promise.withResolvers<null>();
   const abort = () => aborted.resolve(null);

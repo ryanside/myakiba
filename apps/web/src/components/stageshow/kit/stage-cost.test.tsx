@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import { stubResizeObserver } from "../../../../test/resize-observer";
+import { stubLoadedFonts } from "../../../../test/stage";
 import { Stage } from "./stage";
 import type { Script } from "./act";
 import type { Point } from "./measure";
-
-// What a playing demo may cost the page. A hit test restyles every element of
-// its stage twice, and a stage off screen that keeps its layers slows each
-// frame the others draw.
 
 type Box = { readonly left: number; readonly top: number; readonly size: number };
 
@@ -32,10 +29,7 @@ Object.defineProperty(document, "elementsFromPoint", {
   },
 });
 
-Object.defineProperty(document, "fonts", {
-  configurable: true,
-  value: { status: "loaded", ready: Promise.resolve() },
-});
+stubLoadedFonts();
 
 const realIntersectionObserver = globalThis.IntersectionObserver;
 let onScreen = true;
@@ -67,7 +61,6 @@ afterEach(() => {
   resizeObserver.restore();
 });
 
-/** A stage with one marked element, and a hand on its cursor. */
 async function renderStage() {
   let place: (to: Point) => Promise<void> = async () => {};
   const script: Script<{ readonly at: number }> = async (stage) => {
@@ -127,20 +120,20 @@ describe("a stage off screen", () => {
     onScreen = false;
     boxes.set("ss-fit", { left: 0, top: innerHeight * 2, size: 300 });
     const { stage } = await renderStage();
-    expect(stage.matches("[data-offscreen][data-far]")).toBe(true);
+    expect(stage.matches("[data-offscreen][data-without-layers]")).toBe(true);
 
     boxes.set("ss-fit", { left: 0, top: innerHeight * 1.2, size: 300 });
     window.dispatchEvent(new Event("scroll"));
-    expect(stage.matches("[data-offscreen]:not([data-far])")).toBe(true);
+    expect(stage.matches("[data-offscreen]:not([data-without-layers])")).toBe(true);
   });
 
   test("gives up its layers when a hidden demo is shown far away, with no scroll", async () => {
     onScreen = false;
     const { stage } = await renderStage();
-    expect(stage.matches("[data-far]")).toBe(false);
+    expect(stage.matches("[data-without-layers]")).toBe(false);
 
     boxes.set("ss-fit", { left: 0, top: innerHeight * 2, size: 300 });
     await act(async () => resizeObserver.resize());
-    expect(stage.matches("[data-offscreen][data-far]")).toBe(true);
+    expect(stage.matches("[data-offscreen][data-without-layers]")).toBe(true);
   });
 });

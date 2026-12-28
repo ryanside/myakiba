@@ -26,16 +26,10 @@ const collectRequestSchema = z.discriminatedUnion("kind", [
 export type CollectRequest = z.output<typeof collectRequestSchema>;
 
 declare global {
-  /** The collector is a bundled file and takes no arguments, so the background leaves its request here. */
   var myakibaCollectRequest: CollectRequest | undefined;
-  /** Stops the running collector's MFC fetch, so a cancelled load ends in the tab too. */
   var myakibaCollectAbort: AbortController | undefined;
 }
 
-/**
- * Chrome injects this as source text, so it cannot use module scope. Chrome can run a later func injection,
- * such as the stop, before it has read the collector file.
- */
 export function armCollector(request: CollectRequest): void {
   globalThis.myakibaCollectRequest = request;
   globalThis.myakibaCollectAbort = new AbortController();
@@ -46,20 +40,16 @@ export function stopCollector(): void {
   globalThis.myakibaCollectAbort?.abort();
 }
 
-/**
- * Runs the request the background armed. A script that rejects reaches the background only as undefined, so a defect in
- * the work for any request answers as a defect report instead.
- */
 export async function runArmed<T>(
   work: (request: CollectRequest, signal: AbortSignal) => Promise<T>,
-): Promise<T | CollectorDefect> {
+): Promise<T | SerializedDefect> {
   const request = collectRequestSchema.parse(globalThis.myakibaCollectRequest);
   globalThis.myakibaCollectRequest = undefined;
   const controller = globalThis.myakibaCollectAbort ?? new AbortController();
   try {
     return await work(request, controller.signal);
   } catch (error) {
-    return reportDefect(error);
+    return serializeDefect(error);
   } finally {
     if (globalThis.myakibaCollectAbort === controller) globalThis.myakibaCollectAbort = undefined;
   }
@@ -83,7 +73,6 @@ const pageFetchFailedWireSchema = z.strictObject({
   cause: errorSummarySchema,
 });
 
-/** The collector's answer to a page request. Its only error is the in-tab fetch failing. */
 export const pageAnswerCodec = Result.codec({
   serialize: {
     ok: collectedPageSchema,
@@ -99,7 +88,6 @@ export const pageAnswerCodec = Result.codec({
   },
 });
 
-/** How the collector fails to read a picture in the tab. */
 export type PictureFailure = PictureRejected | PictureFetchFailed | PictureTimedOut;
 
 const pictureFailureSummarySchema = z.strictObject({
@@ -107,13 +95,8 @@ const pictureFailureSummarySchema = z.strictObject({
   message: z.string(),
 });
 
-/** A picture failure as it reaches the background, which only logs it: the item refreshes without its picture. */
 export type PictureFailureSummary = z.output<typeof pictureFailureSummarySchema>;
 
-/**
- * The collector's answer to a picture request. No picture means the tab does not show the picture asked for, which is
- * not a failure.
- */
 export const pictureAnswerCodec = Result.codec({
   serialize: {
     ok: portPictureSchema.nullable(),
@@ -128,19 +111,15 @@ export const pictureAnswerCodec = Result.codec({
   deserialize: { ok: portPictureSchema.nullable(), err: pictureFailureSummarySchema },
 });
 
-const collectorDefectSchema = z.strictObject({
+const serializedDefectSchema = z.strictObject({
   defect: z.strictObject({ name: z.string(), message: z.string(), stack: z.string().nullable() }),
 });
 
-/**
- * What the collector answers for a defect in the tab, in place of a Result. A Panic cannot cross to the background, so
- * it crosses as this, and `readAnswer` panics with it there.
- */
-export type CollectorDefect = z.output<typeof collectorDefectSchema>;
+export type SerializedDefect = z.output<typeof serializedDefectSchema>;
 
-export function reportDefect(cause: unknown): CollectorDefect {
+export function serializeDefect(cause: unknown): SerializedDefect {
   // better-result wraps a Panic thrown in one of its callbacks, such as a catch handler that rethrows it, in a Panic of
-  // its own. The innermost Panic names what broke.
+  // its own.
   let defect = cause;
   while (Panic.is(defect) && Panic.is(defect.cause)) defect = defect.cause;
   return {
@@ -151,10 +130,8 @@ export function reportDefect(cause: unknown): CollectorDefect {
   };
 }
 
-/** How the collector fails to answer any request. A run stopped before its script ran answers CollectorInjectionFailed. */
 export type CollectorFailure = CollectorInjectionFailed | CollectorAnswerInvalid;
 
-/** How the collector fails to answer a page request. */
 export type PageCollectFailure = CollectorFailure | MfcPageFetchFailed;
 
 export type AnswerCodec<Ok extends StandardSchemaV1, Fails extends StandardSchemaV1> = Pick<
@@ -162,27 +139,27 @@ export type AnswerCodec<Ok extends StandardSchemaV1, Fails extends StandardSchem
   "deserialize"
 >;
 
-/** What the browser reports for the collector's run in one frame. */
+function panicAgain(
+  { defect: { name, message, stack } }: SerializedDefect,
+  tabId: number,
+  kind: CollectRequest["kind"],
+): never {
+  const cause = new Error(message);
+  cause.name = name;
+  if (stack !== null) cause.stack = stack;
+  panic(`The collector's ${kind} run in tab ${tabId} hit a defect: ${name}: ${message}`, cause);
+}
+
 type CollectorInjection = { readonly result?: unknown };
 
-/**
- * A script that failed in the tab answers undefined, which no codec accepts, so it reads as an invalid answer. A defect
- * the collector reported panics here, so it reaches the item's supervisor as a defect.
- */
 export async function readAnswer<Ok extends StandardSchemaV1, Fails extends StandardSchemaV1>(
   codec: AnswerCodec<Ok, Fails>,
   injection: CollectorInjection | undefined,
   tabId: number,
   kind: CollectRequest["kind"],
 ): Promise<Result<StandardSchemaOutput<Ok>, StandardSchemaOutput<Fails> | CollectorAnswerInvalid>> {
-  const reported = collectorDefectSchema.safeParse(injection?.result);
-  if (reported.success) {
-    const { name, message, stack } = reported.data.defect;
-    const cause = new Error(message);
-    cause.name = name;
-    if (stack !== null) cause.stack = stack;
-    panic(`The collector's ${kind} run in tab ${tabId} hit a defect: ${name}: ${message}`, cause);
-  }
+  const reported = serializedDefectSchema.safeParse(injection?.result);
+  if (reported.success) panicAgain(reported.data, tabId, kind);
   const decoded = await codec.deserialize(injection?.result);
   return decoded.mapError((failure) =>
     ResultDeserializationError.is(failure)

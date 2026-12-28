@@ -3,6 +3,7 @@ import { Panic, Result, panic } from "better-result";
 import { fakeClock, memoryValue } from "../test/fake-browser";
 import { MfcQueueHalted } from "./errors/mfc-queue-halted";
 import { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
+import { TurnAbandoned } from "./errors/turn-abandoned";
 import { sessionValue } from "./session-value";
 import {
   OPEN_THROTTLE,
@@ -157,7 +158,7 @@ describe("a throttle turn", () => {
       return Result.ok(null);
     });
 
-    expect(turn.isErr()).toBe(true);
+    expect(turn.isErr() && TurnAbandoned.is(turn.error)).toBe(true);
     expect(ran).toBe(false);
   });
 
@@ -295,7 +296,6 @@ describe("a throttle turn", () => {
     let loading = false;
     void createThrottle({ clock: stopped, random: () => 0.5, state }).load(
       new AbortController().signal,
-      // As a tab the user took: once the timeout fires, the load runs on and holds the turn up to two minutes.
       (timeout, holdUntil) =>
         new Promise<Result<never, never>>(() => {
           loading = true;
@@ -305,7 +305,6 @@ describe("a throttle turn", () => {
         }),
       1000,
     );
-    // The worker stops before the timeout fires: its clock never moves again, so it never holds the turn.
     await stopped.runUntil(() => loading);
 
     const clock = fakeClock(START + 1000);
@@ -323,10 +322,10 @@ describe("a throttle turn", () => {
     expect(startedAt).toBeGreaterThanOrEqual(START + 2 * MINUTE + THROTTLE.minGapMs);
   });
 
-  // bun fails the test on an unhandled rejection, so these loads also prove the defect is never left unhandled.
   test("whose end of turn panics while it is booked reports it once and lets the next loads run", async () => {
     const { clock } = turns();
     const stored = memoryValue(OPEN_THROTTLE);
+    const END_OF_FIRST_TURN = 2;
     let saves = 0;
     const throttle = createThrottle({
       clock,
@@ -335,8 +334,7 @@ describe("a throttle turn", () => {
         load: stored.load,
         save: (next) => {
           saves += 1;
-          // The first load's reservation is the first save, and the end of its turn the second.
-          if (saves === 2) panic("the books broke");
+          if (saves === END_OF_FIRST_TURN) panic("the books broke");
           return stored.save(next);
         },
       },
@@ -349,7 +347,6 @@ describe("a throttle turn", () => {
         ),
       );
       await clock.runUntilIdle();
-      // A real tick, so bun sees any rejection left unhandled while this test still runs.
       await new Promise<void>((resolve) => {
         setTimeout(resolve, 0);
       });

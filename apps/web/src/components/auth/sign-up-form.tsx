@@ -3,11 +3,12 @@ import { useForm } from "@tanstack/react-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "@/components/ui/toast";
 import { z } from "zod";
-import { StatusButton, formSubmitStatus, useButtonStatus } from "../ui/status-button";
+import { StatusButton, loadingWhileSubmitting, useButtonStatus } from "../ui/status-button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { FieldError } from "../ui/field";
 import { Captcha, useCaptcha } from "@/components/auth/captcha";
+import { USERNAME_LENGTH } from "@/components/auth/username-length";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { MyAkibaLogo } from "../myakiba-logo";
 import { PasswordInput } from "@/components/auth/password-input";
@@ -19,8 +20,8 @@ import { recheckShownErrors } from "@/lib/recheck-shown-errors";
 const signUpRules = {
   username: z
     .string()
-    .min(3, "Username must be at least 3 characters")
-    .max(30, "Username must be at most 30 characters"),
+    .min(USERNAME_LENGTH.min, `Username must be at least ${USERNAME_LENGTH.min} characters`)
+    .max(USERNAME_LENGTH.max, `Username must be at most ${USERNAME_LENGTH.max} characters`),
   email: z.email({ error: "Invalid email address" }),
   password: z.string().min(8, "Password must be at least 8 characters"),
 };
@@ -38,7 +39,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
       password: "",
     },
     onSubmit: async ({ value }) => {
-      const captchaToken = await captcha.token();
+      const captchaToken = await captcha.takeToken();
       if (captchaToken === null) return;
       const signedUp = await run(
         () =>
@@ -197,7 +198,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
               type="submit"
               size="lg"
               className="w-full"
-              status={formSubmitStatus(status, state.isSubmitting)}
+              status={loadingWhileSubmitting(status, state.isSubmitting)}
             >
               Register
             </StatusButton>

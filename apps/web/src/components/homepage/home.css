@@ -1,10 +1,8 @@
-/* The dashboard's greeting ends in ˶˃ ᵕ ˂˶. Alone, these letters save the page the 130 KB file that has them.
-   Inter has no ᵕ, so that one comes from the system's font, as it did. */
 @font-face {
   font-family: "Inter Variable";
   font-style: normal;
   font-weight: 100 900;
-  src: url("../../prerender/inter-marks.woff2") format("woff2");
+  src: url("../../prerender/inter-greeting-marks.woff2") format("woff2");
   unicode-range: U+02C2-02C3, U+02F6;
 }
 
@@ -40,7 +38,7 @@
   --home-sticker-line: transparent;
   --home-shelf: url("../../assets/homepage/shelf-dark.webp");
   --home-strip: url("../../assets/homepage/strip-dark.webp");
-  --category-prepainted: oklch(0.7 0.16 148);
+  --mfc-category-prepainted: oklch(0.7 0.16 148);
 }
 
 @media (width >= 1024px) {

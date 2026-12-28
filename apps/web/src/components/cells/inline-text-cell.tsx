@@ -14,19 +14,15 @@ interface InlineTextCellProps {
   onSubmit: (value: string) => Saving;
   validate?: (value: string) => true | string;
   previewClassName?: string;
-  /** Sits right after the value, and stays in view when the value truncates. */
   previewIcon?: ReactNode;
-  /** The preview and the input are as wide as their text, up to the row's width, not always that wide. */
   fitContent?: boolean;
   asTitle?: boolean;
   placeholder?: string;
   disabled?: boolean;
-  /** Offers suggestions while editing, and saves a picked one at once. */
   suggest?: (query: string) => readonly string[];
   onTyping?: (text: string | null) => void;
 }
 
-// A box that hugs its text needs room inside. Its text stays put, as the room goes out to the start.
 const FIT = "-ms-1.5 me-0 max-w-[calc(100%+0.375rem)] px-1.5";
 const FIT_PREVIEW = `${FIT} w-fit`;
 const FIT_INPUT = `${FIT} field-sizing-content w-auto min-w-40`;

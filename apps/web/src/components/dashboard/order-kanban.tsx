@@ -345,7 +345,6 @@ function OrderColumn({
   );
 }
 
-/** Reads dnd-kit's own state, since a card flicked and let go in one instant never ends its drag. */
 function HoldTracker({ onHoldChange }: { readonly onHoldChange: (held: boolean) => void }) {
   const held = useDndContext().active !== null;
   const changed = React.useEffectEvent(onHoldChange);

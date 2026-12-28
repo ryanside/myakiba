@@ -11,10 +11,6 @@ function setRef<T>(ref: PossibleRef<T>, value: T) {
   return ref?.(value);
 }
 
-/**
- * A utility to compose multiple refs together
- * Accepts callback refs and RefObject(s)
- */
 function composeRefs<T>(...refs: PossibleRef<T>[]): React.RefCallback<T> {
   return (node) => {
     const cleanups = refs.map((ref) => setRef(ref, node));

@@ -53,13 +53,14 @@ async function packageDirectory(root: string, file: string) {
   return directory;
 }
 
-/** Every pinned replay test of the suites that ran, and every file of a shard, must have passed. */
 export async function checkReplayCoverage(root: string, run: TestRun, shard?: Shard) {
   const { test: replays } = parseReplays(
     await Bun.file(path.join(root, "scripts/replays.json")).json(),
   );
   const pinned = replays.flatMap((entry) =>
-    entry.testAt === undefined ? [] : (entry.head ?? [{ test: entry.test, fixed: entry.atHead }]),
+    entry.testAt === undefined
+      ? []
+      : (entry.renamedHeadCoverage ?? [{ test: entry.test, fixed: entry.headTestNames }]),
   );
   const reports = new Map<string, Map<string, Set<string>>>();
   for (const [directory, report] of run.reports)

@@ -21,14 +21,14 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
+  neverShowsSuccess,
+  loadingWhileSubmitting,
   useButtonStatus,
 } from "@/components/ui/status-button";
 import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation } from "@/data/client";
 import { Captcha } from "@/components/auth/captcha";
-import { useErrorInUrl } from "@/hooks/use-google-error";
+import { useErrorTakenFromUrl } from "@/hooks/use-google-error";
 import { useResendVerification } from "@/hooks/use-resend-verification";
 import { settings } from "@/data/resources/settings";
 import { authClient, decodeAuth } from "@/lib/auth-client";
@@ -48,7 +48,6 @@ const MIN_PASSWORD_MESSAGE = `Use at least ${MIN_PASSWORD_LENGTH} characters`;
 
 const settingsRoute = getRouteApi("/(app)/settings");
 
-// Better Auth sends a failed Google link back with one of these codes in `?error=`.
 const LINK_ERRORS = new Map([
   ["email_does_not_match", "That Google account uses a different email address."],
   [
@@ -57,7 +56,6 @@ const LINK_ERRORS = new Map([
   ],
 ]);
 
-// It sends a failed verification link back with one of these, in the same place.
 const EMAIL_ERRORS = new Map([
   ["TOKEN_EXPIRED", "That link has expired. Send a new email."],
   ["INVALID_TOKEN", "That link doesn't work. Send a new email."],
@@ -65,7 +63,7 @@ const EMAIL_ERRORS = new Map([
 ]);
 
 export function Account({ user }: { readonly user: User }) {
-  const error = useErrorInUrl(settingsRoute.useSearch({ select: (search) => search.error }));
+  const error = useErrorTakenFromUrl(settingsRoute.useSearch({ select: (search) => search.error }));
   const emailProblem = error === undefined ? undefined : EMAIL_ERRORS.get(error);
   const devices = useRead(settings.devices);
   const isLinked = useLocation({
@@ -239,7 +237,7 @@ function ChangePasswordDialog() {
         }),
     },
     onSubmit: async ({ value, formApi }) => {
-      const changed = await run(() => changePassword.run(value), closesOnSuccess);
+      const changed = await run(() => changePassword.run(value), neverShowsSuccess);
       if (changed.isErr()) {
         const message = changed.error.message;
         formApi.setFieldMeta("currentPassword", (meta) => ({
@@ -290,7 +288,7 @@ function ChangePasswordDialog() {
           <DialogFooter>
             <form.Subscribe selector={(state) => state.isSubmitting}>
               {(isSubmitting) => (
-                <StatusButton type="submit" status={formSubmitStatus(status, isSubmitting)}>
+                <StatusButton type="submit" status={loadingWhileSubmitting(status, isSubmitting)}>
                   Change password
                 </StatusButton>
               )}
@@ -326,7 +324,6 @@ function GoogleRow({ linkError }: { readonly linkError: string | undefined }) {
     },
   });
   const google = accounts?.find((account) => account.providerId === "google");
-  // An error that came while Google was connected says nothing about it once it is disconnected.
   const [wasConnected, setWasConnected] = useState(false);
   if (google && !wasConnected) setWasConnected(true);
   const isOnlyMethod = google !== undefined && accounts?.length === 1;

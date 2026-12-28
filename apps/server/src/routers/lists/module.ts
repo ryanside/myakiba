@@ -8,6 +8,7 @@ import {
   canTarget,
   lockListMembers,
   lockListOrder,
+  lockListsAndTargets,
   splitTargets,
 } from "@/lib/list-members";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
@@ -22,13 +23,15 @@ import { listColumns } from "@/lib/trash/snapshot";
 import { moveToTrash } from "@/lib/trash/trash";
 import { ownItem } from "@/lib/owned-item";
 
-const LIST_SORT = [
-  [list.position, "asc"],
-  [list.createdAt, "asc"],
-  [list.id, "asc"],
-] as const;
+const LIST_SORT = {
+  orderBy: [
+    [list.position, "asc"],
+    [list.createdAt, "asc"],
+  ],
+  uniqueKey: [list.id, "asc"],
+} as const;
 
-export const listOrder = LIST_SORT.map(([column]) => asc(column));
+export const listOrder = [...LIST_SORT.orderBy, LIST_SORT.uniqueKey].map(([column]) => asc(column));
 
 const memberTargetFilter = ({
   itemIds,
@@ -53,7 +56,7 @@ async function ownedListForUpdate(tx: Tx, userId: string, listId: string) {
 
 export const Lists = {
   list: query(
-    { action: "lists.list", failure: "Failed to get lists" },
+    { action: "lists.list", internalErrorMessage: "Failed to get lists" },
     async (scope, input: { readonly limit: number; readonly offset: number }) => {
       const userId = scope.viewer.userId;
       const { items, totalCount } = await paginateBy(input, {
@@ -116,8 +119,8 @@ export const Lists = {
         )`,
         },
         rows: (fields) =>
-          scope.tx.select(fields).from(list).where(eq(list.userId, userId)).$dynamic(),
-        orderBy: LIST_SORT,
+          scope.pool.select(fields).from(list).where(eq(list.userId, userId)).$dynamic(),
+        ...LIST_SORT,
       });
 
       scope.log.set({ lists: { resultCount: items.length } });
@@ -131,7 +134,7 @@ export const Lists = {
   ),
 
   create: command(
-    { action: "lists.create", failure: "Failed to create list" },
+    { action: "lists.create", internalErrorMessage: "Failed to create list" },
     async (scope, input: ListInput) => {
       const userId = scope.viewer.userId;
       await lockListOrder(scope.tx, userId);
@@ -153,12 +156,11 @@ export const Lists = {
   ),
 
   move: command(
-    { action: "lists.order.move", failure: "Failed to move lists" },
+    { action: "lists.order.move", internalErrorMessage: "Failed to move lists" },
     async (scope, { movedIds, anchorId, placement }: PositionOrderInput) => {
       const userId = scope.viewer.userId;
       scope.log.set({ listCount: movedIds.length });
       await lockListOrder(scope.tx, userId);
-      // Rows lock in id order, as every route that locks several Lists does.
       await scope.tx
         .select({ id: list.id })
         .from(list)
@@ -181,17 +183,17 @@ export const Lists = {
   ),
 
   targetOptions: query(
-    { action: "lists.targets.options", failure: "Failed to get List options" },
+    { action: "lists.targets.options", internalErrorMessage: "Failed to get List options" },
     async (scope, input: { readonly targets: readonly ListTarget[] }) => {
       const userId = scope.viewer.userId;
       scope.log.set({ targetCount: input.targets.length });
       const targets = splitTargets(input.targets);
-      if (!(await canTarget(scope.tx, userId, targets))) {
+      if (!(await canTarget(scope.pool, userId, targets))) {
         return Result.err(new SelectionNotFound());
       }
       const targetFilter = memberTargetFilter(targets);
 
-      const lists = await scope.tx
+      const lists = await scope.pool
         .select({
           id: list.id,
           title: list.title,
@@ -209,7 +211,7 @@ export const Lists = {
   ),
 
   addTargets: command(
-    { action: "lists.targets.add", failure: "Failed to add to Lists" },
+    { action: "lists.targets.add", internalErrorMessage: "Failed to add to Lists" },
     async (
       scope,
       input: { readonly targets: readonly ListTarget[]; readonly listIds: readonly string[] },
@@ -218,17 +220,17 @@ export const Lists = {
       const { targets, listIds } = input;
       scope.log.set({ targetCount: targets.length, listCount: listIds.length });
 
-      const added = await addListMembers(scope.tx, userId, targets, listIds);
-      if (added.isErr()) return added;
+      const locked = await lockListsAndTargets(scope.tx, userId, listIds, targets);
+      if (locked.isErr()) return locked;
 
-      const { addedCount } = added.value;
+      const addedCount = await addListMembers(scope.tx, locked.value);
       scope.log.set({ addedCount });
       return Result.ok({ listIds: [...listIds], addedCount });
     },
   ),
 
   removeTargets: command(
-    { action: "lists.targets.remove", failure: "Failed to remove from List" },
+    { action: "lists.targets.remove", internalErrorMessage: "Failed to remove from List" },
     async (scope, input: { readonly listId: string; readonly targets: readonly ListTarget[] }) => {
       const { listId } = input;
       scope.log.set({ list: { id: listId }, targetCount: input.targets.length });
@@ -252,10 +254,10 @@ export const Lists = {
   ),
 
   get: query(
-    { action: "lists.get", failure: "Failed to get list" },
+    { action: "lists.get", internalErrorMessage: "Failed to get list" },
     async (scope, input: { readonly listId: string }) => {
       scope.log.set({ list: { id: input.listId } });
-      const [row] = await scope.tx
+      const [row] = await scope.pool
         .select({
           id: list.id,
           title: list.title,
@@ -271,7 +273,7 @@ export const Lists = {
   ),
 
   update: command(
-    { action: "lists.update", failure: "Failed to update list" },
+    { action: "lists.update", internalErrorMessage: "Failed to update list" },
     async (scope, input: { readonly listId: string; readonly list: ListInput }) => {
       scope.log.set({ list: { id: input.listId } });
       const [updated] = await scope.tx
@@ -286,7 +288,7 @@ export const Lists = {
   ),
 
   remove: command(
-    { action: "lists.delete", failure: "Failed to delete lists" },
+    { action: "lists.delete", internalErrorMessage: "Failed to delete lists" },
     async (scope, input: { readonly listIds: readonly string[] }) => {
       const userId = scope.viewer.userId;
       scope.log.set({ listCount: input.listIds.length });
@@ -324,7 +326,7 @@ export const Lists = {
   ),
 
   removeMembers: command(
-    { action: "lists.members.remove", failure: "Failed to remove from List" },
+    { action: "lists.members.remove", internalErrorMessage: "Failed to remove from List" },
     async (scope, input: { readonly listId: string; readonly memberIds: readonly string[] }) => {
       const { listId, memberIds } = input;
       scope.log.set({ list: { id: listId }, memberCount: memberIds.length });
@@ -356,7 +358,7 @@ export const Lists = {
   ),
 
   members: query(
-    { action: "lists.members.list", failure: "Failed to load List", snapshot: true },
+    { action: "lists.members.list", internalErrorMessage: "Failed to load List", snapshot: true },
     async (
       scope,
       input: { readonly listId: string; readonly limit: number; readonly offset: number },
@@ -498,7 +500,7 @@ export const Lists = {
   ),
 
   moveMembers: command(
-    { action: "lists.members.order.move", failure: "Failed to save List order" },
+    { action: "lists.members.order.move", internalErrorMessage: "Failed to save List order" },
     async (scope, input: PositionOrderInput & { readonly listId: string }) => {
       const { listId, movedIds, anchorId, placement } = input;
       scope.log.set({ list: { id: listId }, memberCount: movedIds.length });

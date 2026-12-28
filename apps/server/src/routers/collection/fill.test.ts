@@ -301,8 +301,8 @@ test.each([
       { id: "order-m", userId, title: "Mandarake preorder" },
       { id: "order-n", userId, title: "HLJ preorder" },
     ]);
-    // m-b lies first in the table, so a statement that reads the rows in table order meets it first.
-    for (const id of ["m-b", "m-a"]) {
+    const idsInReverseLockOrder = ["m-b", "m-a"];
+    for (const id of idsInReverseLockOrder) {
       await db
         .insert(collection)
         .values({ id, userId, itemId: "item-1", orderId: "order-m", status: "Ordered" });

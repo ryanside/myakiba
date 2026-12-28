@@ -29,16 +29,13 @@ declare module "@tanstack/react-router" {
   }
 }
 
-/** How the read of the rows' Items stands. Only `found` lets a row without one call it gone. */
 type ItemsLookup = "loading" | "failed" | "found";
 
-/** Everything the Add page does, with no JSX. */
 export function useAddController(search: AddSearchParams) {
   const { session } = appRouteApi.useRouteContext();
   const { emailVerified, email } = session.user;
   const { currency, dateFormat } = useUserPreferences();
   const navigate = useNavigate();
-  // The browser keeps an entry's state through a reload, and each link makes a new entry.
   const presetTaken = useLocation({ select: ({ state }) => state.presetTaken === true });
   const {
     rows,
@@ -54,10 +51,9 @@ export function useAddController(search: AddSearchParams) {
   const [issues, setIssues] = useState<readonly CommitIssue[]>([]);
   const [announcement, setAnnouncement] = useState("");
   const { isPendingOnAnyPage: sending } = useCommitAdd(session.user.id);
-  const settling = useRef(false);
+  const justCleared = useRef(false);
   const membership = useResourceMutation(setWishlistMembership);
 
-  /** Picks that landed as rows and are still on the page, so each arrival changes the announcement. */
   const landedPicks = useRef(new Set<string>());
   const intake = usePickIntake({
     emailVerified,
@@ -76,7 +72,6 @@ export function useAddController(search: AddSearchParams) {
   const mayStillGetPicks = !(intake.answered || emptied);
   useKeptForm(session.user.id, ownForm, hasRows || mayStillGetPicks);
 
-  // The draft holds the row now, so a reload after its commit must not add it again.
   const hasPreset = search.item !== undefined || (search.to !== undefined && !presetTaken);
   useEffect(() => {
     if (!hasPreset) return;
@@ -101,7 +96,6 @@ export function useAddController(search: AddSearchParams) {
   const items: ReadonlyMap<string, AddItem> = new Map(
     (itemData?.items ?? []).map((item) => [item.itemId, item]),
   );
-  // A failed refresh leaves the Items it already read, so only a row without one needs the error.
   const itemsReadError =
     itemsError !== null && rows.some((row) => !items.has(row.itemId)) ? itemsError : null;
   const lookup = lookupOf(itemsLoading, itemsReadError !== null);
@@ -139,15 +133,11 @@ export function useAddController(search: AddSearchParams) {
     const item = items.get(row.itemId);
     return row.selected && item ? [{ row, item }] : [];
   });
-  // The draft knows its rows from the first paint, so counting them moves nothing when the Items
-  // load. Once the read answers, a row with no Item cannot be committed, so it stops counting.
   const countedRows = itemsLoading ? rows : rows.filter((row) => items.has(row.itemId));
-  // A saving pick lands as a selected row, so the page says so from the moment it knows of the pick.
   const savingPicks = intake.rows.filter((pick) => pick.state === "saving").length;
   const rowCount = countedRows.length + savingPicks;
   const selectedCount = countedRows.filter((row) => row.selected).length + savingPicks;
   const hasItems = rows.length + savingPicks > 0;
-  // The label counts what is still on its way, so a commit now would leave those out.
   const pending = itemsLoading || savingPicks > 0;
   const commitRows: readonly CommitRow[] = selectedRows.map(({ row, item }) => ({
     row,
@@ -164,7 +154,6 @@ export function useAddController(search: AddSearchParams) {
   );
 
   const retryItems = async () => {
-    // The read hides this button while it runs, so focus moves before the button goes.
     searchTrigger.current?.focus();
     await refetchItems();
   };
@@ -194,17 +183,16 @@ export function useAddController(search: AddSearchParams) {
     for (const itemId of itemIds) dispatch({ type: "edit", itemId, overrides });
   };
 
-  const handleRemove = (itemId: string) => {
-    // The document holds the rows in the order on screen, which a sort makes differ from the draft's.
-    const buttons = [...document.querySelectorAll<HTMLElement>(`[id^="${removeButtonId("")}"]`)];
-    const index = buttons.findIndex(({ id }) => id === removeButtonId(itemId));
-    const next = buttons[index + 1] ?? buttons[index - 1];
-    // The removed button had focus, so focus moves once the row is gone, not to the page's start.
+  const handleRemove = (itemId: string, neighbourId: string | undefined) => {
     flushSync(() => {
       dispatch({ type: "remove", itemIds: [itemId] });
       setEmptied(rows.length === 1);
     });
-    (next ?? searchTrigger.current)?.focus();
+    const neighbour =
+      neighbourId === undefined
+        ? null
+        : document.querySelector<HTMLElement>(`[id="${removeButtonId(neighbourId)}"]`);
+    (neighbour ?? searchTrigger.current)?.focus();
     landedPicks.current.delete(itemId);
     setAnnouncement(`Removed ${items.get(itemId)?.title ?? "the row"}`);
   };
@@ -221,14 +209,12 @@ export function useAddController(search: AddSearchParams) {
     for (const itemId of itemIds) landedPicks.current.delete(itemId);
     setAnnouncement("");
     setIssues([]);
-    settling.current = true;
+    justCleared.current = true;
   };
 
-  // Runs once the commit's rows are gone from the page and from storage. Rows or picks still on the
-  // page keep the user here. The page they came from refreshes from what the commit invalidated.
   useEffect(() => {
-    if (!settling.current) return;
-    settling.current = false;
+    if (!justCleared.current) return;
+    justCleared.current = false;
     if (search.returnTo !== undefined && rows.length === 0 && intake.rows.length === 0) {
       const goBack = async (href: string) => {
         await navigate({ href, replace: true });
@@ -282,7 +268,6 @@ export function useAddController(search: AddSearchParams) {
     setIssues(next);
     const [first] = next;
     if (first === undefined) return;
-    // A field that holds an issue shows it once the page renders, so focus waits for that.
     requestAnimationFrame(() => {
       document.querySelector<HTMLElement>(`[id="${first.fieldId}"]`)?.focus();
     });
@@ -313,7 +298,6 @@ export function useAddController(search: AddSearchParams) {
 
     rows,
     picks: intake.rows,
-    /** The extension has yet to say what picks it holds, on the page a Pick sends the user to. */
     awaitingPicks: search.from === "mfc" && !intake.answered && !hasItems,
     hasItems,
     pending,
@@ -345,7 +329,6 @@ export function useAddController(search: AddSearchParams) {
     edit,
     bulkEdit,
     handleRemove,
-    // A failed retry shows its reason on the row.
     handleRetryPick: intake.retry,
     handleDiscardPick,
 
@@ -355,7 +338,6 @@ export function useAddController(search: AddSearchParams) {
     unverifiedPick,
     mfc: search.mfc,
 
-    /** Spread onto `<AddSearch />`. */
     searchProps: {
       initialQuery: search.q ?? "",
       draftItemIds,
@@ -364,11 +346,10 @@ export function useAddController(search: AddSearchParams) {
       onOpenChange: setSearchOpen,
       onAdd: addFromSearch,
     },
-    /** Spread onto `<CommitButton />`. */
     commitProps: {
       userId: session.user.id,
       rows: commitRows,
-      count: selectedCount,
+      selectedCount,
       destination,
       emailVerified,
       loading: pending,

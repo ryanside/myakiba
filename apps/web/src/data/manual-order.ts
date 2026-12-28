@@ -60,10 +60,6 @@ export function manualOrderCommand<
   readonly queue: string;
   readonly families: readonly [F, ...F[]];
   readonly lists: (move: Move) => readonly RefetchKey<F>["queryKey"][];
-  /**
-   * Reads that show something of this order without listing its rows. Each move marks them stale,
-   * and those on screen are asked again only after the last waiting move that changes them.
-   */
   readonly alsoShownIn?: (move: Move) => readonly RefetchKey<F>["queryKey"][];
   readonly arranged: (move: Move) => readonly unknown[];
   readonly persist: (move: Move) => Promise<Result<unknown, ApiFailure>>;

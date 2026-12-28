@@ -52,7 +52,6 @@ afterEach(() => {
 
 const down = () => new Response("Internal failure", { status: 500 });
 
-/** Opens `url` in the real app layout. `answerWith` replaces the server's answers from then on. */
 async function open(url: string) {
   let answer = (request: Request): Response => {
     const found = ANSWERS.get(new URL(request.url).pathname);
@@ -106,7 +105,6 @@ async function open(url: string) {
 
 const settled = () => waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
-/** Reads everything on screen again, as the next write, or a return to the tab, does. */
 const readAgain = () =>
   act(() => {
     void queryClient.invalidateQueries();

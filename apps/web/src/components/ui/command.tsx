@@ -98,7 +98,6 @@ function CommandInput({
   );
 }
 
-/** The command's keys and filtering on the app's ordinary Input, for a command on a page. */
 function CommandPageInput({
   className,
   ...props

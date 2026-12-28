@@ -17,6 +17,7 @@ interface DatePickerProps {
 export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }: DatePickerProps) {
   const dateValue = value ? parseLocalDateOnly(value) : undefined;
   const valueId = useId();
+  const isNamedByOuterLabel = Boolean(id);
 
   const handleSelect = (date: Date | undefined): void => {
     if (!onChange) return;
@@ -38,9 +39,7 @@ export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }:
             variant="outline"
             data-empty={!dateValue}
             className="data-[empty=true]:text-muted-foreground press-none w-full min-w-0 justify-start overflow-hidden text-left font-normal"
-            // Only an id lets a <label htmlFor> name the trigger. Without one, its content names it
-            // with the date already, so a description, or a title on the trigger, would repeat it.
-            aria-describedby={id ? valueId : undefined}
+            aria-describedby={isNamedByOuterLabel ? valueId : undefined}
           >
             <HugeiconsIcon icon={Calendar01Icon} data-icon="inline-start" className="shrink-0" />
             {dateValue && <span className="sr-only">{placeholder}, </span>}

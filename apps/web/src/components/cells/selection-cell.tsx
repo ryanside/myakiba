@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
-/** A select column's checkbox. `stopRowClick` is for a grid whose rows answer a click. */
 export function SelectionCheckbox({
   label,
   checked,
@@ -31,7 +30,6 @@ export function SelectionCheckbox({
   );
 }
 
-/** A body row's select cell: the 2px marker of a selected row, and what it holds. */
 export function SelectionCell({
   selected,
   children,

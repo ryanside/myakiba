@@ -2,15 +2,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
 import "./collapse.css";
 
-/**
- * Opens and closes its content's height, so what comes after moves with it:
- * a row leaving a list, a log panel opening under a status. Closing dims the
- * content fast and dissolves it over the whole of the height's travel, so a
- * row is faint by the time the edge reaches it and the space is never seen
- * empty; opening brings the content with its height. Children can have any height or
- * padding. The inner box is a deliberate crop (film.mjs skips it) and clips
- * 3px wide, so rings and shadows on the content aren't shaved.
- */
+const TALLEST_ROW_PX = 44;
+const LONGEST_MOVE_MS = 900;
+
 export function Collapse({
   open,
   solid = false,
@@ -19,31 +13,21 @@ export function Collapse({
   ...rest
 }: HTMLAttributes<HTMLDivElement> & {
   open: boolean;
-  /**
-   * Opaque throughout: the height opens and closes over the content without
-   * fading it. For a surface unlike the ground (a dark log panel on a light
-   * window), which would otherwise pass through gray. Its content is there
-   * from the first frame: open it with what it shows, never empty.
-   */
   solid?: boolean;
   children: ReactNode;
 }) {
-  // Marked moving from the frame open changes until the height settles
   const [moving, setMoving] = useState(false);
-  // Taller than a row: unfolding from the middle would cut its first line
-  // while it's already visible, so it reveals from the top and fades in late
-  const [tall, setTall] = useState(false);
+  const [tallerThanARow, setTallerThanARow] = useState(false);
   const inner = useRef<HTMLDivElement>(null);
-  // The open state last laid out: the first layout is not a change
   const was = useRef(open);
   useLayoutEffect(() => {
     const h = inner.current?.scrollHeight ?? 0;
-    if (h) setTall(h > 44);
+    if (h) setTallerThanARow(h > TALLEST_ROW_PX);
     if (was.current === open) return;
     was.current = open;
     setMoving(true);
     // No transitionend without a transition (reduced motion): never leave it moving
-    const t = setTimeout(() => setMoving(false), 900);
+    const t = setTimeout(() => setMoving(false), LONGEST_MOVE_MS);
     return () => clearTimeout(t);
   }, [open]);
   return (
@@ -54,7 +38,7 @@ export function Collapse({
       data-reveal="clip"
       data-solid={solid || undefined}
       data-moving={moving || undefined}
-      data-tall={tall || undefined}
+      data-tall={tallerThanARow || undefined}
       onTransitionEnd={(e) => {
         if (e.target === e.currentTarget && e.propertyName === "grid-template-rows")
           setMoving(false);

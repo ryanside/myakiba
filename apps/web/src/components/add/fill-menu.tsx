@@ -14,7 +14,6 @@ import type { SharedFields } from "./commit-input";
 import { hasOwnValue } from "./row-fields";
 import type { Field, FieldId } from "./row-fields";
 
-/** The value every selected row already shares, or the shared fallback. */
 function initialDraft(c: AddController, field: FieldId): FillDraft {
   const form = c.resolvedForm;
   const shared = form.shared;
@@ -67,7 +66,6 @@ function initialDraft(c: AddController, field: FieldId): FillDraft {
 function writeFill(c: AddController, field: FieldId, draft: FillDraft) {
   const form = c.resolvedForm;
   const ids = c.commitRows.map(({ row }) => row.itemId);
-  // Only a fill of every row may become the shared value, which rows without their own value read.
   const setShared = (patch: Partial<SharedFields>) => {
     if (form.kind === "collection" && ids.length === c.rows.length) {
       c.setForm({ ...form, shared: { ...form.shared, ...patch } });

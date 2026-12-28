@@ -33,28 +33,12 @@ import {
 } from "../items";
 import "./list-anything.css";
 
-// True to the app (add-to-lists-dialog.tsx, use-lists.ts, lists module):
-// - The dialog runs per target kind: the orders action bar passes only
-//   orders, the item pages only items. No single dialog adds a mixed
-//   selection; a List becomes mixed by adding to it from each page.
-// - A List created in the dialog is empty, so the List here already exists:
-//   it was filled earlier from the item pages. Ticking it enables Save.
-// - Save closes the dialog and clears the order selection, its spinner back
-//   to its label with no check on the way out; the toast reads
-//   "1 Order added to 1 List" with Open List, which goes to that List.
-// - Members keep a manual order and a new one is appended, so the order is
-//   last. Each member's kind (Item, Collection Item, Order) sits above its
-//   title in the grid, under it in the list view.
-// - A List made in the dialog has no description, and this one has none.
-
 type Page = "orders" | "list";
 
 type S = {
   readonly page: Page;
-  /** The order's checkbox, which also raises the action bar. */
   readonly picked: boolean;
   readonly dialog: boolean;
-  /** Wonfes 2027 is ticked in the dialog. */
   readonly ticked: boolean;
   readonly saving: boolean;
   readonly toast: boolean;
@@ -81,7 +65,6 @@ type Member = {
 
 const LIST = "Wonfes 2027";
 
-// The order the story adds. Its three item photos are the card's mosaic.
 const ADDED: Order = {
   title: "Miku figures",
   items: 3,
@@ -137,7 +120,6 @@ const ORDERS: readonly Order[] = [
 
 const ORDER_MEMBER: Member = { title: ADDED.title, kind: "Order", images: ADDED.images };
 
-// What the List held before: figures added from their own pages
 const MEMBERS_WIDE: readonly Member[] = [
   { title: KURISU.title, kind: "Item", images: [KURISU.src] },
   { title: TETO.title, kind: "Collection Item", images: [TETO.src] },
@@ -145,14 +127,12 @@ const MEMBERS_WIDE: readonly Member[] = [
   ORDER_MEMBER,
 ];
 
-// The phone column has room for three rows under the title
 const MEMBERS_COMPACT: readonly Member[] = [
   { title: KURISU.title, kind: "Item", images: [KURISU.src] },
   { title: TETO.title, kind: "Collection Item", images: [TETO.src] },
   ORDER_MEMBER,
 ];
 
-// The folder shows the first four photos of the List's members, as the page does
 const FOLDER = [KURISU.src, TETO.src, SAYA.src, MIKU_BIRTHDAY.src];
 
 const initial: S = {
@@ -164,7 +144,6 @@ const initial: S = {
   toast: false,
 };
 
-// The result: the List with the order among its figures
 const poster: S = { ...initial, page: "list" };
 
 const cls = (name: string) => `mk-list-anything-${name}`;
@@ -187,14 +166,10 @@ async function script(a: Act<S>) {
   await a.click({ at: "save", x: 0.72, y: 0.62 });
   a.put({ saving: true });
   await a.wait(650);
-  // Saved: the dialog closes, the selection clears and the toast drops in.
-  // Save closes on success (closesOnSuccess), so it shows no check: its
-  // spinner gives way to its label as the dialog goes
   a.mark("added");
   await a.set({ dialog: false, picked: false, saving: false });
   await a.wait(160);
   a.put({ toast: true });
-  // The closed dialog forgets its choices out of sight, as the app unmounts it
   await a.snap({ ticked: false }, "dialog");
   await a.wait(900);
   a.mark("open");
@@ -207,7 +182,6 @@ async function script(a: Act<S>) {
     { duration: 750 },
   );
   await a.wait(2600);
-  // Back to the orders page, which is where the loop begins
   a.mark("back");
   const away = a.moveCursor("rest", { duration: 800 });
   await a.wait(200);
@@ -266,7 +240,6 @@ function ActionBar({ open, compact }: { readonly open: boolean; readonly compact
             </span>
           </>
         )}
-        {/* Below md the app shows the action's icon alone */}
         <span className={cls("bar-item")} data-target="bar-add">
           <HugeiconsIcon icon={FolderAddIcon} size={14} strokeWidth={1.5} />
           {compact ? null : "Add Orders to List"}
@@ -309,8 +282,6 @@ function OrdersPage({ s, compact }: { readonly s: S; readonly compact: boolean }
   );
 }
 
-// The app's Folder, as the List page draws it: a back panel, the first
-// photos fanned like papers, and a front that covers their feet
 function Folder() {
   return (
     <span className={cls("folder")} aria-hidden>
@@ -343,7 +314,6 @@ function ViewToggle() {
   );
 }
 
-// The controls a member shows under the pointer: select, reorder, remove
 function CardControls() {
   return (
     <span className={cls("controls")}>

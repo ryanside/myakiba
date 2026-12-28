@@ -176,7 +176,6 @@ function OrderFormContent(
           { orderId: props.orderData.orderId, ...changed },
           alsoUpdateItems ? cascadeToItems(fields) : [],
         );
-        // A failed write already rolled back and said why, so the form stays open to retry.
         if (saved.isErr()) return;
       } else {
         const saved = await props.callbackFn(base, props.orderIds);
@@ -187,19 +186,15 @@ function OrderFormContent(
     },
   });
 
+  const isUnchangedOrFilled = (title: string) => title === initial.title || title.trim() !== "";
+
   const formFields = (
     <div className="flex flex-col gap-3 p-2">
       <FormSection title="Basics">
         <form.Field
           name="title"
           validators={{
-            // A Title saved blank before must not stop another field from saving.
-            onChange: z
-              .string()
-              .refine(
-                (title) => title === initial.title || title.trim() !== "",
-                "Title is required",
-              ),
+            onChange: z.string().refine(isUnchangedOrFilled, "Title is required"),
           }}
           children={(field) => (
             <div className="grid gap-1.5">

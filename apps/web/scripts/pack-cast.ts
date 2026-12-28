@@ -1,4 +1,8 @@
-import { NARROWEST, WIDEST, oddsOf } from "../src/components/homepage/showcase/items/bits";
+import {
+  NARROWEST_RANGE,
+  WIDEST_RANGE,
+  oddsOf,
+} from "../src/components/homepage/showcase/items/bits";
 import type { Bits } from "../src/components/homepage/showcase/items/bits";
 import { PLACES, UNIT, body, flatten } from "../src/components/homepage/showcase/items/unpack";
 import type { Body, Guide } from "../src/components/homepage/showcase/items/unpack";
@@ -7,7 +11,7 @@ class Writer implements Bits {
   readonly bytes: number[] = [];
   private readonly odds = oddsOf();
   private low = 0;
-  private range = WIDEST;
+  private range = WIDEST_RANGE;
 
   bit(slot: number, wanted: boolean): boolean {
     const yes = this.odds.share(slot, this.range);
@@ -29,7 +33,7 @@ class Writer implements Bits {
   }
 
   private widen(): void {
-    for (; this.range < NARROWEST; this.range *= 256) this.byte();
+    for (; this.range < NARROWEST_RANGE; this.range *= 256) this.byte();
   }
 
   private byte(): void {

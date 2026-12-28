@@ -109,7 +109,6 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** A field whose title names it as a group, for controls that no single label can name. */
 function TitledField({
   title,
   children,

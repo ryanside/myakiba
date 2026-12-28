@@ -2,8 +2,6 @@ import { sql } from "drizzle-orm";
 import { collection } from "@myakiba/db/schema/figure";
 import { itemImageSql } from "@/lib/item-image-url";
 
-// Order thumbnails follow the Manual Order of its items. When images repeat, DISTINCT ON
-// keeps the topmost item before the preview is assembled.
 const orderItemImage = itemImageSql("order_item");
 
 export const orderPreviewImagesSql = sql<string[]>`ARRAY(

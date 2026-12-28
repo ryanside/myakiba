@@ -1,9 +1,5 @@
 type Granted = (lock: Lock | null) => Promise<void>;
 
-/**
- * Named locks shared by every tab, like `navigator.locks`: a request waits its turn unless it asks
- * `ifAvailable`, and a closed tab holds nothing and is granted nothing.
- */
 export function fakeLocks() {
   const holders = new Map<string, object>();
   const waiting: { readonly name: string; readonly owner: object; readonly grant: () => void }[] =
@@ -26,7 +22,6 @@ export function fakeLocks() {
         const busy = holders.has(name) || waiting.some((queued) => queued.name === name);
         if (args.length === 2 && busy) return granted(null);
         if (busy) {
-          // The lock passes to the next request as the holder frees it, so no other request takes it between.
           await new Promise<void>((resolve) => {
             const grant = () => {
               holders.set(name, owner);

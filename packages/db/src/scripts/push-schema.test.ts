@@ -1,13 +1,18 @@
 import { expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { snapshot, testDatabases } from "../../test/database";
-import { MAIN_SCHEMA } from "../../test/main-schema";
+import { PRE_OWNERSHIP_MAIN_SCHEMA } from "../../test/main-schema";
 import { PUSH_TIMEOUT, dbPush } from "../../test/push";
 import { ownerGuardsInstalled, ownershipMismatches } from "../../test/ownership";
 import { isItemOwnershipMigrated } from "../item-ownership/migrate";
 import { seedSharedItems } from "../item-ownership/seed";
 
 const databases = testDatabases();
+
+const createTablePushAsksToDrop = async (sql: SQL) => {
+  await sql`CREATE TABLE stray (id integer)`;
+  await sql`INSERT INTO stray VALUES (1)`;
+};
 
 test(
   "db-push skips the migration on a fresh database and installs the guards; a second run changes nothing",
@@ -28,8 +33,6 @@ test(
   PUSH_TIMEOUT * 2,
 );
 
-// A database that ran the per-item import work also has this table, which references
-// data_transfer_import, so the drop order matters.
 const MAIN_SEED = `
 CREATE TABLE "data_transfer_import_item" (
   "user_id" text NOT NULL,
@@ -134,8 +137,6 @@ const paidModel = (row: string) => `jsonb_build_object(
   'status', CASE ${row}->>'status' WHEN 'Paid' THEN 'Ordered' ELSE ${row}->>'status' END,
   'paid', coalesce((${row}->>'paid')::boolean, ${row}->>'status' <> 'Ordered'))`;
 
-// Users reach Items only through their Collection, Wishlist and List Members, so this is what each
-// user sees of the Item Database, without the ids the migration gives each user's copy.
 async function whatUsersSee(sql: SQL) {
   const [view] = await sql.unsafe<[{ rows: unknown }]>(`
     WITH item_view AS (
@@ -217,7 +218,10 @@ const migrationReport = (output: string) =>
     ?.replace(/"milliseconds":\d+/, '"milliseconds":0');
 
 const mainTemplate = () =>
-  databases.legacyTemplate((sql) => sql.unsafe(MAIN_SEED).then(() => {}), MAIN_SCHEMA);
+  databases.legacyTemplate(
+    (sql) => sql.unsafe(MAIN_SEED).then(() => {}),
+    PRE_OWNERSHIP_MAIN_SCHEMA,
+  );
 
 test(
   "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
@@ -338,9 +342,7 @@ test(
   async () => {
     const { sql, url } = await databases.create(await mainTemplate());
     const seen = await whatUsersSee(sql);
-    // A table the schema does not declare, holding a row, makes push ask before dropping it.
-    await sql`CREATE TABLE stray (id integer)`;
-    await sql`INSERT INTO stray VALUES (1)`;
+    await createTablePushAsksToDrop(sql);
 
     const failed = await dbPush(url);
     expect(failed.exitCode).toBe(1);
@@ -369,8 +371,7 @@ test(
   "a push that fails after migrating a database without the retired tables says main's Item writes fail, and not that its Import/Export and sync went with them",
   async () => {
     const { sql, url } = await databases.create(await databases.legacyTemplate(seedSharedItems));
-    await sql`CREATE TABLE stray (id integer)`;
-    await sql`INSERT INTO stray VALUES (1)`;
+    await createTablePushAsksToDrop(sql);
 
     const failed = await dbPush(url);
     expect(failed.exitCode).toBe(1);

@@ -2,7 +2,6 @@ import type { S3Client, SQL } from "bun";
 
 const KEY_SETS = {
   content: /^items\/[0-9a-f]{64}\.(?:jpg|png|gif|webp|avif)$/u,
-  /** main's worker stored root-level files under MFC's own name, for an image response only. */
   legacyRoot: /^[^/]+\.(?:jpe?g|png|webp|gif|avif)$/iu,
   legacyMfc: /^items\/mfc\/\d+\/[0-9a-f]{16}\.(?:jpg|png|gif|webp|avif)$/u,
 } as const;
@@ -13,7 +12,6 @@ export const UNCOMMITTED_SAVE_GRACE_MS = 24 * 60 * 60 * 1000;
 
 export type ReconcileOptions = {
   readonly now: Date;
-  /** Also report the root-level and `items/mfc/` pictures stored before content keys. */
   readonly legacy: boolean;
 };
 
@@ -22,9 +20,7 @@ type StoredObject = { readonly key: string; readonly lastModified: string; reado
 type SetReport = {
   readonly objects: number;
   readonly shown: number;
-  /** Not shown, but stored within the grace period. */
   readonly young: number;
-  /** Not shown and older than the grace period. */
   readonly unused: readonly StoredObject[];
 };
 
@@ -71,11 +67,6 @@ function pathSuffixes(urlOrPath: string): string[] {
   return parts.map((_part, start) => parts.slice(start).join("/"));
 }
 
-/**
- * Reports the stored pictures no Item shows, per key set. It deletes nothing. It lists the bucket
- * before it reads the Items, so an object a save stores after the listing is not seen, and one
- * stored before it counts as young.
- */
 export async function reconcilePictures(
   sql: SQL,
   bucket: Bucket,

@@ -16,7 +16,6 @@ import {
 import type { FillFieldId } from "@/lib/fill-fields";
 import { MONEY_INPUT_HINT, parseMoneyInputToMinorUnits } from "@/lib/money-input";
 
-/** Saved rows of one kind that a fill writes to, by id, whether or not this page loaded them. */
 export type SavedRows =
   | {
       readonly target: "collection" | "orderItems";
@@ -158,7 +157,6 @@ function groupOf(rows: SavedRows): FillGroup<FillFieldId> {
   };
 }
 
-/** Fill all for rows already saved: it sends their ids and one value, and the server writes it. */
 export function SavedFillMenu({
   rows,
   currency,

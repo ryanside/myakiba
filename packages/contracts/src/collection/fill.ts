@@ -5,11 +5,6 @@ import { COLLECTION_FIELD } from "./fields";
 const fillOf = <const Field extends keyof typeof COLLECTION_FIELD>(field: Field) =>
   z.strictObject({ field: z.literal(field), value: COLLECTION_FIELD[field] });
 
-/**
- * One field and the value to write to it on every chosen Collection Item. A tags fill adds its
- * tags to each row's own; every other fill replaces the field. A release belongs to one Item, so
- * it has no fill.
- */
 export const ITEM_FILL = {
   status: fillOf("status"),
   price: fillOf("price"),

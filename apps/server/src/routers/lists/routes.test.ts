@@ -188,16 +188,12 @@ const c1 = { collectionId: "c-1" };
 const c2 = { collectionId: "c-2" };
 const oa = { orderId: "order-a" };
 const ob = { orderId: "order-b" };
-/**
- * A target write meets t1's members, then t2's: it takes q, then waits for z, which the test holds.
- * A List write meets p before q, so it takes p and waits for q. No List write here touches z.
- */
-const oneList = (t1: Target, t2: Target): Member[] => [
+const deadlockLayoutInOneList = (t1: Target, t2: Target): Member[] => [
   { id: "member-z", listId: "list-z", target: t2 },
   { id: "member-p", listId: "list-a", target: t2 },
   { id: "member-q", listId: "list-a", target: t1 },
 ];
-const twoLists = (t1: Target, t2: Target): Member[] => [
+const deadlockLayoutInTwoLists = (t1: Target, t2: Target): Member[] => [
   { id: "member-z", listId: "list-z", target: t2 },
   { id: "member-p", listId: "list-a", target: t2 },
   { id: "member-q", listId: "list-b", target: t1 },
@@ -224,7 +220,7 @@ const targetWrites = {
 
 const listWrites = {
   "a removal of those targets from the List": {
-    layout: oneList,
+    layout: deadlockLayoutInOneList,
     answer: { status: 200, body: JSON.stringify({ listId: "list-a", removedCount: 0 }) },
     call: (targets: readonly Target[]) =>
       send("DELETE", "/lists/targets", {
@@ -237,12 +233,12 @@ const listWrites = {
       }),
   },
   "a removal of those members from the List": {
-    layout: oneList,
+    layout: deadlockLayoutInOneList,
     answer: { status: 404, body: "Selection not found" },
     call: () => send("DELETE", "/lists/list-a/members", { memberIds: ["member-p", "member-q"] }),
   },
   "a move of those members in the List": {
-    layout: oneList,
+    layout: deadlockLayoutInOneList,
     answer: { status: 404, body: "List or selection not found" },
     call: () =>
       send("PATCH", "/lists/list-a/members/order", {
@@ -252,23 +248,22 @@ const listWrites = {
       }),
   },
   "a delete of their Lists": {
-    layout: twoLists,
+    layout: deadlockLayoutInTwoLists,
     answer: { status: 200 },
     call: () => send("DELETE", "/lists", { listIds: ["list-a", "list-b"] }),
   },
 } as const;
 
 async function seedTargets() {
-  // A delete meets c-2 and order-b first, whether it reads rows by Item, in table order or newest
-  // first, while a read in id order meets c-1 and order-a first.
   await db.insert(order).values([
     { id: "order-a", userId, title: "AmiAmi preorder", createdAt: new Date("2026-01-01") },
     { id: "order-b", userId, title: "HLJ preorder", createdAt: new Date("2026-01-02") },
   ]);
-  for (const [id, itemId] of [
+  const itemsInReverseIdOrder = [
     ["c-2", "item-1"],
     ["c-1", "item-2"],
-  ] as const) {
+  ] as const;
+  for (const [id, itemId] of itemsInReverseIdOrder) {
     await db
       .insert(collection)
       .values({ id, userId, itemId, orderId: "order-a", status: "Ordered" });
@@ -286,7 +281,6 @@ async function seedMembers(members: readonly Member[]) {
   }
 }
 
-/** Holds one row until the first write waits for it and the second waits for the first, or is done. */
 async function race(
   held: Parameters<typeof holding>,
   first: () => Promise<{ status: number; body: string }>,

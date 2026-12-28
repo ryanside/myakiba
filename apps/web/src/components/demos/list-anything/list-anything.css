@@ -1,14 +1,8 @@
-/* Lists that hold anything: the orders table with one order selected, the
-   Add to List dialog, the toast, and the List page with its members. Anatomy
-   from orders-columns.tsx, orders-action-bar.tsx, add-to-lists-dialog.tsx,
-   ui/toast.tsx, lists_.$listId.tsx, list-heading.tsx, ui/folder.tsx,
-   list-member-grid.tsx and media-tile.tsx. Every rule is scoped to the demo. */
 .mk-list-anything {
   & .ss-stage {
     overflow: hidden;
   }
 
-  /* The window: inset top and sides, off the bottom */
   & .mk-list-anything-window {
     position: absolute;
     top: 24px;
@@ -18,8 +12,6 @@
     box-shadow: var(--ss-shadow-hero);
   }
 
-  /* The phone column: a square of the page, off the right only, so the
-     window keeps a desktop's shape */
   & .ss-stage[data-layout="compact"] .mk-list-anything-window {
     width: 380px;
     height: 334px;
@@ -41,7 +33,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Two pages in one window: the one showing leads, the other fades */
   & .mk-list-anything-page {
     position: absolute;
     inset: 0;
@@ -50,8 +41,6 @@
     transition: opacity 0.15s ease;
   }
 
-  /* The incoming page leads and the outgoing one clears quickly, so the
-     window is never empty and the two never read as one for long */
   & .mk-list-anything-page[data-on] {
     opacity: 1;
     transition: opacity 0.2s ease;
@@ -61,10 +50,6 @@
     padding: 12px 12px 0;
   }
 
-  /* ── The orders table ─────────────────────────────────────────────── */
-
-  /* Wide, the rows fade out over the stage's foot, so the crop never leaves
-     a sliver of a row's thumbnail; the action bar sits outside the mask */
   & .mk-list-anything-table {
     mask-image: linear-gradient(to bottom, #000 330px, transparent 350px);
   }
@@ -106,7 +91,6 @@
     display: none;
   }
 
-  /* A selected row: the grid's muted wash and a primary rule at its start */
   & .mk-list-anything-row[data-picked] {
     background: color-mix(in oklab, var(--muted) 50%, transparent);
   }
@@ -155,7 +139,6 @@
     opacity: 0.8;
   }
 
-  /* The checkbox: an outlined square that fills and ticks */
   & .mk-list-anything-check {
     display: grid;
     flex: none;
@@ -193,7 +176,6 @@
     scale: 1;
   }
 
-  /* ── The action bar: fixed to the foot of the view, centered ──────── */
   & .mk-list-anything-bar {
     position: absolute;
     top: 312px;
@@ -300,7 +282,6 @@
     opacity: 0.7;
   }
 
-  /* ── The Add to List dialog ───────────────────────────────────────── */
   & .mk-list-anything-backdrop {
     position: absolute;
     inset: 0;
@@ -387,7 +368,6 @@
     line-height: 20px;
   }
 
-  /* The form under the header: the new List, the Lists, the footer */
   & .mk-list-anything-form {
     display: flex;
     flex-direction: column;
@@ -405,7 +385,6 @@
     line-height: 18px;
   }
 
-  /* The InputGroup: a rounded field with the Create button inside its end */
   & .mk-list-anything-input {
     display: flex;
     align-items: center;
@@ -435,7 +414,6 @@
     font-weight: 500;
   }
 
-  /* The Lists, one checkable line each */
   & .mk-list-anything-options {
     display: flex;
     flex-direction: column;
@@ -463,7 +441,6 @@
     color: var(--muted-foreground);
   }
 
-  /* The footer: a muted strip across the dialog's foot */
   & .mk-list-anything-dialog-foot {
     display: flex;
     justify-content: flex-end;
@@ -525,13 +502,11 @@
     color: var(--primary-foreground);
   }
 
-  /* Save waits for a List: the app's disabled default button */
   & .mk-list-anything-button[data-tone="primary"][data-off] {
     background: var(--muted);
     color: var(--muted-foreground);
   }
 
-  /* The label and the spinner share one cell, so the button keeps its size */
   & .mk-list-anything-button-label,
   & .mk-list-anything-button-spin {
     display: flex;
@@ -565,7 +540,6 @@
     translate: 0 0;
   }
 
-  /* ── The toast: top center of the view, sliding down from above ───── */
   & .mk-list-anything-toast {
     position: absolute;
     top: 16px;
@@ -630,9 +604,6 @@
     color: var(--muted-foreground);
   }
 
-  /* ── The List page ────────────────────────────────────────────────── */
-
-  /* The heading row: folder, title and count; the view toggle and actions */
   & .mk-list-anything-list-head {
     display: flex;
     align-items: center;
@@ -680,7 +651,6 @@
     gap: 8px;
   }
 
-  /* The segmented ToggleGroup: a muted track, the pressed item raised */
   & .mk-list-anything-segmented {
     display: flex;
     gap: 2px;
@@ -708,7 +678,6 @@
     background: var(--input);
   }
 
-  /* The Folder at 90px, its papers fanning in as the page opens */
   & .mk-list-anything-folder {
     position: relative;
     flex: none;
@@ -790,7 +759,6 @@
     box-shadow: var(--tile-shadow);
   }
 
-  /* The grid: four columns at the app's 200px minimum, 20px apart */
   & .mk-list-anything-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -858,7 +826,6 @@
     white-space: nowrap;
   }
 
-  /* A card's controls float over its photo's corner, under the pointer only */
   & .mk-list-anything-controls {
     position: absolute;
     z-index: 2;
@@ -898,7 +865,6 @@
     box-shadow: inset 0 0 0 1px #fff;
   }
 
-  /* The list view, for the phone column: one member per row */
   & .ss-stage[data-layout="compact"] .mk-list-anything-page[data-page="list"] {
     padding-top: 8px;
   }
@@ -959,8 +925,6 @@
     box-shadow: inset 0 0 0 1px var(--muted-foreground);
   }
 
-  /* The page arrives as the app draws it: the heading and members rise in,
-     the folder's papers fan out */
   & .mk-list-anything-page[data-page="list"][data-on] .mk-list-anything-heading,
   & .mk-list-anything-page[data-page="list"][data-on] > .mk-list-anything-list-title,
   & .mk-list-anything-page[data-page="list"][data-on] .mk-list-anything-card,
@@ -984,7 +948,6 @@
     animation-delay: 102ms;
   }
 
-  /* Where the pointer rests: empty table surface in the Items column */
   & .mk-list-anything-rest {
     position: absolute;
     top: 300px;

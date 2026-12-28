@@ -2,69 +2,71 @@ import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // Back panel geometry follows React Bits' Folder (flap mode, left tab) in a 200 x 160 box.
-const WIDTH = 200;
-const HEIGHT = 160;
-const TAB_HEIGHT = 15;
+const BACK_WIDTH = 200;
+const BACK_HEIGHT = 160;
 const CORNER = 13;
 const SHOULDER = 10;
-const TAB_X = 16;
-const TAB_WIDTH = 64;
+const SHOULDER_BEND = SHOULDER * 0.6;
+const TAB_HEIGHT = 15;
+const TAB_FOOT_LEFT = 16;
+const TAB_TOP_LEFT = TAB_FOOT_LEFT + SHOULDER;
+const TAB_TOP_RIGHT = 80;
+const TAB_FOOT_RIGHT = TAB_TOP_RIGHT + SHOULDER;
 
-const BACK_PATH = [
+const BACK_WITH_TAB = [
   `M 0 ${TAB_HEIGHT + CORNER}`,
   `Q 0 ${TAB_HEIGHT} ${CORNER} ${TAB_HEIGHT}`,
-  `L ${TAB_X} ${TAB_HEIGHT}`,
-  `C ${TAB_X + SHOULDER * 0.6} ${TAB_HEIGHT} ${TAB_X + SHOULDER * 0.4} 0 ${TAB_X + SHOULDER} 0`,
-  `L ${TAB_X + TAB_WIDTH} 0`,
-  `C ${TAB_X + TAB_WIDTH + SHOULDER * 0.6} 0 ${TAB_X + TAB_WIDTH + SHOULDER * 0.4} ${TAB_HEIGHT} ${TAB_X + TAB_WIDTH + SHOULDER} ${TAB_HEIGHT}`,
-  `L ${WIDTH - CORNER} ${TAB_HEIGHT}`,
-  `Q ${WIDTH} ${TAB_HEIGHT} ${WIDTH} ${TAB_HEIGHT + CORNER}`,
-  `L ${WIDTH} ${HEIGHT - CORNER}`,
-  `Q ${WIDTH} ${HEIGHT} ${WIDTH - CORNER} ${HEIGHT}`,
-  `L ${CORNER} ${HEIGHT}`,
-  `Q 0 ${HEIGHT} 0 ${HEIGHT - CORNER}`,
+  `L ${TAB_FOOT_LEFT} ${TAB_HEIGHT}`,
+  `C ${TAB_FOOT_LEFT + SHOULDER_BEND} ${TAB_HEIGHT} ${TAB_TOP_LEFT - SHOULDER_BEND} 0 ${TAB_TOP_LEFT} 0`,
+  `L ${TAB_TOP_RIGHT} 0`,
+  `C ${TAB_TOP_RIGHT + SHOULDER_BEND} 0 ${TAB_FOOT_RIGHT - SHOULDER_BEND} ${TAB_HEIGHT} ${TAB_FOOT_RIGHT} ${TAB_HEIGHT}`,
+  `L ${BACK_WIDTH - CORNER} ${TAB_HEIGHT}`,
+  `Q ${BACK_WIDTH} ${TAB_HEIGHT} ${BACK_WIDTH} ${TAB_HEIGHT + CORNER}`,
+  `L ${BACK_WIDTH} ${BACK_HEIGHT - CORNER}`,
+  `Q ${BACK_WIDTH} ${BACK_HEIGHT} ${BACK_WIDTH - CORNER} ${BACK_HEIGHT}`,
+  `L ${CORNER} ${BACK_HEIGHT}`,
+  `Q 0 ${BACK_HEIGHT} 0 ${BACK_HEIGHT - CORNER}`,
   "Z",
 ].join(" ");
 
 type PaperSlot = {
-  readonly x: number;
-  readonly y: number;
-  readonly r: number;
-  readonly arc: number;
+  readonly xCqw: number;
+  readonly yCqw: number;
+  readonly degrees: number;
+  readonly extraLiftCqw: number;
   readonly z: number;
 };
 
-// x and y are percents of the papers' box, r is degrees, arc is the extra rise when the folder opens.
 const PAPER_SLOTS = [
-  [{ x: 0, y: 0, r: -2, arc: 4, z: 1 }],
+  [{ xCqw: 0, yCqw: 0, degrees: -2, extraLiftCqw: 4, z: 1 }],
   [
-    { x: -12, y: 3, r: -7, arc: 1, z: 1 },
-    { x: 12, y: 1, r: 6, arc: 3, z: 2 },
+    { xCqw: -12, yCqw: 3, degrees: -7, extraLiftCqw: 1, z: 1 },
+    { xCqw: 12, yCqw: 1, degrees: 6, extraLiftCqw: 3, z: 2 },
   ],
   [
-    { x: -20, y: 5, r: -10, arc: 0, z: 1 },
-    { x: 20, y: 4, r: 9, arc: 0, z: 2 },
-    { x: 0, y: 0, r: 1, arc: 5, z: 3 },
+    { xCqw: -20, yCqw: 5, degrees: -10, extraLiftCqw: 0, z: 1 },
+    { xCqw: 20, yCqw: 4, degrees: 9, extraLiftCqw: 0, z: 2 },
+    { xCqw: 0, yCqw: 0, degrees: 1, extraLiftCqw: 5, z: 3 },
   ],
   [
-    { x: -24, y: 7, r: -12, arc: 0, z: 1 },
-    { x: 24, y: 6, r: 11, arc: 0, z: 2 },
-    { x: -8, y: 2, r: -4, arc: 4, z: 3 },
-    { x: 9, y: 0, r: 4, arc: 5, z: 4 },
+    { xCqw: -24, yCqw: 7, degrees: -12, extraLiftCqw: 0, z: 1 },
+    { xCqw: 24, yCqw: 6, degrees: 11, extraLiftCqw: 0, z: 2 },
+    { xCqw: -8, yCqw: 2, degrees: -4, extraLiftCqw: 4, z: 3 },
+    { xCqw: 9, yCqw: 0, degrees: 4, extraLiftCqw: 5, z: 4 },
   ],
 ] as const satisfies readonly (readonly PaperSlot[])[];
 
 const BLANK_SLOTS = [
-  { x: -8, y: 4, r: -6, arc: 2, z: 1 },
-  { x: 7, y: 0, r: 4, arc: 4, z: 2 },
+  { xCqw: -8, yCqw: 4, degrees: -6, extraLiftCqw: 2, z: 1 },
+  { xCqw: 7, yCqw: 0, degrees: 4, extraLiftCqw: 4, z: 2 },
 ] as const satisfies readonly PaperSlot[];
 
 function paperStyle(slot: PaperSlot, index: number): CSSProperties {
   return {
-    "--x": slot.x,
-    "--y": slot.y,
-    "--r": slot.r,
-    "--arc": slot.arc,
+    "--x": slot.xCqw,
+    "--y": slot.yCqw,
+    "--r": slot.degrees,
+    "--extra-lift": slot.extraLiftCqw,
     "--delay": `${index * 34}ms`,
     zIndex: slot.z,
   } as CSSProperties;
@@ -132,10 +134,10 @@ export function Folder({
       <svg
         aria-hidden="true"
         className="folder-back"
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        viewBox={`0 0 ${BACK_WIDTH} ${BACK_HEIGHT}`}
         preserveAspectRatio="none"
       >
-        <path d={BACK_PATH} />
+        <path d={BACK_WITH_TAB} />
       </svg>
       <span aria-hidden="true" className="folder-papers">
         <Papers images={images} />

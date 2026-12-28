@@ -32,8 +32,6 @@ export async function migrateReleasePrecision(sql: SQL): Promise<ReleasePrecisio
   if (state.hasPrecision) return { status: "already-migrated" };
 
   return sql.begin(async (tx) => {
-    // The DDL drizzle-kit emits for the two columns and checks, so the push that follows finds them
-    // as the schema declares them.
     await tx.unsafe(`ALTER TABLE "item_release" ADD COLUMN "date_precision" text`);
     await tx.unsafe(`UPDATE "item_release" SET date_precision = ${GUESSED_PRECISION_OF("date")}`);
     await tx.unsafe(`ALTER TABLE "item_release" ALTER COLUMN "date_precision" SET NOT NULL`);

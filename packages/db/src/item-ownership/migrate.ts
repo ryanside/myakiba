@@ -9,7 +9,6 @@ export type MigrationReport =
       readonly pairs: number;
       readonly copied: Counts<"items" | "entries" | "links" | "releases">;
       readonly foreignReleasesCleared: number;
-      /** Expected 0. The run counts them and leaves them; the owner guards reject them only on a later write. */
       readonly otherUsersListTargets: number;
       readonly repointed: Counts<
         "collection" | "wishlistItem" | "listMemberItem" | "listMemberOwner"
@@ -38,8 +37,6 @@ const LOCK_FAILURES: ReadonlySet<string | undefined> = new Set([
 ]);
 const REFERENCE_TABLES = ["collection", "wishlist_item", "list_member"] as const;
 
-// Retired in 0d74a0d1, each after the tables that reference it. main's database still has them, and
-// push cannot drop them without a prompt: it asks whether add_commit is one of them renamed.
 const RETIRED_TABLES = [
   "data_transfer_import_item",
   "data_transfer_import",
@@ -164,9 +161,7 @@ const STEPS = {
     }
   },
 
-  // Releases up to v0.7.0 have no Lists and no Wishlist. These are the columns this migration and
-  // the owner guards name; the push that follows adds the rest, which it does unasked on empty tables.
-  async createListTables(tx) {
+  async createListTablesForPushToComplete(tx) {
     await tx.unsafe(`
       CREATE TABLE IF NOT EXISTS list (id text PRIMARY KEY, user_id text NOT NULL);
       CREATE TABLE IF NOT EXISTS list_member (id text PRIMARY KEY, list_id text NOT NULL,
@@ -201,7 +196,7 @@ const STEPS = {
     }
     await tx.unsafe(`
       CREATE TEMP TABLE ownership_pair ON COMMIT DROP AS
-      SELECT r.user_id, r.item_id, ${copyId("item", "r.user_id", "r.item_id")} AS copy_id
+      SELECT r.user_id, r.item_id, ${repeatableCopyId("item", "r.user_id", "r.item_id")} AS copy_id
       FROM (
         SELECT user_id, item_id FROM collection
         UNION SELECT user_id, item_id FROM wishlist_item
@@ -237,7 +232,7 @@ const STEPS = {
   async copyEntries(tx, run) {
     await tx.unsafe(`
       CREATE TEMP TABLE ownership_entry_pair ON COMMIT DROP AS
-      SELECT DISTINCT p.user_id, l.entry_id, ${copyId("entry", "p.user_id", "l.entry_id")} AS copy_id
+      SELECT DISTINCT p.user_id, l.entry_id, ${repeatableCopyId("entry", "p.user_id", "l.entry_id")} AS copy_id
       FROM ownership_pair p JOIN entry_to_item l ON l.item_id = p.item_id;
       CREATE UNIQUE INDEX ON ownership_entry_pair (user_id, entry_id);
       ANALYZE ownership_entry_pair;
@@ -267,7 +262,7 @@ const STEPS = {
     await tx.unsafe(`
       CREATE TEMP TABLE ownership_release_pair ON COMMIT DROP AS
       SELECT p.user_id, r.item_id, r.id AS release_id, p.copy_id AS copy_item_id,
-        ${copyId("release", "p.user_id", "r.id::text")} AS copy_id
+        ${repeatableCopyId("release", "p.user_id", "r.id::text")} AS copy_id
       FROM ownership_pair p JOIN item_release r ON r.item_id = p.item_id;
       CREATE UNIQUE INDEX ON ownership_release_pair (user_id, release_id);
       ANALYZE ownership_release_pair;
@@ -366,12 +361,6 @@ const STEPS = {
   },
 } satisfies Record<string, (tx: SQL, run: Run) => Promise<void>>;
 
-/**
- * Gives every user their own copy of each pre-ownership Item they reference, with its Item
- * Releases, Item Entries and links, re-points their references to it, deletes every row without an
- * owner, and installs the owner guards. One transaction: a crash or a failed check leaves the database as it was. A fresh database
- * and a migrated one are left alone.
- */
 export async function migrateItemOwnership(
   sql: SQL,
   options: MigrationOptions = {},
@@ -455,10 +444,13 @@ async function runSteps(tx: SQL, options: MigrationOptions): Promise<Run> {
   return run;
 }
 
-// A hash of the owner and the original, so a run after a crash writes the ids a clean run would.
-// The owner's length comes first, so no two pairs hash the same text even when an id holds a colon.
-function copyId(kind: "item" | "entry" | "release", ownerId: string, originalId: string): string {
-  const text = `'${kind}:' || length(${ownerId}) || ':' || ${ownerId} || ':' || ${originalId}`;
+function repeatableCopyId(
+  kind: "item" | "entry" | "release",
+  ownerId: string,
+  originalId: string,
+): string {
+  const lengthPrefixedOwner = `length(${ownerId}) || ':' || ${ownerId}`;
+  const text = `'${kind}:' || ${lengthPrefixedOwner} || ':' || ${originalId}`;
   const hash = `encode(sha256(convert_to(${text}, 'UTF8')), 'hex')`;
   // A release id is a version 8 UUID, which `z.uuid()` accepts.
   if (kind === "release") {

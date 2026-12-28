@@ -16,7 +16,6 @@ afterEach(() => {
 test("a screen reader does not meet a demo's toast, which only plays a part", async () => {
   render(<DemoStage demo="pick" />);
   const toast = await screen.findByText("Added 1 to your collection");
-  // A demo that arrives early waits in a hidden box until its place is ready.
   await waitFor(() => expect(toast.closest("[hidden]")).toBeNull());
   expect(screen.queryAllByRole("status")).toHaveLength(0);
 });

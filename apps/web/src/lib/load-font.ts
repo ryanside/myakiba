@@ -1,19 +1,20 @@
-export async function loadFont(font: string): Promise<void> {
+export async function loadFontIfPossible(font: string): Promise<boolean> {
   try {
     await document.fonts.load(font);
+    return true;
   } catch {
-    // The text falls back to the next face in its stack.
+    return false;
   }
 }
 
-/** Asked for by its letters, the browser would also fetch the 130 KB file that has them among others. */
-export async function loadMarks(): Promise<void> {
+export async function loadMarksIfPossible(): Promise<boolean> {
   try {
     const faces = [...document.fonts].filter(({ unicodeRange }) =>
       /^U\+2C2\b/iu.test(unicodeRange),
     );
     await Promise.all(faces.map((face) => face.load()));
+    return true;
   } catch {
-    // The marks fall back to the next face in their stack.
+    return false;
   }
 }

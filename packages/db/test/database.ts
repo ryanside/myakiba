@@ -1,10 +1,11 @@
 import { afterAll, afterEach } from "bun:test";
 import { SQL } from "bun";
-import { MAIN_SCHEMA } from "./main-schema";
+import { PRE_OWNERSHIP_MAIN_SCHEMA } from "./main-schema";
 
-/** staging's schema before Items had owners: main's without the retired tables, with the Add commits. */
-const LEGACY_SCHEMA: readonly string[] = [
-  ...MAIN_SCHEMA.filter((statement) => !/"(sync_session|data_transfer_import)/.test(statement)),
+const PRE_OWNERSHIP_STAGING_SCHEMA: readonly string[] = [
+  ...PRE_OWNERSHIP_MAIN_SCHEMA.filter(
+    (statement) => !/"(sync_session|data_transfer_import)/.test(statement),
+  ),
   `ALTER TABLE "item" ADD COLUMN "content_label" text, ADD COLUMN "mfc_rating_id" integer`,
   `CREATE TABLE "add_commit" (
     "user_id" text NOT NULL,
@@ -17,16 +18,10 @@ const LEGACY_SCHEMA: readonly string[] = [
   `CREATE UNIQUE INDEX "add_commit_user_id_commit_id_idx" ON "add_commit" USING btree ("user_id","commit_id")`,
 ];
 
-// On a busy machine creating a database, or the checkpoint each DROP DATABASE waits for, takes seconds.
 export const DATABASE_HOOK_TIMEOUT = 60_000;
 
 type TestDatabase = { readonly name: string; readonly url: string; readonly sql: SQL };
 
-/**
- * Databases on the TEST_DATABASE_URL server. A database from `create` is dropped after the test
- * that made it, and a template after the file. Each DROP DATABASE waits for a checkpoint, which
- * grows with every database still on disk.
- */
 export function testDatabases() {
   const serverUrl = process.env.TEST_DATABASE_URL;
   if (!serverUrl) {
@@ -73,29 +68,20 @@ export function testDatabases() {
       open.push(database);
       return database;
     },
-    /**
-     * Postgres copies a template only while nothing is connected to it, so this closes it. It
-     * returns a copy of the database `fill` wrote: autovacuum analyzes a database by the changes
-     * it counted, and a copy starts with none, so the template keeps the catalog statistics `fill`
-     * saw and every database made from it plans a catalog read the same way.
-     */
     async legacyTemplate(
       fill: (sql: SQL) => Promise<void>,
-      schema: readonly string[] = LEGACY_SCHEMA,
+      schema: readonly string[] = PRE_OWNERSHIP_STAGING_SCHEMA,
     ): Promise<string> {
-      const filled = await createDatabase();
-      templates.push(filled.name);
+      const template = await createDatabase();
+      templates.push(template.name);
       try {
-        await filled.sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
-        for (const statement of schema) await filled.sql.unsafe(statement);
-        await fill(filled.sql);
+        await template.sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
+        for (const statement of schema) await template.sql.unsafe(statement);
+        await fill(template.sql);
       } finally {
-        await filled.sql.close();
+        await template.sql.close();
       }
-      const copy = await createDatabase(filled.name);
-      templates.push(copy.name);
-      await copy.sql.close();
-      return copy.name;
+      return template.name;
     },
   };
 }

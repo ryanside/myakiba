@@ -29,7 +29,6 @@ function refusalOf(html: string, item: ItemOnPage): CaptureRefusal | null {
   return envelope.ogImage.kind === "sfw_hidden" ? "sfw_hidden" : null;
 }
 
-/** One request, to the address that serves the picture for public and gated Items alike. No picture still picks. */
 async function fetchPicture(item: ItemOnPage, deps: CaptureDeps): Promise<PortPicture | null> {
   const failed = (cause: unknown) => new CapturePictureFailed({ mfcItemId: item.mfcItemId, cause });
   const read = await Result.tryPromise({
@@ -52,7 +51,6 @@ async function fetchPicture(item: ItemOnPage, deps: CaptureDeps): Promise<PortPi
   return null;
 }
 
-/** Runs only on a click: the page as it stands now, scrubbed, and its Item's picture. */
 export async function capturePage(
   doc: Document,
   item: ItemOnPage,

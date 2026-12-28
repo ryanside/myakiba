@@ -1,9 +1,5 @@
 import type { PositionOrderInput } from "./position-order";
 
-/**
- * The rows with the moved ones next to the anchor, or at an end when there is none. The moved rows
- * keep the order they had among themselves. Undefined when no row that stays is the anchor.
- */
 export function movedBeside<Row>(
   rows: readonly Row[],
   idOf: (row: Row) => string,

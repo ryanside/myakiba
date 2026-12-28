@@ -38,15 +38,14 @@ const app = new Elysia({ prefix: "/api" })
 
 const picture = (name: string) => `https://example.com/${name}.jpg`;
 
-/** Oldest first. The picture "f" is on the oldest item and on a newer one. */
-const PICTURES = ["f", "a", "b", "c", "f", "d", "e"];
+const PICTURES_OLDEST_FIRST = ["f", "a", "b", "c", "f", "d", "e"];
 
 beforeAll(async () => {
   await db
     .insert(authSchema.user)
     .values({ id: userId, name: "Viewer", email: "viewer@example.com", username: "viewer" });
   await db.insert(item).values(
-    PICTURES.map((name, index) => ({
+    PICTURES_OLDEST_FIRST.map((name, index) => ({
       id: `item-${index}`,
       ownerId: userId,
       externalId: index + 1,
@@ -66,7 +65,7 @@ beforeAll(async () => {
     releaseDate: "2026-06-15",
   });
   await db.insert(collection).values(
-    PICTURES.map((_, index) => ({
+    PICTURES_OLDEST_FIRST.map((_, index) => ({
       id: `c-${index}`,
       userId,
       itemId: `item-${index}`,

@@ -6,7 +6,6 @@ import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 
 type GoogleSignInProps = {
   readonly redirectTo: string;
-  /** What the toast says when Google sign-in fails without a reason of its own. */
   readonly failureTitle: string;
 };
 

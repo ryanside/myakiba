@@ -9,6 +9,8 @@ import { listMemberColumns } from "@/lib/trash/snapshot";
 
 const LIST_MEMBER_INSERT_CHUNK_SIZE = 5000;
 
+export const STAYS_UNDELETED = "key share";
+
 export function splitTargets(targets: readonly ListTarget[]) {
   return {
     itemIds: targets.flatMap((target) => (target.type === "item" ? [target.id] : [])),
@@ -55,8 +57,7 @@ export function lockListOrder(tx: Tx, userId: string) {
   return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`lists:${userId}`}, 0))`);
 }
 
-/** Locks the viewer's Lists in id order, answering whether the viewer owns every one. */
-export async function lockOwnedLists(tx: Tx, userId: string, listIds: readonly string[]) {
+async function lockOwnedLists(tx: Tx, userId: string, listIds: readonly string[]) {
   const owned = await tx
     .select({ id: list.id })
     .from(list)
@@ -66,12 +67,6 @@ export async function lockOwnedLists(tx: Tx, userId: string, listIds: readonly s
   return owned.length === listIds.length;
 }
 
-/**
- * Takes KEY SHARE on the viewer's targets, Items, then Orders, then Collection Items, each in id
- * order, the order an Item Refresh and a delete of them take, answering whether the viewer owns
- * every one. Inserting a List Member takes the same lock on its target, but in the order the
- * targets were sent.
- */
 async function lockOwnedTargets(
   tx: Tx,
   userId: string,
@@ -82,24 +77,44 @@ async function lockOwnedTargets(
     .from(item)
     .where(and(eq(item.ownerId, userId), inArray(item.id, itemIds)))
     .orderBy(asc(item.id))
-    .for("key share");
+    .for(STAYS_UNDELETED);
   const orderRows = await tx
     .select({ id: order.id })
     .from(order)
     .where(and(eq(order.userId, userId), inArray(order.id, orderIds)))
     .orderBy(asc(order.id))
-    .for("key share");
+    .for(STAYS_UNDELETED);
   const collectionRows = await tx
     .select({ id: collection.id })
     .from(collection)
     .where(and(eq(collection.userId, userId), inArray(collection.id, collectionIds)))
     .orderBy(asc(collection.id))
-    .for("key share");
+    .for(STAYS_UNDELETED);
   return (
     itemRows.length === itemIds.length &&
     orderRows.length === orderIds.length &&
     collectionRows.length === collectionIds.length
   );
+}
+
+export type LockedTargets = {
+  readonly userId: string;
+  readonly listIds: readonly string[];
+  readonly targets: readonly ListTarget[];
+};
+
+export async function lockListsAndTargets(
+  tx: Tx,
+  userId: string,
+  listIds: readonly string[],
+  targets: readonly ListTarget[],
+): Promise<Result<LockedTargets, ListOrSelectionNotFound>> {
+  const locked =
+    (await lockOwnedLists(tx, userId, listIds)) &&
+    (targets.length === 0 || (await lockOwnedTargets(tx, userId, splitTargets(targets))));
+  return locked
+    ? Result.ok({ userId, listIds, targets })
+    : Result.err(new ListOrSelectionNotFound());
 }
 
 /** One connection runs what it is sent in order, also the statements of one `Promise.all`. */
@@ -114,15 +129,8 @@ export function lockListMembers(tx: Tx, members: SQL | undefined) {
 
 export async function addListMembers(
   tx: Tx,
-  userId: string,
-  targets: readonly ListTarget[],
-  listIds: readonly string[],
-): Promise<Result<{ addedCount: number }, ListOrSelectionNotFound>> {
-  const ownsLists = await lockOwnedLists(tx, userId, listIds);
-  if (!ownsLists || !(await lockOwnedTargets(tx, userId, splitTargets(targets)))) {
-    return Result.err(new ListOrSelectionNotFound());
-  }
-
+  { userId, listIds, targets }: LockedTargets,
+): Promise<number> {
   const maxPositions = await tx
     .select({
       listId: listMember.listId,
@@ -155,5 +163,5 @@ export async function addListMembers(
       .returning({ id: listMember.id });
     addedCount += addedMembers.length;
   }
-  return Result.ok({ addedCount });
+  return addedCount;
 }

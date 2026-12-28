@@ -31,7 +31,6 @@ const app = new Elysia({ prefix: "/api" })
   .use(ordersRouter)
   .use(searchRouter);
 
-/** Each search with a text that holds it and one that only a wildcard would match. */
 const TEXTS = [
   ["100%", "Bape 100%", "Bape 1000 Yen"],
   ["MG_01", "MG_01", "MGX01"],

@@ -3,7 +3,7 @@ import { SQL } from "bun";
 import { DATABASE_HOOK_TIMEOUT, snapshot, testDatabases } from "../../test/database";
 import { PUSH_TIMEOUT, pushSchema } from "../../test/push";
 import { ownerGuardsInstalled, ownershipMismatches } from "../../test/ownership";
-import { OWNER_CHECKS, OWNER_MISMATCH, installOwnerGuards } from "./guards";
+import { OWNER_CHECKS, OWNER_MISMATCH_SQLSTATE, installOwnerGuards } from "./guards";
 import { migrateItemOwnership } from "./migrate";
 import { seedSharedItems } from "./seed";
 
@@ -18,7 +18,6 @@ const RELEASE_OF_U1 = "11111111-1111-4111-8111-111111111111";
 const OTHER_RELEASE_OF_U1 = "11111111-1111-4111-8111-222222222222";
 const RELEASE_OF_U2 = "22222222-2222-4222-8222-222222222222";
 
-/** The migrated seed with an Item, two releases and an Item Entry owned by u1, and the same for u2. */
 async function migrated() {
   const database = await databases.create(seeded);
   await migrateItemOwnership(database.sql);
@@ -33,7 +32,6 @@ async function migrated() {
   return database;
 }
 
-/** migrated() with an Order and a Collection Item each for u1 and u2, and for u1 a second of each and of the Item. */
 async function withTargets() {
   const database = await migrated();
   await database.sql.unsafe(`
@@ -59,7 +57,7 @@ async function outcome(write: Promise<unknown>): Promise<"written" | Check | str
       constraint?: string;
       message: string;
     };
-    if (errno === OWNER_MISMATCH && constraint !== undefined) {
+    if (errno === OWNER_MISMATCH_SQLSTATE && constraint !== undefined) {
       expect(message).toBe(OWNER_CHECKS[constraint as Check]);
       return constraint;
     }

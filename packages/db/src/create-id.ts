@@ -1,11 +1,11 @@
-// 32 characters, so a random byte lands on each equally often. The first 16 are letters.
-const CHARACTERS = "abcdefghijklmnopqrstuvwxyz234567";
+const LETTERS = "abcdefghijklmnop";
+const LETTERS_AND_DIGITS = `${LETTERS}qrstuvwxyz234567`;
 
-/** A random row id: 24 lowercase letters and digits, a letter first, as every stored id is. */
 export function createId(): string {
   let id = "";
   for (const byte of crypto.getRandomValues(new Uint8Array(24))) {
-    id += CHARACTERS.charAt(byte % (id === "" ? 16 : 32));
+    const characters = id === "" ? LETTERS : LETTERS_AND_DIGITS;
+    id += characters.charAt(byte % characters.length);
   }
   return id;
 }

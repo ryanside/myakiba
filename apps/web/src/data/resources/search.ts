@@ -43,14 +43,12 @@ export const searches = {
     keepPrevious: () => true,
     staleTime: 1000 * 60 * 5,
   }),
-  /** The viewer's most used Item Entries, which a Collection Item write can reorder. */
   suggestedEntries: rootedRead("entryUses", {
     key: () => ["entry-uses"] as const,
     load: getSuggestedEntries,
     staleTime: 1000 * 60 * 5,
     retry: false,
   }),
-  /** The move form's order picker. */
   orders: rootedInfiniteRead("orders", {
     key: (title: string) => ["orderIdsAndTitles", title] as const,
     loadPage: (title, offset) => searchOrders({ title, limit: ORDER_SEARCH_PAGE_SIZE, offset }),

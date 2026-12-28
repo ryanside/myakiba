@@ -12,6 +12,7 @@ import {
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
+import { waitUntilRemoved } from "../../../test/removed";
 import { CollectionPendingContext } from "./collection-pending-context";
 
 const realSearch = await import("@/queries/search");
@@ -107,13 +108,6 @@ const MENUS: readonly (readonly [string, () => ReactNode])[] = [
   ["a collection table row", RowActions],
 ];
 
-// A failed expect on an open popup hangs Bun while it prints the React-owned node.
-// An open dialog hides the page behind it, so the menu is looked up among hidden nodes too.
-const waitForNo = (role: "menu" | "dialog") =>
-  waitFor(() => {
-    if (screen.queryByRole(role, { hidden: true })) throw new Error(`${role} still open`);
-  });
-
 const ACTIONS = [
   { action: "Assign order", dialog: "Assign Order" },
   { action: "Add to List", dialog: "Add to List" },
@@ -147,10 +141,10 @@ for (const [name, Menu, { action, dialog }] of MENUS.flatMap((menu) =>
       .getQueryCache()
       .findAll({ queryKey: ["lists"], predicate: (query) => query.getObserversCount() > 0 });
     expect(listsRead.map(({ queryKey }) => queryKey)).toEqual([itemLists]);
-    await waitForNo("menu");
+    await waitUntilRemoved("menu");
 
     await user.keyboard("{Escape}");
-    await waitForNo("dialog");
+    await waitUntilRemoved("dialog");
     await waitFor(() => {
       if (document.activeElement !== trigger) throw new Error("focus did not return to the menu");
     });

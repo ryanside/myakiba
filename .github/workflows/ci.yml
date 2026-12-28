@@ -51,7 +51,6 @@ jobs:
 
   test-web:
     name: Test web ${{ matrix.shard }}
-    # The web and server tests finish sooner on GitHub's arm64 runners.
     runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
@@ -104,7 +103,6 @@ jobs:
 
   test-db:
     name: Test db
-    # The tests start many drizzle-kit processes, which GitHub's arm64 runners start faster.
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check out repository
@@ -216,9 +214,7 @@ jobs:
         if: steps.approval.outputs.compare == 'true'
         run: bun scripts/perf.ts ci .perf/base-checkout
 
-  # The main ruleset requires a check named Validate, so this job stands for the ones above.
-  # It runs even when one of them fails or is skipped, and passes only when all of them passed.
-  validate-gate:
+  ruleset-required-check:
     name: Validate
     needs: [validate, test-web, test-server, test-db, test-packages, test-tooling, api-performance]
     if: always()
@@ -231,8 +227,6 @@ jobs:
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
 
-  # Neither image job sets up a Buildx builder: it takes longer to start and hand over an image than
-  # its layer cache saves.
   build-db-push-image:
     name: Build db-push image
     runs-on: ubuntu-latest
@@ -268,7 +262,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      # The server smoke reads the required VITE_* names with bun.
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:

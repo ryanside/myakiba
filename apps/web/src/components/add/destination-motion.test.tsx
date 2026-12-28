@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
+import { forgetLastKeyPress } from "../../../test/key-press";
 import { Swap, useSlide, WORDS } from "./destination-motion";
 
 type Flight = {
@@ -9,7 +10,6 @@ type Flight = {
   cancelled: boolean;
 };
 
-/** An element whose top is the layout's until an animation holds it partway. */
 function placedElement() {
   const element = document.createElement("div");
   const parent = document.createElement("div");
@@ -52,6 +52,7 @@ const pressKey = () => window.dispatchEvent(new Event("keydown"));
 
 afterEach(() => {
   MotionGlobalConfig.skipAnimations = false;
+  forgetLastKeyPress();
 });
 
 test("the table slides by transform from where it was to its new place", () => {
@@ -78,7 +79,6 @@ test("a new choice mid-flight carries on from where the table has got to", () =>
   view.rerender({ change: "c" });
 
   expect(flights[0]?.cancelled).toBe(true);
-  // Held at 150 by the first flight, and the layout is now at 100.
   expect(flights[1]?.frames[0]).toEqual({ transform: "translateY(350px)" });
 });
 
@@ -140,7 +140,6 @@ test("nothing moves on first paint", () => {
   expect(screen.getByText("Collection").style.opacity).not.toBe("0");
 });
 
-// A key press counts for a moment after it, so these come after every test that needs a pointer's choice.
 test("a choice from the keyboard lands at once", () => {
   const { element, flights, moveTo } = placedElement();
   const view = slide(element);

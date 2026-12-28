@@ -21,7 +21,7 @@ import type { Origins } from "../lib/origins";
 import type { OwnedTab } from "../lib/owned-tab";
 import type { PickArea } from "../lib/picks";
 import { pictureToRead } from "../lib/picture";
-import { storedBytes } from "../lib/stored-bytes";
+import { approximateStoredBytes } from "../lib/stored-bytes";
 import type { Stored } from "../lib/stored-bytes";
 import type { Tab, TabsApi, WindowsApi } from "../lib/tabs";
 import type { Requester, RunKey, TabContext } from "../lib/queue";
@@ -40,7 +40,6 @@ const HOST_ORIGINS = new Set([ORIGINS.mfc, ORIGINS.mfcStatic]);
 
 const NORMAL: TabContext = { incognito: false, cookieStoreId: null };
 export const INCOGNITO: TabContext = { incognito: true, cookieStoreId: null };
-/** A second normal window, so a test can tell which window the extension focuses. */
 export const OTHER_WINDOW = 3;
 
 export function itemId(value: number): MfcItemId {
@@ -115,7 +114,6 @@ export async function advance(clock: FakeClock, ms: number): Promise<void> {
   await waited;
 }
 
-/** Each read and write takes a turn of the event loop, as storage.session does. */
 export function memoryValue<T>(initial: T): SessionValue<T> & { readonly peek: () => T } {
   let value = initial;
   const later = () =>
@@ -141,12 +139,6 @@ export async function ok<T, E>(pending: Promise<Result<T, E>>): Promise<T> {
   return result.unwrap();
 }
 
-/**
- * A `browser.storage` area. Each call takes a turn of the event loop, as the browser's do, and a write that would take
- * it over `quotaBytes`, counted as Chrome counts `storage.local`, rejects and keeps nothing, as Chrome's does. `refuse`
- * makes the next call of one kind reject and change nothing, as a browser that fails the call or a worker stopped
- * before it would.
- */
 export function fakeStorageArea(quotaBytes = Number.POSITIVE_INFINITY) {
   const items = new Map<string, Stored>();
   const refused = new Set<"set" | "remove">();
@@ -159,7 +151,7 @@ export function fakeStorageArea(quotaBytes = Number.POSITIVE_INFINITY) {
       setImmediate(resolve);
     });
   const size = (entries: Iterable<[string, Stored]>) =>
-    [...entries].reduce((sum, [key, value]) => sum + storedBytes(key, value), 0);
+    [...entries].reduce((sum, [key, value]) => sum + approximateStoredBytes(key, value), 0);
   const area: PickArea = {
     get: async (keys) => {
       await later();
@@ -190,7 +182,6 @@ export function fakeStorageArea(quotaBytes = Number.POSITIVE_INFINITY) {
     refuse: (op: "set" | "remove") => {
       refused.add(op);
     },
-    /** Fails every read from now on, as a damaged browser profile does. */
     breakReads: () => {
       readsFail = true;
     },
@@ -219,15 +210,10 @@ export type Load = {
   readonly url: string;
   readonly at: number;
   readonly byUser: boolean;
-  /** The page load a read in the tab belongs to, as one throttle turn. */
   readonly within?: Load;
   endedAt: number | null;
 };
 
-/**
- * Loads the extension started before every earlier load had ended `gapMs` ago. The user may load a page any time,
- * and a read may follow the page load it belongs to at once, when nothing else ended in between.
- */
 export function tooClose(loads: readonly Load[], gapMs: number) {
   const tooSoon: { readonly after: Load; readonly load: Load }[] = [];
   let latest: Load | null = null;
@@ -250,18 +236,13 @@ const WINDOWS = new Map([
   [OTHER_WINDOW, NORMAL],
 ]);
 
-/**
- * How a load shows before it commits. By default it commits at once. Chrome shows the old page as `url` and the new one as
- * `pendingUrl`. Firefox has no `pendingUrl`, so it shows only the old page, which is a blank one in a new tab. Firefox may
- * also call the tab complete, still on the old page, for a few polls before the load starts.
- */
-export type CommitStyle = "chrome" | "firefox" | "firefox-late";
+export type CommitStyle = "shows-pending-url" | "shows-old-url" | "completes-on-old-url-first";
 
 export const COMMIT_STYLES: readonly (readonly [string, CommitStyle | undefined])[] = [
   ["at once", undefined],
-  ["Chrome-style", "chrome"],
-  ["Firefox-style", "firefox"],
-  ["Firefox-style, complete before it starts", "firefox-late"],
+  ["Chrome-style", "shows-pending-url"],
+  ["Firefox-style", "shows-old-url"],
+  ["Firefox-style, complete before it starts", "completes-on-old-url-first"],
 ];
 
 const IDLE_POLLS = 3;
@@ -304,7 +285,8 @@ function fakeTabs(
   const shownByExtension: number[] = [];
   let nextId = 100;
   const showsPending =
-    options.deferNavigationCommit === undefined || options.deferNavigationCommit === "chrome";
+    options.deferNavigationCommit === undefined ||
+    options.deferNavigationCommit === "shows-pending-url";
 
   function status(tab: FakeTab): string {
     return clock.now() >= tab.completesAt ? "complete" : "loading";
@@ -322,7 +304,7 @@ function fakeTabs(
     const shown = style === undefined ? tab.url : tab.previousUrl;
     let shownTab: Tab = { ...seen(tab), status: loading ? "loading" : "complete" };
     if (readable(shown)) shownTab = { ...shownTab, url: shown, title: tab.title };
-    if (style === "chrome" && readable(tab.destination)) {
+    if (style === "shows-pending-url" && readable(tab.destination)) {
       shownTab = { ...shownTab, pendingUrl: tab.destination };
     }
     return shownTab;
@@ -333,8 +315,7 @@ function fakeTabs(
     return readable(tab.previousUrl) ? { ...idle, url: tab.previousUrl } : idle;
   }
 
-  /** Create and update answer before their load commits, even when the fake commits at once. */
-  function started(tab: FakeTab): Tab {
+  function viewBeforeCommit(tab: FakeTab): Tab {
     let answer: Tab = { ...seen(tab), status: "loading" };
     if (readable(tab.previousUrl)) answer = { ...answer, url: tab.previousUrl };
     if (showsPending && readable(tab.destination)) {
@@ -361,7 +342,6 @@ function fakeTabs(
     }
   }
 
-  /** A dropped load, such as a 204 or a download, ends on the page the tab showed before it. */
   function load(tab: FakeTab, url: string, loadMs: number, title = url, byUser = false): void {
     const previousUrl = status(tab) === "complete" ? tab.url : tab.previousUrl;
     stopLoading(tab.id);
@@ -374,7 +354,8 @@ function fakeTabs(
       url: dropped ? previousUrl : destination,
       title: dropped ? tab.title : title,
       completesAt: at + loadMs,
-      idlePolls: options.deferNavigationCommit === "firefox-late" && !byUser ? IDLE_POLLS : 0,
+      idlePolls:
+        options.deferNavigationCommit === "completes-on-old-url-first" && !byUser ? IDLE_POLLS : 0,
     });
     loads.push({ tabId: tab.id, url, at, byUser, endedAt: at + loadMs });
   }
@@ -417,7 +398,7 @@ function fakeTabs(
       const tab = add("about:blank", windowId, cookieStoreId);
       log.push(`create ${active ? "active" : "inactive"} ${url}`);
       load(tab, url, options.navigationMs());
-      const answer = started(tab);
+      const answer = viewBeforeCommit(tab);
       if (active) activate(tab.id);
       options.created(tab.id);
       return answer;
@@ -427,7 +408,7 @@ function fakeTabs(
       if (!tab) throw new Error(`No tab with id: ${tabId}`);
       if (active && dragged.size > 0) throw new Error(DRAGGING);
       if (url !== undefined) load(tab, url, options.navigationMs());
-      const answer = url === undefined ? view(tab) : started(tab);
+      const answer = url === undefined ? view(tab) : viewBeforeCommit(tab);
       log.push(`update ${tabId}${url === undefined ? "" : ` ${url}`}${active ? " active" : ""}`);
       if (active) {
         shownByExtension.push(tabId);
@@ -465,18 +446,15 @@ function fakeTabs(
       const tab = tabs.get(tabId);
       if (tab) Object.assign(tab, change);
     },
-    /** The user loads a page in the tab, for example when they solve a challenge. */
     navigate(tabId: number, change: { url?: string; title: string; loadMs?: number }): void {
       const tab = tabs.get(tabId);
       if (tab) load(tab, change.url ?? tab.url, change.loadMs ?? 0, change.title, true);
     },
     activate,
-    /** While the user drags a tab, Chrome refuses to close or focus any tab. */
     drag(tabId: number, dragging: boolean): void {
       if (dragging) dragged.add(tabId);
       else dragged.delete(tabId);
     },
-    /** Settles once the tab closes, which ends any script running in it. */
     closed(tabId: number): Promise<null> {
       const closing = removed.get(tabId) ?? Promise.withResolvers<null>();
       removed.set(tabId, closing);
@@ -503,7 +481,6 @@ export function itemPage(id: number, picture: "gated" | "public" | null = null):
   ].join("");
 }
 
-/** A signed-out page keeps MFC's guest menu through scrubbing; a signed-in menu is scrubbed empty. */
 export function notFoundPage(signedIn: boolean): string {
   const menu = signedIn
     ? '<div class="tbx-menu user-menu"></div>'
@@ -513,19 +490,16 @@ export function notFoundPage(signedIn: boolean): string {
 
 export const CHALLENGE_PAGE = "<html><head><title>Just a moment...</title></head></html>";
 
-/** The browser would not run the collector in the tab, as when it shows the browser's error page. */
 export function injectionFailed(tabId: number, message: string): PageAnswer {
   return Result.err(
     new CollectorInjectionFailed({ tabId, kind: "page", cause: new Error(message) }),
   );
 }
 
-/** The collector gave no valid answer, as when its script failed in the tab. */
 export function answerInvalid(tabId: number): PageAnswer {
   return Result.err(new CollectorAnswerInvalid({ tabId, kind: "page", issues: [] }));
 }
 
-/** The collector's own fetch of the item failed in the tab. */
 export function pageFetchFailed(id: MfcItemId, name: string, message: string): PageAnswer {
   return Result.err(new MfcPageFetchFailed({ mfcItemId: id, cause: { name, message } }));
 }
@@ -544,7 +518,6 @@ type CollectCall = PageRequest & {
 
 type Worker = { readonly fetcher: Fetcher; readonly stop: () => void };
 
-/** Once a worker is stopped, nothing it calls ever answers, as when the browser kills it. */
 function mortal(alive: () => boolean) {
   const never = new Promise<never>(() => {});
   return <Args extends unknown[], R>(call: (...args: Args) => Promise<R>) =>
@@ -565,17 +538,11 @@ function mortalValue<T>(value: SessionValue<T>, wrap: ReturnType<typeof mortal>)
   return { load: wrap(value.load), save: wrap(value.save) };
 }
 
-/**
- * What the collector's read answers for a picture: the picture, none, or how the read failed. A rejection is a fetch that
- * failed in the tab, which the collector answers as PictureFetchFailed, unless it is a Panic, which reaches the item as
- * the defect it is.
- */
 export type PictureAnswer =
   | PortPicture
   | null
   | Err<PortPicture | null, PictureFailure | CollectorFailure>;
 
-/** What the collector answers for a page: the page, or how it failed. A defect throws instead. */
 export type PageAnswer = CollectedPage | Err<CollectedPage, PageCollectFailure>;
 
 export function fakeExtension(options: {
@@ -594,9 +561,7 @@ export function fakeExtension(options: {
   readonly redirect?: (url: string) => string | undefined;
   readonly dropsNavigation?: (url: string) => boolean;
   readonly gatedPicture?: (url: string, signal: AbortSignal) => Promise<PictureAnswer>;
-  /** The collector's fetch in the picture tab. Aborting its signal stops it, as the stop injection does. */
   readonly publicPicture?: (url: URL, signal: AbortSignal) => Promise<PictureAnswer>;
-  /** Runs once the browser has answered a tabs or windows call, before the worker reads the answer. */
   readonly onTabsAnswer?: () => void;
 }) {
   const clock = options.clock ?? fakeClock();
@@ -659,11 +624,9 @@ export function fakeExtension(options: {
     }
   }
 
-  /** A picture read stopped before its script ran, as the background answers it. */
   const stoppedPictureRead = (tabId: number) =>
     Result.err(new CollectorInjectionFailed({ tabId, kind: "public-picture", cause: null }));
 
-  /** Stands in for the collector, which reads only the picture asked for. */
   async function readPublicPicture(tabId: number, requested: string, signal: AbortSignal) {
     if (signal.aborted) return stoppedPictureRead(tabId);
     const tab = tabs.get(tabId);
@@ -737,7 +700,6 @@ export function fakeExtension(options: {
 
   let worker = startWorker();
 
-  /** An item's result as the tests read it: ok with its page, or not with its wire code. */
   const asAnswered = (result: Result<ItemPage<PortPicture>, ItemFailure>) =>
     result.isOk()
       ? ({ ok: true, ...result.value } as const)
@@ -788,11 +750,10 @@ export function fakeExtension(options: {
         .filter((load) => onMfc(load.url))
         .toSorted((a, b) => a.at - b.at);
     },
-    /** The browser stops the worker and starts a new one, which resumes as the background does. */
     restart(): void {
       worker.stop();
       worker = startWorker();
-      worker.fetcher.resume();
+      worker.fetcher.closeLeftoverTabs();
     },
   };
 }

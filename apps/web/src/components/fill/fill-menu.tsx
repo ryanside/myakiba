@@ -3,6 +3,7 @@ import type { OrderStatus, Currency } from "@myakiba/contracts/shared/types";
 import type { Result } from "better-result";
 import { Fragment, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
+import { flushSync } from "react-dom";
 import { AmountInput, EnumSelect, LabeledField, TagsField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Rating } from "@/components/ui/rating";
-import { closesOnSuccess, StatusButton, useButtonStatus } from "@/components/ui/status-button";
+import { neverShowsSuccess, StatusButton, useButtonStatus } from "@/components/ui/status-button";
 import type { ButtonStatus } from "@/components/ui/status-button";
 import { SuggestionsHost } from "@/components/ui/suggest-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,7 +23,6 @@ import type { FillFieldId } from "@/lib/fill-fields";
 import { PreviousIcon } from "@/lib/icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-/** The one value a fill writes, as its editor holds it. */
 export type FillDraft = {
   readonly status: OrderStatus;
   readonly paid: boolean;
@@ -34,29 +34,24 @@ export type FillDraft = {
   readonly tags: readonly string[];
 };
 
-/** What one and several selected rows are called, as in "2 selected items". */
 export type FillNoun = { readonly one: string; readonly other: string };
 
 const selectedRows = (count: number, noun: FillNoun) =>
   `${count} selected ${count === 1 ? noun.one : noun.other}`;
 
-/** Selected rows of one kind, and how a fill of them starts, reads and writes. */
 export type FillGroup<Field extends FillFieldId> = {
   readonly key: string;
-  /** Titles the group's fields when another group also has a selection. */
   readonly heading: string;
   readonly noun: FillNoun;
   readonly count: number;
   readonly fields: readonly Field[];
   readonly seed: (field: Field) => FillDraft;
   readonly hint: (field: Field, draft: FillDraft) => string | null;
-  /** The write for this draft, or the sentence that says why it cannot be written. */
   readonly prepare: (
     field: Field,
     draft: FillDraft,
   ) => Result<{ readonly run: () => Saving }, string>;
   readonly pricePlaceholder: string;
-  /** Why no value can be written to these rows, such as a selection the server will not take. */
   readonly refusal?: string;
 };
 
@@ -89,7 +84,7 @@ function FillForm<Field extends FillFieldId>({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving || group.refusal !== undefined || prepared.isErr()) return;
-    const saved = await run(prepared.value.run, closesOnSuccess);
+    const saved = await run(prepared.value.run, neverShowsSuccess);
     if (saved.isErr()) return;
     onDone();
   };
@@ -280,7 +275,6 @@ function FillEditor({
   }
 }
 
-/** Fill all: choose a field, then write one value to every selected row. */
 export function FillMenu<Field extends FillFieldId>({
   groups,
   currency,
@@ -322,10 +316,8 @@ export function FillMenu<Field extends FillFieldId>({
               className="w-fit"
               disabled={status === "loading"}
               onClick={() => {
-                setChosen(null);
-                setTimeout(() => {
-                  document.querySelector<HTMLElement>("[data-fill-list] button:enabled")?.focus();
-                }, 50);
+                flushSync(() => setChosen(null));
+                document.querySelector<HTMLElement>("[data-fill-list] button:enabled")?.focus();
               }}
             >
               <HugeiconsIcon icon={PreviousIcon} data-icon="inline-start" aria-hidden="true" />
@@ -358,16 +350,12 @@ export function FillMenu<Field extends FillFieldId>({
                   className="justify-start font-normal"
                   disabled={selected === 0}
                   onClick={() => {
-                    setChosen({ group: key, field });
-                    // The button that held focus just left and the popup takes focus for a moment,
-                    // so the field it opened takes focus after that.
-                    setTimeout(() => {
-                      const target =
-                        document.querySelector<HTMLElement>(`[id="fill-${field}"]`) ??
-                        document.querySelector<HTMLElement>('[id="fill-back"]');
-                      target?.focus();
-                      if (target instanceof HTMLInputElement) target.select();
-                    }, 50);
+                    flushSync(() => setChosen({ group: key, field }));
+                    const target =
+                      document.querySelector<HTMLElement>(`[id="fill-${field}"]`) ??
+                      document.querySelector<HTMLElement>('[id="fill-back"]');
+                    target?.focus();
+                    if (target instanceof HTMLInputElement) target.select();
                   }}
                 >
                   {FILL_FIELD[field].label}

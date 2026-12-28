@@ -6,8 +6,8 @@ import { useForm } from "@tanstack/react-form";
 import { Button } from "@/components/ui/button";
 import {
   StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
+  neverShowsSuccess,
+  loadingWhileSubmitting,
   useButtonStatus,
 } from "@/components/ui/status-button";
 import {
@@ -147,9 +147,8 @@ function UnifiedItemMoveFormContent({
     onSubmit: async ({ value }) => {
       const moved = await run(
         () => onMoveToExisting(value.targetOrder.id, selectedItems.collectionIds, sourceOrderIds),
-        closesOnSuccess,
+        neverShowsSuccess,
       );
-      // A failed move already rolled back and said why, so the dialog stays open to retry.
       if (moved.isErr()) return;
       clearSelections?.();
       close();
@@ -332,7 +331,7 @@ function UnifiedItemMoveFormContent({
                 children={([canSubmit, isSubmitting]) => (
                   <StatusButton
                     type="submit"
-                    status={formSubmitStatus(buttonStatus, isSubmitting)}
+                    status={loadingWhileSubmitting(buttonStatus, isSubmitting)}
                     disabled={!canSubmit}
                     variant="default"
                   >
@@ -409,7 +408,7 @@ function NewOrderForm({
       ...feeDrafts(initial, currency),
     },
     onSubmit: async ({ value }) => {
-      const moved = await run(() => onMoveToNew(orderOf(value), collectionIds), closesOnSuccess);
+      const moved = await run(() => onMoveToNew(orderOf(value), collectionIds), neverShowsSuccess);
       if (moved.isErr()) return;
       clearSelections?.();
       close();
@@ -610,7 +609,7 @@ function NewOrderForm({
           children={([canSubmit, isSubmitting]) => (
             <StatusButton
               type="submit"
-              status={formSubmitStatus(buttonStatus, isSubmitting)}
+              status={loadingWhileSubmitting(buttonStatus, isSubmitting)}
               disabled={!canSubmit}
               variant="default"
             >

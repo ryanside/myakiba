@@ -10,7 +10,6 @@ export function easing(token: EaseToken): string | undefined {
   return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || undefined;
 }
 
-/** The same curve as the four points Motion takes. */
 export function motionEase(token: EaseToken) {
   const points = /^cubic-bezier\(([^,]+),([^,]+),([^,]+),([^)]+)\)$/.exec(easing(token) ?? "");
   return points
@@ -18,8 +17,7 @@ export function motionEase(token: EaseToken) {
     : undefined;
 }
 
-/** A change this soon after a key press is that key's doing. A held Space fires its click on release. */
-const KEY_WINDOW_MS = 500;
+const KEY_CAUSES_CHANGE_WITHIN_MS = 500;
 
 let lastKeyAt = Number.NEGATIVE_INFINITY;
 window.addEventListener(
@@ -30,8 +28,6 @@ window.addEventListener(
   { capture: true, passive: true },
 );
 
-/** A choice made from the keyboard stays instant. */
-export const keyJustPressed = () => performance.now() - lastKeyAt < KEY_WINDOW_MS;
+export const keyJustPressed = () => performance.now() - lastKeyAt < KEY_CAUSES_CHANGE_WITHIN_MS;
 
-/** Reduced motion, by the device or the app's switch, or a change made from the keyboard. */
 export const motionOff = () => MotionGlobalConfig.skipAnimations || keyJustPressed();

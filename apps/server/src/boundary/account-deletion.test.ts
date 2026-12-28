@@ -6,6 +6,7 @@ import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
+import { countingEval } from "../../test/redis-counter";
 
 const redisStore = new Map<string, string>();
 await mock.module("@myakiba/redis/client", () => ({
@@ -16,12 +17,7 @@ await mock.module("@myakiba/redis/client", () => ({
       return "OK";
     },
     del: async (key: string) => Number(redisStore.delete(key)),
-    // The auth package's only eval is its rate-limit counter script.
-    eval: async (_script: string, _keys: number, key: string) => {
-      const count = Number(redisStore.get(key) ?? 0) + 1;
-      redisStore.set(key, String(count));
-      return count;
-    },
+    eval: countingEval(redisStore),
   },
 }));
 initLogger({ enabled: false });
@@ -34,7 +30,6 @@ const app = new Elysia()
   .use(publicRoutes)
   .use(new Elysia({ prefix: "/api" }).use(collectionRouter));
 
-// Turnstile is the only service these requests reach outside the server, and it accepts every visitor.
 spyOn(globalThis, "fetch").mockImplementation(
   Object.assign(async () => Response.json({ success: true }), { preconnect: () => {} }),
 );
@@ -120,7 +115,6 @@ beforeEach(async () => {
   }
 });
 
-/** Deleting the user row fails once its cascade reaches the user's Collection Items. */
 async function whileDeletionFails(request: () => Promise<Response>) {
   await db.execute(`CREATE OR REPLACE FUNCTION fail_deletion() RETURNS trigger LANGUAGE plpgsql
     AS $$ BEGIN RAISE EXCEPTION 'the deletion fails partway'; END $$`);
@@ -131,7 +125,6 @@ async function whileDeletionFails(request: () => Promise<Response>) {
   return response;
 }
 
-/** The first statement of the request that waits for the lock is cancelled there. */
 async function whileCancelledAt(lock: string, request: () => Promise<Response>) {
   return db.transaction(async (tx) => {
     await tx.execute(lock);
@@ -149,7 +142,6 @@ async function whileCancelledAt(lock: string, request: () => Promise<Response>) 
   });
 }
 
-/** Deleting the user row waits for a locked Collection Item, and Postgres cancels it there. */
 const whileDeletionIsCancelled = (request: () => Promise<Response>) =>
   whileCancelledAt("SELECT id FROM collection FOR UPDATE", request);
 

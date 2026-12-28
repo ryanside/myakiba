@@ -59,9 +59,8 @@ export const Route = createFileRoute("/(app)/lists")({
   }),
 });
 
-// Firefox applies the @3xl gaps one style pass late, and the reduced-motion rule would animate the jump.
 const FOLDER_GRID_CLASS_NAME =
-  "-mt-6 grid grid-cols-2 gap-3 transition-none @3xl:grid-cols-3 @3xl:gap-x-6 @3xl:gap-y-0 @6xl:grid-cols-4";
+  "-mt-6 grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-x-6 @3xl:gap-y-0 @6xl:grid-cols-4";
 
 const FOLDER_DROP = {
   before: "inset-y-2 -left-[7px] w-0.5 @3xl:-left-[13px]",
@@ -299,7 +298,6 @@ function RouteComponent(): React.JSX.Element {
   const { createList, updateList, deleteLists, isDeleting } = useListMutations();
   const moveMutation = useMoveListsMutation();
   const handleMove = moveMutation.move;
-  // List detail shares this key and may store "gallery", which the index shows as its grid.
   const [storedViewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.lists);
   const viewMode: GridListViewMode = storedViewMode === "list" ? "list" : "grid";
   const { selectedIds, setSelection, deselect } = useSelection();

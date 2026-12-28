@@ -30,8 +30,6 @@ export async function migratePaid(sql: SQL): Promise<PaidMigrationReport> {
 }
 
 async function migrateTable(tx: SQL, table: Table): Promise<TableReport> {
-  // The same DDL drizzle-kit emits for `boolean("paid").notNull().default(false)`, so the push
-  // that follows finds the column as the schema declares it.
   await tx.unsafe(`ALTER TABLE "${table}" ADD COLUMN "paid" boolean DEFAULT false NOT NULL`);
   await tx.unsafe(`UPDATE "${table}" SET paid = status <> 'Ordered'`);
   const [converted] = await tx.unsafe<[{ rows: number }]>(`

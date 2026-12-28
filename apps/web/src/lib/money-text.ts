@@ -4,7 +4,6 @@ export interface MoneyStyle {
   readonly hasDecimals: boolean;
 }
 
-/** `inserted` takes the place of `shown` from `start` to `end`, where `shown` is what the field wrote. */
 interface TextEdit {
   readonly shown: string;
   readonly start: number;
@@ -13,12 +12,9 @@ interface TextEdit {
 }
 
 interface MoneyReading {
-  /** The amount as plain text such as `1234.5`, with every digit the field shows. */
   readonly amount: string;
-  /** How many characters of `amount` are before the caret. */
   readonly caret: number;
-  /** Whether the decimals start at a separator that a third digit would show to be grouping. */
-  readonly guessedDecimals: boolean;
+  readonly decimalsMayBeGrouping: boolean;
 }
 
 function amountCharacters(shown: string, { symbol, decimal }: MoneyStyle): string[] {
@@ -31,8 +27,7 @@ function amountCharacters(shown: string, { symbol, decimal }: MoneyStyle): strin
   });
 }
 
-/** Input methods write digits and separators in full width, and a dot as an ideographic full stop. */
-function halfWidth(text: string): string {
+function asciiDigitsAndSeparators(text: string): string {
   return text
     .replaceAll(/[\uFF0C\uFF0E\uFF10-\uFF19]/g, (character) => character.normalize("NFKC"))
     .replaceAll(/[。｡]/g, ".")
@@ -42,7 +37,6 @@ function halfWidth(text: string): string {
 const digitsOf = (text: string) => text.replaceAll(/\D/g, "");
 const hasWholeAmount = (text: string) => /[1-9]/.test(text);
 
-/** The first number in `text`, such as `1234.50` in `Rs.1,234.50 each`, to go after `before`. */
 function readNumber(text: string, before: string, { decimal, hasDecimals }: MoneyStyle): string {
   const withoutAbbreviations = text.replaceAll(/\p{L}[\p{L}/]*\./gu, " ");
   const found = /[.,]?\d+(?:[\s'’]\d{3}(?!\d)|[.,]\d+)*/.exec(withoutAbbreviations);
@@ -72,32 +66,32 @@ function toReading(
   before: string,
   after: string,
   { hasDecimals }: MoneyStyle,
-  guessedDecimals = false,
+  decimalsMayBeGrouping = false,
 ): MoneyReading {
   const amount = cutDecimals(before + after);
   const caret = cutDecimals(before).length;
-  if (amount === "." && !hasDecimals) return { amount: "", caret: 0, guessedDecimals };
-  if (amount.startsWith(".")) return { amount: `0${amount}`, caret: caret + 1, guessedDecimals };
-  // Zeros after the caret stay, so a digit can take the place of the 1 in 1,000.
-  const spareZeros = Math.min(caret, /^0*(?=\d)/.exec(amount)?.[0].length ?? 0);
-  return { amount: amount.slice(spareZeros), caret: caret - spareZeros, guessedDecimals };
+  if (amount === "." && !hasDecimals) return { amount: "", caret: 0, decimalsMayBeGrouping };
+  if (amount.startsWith("."))
+    return { amount: `0${amount}`, caret: caret + 1, decimalsMayBeGrouping };
+  const leadingZerosBeforeCaret = Math.min(caret, /^0*(?=\d)/.exec(amount)?.[0].length ?? 0);
+  return {
+    amount: amount.slice(leadingZerosBeforeCaret),
+    caret: caret - leadingZerosBeforeCaret,
+    decimalsMayBeGrouping,
+  };
 }
 
-export type MoneyEdit = TextEdit & Pick<MoneyReading, "guessedDecimals">;
+export type MoneyEdit = TextEdit & Pick<MoneyReading, "decimalsMayBeGrouping">;
 
-/**
- * The amount a money field holds after an edit. In the text the field wrote, separators mean what
- * its currency's locale says. Only what the user inserted can be ambiguous.
- */
 export function readMoneyEdit(
-  { shown, start, end, inserted, guessedDecimals }: MoneyEdit,
+  { shown, start, end, inserted, decimalsMayBeGrouping }: MoneyEdit,
   style: MoneyStyle,
 ): MoneyReading {
   const characters = amountCharacters(shown, style);
   const before = characters.slice(0, start).join("");
   const after = characters.slice(end).join("");
-  const text = halfWidth(inserted);
-  const isGuess = guessedDecimals && start === end && before.includes(".");
+  const text = asciiDigitsAndSeparators(inserted);
+  const isGuess = decimalsMayBeGrouping && start === end && before.includes(".");
   const [, numberText = text, separator] = /^(.*\d)?([.,])$/s.exec(text.trimEnd()) ?? [];
   const number = readNumber(numberText, before, style);
   const grouped = (isGuess ? before.replace(".", "") : before) + number;
@@ -107,10 +101,14 @@ export function readMoneyEdit(
     if (!isOwn && !style.hasDecimals) return toReading(before + number, after, style);
     if (after.startsWith(".")) return toReading(`${before + number}.`, after.slice(1), style);
     if ((grouped + after).includes(".")) return toReading(before + number, after, style);
-    // English text groups with commas, so a typed comma may group even where it starts the decimals.
-    const isCertain = isOwn && separator === "." && style.hasDecimals;
-    if (!isCertain && after.length >= 3) return toReading(grouped, after, style);
-    return toReading(`${grouped}.`, after, style, !isCertain && hasWholeAmount(grouped));
+    const separatorMustBeDecimal = isOwn && separator === "." && style.hasDecimals;
+    if (!separatorMustBeDecimal && after.length >= 3) return toReading(grouped, after, style);
+    return toReading(
+      `${grouped}.`,
+      after,
+      style,
+      !separatorMustBeDecimal && hasWholeAmount(grouped),
+    );
   }
 
   if (!isGuess || number === "") return toReading(before + number, after, style);
@@ -121,7 +119,7 @@ export function readMoneyEdit(
 }
 
 export function readMoneyText(text: string, style: MoneyStyle): string {
-  const edit = { shown: "", start: 0, end: 0, inserted: text, guessedDecimals: false };
+  const edit = { shown: "", start: 0, end: 0, inserted: text, decimalsMayBeGrouping: false };
   return readMoneyEdit(edit, style).amount;
 }
 
@@ -131,7 +129,6 @@ function commonLength(limit: number, isSame: (index: number) => boolean): number
   return length;
 }
 
-/** What the browser changed to turn `shown` into `text`, leaving the caret at `caret`. */
 export function editBetween(shown: string, text: string, caret: number): TextEdit {
   const kept = commonLength(
     Math.min(shown.length, text.length - caret),
@@ -149,7 +146,6 @@ export function editBetween(shown: string, text: string, caret: number): TextEdi
   };
 }
 
-/** Where the caret goes in `shown` to have `count` characters of its amount before it. */
 export function caretInShown(shown: string, count: number, style: MoneyStyle): number {
   const places = amountCharacters(shown, style).flatMap((character, index) =>
     character === "" ? [] : [index],

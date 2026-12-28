@@ -4,10 +4,6 @@ import { Glob } from "bun";
 import { parseSync, Visitor } from "oxc-parser";
 import type { CallExpression, Directive, Statement } from "oxc-parser";
 
-// A web write handler resolves a Result and never rejects. A caller that awaits one, drops the
-// Result and then does more (closes a dialog, clears a selection, navigates) does that even after
-// the write failed. This finds those statements by the handlers' names, since nothing here has
-// the types.
 const WRITE =
   /^(?:on[A-Z]\w*|callbackFn|run|move|send|handle(?!Submit$)[A-Z]\w*|(?:create|update|delete|remove|add)[A-Z]\w*)$/u;
 
@@ -22,7 +18,6 @@ function calleeName({ callee }: CallExpression): string | undefined {
   return undefined;
 }
 
-/** Each `await write(…);` in `text` whose Result is dropped before another statement runs. */
 function discardedSaves(file: string, text: string): string[] {
   const hits: string[] = [];
   const check = (statements: readonly (Directive | Statement)[]) => {

@@ -31,7 +31,6 @@ async function rejectionOf(load: () => Promise<object>): Promise<Error> {
   throw new Error("the load did not reject with an Error");
 }
 
-/** The failure keeps the server's answer for diagnosis, apart from the text a user sees. */
 function expectDiagnostic(error: Error, status: number) {
   expect(error).toMatchObject({ status, body: "Server detail" });
 }

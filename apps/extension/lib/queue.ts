@@ -10,7 +10,6 @@ import { Result } from "better-result";
 
 export type RunKey = string & { readonly __brand: "RunKey" };
 
-/** The cookie jar a tab browses with. MFC tabs are only borrowed or opened in the requester's. */
 export type TabContext = { readonly incognito: boolean; readonly cookieStoreId: string | null };
 
 export type Requester = { readonly tabId: number; readonly context: TabContext };
@@ -23,10 +22,7 @@ type Run = {
   readonly waitingFor: readonly MfcItemId[];
 };
 
-type QueueMode =
-  | { readonly kind: "running" }
-  /** MFC limited the queue in a row or for long, so new runs fail with rate_limited until then. */
-  | { readonly kind: "halted"; readonly until: number };
+type QueueMode = { readonly kind: "running" } | { readonly kind: "halted"; readonly until: number };
 
 export type QueueState = {
   readonly mode: QueueMode;
@@ -37,14 +33,11 @@ export type QueueState = {
 
 export type ItemPage = FetchedPage<PortPicture>;
 
-/** What one attempt at an item means for the runs that wait for it. */
 export type ItemOutcome =
   | { readonly kind: "page"; readonly page: ItemPage }
   | { readonly kind: "failed"; readonly code: ItemFetchErrorCode }
-  /** MFC limited the item, which is tried again once the pause has passed. */
   | { readonly kind: "backing_off"; readonly until: number }
   | { readonly kind: "halted"; readonly until: number }
-  /** Fails the runs open now, so none of them asks the user again. A later run may. */
   | { readonly kind: "challenge_unsolved" };
 
 export type QueueAction =

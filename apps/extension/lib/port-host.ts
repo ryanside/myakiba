@@ -24,16 +24,13 @@ export type BridgePort = {
   readonly onDisconnect: { readonly addListener: (listener: () => void) => void };
 };
 
-/** The extension's script in the top frame of a page on `origin`, in a tab of known browsing context, or null. */
 export function trustedRequester(
   sender: PortSender | undefined,
   expected: { readonly extensionId: string; readonly origin: string },
 ): Requester | null {
   if (sender?.id !== expected.extensionId || sender.frameId !== 0) return null;
-  // Firefox gives no sender.origin.
-  const origin = sender.origin ?? URL.parse(sender.url ?? "")?.origin;
   const tab = sender.tab;
-  if (origin !== expected.origin || tab?.id === undefined || tab.incognito === undefined) {
+  if (sender.origin !== expected.origin || tab?.id === undefined || tab.incognito === undefined) {
     return null;
   }
   return {
@@ -51,7 +48,7 @@ function toPort(event: RunEvent<PortPicture>): PortEvent["event"] {
 export function servePort(
   port: BridgePort,
   fetcher: Pick<Fetcher, "submit" | "cancel">,
-  picks: Pick<Picks, "read" | "settle">,
+  picks: Pick<Picks, "read" | "removeCaptures">,
   expected: { readonly extensionId: string; readonly webOrigin: string },
 ): void {
   const { extensionId, webOrigin: origin } = expected;
@@ -78,9 +75,8 @@ export function servePort(
     answer({ requestId, event: { type: "picks", picks: read.value } });
   };
 
-  /** Deletes the captures the page saved or discarded. A delete that fails keeps them, so the page meets them again. */
   const forget = async (requestId: string, captureIds: readonly string[]): Promise<void> => {
-    const removed = await picks.settle(requester.context, captureIds);
+    const removed = await picks.removeCaptures(requester.context, captureIds);
     if (removed.isErr()) console.warn(`${removed.error._tag}: ${removed.error.message}`);
     answer({
       requestId,

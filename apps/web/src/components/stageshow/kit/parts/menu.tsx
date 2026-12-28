@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import "./menu.css";
 
-/** A menu: rows for a Popover. `targets` names each item for the cursor; an item highlights while the cursor is over it, as a real menu does. */
 export function Menu({
   items,
   targets,

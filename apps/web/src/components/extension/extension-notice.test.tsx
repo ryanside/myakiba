@@ -9,6 +9,7 @@ import {
   browseWith,
 } from "../../../test/extension-browser";
 import { elapse, stopFakeTime } from "../../../test/fake-time";
+import { stubLoadedFonts } from "../../../test/stage";
 import type { SupportedBrowser } from "../../../test/extension-browser";
 
 const {
@@ -204,11 +205,7 @@ test("the FAQ links both stores once both list the extension", async () => {
   );
 });
 
-// How it works plays a demo that waits on the page's fonts, which happy-dom does not have.
-Object.defineProperty(document, "fonts", {
-  configurable: true,
-  value: { status: "loaded", ready: Promise.resolve() },
-});
+stubLoadedFonts();
 
 function installStep() {
   render(<HowItWorks />);

@@ -1,7 +1,6 @@
 import type { MfcPageProblem } from "@myakiba/mfc/parse";
 import { Failure } from "@/domain/failure";
 
-/** What the client is told about each page the server cannot ingest. */
 const PROBLEM_MESSAGE = {
   challenge: "MyFigureCollection showed a security check instead of the item",
   not_found: "MyFigureCollection did not show this item",
@@ -14,7 +13,6 @@ const PROBLEM_MESSAGE = {
   too_large: "The page is larger than any MyFigureCollection item page",
 } as const satisfies Record<MfcPageProblem["kind"], string>;
 
-/** An uploaded MFC item page the server cannot ingest, answered as a 400 that names why. */
 export class MfcPageRejected extends Failure(
   "MfcPageRejected",
   "bad_request",

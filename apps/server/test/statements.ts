@@ -5,11 +5,10 @@ import type { createTestDatabase } from "./database";
 type Prepared = { execute: <T>(...values: never[]) => Promise<T> };
 type Prepare = (this: PgSession, query: Query, ...rest: never[]) => Prepared;
 
-/**
- * Records each statement a route runs, in order, until the list is emptied. Call it before the
- * routers load, because they prepare some of theirs then.
- */
-export function recordStatements(db: Awaited<ReturnType<typeof createTestDatabase>>): Query[] {
+export async function recordStatements<Routers>(
+  db: Awaited<ReturnType<typeof createTestDatabase>>,
+  importRouters: () => Promise<Routers>,
+): Promise<{ readonly statements: Query[]; readonly routers: Routers }> {
   const statements: Query[] = [];
   const sessions: { prepareQuery: Prepare } = Object.getPrototypeOf(db._.session);
   const prepareQuery = sessions.prepareQuery;
@@ -22,5 +21,5 @@ export function recordStatements(db: Awaited<ReturnType<typeof createTestDatabas
     };
     return prepared;
   };
-  return statements;
+  return { statements, routers: await importRouters() };
 }

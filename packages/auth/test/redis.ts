@@ -4,7 +4,6 @@ process.env.REDIS_HOST = "127.0.0.1";
 process.env.REDIS_PORT = "1";
 process.env.DATABASE_URL = "postgres://unused@127.0.0.1:1/unused";
 
-/** What the Redis that auth talks to holds. Import this file before `../src/server`. */
 export const storage = new Map<string, string>();
 
 await mock.module("@myakiba/redis/client", () => ({

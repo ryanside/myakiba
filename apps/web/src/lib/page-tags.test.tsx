@@ -1,8 +1,9 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
 import { routerOptions } from "@/router-options";
+import { mockViteOnlyChangelog } from "../../test/changelog";
 
 const ENTRY = {
   slug: "new-orders-page",
@@ -11,12 +12,7 @@ const ENTRY = {
   summary: "Orders load as you scroll.",
   cover: { src: "/orders-light.webp", alt: "The Orders page" },
 };
-// Vite collects the changelog's files, which Bun cannot do.
-await mock.module("@/lib/changelog", () => ({
-  changelogEntries: [ENTRY],
-  formatChangelogDate: String,
-  loadChangelogEntry: () => ({ Content: () => null, metadata: ENTRY }),
-}));
+await mockViteOnlyChangelog([ENTRY]);
 
 const { Route: rootRoute } = await import("@/routes/__root");
 const { Route: homeRoute } = await import("@/routes/index");
@@ -35,7 +31,6 @@ const routeTree: AnyRoute = rootRoute.addChildren([
 
 const textOf = (file: string) => Bun.file(new URL(`../../${file}`, import.meta.url)).text();
 const [page, prerender] = await Promise.all([textOf("index.html"), textOf("scripts/prerender.ts")]);
-/** The tags that the build adds to the homepage's own file. */
 const homeTags = [...prerender.matchAll(/'(<(?:meta|link) [^']*)'/gu)];
 
 const TAGS = "title, meta, link";
@@ -43,7 +38,6 @@ const clear = () => {
   for (const tag of document.head.querySelectorAll(TAGS)) tag.remove();
 };
 
-/** Puts the tags in place that the server sends for `path`. */
 function receive(path: string) {
   const { head } = new DOMParser().parseFromString(page, "text/html");
   if (path === "/") for (const [, tag = ""] of homeTags) head.insertAdjacentHTML("beforeend", tag);
@@ -69,7 +63,6 @@ async function open(path: string): Promise<AnyRouter> {
   return router;
 }
 
-/** What a crawler reads: the page's title, and every other tag that has a kind. */
 const read = () => [
   document.head.querySelector("title")?.textContent,
   ...[...document.head.querySelectorAll("[name], [property], [rel]")]

@@ -52,7 +52,6 @@ export function layPrice(
   edits.push(edit);
   return {
     before,
-    /** The price to go back to, or undefined when a newer edit covers this one. */
     takeOff: (): number | undefined => {
       const place = edits.indexOf(edit);
       const cover = edits.slice(place + 1).find((other) => other.id === id);

@@ -58,9 +58,7 @@ const totalOf = ({ items, fees }: KanbanOrder): number =>
   items.reduce((sum, item) => sum + item.cents, fees);
 
 function columnsAt(now: Date): readonly KanbanColumn[] {
-  /** A day in the month `offset` months from now. */
   const on = (offset: number, day: number) => setDate(addMonths(startOfMonth(now), offset), day);
-  /** A day this month, `days` before today but never before the month began. */
   const recent = (days: number) => max([startOfMonth(now), subDays(now, days)]);
   const none = { release: null, ordered: null, payment: null, shipped: null, collected: null };
 
@@ -144,7 +142,6 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
   ];
 }
 
-/** The card's Paid checkbox, as PaidCheckbox draws it. */
 function PaidBox({ paid }: { readonly paid: boolean }) {
   return (
     <span

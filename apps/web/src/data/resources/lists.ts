@@ -68,10 +68,6 @@ export const lists = {
     load: getListOptionsForTargets,
     staleTime: 30_000,
   }),
-  /**
-   * The Lists line's own targetOptions. It never retries, so a deleted Order's 404 does not
-   * hold up the delete, and the Add to List dialog keeps its retries.
-   */
   holding: rootedRead("lists", {
     key: (targets: readonly ListTarget[]) =>
       ["lists", "target-options", "holding", targets] as const,
@@ -95,7 +91,6 @@ export function orderListTargets(orderId: string): ListTarget[] {
   return [{ type: "order", id: orderId }];
 }
 
-/** One options read takes at most MAX_LIST_BATCH_SIZE targets. */
 export function listTargetBatches(targets: readonly ListTarget[]): ListTarget[][] {
   const batches: ListTarget[][] = [];
   for (let start = 0; start < targets.length; start += MAX_LIST_BATCH_SIZE) {
@@ -104,7 +99,6 @@ export function listTargetBatches(targets: readonly ListTarget[]): ListTarget[][
   return batches;
 }
 
-/** memberCount counts only the asked targets, not the whole List. */
 export function listsHolding<List extends { readonly id: string; readonly memberCount: number }>(
   answers: readonly { readonly lists: readonly List[] }[],
 ): List[] {
@@ -159,7 +153,6 @@ export const createListCommand = defineCommand({
   failureToast: () => ({ title: "Failed to create list" }),
 });
 
-/** For a form that shows its own error. */
 export const createListQuietlyCommand = defineCommand(createListSpec);
 
 export const updateListCommand = defineCommand({
@@ -189,7 +182,6 @@ export const deleteListsCommand = defineCommand({
   failureToast: (listIds) => ({
     title: `Failed to delete ${listIds.length === 1 ? "List" : "Lists"}`,
   }),
-  // Another tab may have deleted a ticked List, and the read takes its tick.
   failed: (queryClient) => {
     void invalidate(queryClient, overview);
   },
@@ -248,11 +240,7 @@ function withoutMembers(list: MemberPages, memberIds: ReadonlySet<string>): Memb
   };
 }
 
-/**
- * The List without the rows whose removal is still out. The cache keeps them until the server
- * confirms, so a failed removal shows its rows again where the List has them.
- */
-export function useWaitingRemovals(
+export function useListWithoutWaitingRemovals(
   listId: string,
   list: MemberPages | undefined,
 ): MemberPages | undefined {
@@ -281,7 +269,6 @@ export const removeListMembersCommand = defineCommand({
     ),
   sentOnce: offersUndo(listMembersRemoved),
   failureToast: () => ({ title: "Failed to remove from List" }),
-  // Another tab may have removed a ticked List Member, and the read takes its tick.
   failed: (queryClient, { listId }) => {
     void invalidate(queryClient, { queryKey: membersKey(listId), exact: true });
   },

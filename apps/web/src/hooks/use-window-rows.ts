@@ -217,14 +217,10 @@ export function useWindowRows({
     if (showsRows) placeRef.current?.hold(() => goToPlace());
   });
 
-  /**
-   * The height of the unmounted rows before `item`. Rows next to each other have none by their
-   * index, since their sums can differ by a rounding error, and CSS drops a height below 0.
-   */
   const spaceBefore = (item: VirtualItem, before: VirtualItem | undefined): number => {
-    // In WebKit the library can hold the rows back while a wheel turns, past the top of the list.
     if (before === undefined) return Math.max(0, item.start - scrollMargin);
-    return item.index === before.index + 1 ? 0 : item.start - before.end;
+    const isNextRow = item.index === before.index + 1;
+    return isNextRow ? 0 : item.start - before.end;
   };
   const rows = mounted.map((item, position) => ({
     key: String(item.key),

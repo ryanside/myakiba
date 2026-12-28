@@ -46,7 +46,6 @@ function renderSearch() {
 
 const searchButton = () => screen.getByRole("button", { name: "Search myakiba" });
 
-/** Holds every search answer until the returned function runs. */
 function holdSearches() {
   const release: (() => void)[] = [];
   const { search } = server;

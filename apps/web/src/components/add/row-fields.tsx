@@ -29,7 +29,6 @@ export type FieldId = Exclude<FillFieldId, "status" | "paid">;
 export type Field = {
   readonly id: FieldId;
   readonly label: string;
-  /** Which destinations this field means anything for. Null is "nothing chosen yet". */
   readonly kinds: readonly DestinationForm["kind"][];
 };
 
@@ -58,26 +57,19 @@ export const FIELD = {
   notes: fillable("notes", OWNED),
 } satisfies Record<FieldId, Field>;
 
-/** Every field a destination allows, in the order Fill all lists them. */
 export function fieldsFor(kind: DestinationForm["kind"]): readonly Field[] {
   const all: readonly Field[] = Object.values(FIELD);
   return all.filter((field) => field.kinds.includes(kind));
 }
 
 export const THUMBNAIL = "size-8 shrink-0 rounded-md";
-/** Spans the table's frame, whatever it scrolled to. */
 export const FRAME_WIDTH = "sticky start-0 w-[100cqw]";
-/** An Item's title and MFC number, which every other kind of row matches so none moves its rows. */
 export const ROW_CONTENT = "min-h-[37px]";
 
-// Reads and edits as the Collection grid's Price and Count cells do: plain text, a surface on hover,
-// the grid's editor while typing. It stays an input throughout, so the table's keys and an issue's
-// focus always find it. A touch screen has no hover, so there it always shows its edge.
 const INLINE_CELL = `${CELL_TRIGGER_CLASS_NAME} h-8 cursor-text border-transparent bg-transparent font-medium text-ellipsis text-foreground placeholder:text-foreground hover:bg-muted focus-visible:border-transparent focus-visible:bg-muted focus-visible:font-normal focus-visible:ring-1 focus-visible:ring-ring dark:bg-transparent dark:hover:bg-muted/50 dark:focus-visible:bg-muted [@media(hover:none)]:border-input`;
 
 const selectAll = (event: FocusEvent<HTMLInputElement>) => event.currentTarget.select();
 
-/** A named run of fields, for the Order section and the open row. The name is for screen readers. */
 export function FieldGroup({
   title,
   className,
@@ -101,12 +93,10 @@ export function FieldGroup({
 const fieldId = (field: FieldId, itemId: string) =>
   field === "price" ? priceFieldId(itemId) : `add-${field}-${itemId}`;
 
-/** What a blank Price saves, or null until the release it comes from has loaded. */
 function blankPrice(release: RowRelease, currency: AddController["currency"]): number | null {
   return release === undefined ? null : releasePriceDefault(release, currency);
 }
 
-/** What a row's Price will save, or null when it is not known yet or its text cannot be read. */
 export function plannedPrice(
   row: DraftRow,
   release: RowRelease,
@@ -118,7 +108,6 @@ export function plannedPrice(
   return parsed.isOk() ? parsed.value : null;
 }
 
-/** A release in another currency saves nothing, so it reads as no price. */
 function pricePlaceholder(saved: number | null, currency: AddController["currency"]) {
   if (saved === null) return "—";
   return saved === 0
@@ -153,10 +142,6 @@ export function hasOwnValue(row: DraftRow, field: FieldId): boolean {
   }
 }
 
-/**
- * One field of one row. A field with a column sits under its header, so its label is only for screen
- * readers. The others sit in the open row with a visible label.
- */
 export function RowField({
   field,
   row,
@@ -167,7 +152,6 @@ export function RowField({
   readonly field: Field;
   readonly row: DraftRow;
   readonly item: AddItem;
-  /** The release this row saves with, which a blank Price takes its default from. */
   readonly release: RowRelease;
   readonly c: AddController;
 }) {
@@ -188,7 +172,6 @@ export function RowField({
       <span className="sr-only"> for {title}</span>
     </>
   );
-  // A label only screen readers get takes no room, so it leaves no gap above the field.
   const cellGap = "gap-0";
 
   switch (field.id) {
@@ -224,7 +207,6 @@ export function RowField({
             inputMode="numeric"
             className={cn(
               INLINE_CELL,
-              // The stepper shows only once the cell is in use, as it does in the grid.
               "tabular-nums [appearance:textfield] hover:[appearance:auto] focus-visible:[appearance:auto]",
             )}
             onFocus={selectAll}

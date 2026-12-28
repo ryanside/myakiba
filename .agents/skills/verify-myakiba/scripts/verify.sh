@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Usage: verify.sh up | doctor RUN | seed-user RUN [EMAIL] [PASSWORD] [--generated-username] | seed-items RUN [EMAIL] | reset-link RUN [EMAIL] | psql RUN SQL | logs RUN | down RUN | list
-# Run from a myakiba checkout. up builds that checkout's db-push and server images and runs them against throwaway Postgres, Redis and S3
-# on one free 127.0.0.1 port. Every Docker resource carries the label verify-myakiba.run=RUN.
-# State and evidence live in ${VERIFY_HOME:-~/.cache/verify-myakiba}/RUN. down keeps evidence/.
 set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel 2>/dev/null || true)
@@ -24,8 +20,9 @@ load() {
   . "$dir/state.env"
 }
 
-# Reaches the run's url even where the system resolver does not know *.localhost.
-fetch() { curl --resolve "v$port.localhost:$port:127.0.0.1" "$@"; }
+host_for_port() { echo "v$1.localhost"; }
+
+fetch() { curl --resolve "$(host_for_port "$port"):$port:127.0.0.1" "$@"; }
 
 wait_for() {
   local limit=$1 start=$SECONDS
@@ -43,7 +40,6 @@ build_id() {
     echo "$sha"
     return
   fi
-  # The hash covers every uncommitted change, so doctor sees an edit made after a build from a dirty checkout.
   echo "$sha-dirty-$({
     cd "$repo"
     git status --porcelain
@@ -56,7 +52,7 @@ free_port() {
   bun -e 'const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } }); console.log(s.port); s.stop(true)'
 }
 
-stable_port() {
+port_for_build() {
   local ports_in_use
   ports_in_use=$(cat "$home"/*/state.env 2>/dev/null | sed -n 's/^port=//p' || true)
   bun -e 'const [build, portsInUse] = process.argv.slice(1);
@@ -67,9 +63,14 @@ stable_port() {
 }
 
 claim_port() {
-  port=${VERIFY_PORT:-$(stable_port "$1")}
+  port=${VERIFY_PORT:-$(port_for_build "$1")}
   echo "port=$port" >"$dir/state.env"
   [ -n "${VERIFY_PORT:-}" ] || [ "$(cat "$home"/*/state.env | grep -cx "port=$port")" = 1 ] || port=$(free_port)
+}
+
+mc() {
+  docker run --rm --label "$label" --network "$prefix-net" -e MC_HOST_s3="http://verify:verify-password@$prefix-s3:9000" \
+    cgr.dev/chainguard/minio-client:latest "$@" >/dev/null || die "the S3 bucket was not set up. Run: verify.sh down $run"
 }
 
 up() {
@@ -85,9 +86,8 @@ up() {
   claim_port "$build"
   prefix=verify-$run
   # Cookies ignore ports, so each run needs a host of its own to stay signed in beside the others.
-  # The host comes from the port, not the run: the web bundle holds the URL, and a new URL rebuilds it.
-  url=http://v$port.localhost:$port
-  [ "$port" = 80 ] && url=http://v80.localhost
+  url=http://$(host_for_port "$port"):$port
+  [ "$port" = 80 ] && url=http://$(host_for_port 80)
   printf '%s=%q\n' run "$run" prefix "$prefix" label "verify-myakiba.run=$run" port "$port" url "$url" \
     s3_url "http://localhost:$s3_port" build "$build" repo "$repo" >"$dir/state.env.new"
   mv "$dir/state.env.new" "$dir/state.env"
@@ -111,15 +111,11 @@ up() {
   docker run -d --label "$label" --name "$prefix-redis" --network "$prefix-net" redis:8.8.0 >/dev/null
   wait_for 60 docker exec "$prefix-postgres" pg_isready -h 127.0.0.1 -U verify || die "Postgres did not start. Run: verify.sh down $run"
   wait_for 60 docker exec "$prefix-redis" redis-cli ping || die "Redis did not start. Run: verify.sh down $run"
-  # A local S3 store, so imports can store item pictures. The browser reads them from s3_url.
   docker run -d --label "$label" --name "$prefix-s3" --network "$prefix-net" -p "127.0.0.1:$s3_port:9000" \
     -e MINIO_ROOT_USER=verify -e MINIO_ROOT_PASSWORD=verify-password cgr.dev/chainguard/minio:latest server /data >/dev/null
   wait_for 60 curl -sf "$s3_url/minio/health/live" || die "the S3 store did not start. Run: verify.sh down $run"
-  for args in "mb s3/verify-myakiba" "anonymous set download s3/verify-myakiba"; do
-    # shellcheck disable=SC2086
-    docker run --rm --label "$label" --network "$prefix-net" -e MC_HOST_s3="http://verify:verify-password@$prefix-s3:9000" \
-      cgr.dev/chainguard/minio-client:latest $args >/dev/null || die "the S3 bucket was not set up. Run: verify.sh down $run"
-  done
+  mc mb s3/verify-myakiba
+  mc anonymous set download s3/verify-myakiba
   docker run --label "$label" --name "$prefix-db-push" --network "$prefix-net" \
     -e DATABASE_URL="postgres://verify:verify@$prefix-postgres:5432/verify" "$prefix-db-push" >"$dir/db-push.log" 2>&1 || {
     tail -n 30 "$dir/db-push.log"
@@ -177,7 +173,6 @@ doctor() {
 seed_user() {
   load "$1"
   local email=${2:-verify@example.com} password=${3:-verify-password-1} generated=${4:-} body code username
-  # The sign-up form sends a username. A Google sign-up sends none, and the server generates one.
   username=$(printf %s "${email%%@*}" | tr -cd 'A-Za-z0-9_.')
   [ -n "$generated" ] && username=""
   body=$(fetch -s -w '\n%{http_code}' "$url/api/auth/sign-up/email" -H 'content-type: application/json' \

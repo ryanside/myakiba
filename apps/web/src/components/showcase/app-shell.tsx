@@ -10,7 +10,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { getPageBackground } from "@/lib/page-background";
 import { cn } from "@/lib/utils";
 
-// The app sidebar's links, as `components/sidebar/app-sidebar.tsx` lists them.
 const NAV_GROUPS = [
   { label: "Overview", items: ["Dashboard", "Calendar", "Analytics", "Expenses"] },
   {
@@ -102,17 +101,14 @@ function Header() {
   );
 }
 
-/**
- * The app's frame around the Dashboard, as it shows on a desktop window with the sidebar open:
- * sidebar, header and the page's background picture.
- */
+const DESKTOP_BACKGROUND_HEIGHT = 120;
+
 export function AppShell({ children }: { readonly children: ReactNode }) {
   return (
     <div className="flex h-full w-full">
       <Sidebar />
       <div className="page-background-surface relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        {/* Pinned at its desktop height: the class alone grows on a narrow page. */}
-        <div className="page-background" style={{ height: 120 }}>
+        <div className="page-background" style={{ height: DESKTOP_BACKGROUND_HEIGHT }}>
           <img src={getPageBackground("/dashboard")} alt="" />
         </div>
         <Header />

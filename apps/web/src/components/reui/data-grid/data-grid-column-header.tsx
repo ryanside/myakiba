@@ -99,7 +99,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
     const items: ReactNode[] = [];
     let hasPreviousSection = false;
 
-    // Sort section
     if (canSort) {
       items.push(
         <DropdownMenuItem
@@ -146,7 +145,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
       hasPreviousSection = true;
     }
 
-    // Pin section
     if (props.tableLayout?.columnsPinnable && canPin) {
       if (hasPreviousSection) {
         items.push(<DropdownMenuSeparator key="sep-pin" />);
@@ -194,7 +192,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
       hasPreviousSection = true;
     }
 
-    // Move section
     if (props.tableLayout?.columnsMovable) {
       if (hasPreviousSection) {
         items.push(<DropdownMenuSeparator key="sep-move" />);
@@ -246,7 +243,6 @@ function DataGridColumnHeaderInner<TData, TValue>({
       hasPreviousSection = true;
     }
 
-    // Visibility section
     if (props.tableLayout?.columnsVisibility && visibility) {
       if (hasPreviousSection) {
         items.push(<DropdownMenuSeparator key="sep-visibility" />);

@@ -4,12 +4,12 @@ import { Result, panic } from "better-result";
 import { releasePriceDefault } from "@myakiba/contracts/add/schema";
 import type { AddCommitResponse } from "@myakiba/contracts/add/schema";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
-import { advanceOrderReleaseDatesForCollectionItems } from "@myakiba/db/order-release-date";
+import { advanceReleaseDatesOfLockedOrders } from "@myakiba/db/order-release-date";
 import { collection, item, item_release, order } from "@myakiba/db/schema/figure";
 import type { Tx } from "@myakiba/db/tx";
-import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
+import type { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
 import { latestRelease } from "@/lib/latest-release";
-import { addListMembers, lockOwnedLists } from "@/lib/list-members";
+import { STAYS_UNDELETED, addListMembers, lockListsAndTargets } from "@/lib/list-members";
 import { appendToWishlist } from "@/lib/wishlist-append";
 import { OrderNotFound } from "@/routers/orders/errors/order-not-found";
 import { ItemsMissing } from "./errors/items-missing";
@@ -21,7 +21,6 @@ import { withOrderReleaseColumns } from "@/lib/release-date";
 
 type CollectionInsert = typeof collection.$inferInsert;
 
-/** The fields an owned row takes from where it goes, before its own price, score, tags and notes. */
 type Placement = {
   readonly orderId: string | null;
   readonly fields: (row: AddRow) => Omit<CollectionInsert, "userId" | "itemId">;
@@ -60,7 +59,7 @@ async function orderTermsOf(
   return created;
 }
 
-async function placementOf(
+async function lockPlacement(
   tx: Tx,
   userId: string,
   ownership: AddOwnership,
@@ -78,7 +77,6 @@ async function placementOf(
           orderDate: row.orderDate,
           paymentDate: row.paymentDate,
           shippingDate: row.shippingDate,
-          // A row's own date wins even when it is null, which clears the shared date for that row.
           collectionDate:
             row.collectionDate === undefined ? shared.collectionDate : row.collectionDate,
           shippingMethod: row.shippingMethod ?? shared.shippingMethod,
@@ -117,7 +115,6 @@ export async function writeCommit(
 > {
   const itemIds = choices.rows.map((row) => row.itemId);
   const release = latestRelease(tx);
-  // KEY SHARE makes a concurrent delete of these items wait for this commit.
   const found = await tx
     .select({
       id: item.id,
@@ -131,7 +128,7 @@ export async function writeCommit(
     .from(item)
     .leftJoinLateral(release, sql`TRUE`)
     .where(and(eq(item.ownerId, userId), inArray(item.id, itemIds)))
-    .for("key share", { of: item });
+    .for(STAYS_UNDELETED, { of: item });
   const itemById = new Map(found.map((row) => [row.id, row]));
   const chosenIds = choices.rows.flatMap(({ releaseId }) => (releaseId ? [releaseId] : []));
   const chosenReleases =
@@ -157,12 +154,12 @@ export async function writeCommit(
     picked.push({ row, summary, chosen });
   }
 
-  // Lists lock before the Order, as Lists.addTargets locks Lists before its members' Orders.
-  if (choices.listIds.length > 0 && !(await lockOwnedLists(tx, userId, choices.listIds))) {
-    return Result.err(new ListOrSelectionNotFound());
+  if (choices.listIds.length > 0) {
+    const listsFirst = await lockListsAndTargets(tx, userId, choices.listIds, []);
+    if (listsFirst.isErr()) return listsFirst;
   }
 
-  const placement = await placementOf(tx, userId, choices.ownership);
+  const placement = await lockPlacement(tx, userId, choices.ownership);
   if (placement.isErr()) return placement;
   const place = placement.value;
 
@@ -204,7 +201,7 @@ export async function writeCommit(
     });
     if (inserted.isErr()) return Result.err(inserted.error);
     if (place?.orderId) {
-      await advanceOrderReleaseDatesForCollectionItems(
+      await advanceReleaseDatesOfLockedOrders(
         tx,
         collectionItems.map(({ id }) => id),
       );
@@ -224,8 +221,9 @@ export async function writeCommit(
         ? { type: "collectionItem", id: row.collectionId }
         : { type: "item", id: row.itemId },
     );
-    const listed = await addListMembers(tx, userId, targets, choices.listIds);
-    if (listed.isErr()) return listed;
+    const locked = await lockListsAndTargets(tx, userId, choices.listIds, targets);
+    if (locked.isErr()) return locked;
+    await addListMembers(tx, locked.value);
   }
 
   return Result.ok({

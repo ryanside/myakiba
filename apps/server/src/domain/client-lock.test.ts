@@ -80,7 +80,6 @@ const files = {
 
 const trees: string[] = [];
 
-/** Lints `sources` in a throwaway tree with this repo's oxlint config and returns each file's restriction messages. */
 async function lintTree(sources: Record<string, string>) {
   const tree = await mkdtemp(path.join(tmpdir(), "client-lock-"));
   trees.push(tree);

@@ -5,7 +5,6 @@ import { caretInShown, editBetween, readMoneyEdit, readMoneyText } from "@/lib/m
 import type { MoneyEdit, MoneyStyle } from "@/lib/money-text";
 import { Input } from "@/components/ui/input";
 
-/** ISO 4217's code for an amount in no currency. It shows as a plain number with up to two decimals. */
 export const NO_CURRENCY = "XXX";
 /** The most Intl.NumberFormat takes for minimumIntegerDigits. */
 const MAX_INTEGER_DIGITS = 21;
@@ -53,7 +52,6 @@ function getMoneyStyle(opts: CurrencyInLocale): MoneyStyle {
   return style;
 }
 
-/** Formats an amount held as digits with at most one dot, keeping a trailing dot that was typed. */
 function formatAmount(amount: string, opts: CurrencyInLocale): string {
   const [whole = "", fraction = ""] = amount.split(".");
   if (!whole && !fraction) return "";
@@ -99,7 +97,6 @@ interface GuessedDecimals extends CurrencyInLocale {
   readonly shown: string;
 }
 
-/** A field that holds an amount as text and shows it in its currency's style. */
 export function MaskInput({
   value,
   onValueChange,
@@ -136,14 +133,14 @@ export function MaskInput({
 
     input.value = shown;
     input.setSelectionRange(caret, caret);
-    setGuessedDecimals(reading.guessedDecimals ? { shown, ...inLocale } : null);
+    setGuessedDecimals(reading.decimalsMayBeGrouping ? { shown, ...inLocale } : null);
     onValueChange(shown, reading.amount);
   };
 
   const applyInput = (input: HTMLInputElement) =>
     applyMoneyEdit(input, {
       ...editBetween(displayValue, input.value, input.selectionEnd ?? input.value.length),
-      guessedDecimals: guessedDecimals !== null,
+      decimalsMayBeGrouping: guessedDecimals !== null,
     });
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -167,7 +164,7 @@ export function MaskInput({
       start: input.selectionStart ?? 0,
       end: input.selectionEnd ?? 0,
       inserted,
-      guessedDecimals: false,
+      decimalsMayBeGrouping: false,
     });
   };
 

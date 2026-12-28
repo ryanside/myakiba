@@ -10,11 +10,6 @@ import type { AddSearch } from "@/lib/add-search";
 
 type Preset = Omit<AddSearch, "returnTo">;
 
-/**
- * A way to the Add page. Its `search` presets the destination from where the user came, and the
- * page goes back there once a commit leaves it empty. Without `children` it is a toolbar's Add, which
- * shows only its icon below `sm` and in a narrow `DataToolbar`, with a tooltip to name it.
- */
 export function AddLink({
   search,
   variant = "default",

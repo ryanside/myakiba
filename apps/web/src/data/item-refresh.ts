@@ -14,6 +14,7 @@ import type { ApiFailure } from "./api";
 import { inUploadSlot } from "./upload-slots";
 
 const QUEUED_PROMPT_DELAY_MS = 1000;
+const FIRST_ANSWER_LIMIT_MS = 5000;
 
 type StatusEvent = Extract<ExtensionFetchEvent, { readonly type: "status" }>;
 
@@ -97,18 +98,16 @@ async function fetchForRefresh(
   if (id === null) return Result.err(new InvalidMfcItemId());
   const controller = new AbortController();
   let timedOut = false;
-  const cancelDeadline = clock.after(5000, () => {
+  const stopWaitingForFirstAnswer = clock.after(FIRST_ANSWER_LIMIT_MS, () => {
     timedOut = true;
     controller.abort();
   });
   try {
-    // An answering extension may queue work or wait for the user's MFC security check.
-    // Only silence before its first response means no content script answered this request.
-    const fetched = await fetchPageShowingPrompts(id, controller.signal, cancelDeadline);
+    const fetched = await fetchPageShowingPrompts(id, controller.signal, stopWaitingForFirstAnswer);
     if (timedOut) await requireExtension();
     return fetched;
   } finally {
-    cancelDeadline();
+    stopWaitingForFirstAnswer();
   }
 }
 

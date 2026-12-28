@@ -1,4 +1,3 @@
-/** A List title as long as people give them, which no width of the sentence shows whole. */
 const LONG_TITLE =
   "Scale figures I am still waiting on from the spring and summer preorder windows, sorted by shop";
 

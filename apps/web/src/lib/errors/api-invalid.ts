@@ -1,6 +1,5 @@
-import { tagged } from "./tagged";
+import { tagged } from "@myakiba/utils/errors/tagged";
 
-/** Elysia's 422. Its body is validator JSON, never a message written for users. */
 export class ApiInvalid extends tagged("ApiInvalid")<{
   readonly body: unknown;
   readonly message: string;

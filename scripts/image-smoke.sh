@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Usage: scripts/image-smoke.sh [--redis unreachable | --postgres unreachable] [db-push[=IMAGE]] [server[=IMAGE]]
-# Runs each image in order against throwaway Postgres and Redis. Builds it from this checkout unless IMAGE is given.
-# --redis or --postgres unreachable points the server at an address that drops packets for that dependency
-# and expects /health to answer 503 naming it.
-# Env: SMOKE_PREFIX.
 set -euo pipefail
 
 prefix=${SMOKE_PREFIX:-image-smoke-$$}

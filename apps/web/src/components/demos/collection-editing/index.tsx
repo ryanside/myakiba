@@ -266,7 +266,9 @@ async function script(a: Act<S>): Promise<void> {
     await a.drag(
       { x: x + 8 - (ITEM_WIDE - ITEM_NARROW), y: y + 21 },
       (at, from) => {
-        a.put({ itemWidth: Math.max(ITEM_NARROW, Math.min(ITEM_WIDE, ITEM_WIDE + at.x - from.x)) });
+        a.put({
+          itemWidth: Math.max(ITEM_NARROW, Math.min(ITEM_WIDE, ITEM_WIDE + at.x - from.x)),
+        });
       },
       { duration: 900 },
     );

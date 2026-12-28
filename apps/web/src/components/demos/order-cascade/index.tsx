@@ -58,7 +58,6 @@ const poster: S = { open: false, order: "Shipped", items: ["Shipped", "Shipped",
 
 const cls = (name: string) => `mk-order-cascade-${name}`;
 
-/** Picks a status from the order's select, as a mouse does it. */
 async function pick(a: Act<S>, to: Status) {
   await a.moveCursor({ at: "order-status", x: 0.78, y: 0.55 });
   await a.wait(180);
@@ -73,12 +72,13 @@ async function pick(a: Act<S>, to: Status) {
   a.put({ order: to });
 }
 
-/** The items follow their order, top to bottom. */
 async function cascade(a: Act<S>, to: Status) {
   await a.stagger(
     [0, 1, 2],
     (index) => {
-      a.put((s) => ({ items: s.items.map((status, i) => (i === index ? to : status)) }));
+      a.put((s) => ({
+        items: s.items.map((status, i) => (i === index ? to : status)),
+      }));
     },
     70,
   );
@@ -88,7 +88,6 @@ async function script(a: Act<S>) {
   await a.wait(1100);
   a.mark("open");
   await pick(a, "Shipped");
-  // Off the value so the roll reads, to empty space left of the item statuses
   const away = a.moveCursor("rest", { duration: 700 });
   await a.wait(650);
   a.mark("cascade");
@@ -124,7 +123,6 @@ function More() {
   );
 }
 
-/** Where the list sits: the selected row's text over the trigger's value, as the app's select aligns it. */
 function listPlacement(trigger: Rect, selected: number, stageWidth: number) {
   const width = 144;
   const inset = 4;

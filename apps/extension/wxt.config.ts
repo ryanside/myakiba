@@ -61,7 +61,6 @@ export default defineConfig({
   },
   zip: {
     name: "myakiba",
-    // The build needs the workspace packages and the root lockfile, so the sources come from the repo root.
     sourcesRoot: fileURLToPath(new URL("../..", import.meta.url)),
     includeSources: [
       "package.json",

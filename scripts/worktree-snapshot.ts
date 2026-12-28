@@ -3,11 +3,7 @@ import { copyFile, mkdtemp, rm, stat, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-/**
- * Commits the working tree of `repo` on top of HEAD, leaving its index untouched, and returns the commit.
- * Index flags carry over, so changes to assume-unchanged or skip-worktree files are not captured.
- */
-export async function snapshotWorkingTree(repo: string) {
+export async function commitWhatGitAddSees(repo: string) {
   const scratch = await mkdtemp(path.join(tmpdir(), "myakiba-snapshot-"));
   try {
     const index = path.join(scratch, "index");

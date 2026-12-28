@@ -38,7 +38,7 @@ function renderButton({
       <CommitButton
         userId={USER.id}
         rows={ROWS}
-        count={ROWS.length}
+        selectedCount={ROWS.length}
         destination={destination}
         emailVerified={emailVerified}
         loading={false}

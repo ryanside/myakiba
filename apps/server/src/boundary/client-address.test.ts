@@ -1,10 +1,10 @@
 import { expect, mock, spyOn, test } from "bun:test";
 import { initLogger } from "evlog";
+import { countingEval } from "../../test/redis-counter";
 
 process.env.DATABASE_URL = "postgres://unused@127.0.0.1:1/unused";
 process.env.REDIS_HOST = "127.0.0.1";
 process.env.REDIS_PORT = "1";
-// A proxy that appends, as nginx's $proxy_add_x_forwarded_for does.
 process.env.CLIENT_IP_HEADER = "X-Forwarded-For";
 
 const storage = new Map<string, string>();
@@ -12,16 +12,13 @@ await mock.module("@myakiba/redis/client", () => ({
   redis: {
     get: async (key: string) => storage.get(key) ?? null,
     set: async (key: string, value: string) => storage.set(key, value),
-    // The auth package's only eval is its rate-limit counter script.
-    eval: async (_script: string, _keys: number, key: string) => {
-      const count = Number(storage.get(key) ?? 0) + 1;
-      storage.set(key, String(count));
-      return count;
-    },
+    eval: countingEval(storage),
   },
 }));
 initLogger({ silent: true });
 const { publicRoutes } = await import("./public-routes");
+
+const WITHIN_LIMIT = 400;
 
 const signIn = async (headers: Record<string, string>) => {
   const response = await publicRoutes.handle(
@@ -41,7 +38,6 @@ const signIns = async (requests: readonly Record<string, string>[]) => {
   return statuses;
 };
 
-// A sign-in inside the limit answers 400, because it carries no Turnstile token.
 test("each address the proxy names has its own sign-in limit", async () => {
   expect(
     await signIns([
@@ -51,7 +47,7 @@ test("each address the proxy names has its own sign-in limit", async () => {
       { "x-forwarded-for": "198.51.100.1" },
       { "x-forwarded-for": "198.51.100.2" },
     ]),
-  ).toEqual([400, 400, 400, 429, 400]);
+  ).toEqual([WITHIN_LIMIT, WITHIN_LIMIT, WITHIN_LIMIT, 429, WITHIN_LIMIT]);
 });
 
 test("a client that sends the header itself through an appending proxy keeps its own limit", async () => {
@@ -63,7 +59,7 @@ test("a client that sends the header itself through an appending proxy keeps its
       { "x-forwarded-for": "198.51.100.1" },
       { "x-forwarded-for": "203.0.113.1, 198.51.100.2" },
     ]),
-  ).toEqual([400, 400, 400, 429, 400]);
+  ).toEqual([WITHIN_LIMIT, WITHIN_LIMIT, WITHIN_LIMIT, 429, WITHIN_LIMIT]);
 });
 
 test("a cf-connecting-ip the client sends does not move it to another limit", async () => {
@@ -74,7 +70,7 @@ test("a cf-connecting-ip the client sends does not move it to another limit", as
         "x-forwarded-for": "198.51.100.1",
       })),
     ),
-  ).toEqual([400, 400, 400, 429]);
+  ).toEqual([WITHIN_LIMIT, WITHIN_LIMIT, WITHIN_LIMIT, 429]);
 });
 
 test("Turnstile is told the address the limit counts", async () => {

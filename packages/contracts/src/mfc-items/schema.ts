@@ -1,10 +1,10 @@
 import * as z from "zod";
-import { MAX_MFC_ITEM_ID } from "../shared/constants";
+import { MAX_POSTGRES_INTEGER } from "../shared/constants";
 import { MAX_ITEM_PICTURE_BYTES } from "./picture";
 
 export const MAX_ITEM_PAGE_BYTES = 2 * 1024 * 1024;
 
-const mfcItemIdField = z.int().min(1).max(MAX_MFC_ITEM_ID);
+const mfcItemIdField = z.int().min(1).max(MAX_POSTGRES_INTEGER);
 
 const isPageSize = (bytes: number) => bytes > 0 && bytes <= MAX_ITEM_PAGE_BYTES;
 const PAGE_SIZE_MESSAGE = "The item page is empty or larger than 2 MB";

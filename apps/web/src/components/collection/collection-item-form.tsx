@@ -15,8 +15,8 @@ import {
 import { Button } from "../ui/button";
 import {
   StatusButton,
-  closesOnSuccess,
-  formSubmitStatus,
+  neverShowsSuccess,
+  loadingWhileSubmitting,
   useButtonStatus,
 } from "../ui/status-button";
 import { CountInput } from "@/components/ui/count-input";
@@ -62,7 +62,6 @@ type CollectionItemFormProps = {
 
 type CollectionItemDraft = Omit<CollectionItemFormValues, "price" | "count"> & {
   readonly price: string;
-  /** Undefined while the field is empty. */
   readonly count: number | undefined;
 };
 
@@ -108,12 +107,11 @@ function CollectionItemFormContent({
         const changed = changedFields<Required<CollectionItemEdit>>(itemData, edited);
         if (Object.keys(changed).length > 0) {
           const saved = await callbackFn({ id: itemData.id, ...changed });
-          // A failed edit already rolled back and said why, so the form stays open to retry.
           if (saved.isErr()) return saved;
         }
         close();
         return Result.ok();
-      }, closesOnSuccess),
+      }, neverShowsSuccess),
   });
 
   const {
@@ -492,7 +490,7 @@ function CollectionItemFormContent({
             children={([canSubmit, isSubmitting]) => (
               <StatusButton
                 type="submit"
-                status={formSubmitStatus(buttonStatus, isSubmitting)}
+                status={loadingWhileSubmitting(buttonStatus, isSubmitting)}
                 disabled={!canSubmit}
                 className="w-full flex-1"
               >

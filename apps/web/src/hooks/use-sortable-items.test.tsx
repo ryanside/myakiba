@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import { dragOverlayBox } from "../../test/drag-overlay";
 import { frame } from "../../test/kanban-drag";
 import { ListMemberGrid } from "@/components/lists/list-member-grid";
 import { useSortableItems } from "./use-sortable-items";
@@ -103,8 +104,6 @@ function tileIndex(element: HTMLElement): number {
   return IDS.indexOf(title === LONG_TITLE ? "L1" : (title ?? ""));
 }
 
-// Lays the tiles out in a five-column grid with the column widths Chrome gives the Lists grid
-// at 1440 px, and centers the overlay's label inside the overlay box as its flex classes do.
 function stubGridLayout(): void {
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect(this: HTMLElement) {
     const index = tileIndex(this);
@@ -116,23 +115,12 @@ function stubGridLayout(): void {
         height: TILE.height,
       });
     }
-    // dnd-kit fixes the drag overlay box, and the grid puts nothing else inside a fixed element.
-    const box = this.parentElement;
-    if (box?.style.position === "fixed") {
+    const overlay = dragOverlayBox(this.parentElement);
+    if (overlay) {
       const labelWidth = this.textContent === LONG_TITLE ? TILE.width * 3 : LABEL.width;
-      const [, x = "0", y = "0"] =
-        /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(box.style.transform) ?? [];
       return DOMRect.fromRect({
-        x: snapToLayoutUnit(
-          Number.parseFloat(box.style.left) +
-            Number(x) +
-            (Number.parseFloat(box.style.width) - labelWidth) / 2,
-        ),
-        y: snapToLayoutUnit(
-          Number.parseFloat(box.style.top) +
-            Number(y) +
-            (Number.parseFloat(box.style.height) - LABEL.height) / 2,
-        ),
+        x: snapToLayoutUnit(overlay.x + (overlay.width - labelWidth) / 2),
+        y: snapToLayoutUnit(overlay.y + (overlay.height - LABEL.height) / 2),
         width: labelWidth,
         height: LABEL.height,
       });
@@ -141,7 +129,6 @@ function stubGridLayout(): void {
   };
 }
 
-// List detail's grid, whose drag overlay is a small label like the Lists and Wishlist grids'.
 async function renderGrid(
   onMove: (intent: PositionOrderInput) => Saving,
   members = MEMBERS,

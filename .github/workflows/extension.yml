@@ -36,8 +36,7 @@ jobs:
         with:
           bun-version: 1.4.4
 
-      # apps/extension/SOURCE_CODE_REVIEW.md tells AMO's reviewers to build with Node 24.
-      - name: Set up Node
+      - name: Set up the Node version AMO's reviewers build with
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24

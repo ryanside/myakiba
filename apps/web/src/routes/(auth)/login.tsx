@@ -30,8 +30,8 @@ export const Route = createFileRoute("/(auth)/login")({
   }),
   beforeLoad: async ({ context, search }) => {
     const { session } = await context.readSession();
-    // Only Settings starts a Google sign-in for someone who is already signed in.
-    if (session && search.forgotten) {
+    const isFailedLinkFromSettings = session && search.forgotten;
+    if (isFailedLinkFromSettings) {
       throw redirect({ to: "/settings", search: { section: "account", error: search.error } });
     }
     if (session) {

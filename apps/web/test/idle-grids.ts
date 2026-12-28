@@ -13,7 +13,6 @@ const IDLE = {
   onMove: async () => Result.ok(),
 } as const;
 
-/** Everything a Wishlist grid takes but its items, their count and its view, with nothing under way. */
 export const IDLE_WISHLIST_GRID = {
   ...IDLE,
   releaseStatus: "all",
@@ -23,7 +22,6 @@ export const IDLE_WISHLIST_GRID = {
   removingItemId: undefined,
 } satisfies Partial<ComponentProps<typeof WishlistItemGrid>>;
 
-/** Everything a List's grid takes but its members, their count and its view, with nothing under way or selected. */
 export const IDLE_LIST_GRID = {
   ...IDLE,
   removingMemberIds: undefined,
