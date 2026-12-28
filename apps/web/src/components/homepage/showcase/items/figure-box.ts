@@ -76,7 +76,7 @@ function sideArt(): Picture {
   });
 }
 
-export function makeFigureBox(paint: Painter, { figure, sheet }: Cast): Group {
+export function makeFigureBox(paint: Painter, { boxed, sheet }: Cast): Group {
   const box = new Group();
   const wall = 0.012;
 
@@ -122,11 +122,11 @@ export function makeFigureBox(paint: Painter, { figure, sheet }: Cast): Group {
     box.add(flank, print, portrait);
   }
 
-  const inside = sculpted(paint, figure, sheet);
+  const inside = sculpted(paint, boxed, sheet);
   inside.traverse((part) => {
     part.noShadow = true;
   });
-  inside.scale.setScalar(0.4);
+  inside.scale.setScalar(0.43);
   inside.position.set(0.004, WINDOW.y - 0.02, 0.01);
   box.add(inside);
   return box;

@@ -85,6 +85,7 @@ test.each([
   answerModels(answer);
   const { loadCast } = await openPage();
   const cast = await loadCast();
-  expect([cast.figure, cast.plush, cast.mecha].map(({ parts }) => parts)).toEqual([[], [], []]);
+  const { figure, plush, mecha, boxed } = cast;
+  expect([figure, plush, mecha, boxed].map(({ parts }) => parts)).toEqual([[], [], [], []]);
   expect(logged).toHaveBeenCalledTimes(1);
 });

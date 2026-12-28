@@ -18,6 +18,7 @@ export type Cast = {
   readonly figure: Sculpt;
   readonly plush: Sculpt;
   readonly mecha: Sculpt;
+  readonly boxed: Sculpt;
   readonly sheet: Picture;
 };
 
@@ -95,11 +96,13 @@ async function fetchCast(): Promise<Cast> {
     const read = bodiesOf(file);
     const figure = await calmly(read());
     const plush = await calmly(read());
-    return { figure, plush, mecha: await calmly(read()), sheet };
+    const mecha = await calmly(read());
+    return { figure, plush, mecha, boxed: await calmly(read()), sheet };
   } catch (error) {
     cast = undefined;
     reportDefect(error);
-    return { figure: NOBODY, plush: NOBODY, mecha: NOBODY, sheet: drawn(1, 1, () => {}) };
+    const sheet = drawn(1, 1, () => {});
+    return { figure: NOBODY, plush: NOBODY, mecha: NOBODY, boxed: NOBODY, sheet };
   }
 }
 
@@ -128,7 +131,7 @@ function finishOf(name: string): Finish {
   return { shade: "#bdb4e6" };
 }
 
-const PORTRAIT = { left: 0, top: 514 / 888, wide: 192 / 800, tall: 192 / 888 };
+const PORTRAIT = { left: 194 / 800, top: 514 / 888, wide: 144 / 800, tall: 144 / 888 };
 
 export function artOf(geometry: Solid): Solid {
   const places = geometry.places.map((place, i) =>
