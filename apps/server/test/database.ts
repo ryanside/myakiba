@@ -25,7 +25,7 @@ export async function createTestDatabase() {
   databaseUrl.pathname = `/${databaseName}`;
   process.env.DATABASE_URL = databaseUrl.toString();
 
-  const { db } = await import("@myakiba/db/client");
+  const { customPlanDb, db } = await import("@myakiba/db/client");
   await db.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm");
   const schemaStatements = await generateMigration(
     generateDrizzleJson({}),
@@ -36,6 +36,7 @@ export async function createTestDatabase() {
 
   afterAll(async () => {
     await db.$client.close();
+    await customPlanDb.$client.close();
     await server.unsafe(`DROP DATABASE IF EXISTS ${databaseName} WITH (FORCE)`);
     await server.close();
   }, DROP_TIMEOUT);

@@ -38,7 +38,7 @@ async function usesOfNoShop(tx: ReadTx, userId: string) {
 
 export const Vocabulary = {
   read: query(
-    { action: "vocabulary.read", failure: "Failed to load your suggestions" },
+    { action: "vocabulary.read", failure: "Failed to load your suggestions", plan: "custom" },
     async (scope) => {
       const userId = scope.viewer.userId;
       const ownedUses = sql<number>`(COUNT(*) FILTER (WHERE ${collection.status} = 'Owned'))::integer`;

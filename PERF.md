@@ -136,12 +136,12 @@ Each change was timed against the commit before it. The expected gain comes from
 
 The last one missed its estimate by the most. The largest collectors' query stopped being the slowest, and another query took its place.
 
-The times in this table and in every section below come from an earlier version of the load test, which sent only a third of the paths. The rows ran on runners of different speeds, so compare "before" with "after" in one row and nothing else.
+The times in this table and in "What failed" come from an earlier version of the load test, which sent only a third of the paths. The rows ran on runners of different speeds, so compare "before" with "after" in one row and nothing else.
 
 ### What failed
 
 - **Ordering the entry search by an expression.** It cut one search from 65,122 pages to 125 on a new connection. A connection in use already had the good plan, so p99 went from 7.8 to 7.5, within the noise. Reverted.
-- **A custom plan for every statement**, with `plan_cache_mode=force_custom_plan`. The dashboard's p99 halved, but `search/items` went from 20.8 / 38.9 to 58.1, `search/command` from 12.7 to 24.5, and the p50 of all endpoints from 2.6 to 3.3. Not shipped.
+- **A custom plan for every statement**, with `plan_cache_mode=force_custom_plan`. The dashboard's p99 halved, but `search/items` went from 20.8 / 38.9 to 58.1, `search/command` from 12.7 to 24.5, and the p50 of all endpoints from 2.6 to 3.3. Not shipped for every statement. [The second round](#a-second-round-after-the-first-shipped) gave it to four reads.
 - **Filtering the Calendar's releases by owner or by the collector's own releases.** Neither read fewer pages.
 - **Timing on a busy laptop.** The same build differed from itself by 28% to 130%. Every API time here comes from GitHub's runners.
 
@@ -153,17 +153,42 @@ The new joins assume that a Collection Item and its Order belong to one user. A 
 SELECT count(*) FROM collection c JOIN "order" o ON o.id = c.order_id WHERE c.user_id <> o.user_id;
 ```
 
+### A second round, after the first shipped
+
+Four larger changes were tried next. One was kept. Each timed run used three runners and five rounds, with all endpoints together, and none of the 19,503 answers changed.
+
+**Kept: a plan per call for four reads.** Postgres now plans these reads again for each collector, in a small connection pool of their own. Times are p99 in milliseconds, on the build that was live and on the new one.
+
+| Endpoint                      | Runner 1            | Runner 2             | Runner 3            |
+| ----------------------------- | ------------------- | -------------------- | ------------------- |
+| `GET /api/analytics/:section` | 70.6 / 50.5 to 27.2 | 110.6 / 61.0 to 42.3 | 78.0 / 61.7 to 42.0 |
+| `GET /api/analytics`          | 41.5 / 42.6 to 33.2 | 59.2 / 59.0 to 45.7  | 59.2 / 59.7 to 45.9 |
+| `GET /api/dashboard`          | 21.7 / 21.4 to 11.4 | 33.4 / 31.0 to 17.0  | 34.1 / 33.9 to 16.5 |
+| `GET /api/vocabulary`         | 17.2 / 16.2 to 7.6  | 24.9 / 25.6 to 10.9  | 24.0 / 25.2 to 11.3 |
+| All endpoints                 | 13.7 / 13.4 to 12.1 | 19.9 / 19.2 to 17.7  | 19.0 / 18.6 to 17.2 |
+
+- The section's p99 differed a lot between two servers of the same build. Its p95 is steadier, and it fell from about 58 to 25 ms on runners 2 and 3 and from 38 to 17 on runner 1.
+- It costs planning time on every call. The median of `GET /api/analytics` rose by 0.3 to 0.5 ms and the dashboard's by 0.2 to 0.4 ms. By the strict rule that nothing may get worse, those two are a trade and not a free gain.
+- The p99 of `GET /api/analytics/:section/items` was 0.7 to 1.4 ms above the slower old server on each runner. An earlier run of nearly the same code did not show it, so it may be noise.
+- Each server process can hold 17 database connections in place of 10.
+- A connection pooler such as PgBouncer may refuse the setting. Nothing here uses one. The health check asks both pools, so a server that cannot open the second one is never ready.
+- The Calendar's items were tried too. Their p99 fell, but their p95 rose from about 9 to 13 ms, so they keep the old plan.
+
+**Rejected: a covering index on `collection`.** It cut the pages a section reads, but its p99 did not improve by more than the noise on any runner, and the median of `GET /api/analytics/:section/relationships` rose by 0.7 ms.
+
+**Not built: a table of each collector's entry counts.** One trial by hand on a laptop put the overview's main read at about 9 ms against 22 to 30, and an edit of 500 items at about a third longer. These are rough. One Order can touch 1,135 counts. Every write to Collection Items, Orders and entry links would have to keep the counts right, and take its locks in the order the other writes do. That is a high price for a delay only the largest collectors see.
+
+**Not built: a Redis cache per user.** This was judged on its design and not timed. An answer must never be old, so each write would have to mark the cache out of date in the same transaction, and a write that forgot would show wrong numbers. The four reads above got faster without that risk.
+
+Look at the last two again when real collectors own thousands of items and the Analytics page is slow for them.
+
 ### Waiting for a decision
 
-No structural change was approved in advance, so none was made. They are ranked by expected gain. The estimates are guesses unless they say measured.
+None of these was approved, so none was made. The gains are guesses.
 
-1. **Cache the overview, the sections, the dashboard and the vocabulary per user in Redis, and clear them on each write.** A hit should take 3 to 5 ms at p99, against 25 to 80. Every write to Collection Items, Orders, Items and entries must clear it, and one that forgets shows old numbers.
-2. **Keep each collector's entry counts in a table.** The overview and suggested entries should fall from 60 and 45 to about 10. It needs a migration and work on every write.
-3. **Give a few reads a second connection pool with custom plans.** Measured with the setting on for everything: the dashboard went from 36.4 to 17.9, `vocabulary` from 24.7 to 10.5, and `calendar` from 23.6 to 17.7. `expenses/orders` went from 22.1 / 12.3 to 9.0, which is within the noise. A second pool would spare the searches that got slower. A connection pooler such as PgBouncer may refuse the setting.
-4. **Add a covering index on `collection`** for Owned items, with the item, Order and price. Measured on the largest collector: a section reads 15,824 pages in place of 51,019. Expect less than 10 ms on that endpoint. It needs a migration.
-5. **HTTP/3 and TLS 1.3 session resumption at the edge.** The server's times stay the same. A new connection saves one or two round trips. Measure real users first.
-6. **Run the API nearer to users, or add read replicas.** This helps only users far from the server, and nothing here measured where they are.
-7. **Load shedding, hedged requests and spare capacity.** Expect no gain at 100 requests a second, where nothing waited.
+1. **HTTP/3 and TLS 1.3 session resumption at the edge.** The server's times stay the same. A new connection saves one or two round trips. Measure real users first.
+2. **Run the API nearer to users, or add read replicas.** This helps only users far from the server, and nothing here measured where they are.
+3. **Load shedding, hedged requests and spare capacity.** Expect no gain at 100 requests a second, where nothing waited.
 
 An edge or shared public cache does not apply, because every endpoint in the test answers for one signed-in user.
 

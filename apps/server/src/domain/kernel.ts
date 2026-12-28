@@ -7,7 +7,7 @@ import type { AnyColumn, SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgSelect } from "drizzle-orm/pg-core";
 import { Result, panic } from "better-result";
 import type { AnyTaggedError, Err } from "better-result";
-import { db } from "@myakiba/db/client";
+import { customPlanDb, db } from "@myakiba/db/client";
 import type { ReadTx } from "@myakiba/db/tx";
 import type { Page, PageRequest } from "@myakiba/contracts/shared/pagination";
 import type { AnyFailure, Category } from "./failure";
@@ -23,6 +23,7 @@ import {
   reservations,
   SNAPSHOT,
   snapshots,
+  customPlans,
   proceeding,
 } from "./operations";
 import type {
@@ -31,6 +32,7 @@ import type {
   AnyOp,
   CommandScope,
   Op,
+  Plan,
   Prepared,
   Placeholders,
 } from "./operations";
@@ -38,24 +40,30 @@ import type {
 export { query, command } from "./operations";
 export type { Op } from "./operations";
 
-const pool: ReadTx = db;
-const readPrepared = <T>(statement: Prepared<T>, placeholders?: Placeholders) =>
-  statement.statement.execute(placeholders);
+const pools = { auto: db, custom: customPlanDb } satisfies Record<Plan, ReadTx>;
+const readsOf = (plan: Plan) => ({
+  tx: pools[plan],
+  read: <T>(statement: Prepared<T>, placeholders?: Placeholders) =>
+    statement[plan].execute(placeholders),
+});
 
 /**
- * A pool read whose SQL is built once, at module load. Pass per-call values
+ * A pool read whose SQL is built at module load, once for each pool. Pass per-call values
  * through `sql.placeholder(name)` and run it with `scope.read(statement, values)`.
  */
 export function prepared<T>(
   name: string,
   build: (pool: ReadTx) => { readonly prepare: (name: string) => Statement<T> },
 ): Prepared<T> {
-  return { statement: build(pool).prepare(name) };
+  return {
+    auto: build(pools.auto).prepare(name),
+    custom: build(pools.custom).prepare(name),
+  };
 }
 
-/** Runs `select 1` on the pool, for the readiness check. */
-export async function ping(): Promise<void> {
-  await db.execute(sql`select 1`);
+/** Runs `select 1` on the pool for `plan`, for the readiness check. */
+export async function ping(plan: Plan): Promise<void> {
+  await pools[plan].execute(sql`select 1`);
 }
 
 type FailureResponse<F> = F extends {
@@ -91,7 +99,8 @@ function bodyOf(op: AnyOp) {
 async function readPool(op: AnyOp, viewer: Viewer, input: never, log: RequestLogger) {
   const body = poolBodies.get(op);
   if (!body) panic(`${op.action} has no pool query body to run`);
-  return settle(await body({ viewer, tx: pool, read: readPrepared, log }, input));
+  const reads = readsOf(customPlans.has(op) ? "custom" : "auto");
+  return settle(await body({ viewer, ...reads, log }, input));
 }
 
 /** Runs `before`, then `reserve` and `store`, each if declared, then the body in one transaction. */
@@ -107,8 +116,7 @@ async function runInTransaction(
     const first = await before(
       {
         viewer,
-        tx: pool,
-        read: readPrepared,
+        ...readsOf("auto"),
         log,
         proceed: (value) => Result.ok(proceeding(value)),
       },

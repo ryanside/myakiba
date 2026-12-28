@@ -137,6 +137,49 @@ test("a snapshot query reads one repeatable-read, read-only snapshot", async () 
   });
 });
 
+describe("a query's plan", () => {
+  const planMode = (pool: ReadTx) =>
+    pool
+      .select({ mode: sql<string>`current_setting('plan_cache_mode')` })
+      .from(sql`(select 1) as one`);
+  const planModeRead = prepared("test_plan_mode", planMode);
+  const planModes = (plan?: "custom") =>
+    query({ action: "test.plan", failure: "Failed to read", plan }, async (scope) => {
+      const [built] = await planMode(scope.tx);
+      const [once] = await scope.read(planModeRead);
+      return Result.ok([built?.mode, once?.mode]);
+    });
+
+  test("that is custom plans each of its reads per call, prepared ones too", async () => {
+    expect(await valueOf(run(viewer, planModes("custom"), undefined, log))).toEqual([
+      "force_custom_plan",
+      "force_custom_plan",
+    ]);
+  });
+
+  test("is Postgres's own choice when the query does not ask, whoever read the statement before", async () => {
+    await run(viewer, planModes("custom"), undefined, log);
+
+    expect(await valueOf(run(viewer, planModes(), undefined, log))).toEqual(["auto", "auto"]);
+  });
+
+  test("is Postgres's own choice in a command's before step", async () => {
+    const op = command(
+      {
+        ...config,
+        before: async (scope) => {
+          const [built] = await planMode(scope.tx);
+          const [once] = await scope.read(planModeRead);
+          return scope.proceed([built?.mode, once?.mode]);
+        },
+      },
+      async (_scope, modes) => Result.ok(modes),
+    );
+
+    expect(await valueOf(run(viewer, op, undefined, log))).toEqual(["auto", "auto"]);
+  });
+});
+
 describe("a command's before step", () => {
   const currentTxid = async (scope: { readonly tx: ReadTx }) => {
     const [row] = await scope.tx
@@ -266,25 +309,33 @@ describe("a prepared read", () => {
       .from(user)
       .where(eq(user.id, sql.placeholder("id")));
   });
-  const readCreatedAt = query(
-    { action: "test.prepared", failure: "Failed to read" },
-    async (scope, input: { readonly id: string }) => {
-      const [found] = await scope.read(createdAt, { id: input.id });
-      return found ? Result.ok(found) : Result.err(new NoSuchUser());
+  const readCreatedAt = (plan?: "custom") =>
+    query(
+      { action: "test.prepared", failure: "Failed to read", plan },
+      async (scope, input: { readonly id: string }) => {
+        const [found] = await scope.read(createdAt, { id: input.id });
+        return found ? Result.ok(found) : Result.err(new NoSuchUser());
+      },
+    );
+
+  test.each([
+    ["the shared pool", undefined],
+    ["the pool with custom plans", "custom"],
+  ] as const)(
+    "on %s builds its SQL once, binds each call's values and keeps drizzle's column mapping",
+    async (_pool, plan) => {
+      const ids = [`prepared-${plan}-1`, `prepared-${plan}-2`] as const;
+      for (const id of ids) await run(viewer, writeThen("ok"), { id }, log);
+      const read = readCreatedAt(plan);
+
+      const one = await valueOf(run(viewer, read, { id: ids[0] }, log));
+      const two = await valueOf(run(viewer, read, { id: ids[1] }, log));
+
+      expect(builds).toBe(2);
+      expect([one.id, two.id]).toEqual([...ids]);
+      expect(one.createdAt).toBeInstanceOf(Date);
     },
   );
-
-  test("builds its SQL once, binds each call's values and keeps drizzle's column mapping", async () => {
-    await run(viewer, writeThen("ok"), { id: "prepared-1" }, log);
-    await run(viewer, writeThen("ok"), { id: "prepared-2" }, log);
-
-    const one = await valueOf(run(viewer, readCreatedAt, { id: "prepared-1" }, log));
-    const two = await valueOf(run(viewer, readCreatedAt, { id: "prepared-2" }, log));
-
-    expect(builds).toBe(1);
-    expect([one.id, two.id]).toEqual(["prepared-1", "prepared-2"]);
-    expect(one.createdAt).toBeInstanceOf(Date);
-  });
 
   test("only a query without a snapshot can run one, because it reads from the pool", () => {
     query({ action: "test.snapshot", failure: "Failed to read", snapshot: true }, async (scope) => {

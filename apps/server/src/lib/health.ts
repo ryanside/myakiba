@@ -6,7 +6,11 @@ export const unavailableDependencies = readinessCheck(
   [
     {
       name: "postgres",
-      ping,
+      ping: () => ping("auto"),
+    },
+    {
+      name: "postgres",
+      ping: () => ping("custom"),
     },
     {
       name: "redis",

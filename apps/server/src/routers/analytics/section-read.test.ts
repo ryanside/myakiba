@@ -18,6 +18,7 @@ await mock.module("@myakiba/auth/server", () => ({
 }));
 
 const db = await createTestDatabase();
+const { customPlanDb } = await import("@myakiba/db/client");
 const { default: analyticsRouter } = await import("./index");
 const app = new Elysia({ prefix: "/api" }).use(analyticsRouter);
 const planner = new SQL({ url: process.env.DATABASE_URL, max: 1 });
@@ -92,8 +93,8 @@ const entriesRead = (node: PlanNode): number => {
 
 const literal = (value: string | number) => `'${String(value).replaceAll("'", "''")}'`;
 
-test("a section reads the links of its own category alone", async () => {
-  const sent = spyOn(db.$client, "unsafe");
+test("under the plan Postgres keeps for every user, a section reads its own category's links alone", async () => {
+  const sent = spyOn(customPlanDb.$client, "unsafe");
   const response = await app.handle(new Request("http://localhost/api/analytics/companies"));
   const statements = [...sent.mock.calls];
   sent.mockRestore();
@@ -103,7 +104,8 @@ test("a section reads the links of its own category alone", async () => {
 
   const reads: number[] = [];
   for (const [statement, values = []] of statements) {
-    // The plan Postgres keeps for every user once a connection has run the statement a few times.
+    // Not the page's plan, which is made per call. On data this small only the plan for every
+    // user reads more when the owner filter is missing.
     await planner.unsafe(`PREPARE section_read AS ${statement}`);
     const [explained] = await planner.unsafe(
       `EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE section_read(${values.map(literal).join(", ")})`,
