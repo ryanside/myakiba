@@ -3,7 +3,7 @@ import { Elysia } from "elysia";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item, order } from "@myakiba/db/schema/figure";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
-import { toDateOnlyString } from "@myakiba/utils/date-only";
+import { toUtcDateOnly } from "@myakiba/utils/date-only";
 import { createTestDatabase } from "../../../test/database";
 import "../../../test/session";
 import { readAs } from "../../../test/read-as";
@@ -65,7 +65,7 @@ const many = (
   }));
 
 const daysAfter = (start: string, days: number) =>
-  toDateOnlyString(new Date(Date.parse(start) + days * 86_400_000));
+  toUtcDateOnly(new Date(Date.parse(start) + days * 86_400_000));
 
 beforeAll(() => {
   setSystemTime(new Date("2026-11-15T12:00:00Z"));

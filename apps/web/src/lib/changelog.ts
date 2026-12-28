@@ -1,6 +1,6 @@
 import type { MDXContent } from "mdx/types";
 import { z } from "zod";
-import { parseDateOnly } from "@myakiba/utils/date-only";
+import { parseLocalDateOnly } from "@myakiba/utils/date-only";
 
 const coverSchema = z.strictObject({
   src: z.string().trim().min(1),
@@ -39,7 +39,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 export function formatChangelogDate(value: string): string {
-  const date = parseDateOnly(value);
+  const date = parseLocalDateOnly(value);
   return date ? dateFormatter.format(date) : value;
 }
 

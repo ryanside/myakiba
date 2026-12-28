@@ -3,7 +3,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { parseDateOnly } from "@myakiba/utils/date-only";
+import { parseLocalDateOnly } from "@myakiba/utils/date-only";
 import { formatDateOnlyForDisplay } from "@/lib/date-display";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { format } from "date-fns";
@@ -35,7 +35,7 @@ export function PopoverDatePickerCell({
   placeholder,
 }: PopoverDatePickerCellProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const dateValue = value ? parseDateOnly(value) : undefined;
+  const dateValue = value ? parseLocalDateOnly(value) : undefined;
 
   const handleSelect = async (date: Date | undefined): Promise<void> => {
     // The popup still takes a press while it fades out, and a second one on a day clears it.

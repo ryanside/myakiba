@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { normalizeMfcDate, parseDateOnly } from "./date-only";
+import { normalizeMfcDate, parseLocalDateOnly } from "./date-only";
 
 describe("normalizeMfcDate with release dates as MFC prints them", () => {
   test.each([
@@ -26,7 +26,7 @@ describe("normalizeMfcDate with release dates as MFC prints them", () => {
   );
 });
 
-test("parseDateOnly reads a year below 100 as that year, not as 19xx", () => {
-  const date = parseDateOnly("0050-06-18");
+test("parseLocalDateOnly reads a year below 100 as that year, not as 19xx", () => {
+  const date = parseLocalDateOnly("0050-06-18");
   expect([date?.getFullYear(), date?.getMonth(), date?.getDate()]).toEqual([50, 5, 18]);
 });

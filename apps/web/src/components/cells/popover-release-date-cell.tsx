@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { parseDateOnly } from "@myakiba/utils/date-only";
+import { parseLocalDateOnly } from "@myakiba/utils/date-only";
 import { formatReleaseDate } from "@/lib/date-display";
 import { releaseDateKey, releaseDateOnDay } from "@myakiba/contracts/shared/release-date";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
@@ -217,7 +217,7 @@ export function PopoverReleaseDateCell({
 }: PopoverReleaseDateCellProps) {
   const [isOpen, setIsOpen] = useState(false);
   const valueId = useId();
-  const dateValue = value ? parseDateOnly(value.start) : undefined;
+  const dateValue = value ? parseLocalDateOnly(value.start) : undefined;
 
   const handleSelect = async (date: Date | undefined): Promise<void> => {
     // The popup still takes a press while it fades out, and a second one on a day clears it.

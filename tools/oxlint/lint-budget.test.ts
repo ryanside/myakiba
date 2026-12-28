@@ -19,7 +19,6 @@ const BASE_BUDGET = { "eslint(no-restricted-properties)": { "src/parse.ts": 1 } 
 
 type Budget = Record<string, Record<string, number>>;
 
-// The tests run at the same time, so each one owns its directory and removes it when it ends.
 async function temporaryDirectory(prefix: string) {
   const dir = await mkdtemp(path.join(tmpdir(), prefix));
   return { dir, [Symbol.asyncDispose]: () => rm(dir, { recursive: true, force: true }) };

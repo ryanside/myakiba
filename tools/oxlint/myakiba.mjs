@@ -146,7 +146,7 @@ const noIsoSlice = {
         context.report({
           node,
           message:
-            'Trimming `.toISOString()` gives the UTC date or time, not the local one. For a local calendar day use format(date, "yyyy-MM-dd") from date-fns. toDateOnlyString from "@myakiba/utils/date-only" reads UTC fields, so use it only to turn a date-only value back into YYYY-MM-DD.',
+            'Trimming `.toISOString()` gives the UTC date or time, not the local one. For a local calendar day use format(date, "yyyy-MM-dd") from date-fns. toUtcDateOnly from "@myakiba/utils/date-only" reads UTC fields, so use it only to turn a date-only value back into YYYY-MM-DD.',
         });
       },
     };
@@ -175,7 +175,6 @@ const noWindowTotal = {
 
 const DB_CLIENT = "@myakiba/db/client";
 
-/** A client handed out through `await` is still the client. */
 const clientValue = (node) => {
   const value = unwrap(node);
   return value?.type === "AwaitExpression" ? clientValue(value.argument) : value;
@@ -197,7 +196,6 @@ const walk = (root, visit) => {
   step(root);
 };
 
-/** Reports where an exported declaration hands the client out: a property, a return, an arrow body. */
 const handOuts = (root, isClient, report) =>
   walk(root, (node, parent, grandparent) => {
     const callArgument = CALLS.has(grandparent?.type) && grandparent.arguments.includes(parent);
@@ -208,7 +206,6 @@ const handOuts = (root, isClient, report) =>
       report(node);
   });
 
-/** The client's owners use it. Exporting it, under any name, hands it to every importer. */
 const noDbClientExport = {
   meta: { type: "problem" },
   create(context) {
