@@ -13,6 +13,7 @@ import { mockViteOnlyChangelog } from "../../../test/changelog";
 import { signedInSession } from "../../../test/session";
 import { PassingTurnstile } from "../../../test/turnstile";
 import { answerFetch } from "../../../test/fetch";
+import { settingAnchor } from "./settings-registry";
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
 
@@ -33,6 +34,7 @@ const UNREACHABLE = [
 let isGoogleLinked = false;
 let areReadsFailing = false;
 let areWritesWorking = false;
+let devicesAnswer: Promise<Response> | undefined;
 let unlinkBodies: unknown[] = [];
 
 const account = (providerId: string) => ({
@@ -83,6 +85,7 @@ answerFetch(async (request) => {
     );
   }
   if (pathname.endsWith("/list-sessions")) {
+    if (devicesAnswer) return devicesAnswer;
     return Response.json([thisSession, otherSession]);
   }
   if (pathname.endsWith("/get-session")) return Response.json({ session: thisSession, user });
@@ -97,6 +100,7 @@ afterEach(() => {
   isGoogleLinked = false;
   areReadsFailing = false;
   areWritesWorking = false;
+  devicesAnswer = undefined;
   unlinkBodies = [];
 });
 
@@ -105,8 +109,13 @@ const { user } = signedInSession({ user: { id: "collector", emailVerified: false
 function openAccount({
   emailVerified = false,
   linkError,
-}: { readonly emailVerified?: boolean; readonly linkError?: string } = {}) {
-  const queryClient = new QueryClient();
+  hash = "",
+}: {
+  readonly emailVerified?: boolean;
+  readonly linkError?: string;
+  readonly hash?: string;
+} = {}) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute();
   const app = createRoute({
     getParentRoute: () => root,
@@ -123,7 +132,7 @@ function openAccount({
     routeTree: root.addChildren([app.addChildren([settings])]),
     history: createMemoryHistory({
       initialEntries: [
-        `/settings?section=account${linkError ? `&error=${linkError}&error_description=The+user+denied+access` : ""}`,
+        `/settings?section=account${linkError ? `&error=${linkError}&error_description=The+user+denied+access` : ""}${hash}`,
       ],
     }),
   });
@@ -251,6 +260,34 @@ test("Disconnect unlinks the Google account by its local id", async () => {
   fireEvent.click(button);
 
   await waitFor(() => expect(unlinkBodies).toEqual([{ accountId: "google-account" }]));
+});
+
+const deleteAccount = () => screen.queryByRole("button", { name: "Delete Account" });
+
+test("Delete Account waits for the devices above it, and stays while a failed read is tried again", async () => {
+  const first = Promise.withResolvers<Response>();
+  devicesAnswer = first.promise;
+  openAccount();
+  await screen.findByText("Not verified");
+  expect(deleteAccount()).toBeNull();
+
+  first.resolve(new Response("Failed", { status: 500 }));
+  await waitFor(() => expect(deleteAccount()).not.toBeNull());
+
+  const second = Promise.withResolvers<Response>();
+  devicesAnswer = second.promise;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await act(async () => await Bun.sleep(20));
+  expect(deleteAccount()).not.toBeNull();
+  second.resolve(Response.json([thisSession]));
+});
+
+test("a link to Delete Account shows it before the devices answer", async () => {
+  devicesAnswer = Promise.withResolvers<Response>().promise;
+  openAccount({ hash: `#${settingAnchor("delete-account")}` });
+
+  await screen.findByText("Not verified");
+  expect(deleteAccount()).not.toBeNull();
 });
 
 test("Delete Account still asks for the password", async () => {

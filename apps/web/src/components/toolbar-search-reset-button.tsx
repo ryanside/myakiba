@@ -8,8 +8,10 @@ import { TOOLBAR_LABEL_CLASS } from "@/components/ui/data-toolbar";
 const keepSearchFocusedUntilClick = (event: PointerEvent) => event.preventDefault();
 
 export function ToolbarSearchResetButton({
+  disabled,
   onReset,
 }: {
+  readonly disabled: boolean;
   readonly onReset: () => void;
 }): React.JSX.Element {
   return (
@@ -17,6 +19,7 @@ export function ToolbarSearchResetButton({
       <Button
         onPointerDown={keepSearchFocusedUntilClick}
         onClick={onReset}
+        disabled={disabled}
         variant="ghost"
         className="text-muted-foreground"
       >

@@ -131,7 +131,7 @@ export function OrderSummary({
               {formatCurrencyFromMinorUnits(totalAmount, currency, locale)}
             </span>
           ) : (
-            <Skeleton className="h-6 w-24" />
+            <Skeleton className="my-0.5 h-6 w-24" />
           )}
         </div>
       </section>

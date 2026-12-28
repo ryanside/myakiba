@@ -13,6 +13,7 @@ import { prepared, query } from "@/domain/kernel";
 import { itemImageSql } from "@/lib/item-image-url";
 import {
   itemOrderJoin,
+  orderItemsJoin,
   orderIsPaid,
   orderIsUnpaid,
   orderSpend,
@@ -22,6 +23,7 @@ import {
   selectUnpaidCosts,
 } from "@/lib/order-money";
 import { optionalReleaseDateOf, overdueFromOf, releaseDateOf } from "@/lib/release-date";
+import { ownItem } from "@/lib/owned-item";
 
 const KANBAN_COLUMN_LIMIT = 25;
 const CHART_MONTH_COUNT = 12;
@@ -48,7 +50,7 @@ function ordersReleasingInMonth(tx: ReadTx) {
       unpaidCosts: orderUnpaidCosts.as("unpaid_costs"),
     })
     .from(order)
-    .leftJoin(collection, eq(order.id, collection.orderId))
+    .leftJoin(...orderItemsJoin)
     .where(
       and(
         eq(order.userId, sql.placeholder("userId")),
@@ -80,7 +82,7 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
     })
     .from(collection)
     .leftJoin(...itemOrderJoin)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(item, ownItem)
     .where(and(eq(collection.userId, sql.placeholder("userId")), eq(collection.status, "Owned")))
     .groupBy(item.category)
     .orderBy(desc(count()), asc(item.category)),
@@ -118,8 +120,8 @@ function kanbanOrdersRead(name: string, onBoard: SQL | undefined) {
       })
       .from(placed)
       .innerJoin(order, eq(order.id, placed.orderId))
-      .leftJoin(collection, eq(order.id, collection.orderId))
-      .leftJoin(item, eq(collection.itemId, item.id))
+      .leftJoin(...orderItemsJoin)
+      .leftJoin(item, ownItem)
       .where(lte(placed.place, KANBAN_COLUMN_LIMIT))
       .groupBy(order.id, placed.place)
       .orderBy(asc(placed.place));
@@ -317,7 +319,11 @@ const monthlyShopBreakdownRead = prepared("monthly_shop_breakdown", (tx) => {
 
 export const Dashboard = {
   overview: query(
-    { action: "get_dashboard", internalErrorMessage: "Failed to get dashboard data" },
+    {
+      action: "get_dashboard",
+      internalErrorMessage: "Failed to get dashboard data",
+      plan: "custom",
+    },
     async (scope) => {
       const userId = scope.viewer.userId;
       const now = new Date();

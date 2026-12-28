@@ -7,7 +7,7 @@ import type { AnyColumn, SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgSelect } from "drizzle-orm/pg-core";
 import { Result, panic } from "better-result";
 import type { AnyTaggedError, Err } from "better-result";
-import { db } from "@myakiba/db/client";
+import { customPlanDb, db } from "@myakiba/db/client";
 import type { ReadTx } from "@myakiba/db/tx";
 import type { Page, PageRequest } from "@myakiba/contracts/shared/pagination";
 import type { AnyFailure, Category } from "./failure";
@@ -23,6 +23,7 @@ import {
   committedStages,
   SNAPSHOT,
   snapshots,
+  customPlans,
   proceeding,
 } from "./operations";
 import type {
@@ -31,6 +32,7 @@ import type {
   AnyOp,
   CommandScope,
   Op,
+  Plan,
   PoolScope,
   Prepared,
   Placeholders,
@@ -39,19 +41,25 @@ import type {
 export { query, command } from "./operations";
 export type { Op } from "./operations";
 
-const pool: ReadTx = db;
-const readPrepared = <T>(statement: Prepared<T>, placeholders?: Placeholders) =>
-  statement.statement.execute(placeholders);
+const pools = { auto: db, custom: customPlanDb } satisfies Record<Plan, ReadTx>;
+const readsOf = (plan: Plan) => ({
+  pool: pools[plan],
+  read: <T>(statement: Prepared<T>, placeholders?: Placeholders) =>
+    statement[plan].execute(placeholders),
+});
 
 export function prepared<T>(
   name: string,
   build: (pool: ReadTx) => { readonly prepare: (name: string) => Statement<T> },
 ): Prepared<T> {
-  return { statement: build(pool).prepare(name) };
+  return {
+    auto: build(pools.auto).prepare(name),
+    custom: build(pools.custom).prepare(name),
+  };
 }
 
-export async function ping(): Promise<void> {
-  await db.execute(sql`select 1`);
+export async function ping(plan: Plan): Promise<void> {
+  await pools[plan].execute(sql`select 1`);
 }
 
 type FailureResponse<F> = F extends {
@@ -84,7 +92,8 @@ function bodyOf(op: AnyOp) {
 async function readPool(op: AnyOp, viewer: Viewer, input: never, log: RequestLogger) {
   const body = poolBodies.get(op);
   if (!body) panic(`${op.action} has no pool query body to run`);
-  const scope: PoolScope = { viewer, pool, read: readPrepared, log };
+  const reads = readsOf(customPlans.has(op) ? "custom" : "auto");
+  const scope: PoolScope = { viewer, ...reads, log };
   return settle(await body(scope as never, input));
 }
 
@@ -100,8 +109,7 @@ async function runInTransaction(
     const first = await before(
       {
         viewer,
-        pool,
-        read: readPrepared,
+        ...readsOf("auto"),
         log,
         proceed: (value) => Result.ok(proceeding(value)),
       },

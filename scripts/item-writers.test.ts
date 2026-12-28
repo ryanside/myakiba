@@ -395,13 +395,13 @@ test("the client may hand the schema module to Drizzle and write no Item table w
   expect(strayWrites(CLIENT, deletes)).toContainEqual({ line: 1, verb: "delete", table: "entry" });
 });
 
-test("the client exports only its db, so no file gets the schema module from it", async () => {
+test("the client exports only its two pools, so no file gets the schema module from it", async () => {
   const source = await Bun.file(path.resolve(import.meta.dir, "..", CLIENT)).text();
   const { staticExports } = parseSync(CLIENT, source).module;
   const exported = staticExports.flatMap(({ entries }) =>
     entries.map(({ exportName }) => exportName.name ?? exportName.kind),
   );
-  expect(exported).toEqual(["db"]);
+  expect(exported).toEqual(["db", "customPlanDb"]);
 });
 
 describe("a production file", () => {

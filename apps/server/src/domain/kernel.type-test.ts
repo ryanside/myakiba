@@ -25,6 +25,10 @@ query(config, async (scope) => {
   return Result.ok(1);
 });
 
+query({ ...config, plan: "custom" }, async () => Result.ok(1));
+// @ts-expect-error a snapshot runs in a transaction on the shared pool, which has no custom plans
+query({ ...config, snapshot: true, plan: "custom" }, async () => Result.ok(1));
+
 // @ts-expect-error 87ebc2a0: a handler returned the status function; a body returns a Result
 command(config, async () => status);
 

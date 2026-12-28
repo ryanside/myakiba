@@ -11,7 +11,13 @@ import type {
 } from "@myakiba/contracts/calendar/schema";
 import { itemImageSql } from "@/lib/item-image-url";
 import { latestRelease } from "@/lib/latest-release";
-import { itemIsPaid, itemOrderJoin, orderTotal, selectOrderTotals } from "@/lib/order-money";
+import {
+  itemIsPaid,
+  itemOrderJoin,
+  orderItemsJoin,
+  orderTotal,
+  selectOrderTotals,
+} from "@/lib/order-money";
 import { releaseDateOf } from "@/lib/release-date";
 
 function releasesIn({ month, year }: CalendarMonth) {
@@ -94,7 +100,7 @@ export const Calendar = {
           total: orderTotal,
         })
         .from(order)
-        .leftJoin(collection, eq(order.id, collection.orderId))
+        .leftJoin(...orderItemsJoin)
         .where(ordersReleasingIn(scope.viewer.userId, input))
         .groupBy(order.id)
         .orderBy(asc(order.releaseDate), asc(order.title), asc(order.id));

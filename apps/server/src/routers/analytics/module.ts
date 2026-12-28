@@ -11,6 +11,7 @@ import {
   isNotNull,
   lte,
   not,
+  or,
   sql,
 } from "drizzle-orm";
 import type { AnyColumn, SQL } from "drizzle-orm";
@@ -37,6 +38,7 @@ import type {
 import { itemImageSql } from "@/lib/item-image-url";
 import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/order-money";
 import { containing, searchedText } from "@/lib/searched-text";
+import { ownItem } from "@/lib/owned-item";
 
 const RELATIONSHIP_PREVIEW_LIMIT = 3;
 
@@ -116,41 +118,58 @@ function getSectionCollectionFilter(tx: ReadTx, section: AnalyticsSection, match
 }
 
 function entryRankings(tx: ReadTx) {
-  const entrySummaryQuery = tx
+  const linkCounts = tx
     .select({
-      entryId: entry.id,
-      name: entry.name,
-      category: entry.category,
+      entryId: entry_to_item.entryId,
       itemCount: count().as("itemCount"),
       totalSpent: sql<number>`SUM(${paidItemPrice})`.mapWith(Number).as("totalSpent"),
     })
     .from(collection)
     .leftJoin(...itemOrderJoin)
     .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
-    .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
     .where(and(eq(collection.userId, sql.placeholder("userId")), eq(collection.status, "Owned")))
-    .groupBy(entry.id, entry.name, entry.category)
-    .as("analytics_entry_summary");
+    .groupBy(entry_to_item.entryId)
+    .as("analytics_entry_uses");
+
+  const rankedEntries = tx
+    .select({
+      entryId: entry.id,
+      name: entry.name,
+      category: entry.category,
+      itemCount: linkCounts.itemCount,
+      totalSpent: linkCounts.totalSpent,
+      uniqueOwned: sql<number>`COUNT(*) OVER (PARTITION BY ${entry.category})`
+        .mapWith(Number)
+        .as("uniqueOwned"),
+      rankByCount: sql<number>`ROW_NUMBER() OVER (
+        PARTITION BY ${entry.category}
+        ORDER BY ${linkCounts.itemCount} DESC, ${linkCounts.totalSpent} DESC,
+          LOWER(${entry.name}), ${entry.name}, ${entry.id}
+      )`
+        .mapWith(Number)
+        .as("rankByCount"),
+      rankBySpend: sql<number>`ROW_NUMBER() OVER (
+        PARTITION BY ${entry.category}
+        ORDER BY ${linkCounts.totalSpent} DESC, ${linkCounts.itemCount} DESC,
+          LOWER(${entry.name}), ${entry.name}, ${entry.id}
+      )`
+        .mapWith(Number)
+        .as("rankBySpend"),
+    })
+    .from(linkCounts)
+    .innerJoin(entry, eq(entry.id, linkCounts.entryId))
+    .where(eq(entry.ownerId, sql.placeholder("userId")))
+    .as("analytics_ranked_entries");
 
   return tx
-    .select({
-      entryId: entrySummaryQuery.entryId,
-      name: entrySummaryQuery.name,
-      category: entrySummaryQuery.category,
-      itemCount: entrySummaryQuery.itemCount,
-      totalSpent: entrySummaryQuery.totalSpent,
-      rankByCount: sql<number>`ROW_NUMBER() OVER (
-        PARTITION BY ${entrySummaryQuery.category}
-        ORDER BY ${entrySummaryQuery.itemCount} DESC, ${entrySummaryQuery.totalSpent} DESC,
-          LOWER(${entrySummaryQuery.name}), ${entrySummaryQuery.name}, ${entrySummaryQuery.entryId}
-      )`,
-      rankBySpend: sql<number>`ROW_NUMBER() OVER (
-        PARTITION BY ${entrySummaryQuery.category}
-        ORDER BY ${entrySummaryQuery.totalSpent} DESC, ${entrySummaryQuery.itemCount} DESC,
-          LOWER(${entrySummaryQuery.name}), ${entrySummaryQuery.name}, ${entrySummaryQuery.entryId}
-      )`,
-    })
-    .from(entrySummaryQuery);
+    .select()
+    .from(rankedEntries)
+    .where(
+      or(
+        lte(rankedEntries.rankByCount, ANALYTICS_LEADERBOARD_SIZE),
+        lte(rankedEntries.rankBySpend, ANALYTICS_LEADERBOARD_SIZE),
+      ),
+    );
 }
 
 const entryRankingsRead = prepared("analytics_entry_rankings", entryRankings);
@@ -202,7 +221,7 @@ function scaleRankings(tx: ReadTx) {
     })
     .from(collection)
     .leftJoin(...itemOrderJoin)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(item, ownItem)
     .where(
       and(
         eq(collection.userId, sql.placeholder("userId")),
@@ -237,6 +256,7 @@ type Ranked = { readonly rankByCount: number; readonly rankBySpend: number };
 function leaderboards<Row extends Ranked, Shown>(
   rows: readonly Row[],
   toShown: (row: Row) => Shown,
+  uniqueOwned = rows.length,
 ) {
   const topBy = (rank: keyof Ranked) =>
     rows
@@ -244,7 +264,7 @@ function leaderboards<Row extends Ranked, Shown>(
       .toSorted((left, right) => left[rank] - right[rank])
       .map(toShown);
   return {
-    uniqueOwned: rows.length,
+    uniqueOwned,
     topByCount: topBy("rankByCount"),
     topBySpend: topBy("rankBySpend"),
   };
@@ -256,13 +276,17 @@ function rankAnalytics(
   scaleRows: Awaited<ReturnType<typeof scaleRankings>>,
 ) {
   return {
-    entries: ENTRY_CATEGORIES.map((category) => ({
-      category,
-      ...leaderboards(
-        entryRows.filter((row) => row.category === category),
-        ({ entryId, name, itemCount, totalSpent }) => ({ entryId, name, itemCount, totalSpent }),
-      ),
-    })),
+    entries: ENTRY_CATEGORIES.map((category) => {
+      const ranked = entryRows.filter((row) => row.category === category);
+      return {
+        category,
+        ...leaderboards(
+          ranked,
+          ({ entryId, name, itemCount, totalSpent }) => ({ entryId, name, itemCount, totalSpent }),
+          ranked[0]?.uniqueOwned ?? 0,
+        ),
+      };
+    }),
     shops: leaderboards(shopRows, ({ shop, itemCount, totalSpent }) => ({
       shop,
       itemCount,
@@ -320,7 +344,7 @@ async function getSectionAnalytics(
             .select({ id, name: sql<string>`${item.scale}`.as("name"), ...sums })
             .from(collection)
             .leftJoin(...itemOrderJoin)
-            .innerJoin(item, eq(collection.itemId, item.id))
+            .innerJoin(item, ownItem)
             .where(
               and(
                 owned,
@@ -361,46 +385,40 @@ async function getSectionAnalytics(
         : undefined,
     );
 
-    const matchedCollections = tx
-      .selectDistinct({
-        id: collection.id,
-        price: paidItemPrice.as("price"),
-        paid: sql<boolean>`${itemIsPaid}`.as("paid"),
-      })
-      .from(collection)
-      .leftJoin(...itemOrderJoin)
-      .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
-      .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
-      .where(entryFilters)
-      .as("analytics_entry_matched_collections");
+    const links = tx.$with("analytics_entry_links").as(
+      tx
+        .select({
+          entryId: entry.id,
+          name: entry.name,
+          collectionId: sql<string>`${collection.id}`.as("collection_id"),
+          price: paidItemPrice.as("price"),
+          paid: sql<boolean>`${itemIsPaid}`.as("paid"),
+        })
+        .from(collection)
+        .leftJoin(...itemOrderJoin)
+        .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
+        .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
+        .where(entryFilters),
+    );
 
     const entrySummary = tx
       .select({
-        id: entry.id,
-        name: entry.name,
-        itemCount: sql<number>`COUNT(DISTINCT ${collection.id})`.mapWith(Number).as("itemCount"),
-        totalSpent: sql<number>`COALESCE(SUM(${paidItemPrice}), 0)`
-          .mapWith(Number)
-          .as("totalSpent"),
+        id: links.entryId,
+        name: links.name,
+        itemCount: count().as("itemCount"),
+        totalSpent: sql<number>`COALESCE(SUM(${links.price}), 0)`.mapWith(Number).as("totalSpent"),
       })
-      .from(collection)
-      .leftJoin(...itemOrderJoin)
-      .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
-      .innerJoin(entry, eq(entry_to_item.entryId, entry.id))
-      .where(entryFilters)
-      .groupBy(entry.id, entry.name)
+      .from(links)
+      .groupBy(links.entryId, links.name)
       .as("analytics_entries_page_summary");
 
-    const matchedTotals = tx
-      .select({
-        itemCount: count().as("matchedItemCount"),
-        paidItemCount: sql<number>`COUNT(*) FILTER (WHERE ${matchedCollections.paid})`.as(
-          "matchedPaidItemCount",
-        ),
-        spent: sql<number>`COALESCE(SUM(${matchedCollections.price}), 0)`.as("matchedSpent"),
-      })
-      .from(matchedCollections)
-      .as("analytics_entry_matched_totals");
+    const matchedCollections = tx
+      .selectDistinct({ id: links.collectionId, price: links.price, paid: links.paid })
+      .from(links)
+      .as("analytics_entry_matched_collections");
+    // Subqueries in the select list, so Postgres computes each once. Joined to the rows, a plan made
+    // for a small collection computed the totals again for every entry.
+    const totalOf = (total: SQL) => sql`(${tx.select({ total }).from(matchedCollections)})`;
 
     page = await paginateBy(
       { limit, offset },
@@ -411,12 +429,14 @@ async function getSectionAnalytics(
           itemCount: entrySummary.itemCount,
           totalSpent: entrySummary.totalSpent,
         },
-        rows: (fields) => tx.select(fields).from(entrySummary).crossJoin(matchedTotals).$dynamic(),
+        rows: (fields) => tx.with(links).select(fields).from(entrySummary).$dynamic(),
         ...sectionSort(entrySummary, sort, order),
         totals: {
-          totalItemCount: { value: matchedTotals.itemCount },
-          totalPaidItemCount: { value: matchedTotals.paidItemCount },
-          totalSpent: { value: matchedTotals.spent },
+          totalItemCount: { value: totalOf(count()) },
+          totalPaidItemCount: {
+            value: totalOf(sql`COUNT(*) FILTER (WHERE ${matchedCollections.paid})`),
+          },
+          totalSpent: { value: totalOf(sql`COALESCE(SUM(${matchedCollections.price}), 0)`) },
         },
       },
     );
@@ -453,7 +473,7 @@ async function getSectionItems(
       image: itemImageSql().as("image"),
     })
     .from(collection)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(item, ownItem)
     .where(and(eq(collection.userId, userId), eq(collection.status, "Owned"), sourceFilter))
     .as("analytics_section_items");
 
@@ -498,7 +518,7 @@ async function getSectionRelationships(
       shop: collection.shop,
     })
     .from(collection)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(item, ownItem)
     .where(and(eq(collection.userId, userId), eq(collection.status, "Owned"), sourceFilter))
     .as("analytics_relationship_matched_collections");
 
@@ -633,7 +653,11 @@ type SectionInput = { readonly sectionName: AnalyticsSection };
 
 export const Analytics = {
   overview: query(
-    { action: "analytics.overview", internalErrorMessage: "Failed to get analytics" },
+    {
+      action: "analytics.overview",
+      internalErrorMessage: "Failed to get analytics",
+      plan: "custom",
+    },
     async (scope) => {
       const userId = scope.viewer.userId;
       const [entryRows, shopRows, scaleRows] = await Promise.all([
@@ -647,7 +671,11 @@ export const Analytics = {
   ),
 
   section: query(
-    { action: "analytics.section", internalErrorMessage: "Failed to get analytics section" },
+    {
+      action: "analytics.section",
+      internalErrorMessage: "Failed to get analytics section",
+      plan: "custom",
+    },
     async (
       scope,
       input: SectionInput & {

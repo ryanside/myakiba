@@ -2,7 +2,7 @@ import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { useForm } from "@tanstack/react-form";
-import { Link, getRouteApi } from "@tanstack/react-router";
+import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import * as z from "zod";
 import { GoogleIcon } from "@/components/auth/google-icon";
@@ -19,6 +19,7 @@ import {
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   StatusButton,
   neverShowsSuccess,
@@ -39,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { DeleteAccount } from "./delete-account";
 import { Devices } from "./devices";
 import { SettingsGroup } from "./settings-group";
+import { settingAnchor } from "./settings-registry";
 import { SettingsRow } from "./settings-row";
 import { RETURN_TO_ACCOUNT, signInAgain } from "./sign-in-again";
 
@@ -64,6 +66,13 @@ const EMAIL_ERRORS = new Map([
 export function Account({ user }: { readonly user: User }) {
   const error = useErrorTakenFromUrl(settingsRoute.useSearch({ select: (search) => search.error }));
   const emailProblem = error === undefined ? undefined : EMAIL_ERRORS.get(error);
+  const devices = useRead(settings.devices);
+  const isLinked = useLocation({
+    select: ({ hash }) => hash === settingAnchor("delete-account"),
+  });
+  const canShowDanger = isLinked || !devices.isLoading;
+  const [hasShownDanger, setHasShownDanger] = useState(canShowDanger);
+  if (canShowDanger && !hasShownDanger) setHasShownDanger(true);
   return (
     <>
       <SettingsGroup title="Sign-in">
@@ -78,9 +87,11 @@ export function Account({ user }: { readonly user: User }) {
       <SettingsGroup title="Devices">
         <Devices dateFormat={user.dateFormat as DateFormat} />
       </SettingsGroup>
-      <SettingsGroup title="Danger zone">
-        <DeleteAccount />
-      </SettingsGroup>
+      {canShowDanger || hasShownDanger ? (
+        <SettingsGroup title="Danger zone">
+          <DeleteAccount />
+        </SettingsGroup>
+      ) : null}
     </>
   );
 }
@@ -160,7 +171,13 @@ function PasswordRow() {
       <SettingsRow
         setting="password"
         inline
-        status={isLoadingError ? <StatusText tone="muted">Couldn’t check</StatusText> : null}
+        status={
+          isLoadingError ? (
+            <StatusText tone="muted">Couldn’t check</StatusText>
+          ) : (
+            <Skeleton className="h-4 w-9" />
+          )
+        }
       >
         <Button variant="outline" size="sm" disabled>
           Change password

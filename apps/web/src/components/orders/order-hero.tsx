@@ -24,6 +24,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AddToListsDialog } from "@/components/lists/add-to-lists-dialog";
 import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
+import { cn } from "@/lib/utils";
+
+const META_SKELETON_WIDTHS = ["w-34", "w-16", "w-36", "w-11", "w-31"] as const;
 
 export function OrderHero({
   order,
@@ -45,23 +48,29 @@ export function OrderHero({
   if (!order) {
     return (
       <div
-        className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start"
+        className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start"
         aria-busy="true"
       >
-        <div className="flex min-w-0 items-start gap-4">
+        <div className="flex min-w-0 flex-1 items-start gap-4">
           <Skeleton className="size-20 shrink-0 rounded-xl" />
-          <div className="flex min-w-0 flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <Skeleton className="h-8 w-52 max-w-[45vw]" />
-              <Skeleton className="h-5 w-16" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex h-8 items-center">
+              <Skeleton className="h-6 w-52 max-w-full" />
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-20" />
+            <div className="flex flex-wrap items-center gap-x-4 max-lg:invisible">
+              {META_SKELETON_WIDTHS.map((width) => (
+                <div key={width} className="flex h-8 items-center">
+                  <Skeleton className={cn("h-4", width)} />
+                </div>
+              ))}
             </div>
           </div>
         </div>
-        <div className="hidden items-center gap-2 sm:flex">
+        <div className="flex items-center gap-2 self-end max-lg:invisible lg:self-auto">
+          <Button variant="outline" disabled>
+            <HugeiconsIcon icon={FolderAddIcon} data-icon="inline-start" />
+            Add to List
+          </Button>
           <Button variant="outline" disabled>
             <HugeiconsIcon icon={Edit03Icon} data-icon="inline-start" />
             Edit
@@ -75,7 +84,7 @@ export function OrderHero({
   }
 
   return (
-    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+    <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 items-start gap-4">
         <ImageThumbnail
           images={order.images}
@@ -148,7 +157,7 @@ export function OrderHero({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 self-end sm:self-auto">
+      <div className="flex items-center gap-2 self-end lg:self-auto">
         <AddToListsDialog
           targets={[{ type: "order", id: order.orderId }]}
           targetTitle={order.title}

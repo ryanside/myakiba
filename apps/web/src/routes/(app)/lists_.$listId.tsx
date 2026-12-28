@@ -199,7 +199,11 @@ function RouteComponent(): React.JSX.Element {
       />
 
       {isPending ? (
-        <MediaViewSkeletons viewMode={viewMode} count={viewMode === "list" ? 4 : 5} />
+        <MediaViewSkeletons
+          viewMode={viewMode}
+          count={viewMode === "list" ? 4 : 5}
+          cardTextHeight="h-15.5"
+        />
       ) : null}
 
       {hasInitialError ? <LoadError title="Couldn't load this List" error={loadError} /> : null}

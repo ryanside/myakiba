@@ -52,6 +52,7 @@ const loadPages = addPagesLate(router, async () => {
 
 function startFonts() {
   void loadFontIfPossible('1em "Inter Variable"');
+  if (window.location.pathname !== "/") void loadFontIfPossible('1em "Orbitron Variable"');
 }
 
 function keepFirstRenderFromScrollingToTop() {

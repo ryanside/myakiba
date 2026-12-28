@@ -63,6 +63,7 @@ import { orderDraft } from "./order-draft";
 import {
   itemIsPaid,
   itemOrderJoin,
+  orderItemsJoin,
   orderPaidItemCount,
   orderSpend,
   orderTotal,
@@ -85,6 +86,7 @@ import {
   moveToTrash,
   repointTrash,
 } from "@/lib/trash/trash";
+import { ownItem } from "@/lib/owned-item";
 
 const itemCount = sql<number>`COUNT(${collection.id})`.mapWith(Number);
 
@@ -193,7 +195,7 @@ async function ordersById(tx: ReadTx, userId: string, ids: readonly string[]) {
   const found = await tx
     .select(orderRow)
     .from(order)
-    .leftJoin(collection, eq(order.id, collection.orderId))
+    .leftJoin(...orderItemsJoin)
     .where(and(eq(order.userId, userId), inArray(order.id, ids)))
     .groupBy(order.id);
   return inIdOrder(ids, found);
@@ -208,7 +210,7 @@ const orderItemRows = (
   pool
     .select(fields)
     .from(collection)
-    .innerJoin(item, eq(collection.itemId, item.id))
+    .innerJoin(item, ownItem)
     .leftJoin(item_release, eq(collection.releaseId, item_release.id))
     .where(and(eq(collection.userId, viewer.userId), eq(collection.orderId, orderId), among))
     .$dynamic();
@@ -352,7 +354,7 @@ export const Orders = {
         scope.pool
           .select(fields)
           .from(order)
-          .leftJoin(collection, eq(order.id, collection.orderId))
+          .leftJoin(...orderItemsJoin)
           .where(listFilters(userId, input))
           .groupBy(order.id)
           .having(
@@ -486,7 +488,7 @@ export const Orders = {
           itemImage: itemImageSql().as("item_image"),
         })
         .from(collection)
-        .innerJoin(item, eq(collection.itemId, item.id))
+        .innerJoin(item, ownItem)
         .innerJoin(item_release, eq(collection.releaseId, item_release.id))
         .where(
           and(eq(collection.userId, scope.viewer.userId), eq(collection.orderId, input.orderId)),

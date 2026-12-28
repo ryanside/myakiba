@@ -9,27 +9,28 @@ export type Dependency = {
 type Ping = Result<void, string>;
 type Waiter = (answer: Ping) => void;
 
+/** Answers the names of the dependencies that fail, each once. Two may share a name. */
 export const readinessCheck = (
   dependencies: readonly Dependency[],
   timeoutMs: number,
 ): (() => Promise<string[]>) => {
-  const waitersByName = new Map<string, Set<Waiter>>();
+  const waitersOf = new Map<Dependency, Set<Waiter>>();
 
-  const probe = async ({ name, ping }: Dependency, waiters: Set<Waiter>): Promise<void> => {
+  const probe = async (dependency: Dependency, waiters: Set<Waiter>): Promise<void> => {
     const answer = await Result.tryPromise({
-      try: () => ping(),
+      try: () => dependency.ping(),
       catch: (error) => {
         const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
         return cause instanceof Error ? cause.message : String(cause);
       },
     });
-    waitersByName.delete(name);
+    waitersOf.delete(dependency);
     for (const settle of waiters) settle(answer);
   };
 
   const pingOf = (dependency: Dependency): Promise<Ping> =>
     new Promise((resolve) => {
-      const pending = waitersByName.get(dependency.name);
+      const pending = waitersOf.get(dependency);
       const waiters = pending ?? new Set<Waiter>();
       const timer = setTimeout(() => {
         waiters.delete(settle);
@@ -41,7 +42,7 @@ export const readinessCheck = (
       };
       waiters.add(settle);
       if (pending) return;
-      waitersByName.set(dependency.name, waiters);
+      waitersOf.set(dependency, waiters);
       void probe(dependency, waiters);
     });
 
@@ -58,6 +59,6 @@ export const readinessCheck = (
 
   return async () => {
     const failed = await Promise.all(dependencies.map(failedPing));
-    return failed.filter((name) => name !== undefined);
+    return [...new Set(failed.filter((name) => name !== undefined))];
   };
 };

@@ -30,7 +30,7 @@ export function Breakdown({
   return (
     <ExpensePanel
       title="Spend by category"
-      className="min-h-80"
+      className="min-h-80 max-lg:order-first"
       panelClassName="flex flex-col gap-3"
     >
       <BreakdownChart

@@ -195,6 +195,7 @@ export function LeaderboardTable<TRow extends Record<string, CellValue>>({
   return (
     <DataTable
       table={table}
+      className="min-h-42.25"
       tableClassName="table-fixed"
       isLoading={isLoading}
       skeletonRowCount={ANALYTICS_LEADERBOARD_SIZE}

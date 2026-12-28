@@ -256,22 +256,27 @@ export const Search = {
     },
     async (scope) => {
       const userId = scope.viewer.userId;
-      const uses = sql<number>`COUNT(*)::integer`;
+      const linkCounts = scope.pool
+        .select({
+          entryId: entry_to_item.entryId,
+          uses: sql<number>`COUNT(*)::integer`.as("uses"),
+        })
+        .from(collection)
+        .innerJoin(entry_to_item, eq(collection.itemId, entry_to_item.itemId))
+        .where(and(eq(collection.userId, userId), eq(collection.status, "Owned")))
+        .groupBy(entry_to_item.entryId)
+        .as("entry_uses");
       const entries = await scope.pool
-        .select({ id: entry.id, name: entry.name, category: entry.category, uses })
-        .from(entry)
-        .innerJoin(entry_to_item, eq(entry_to_item.entryId, entry.id))
-        .innerJoin(collection, eq(collection.itemId, entry_to_item.itemId))
-        .where(
-          and(
-            eq(entry.ownerId, userId),
-            eq(entry.source, "mfc"),
-            eq(collection.userId, userId),
-            eq(collection.status, "Owned"),
-          ),
-        )
-        .groupBy(entry.id, entry.name, entry.category)
-        .orderBy(desc(uses), asc(entry.name), asc(entry.id))
+        .select({
+          id: entry.id,
+          name: entry.name,
+          category: entry.category,
+          uses: linkCounts.uses,
+        })
+        .from(linkCounts)
+        .innerJoin(entry, eq(entry.id, linkCounts.entryId))
+        .where(and(eq(entry.ownerId, userId), eq(entry.source, "mfc")))
+        .orderBy(desc(linkCounts.uses), asc(entry.name), asc(entry.id))
         .limit(SUGGESTED_ENTRY_LIMIT);
 
       scope.log.set({ result: { count: entries.length } });

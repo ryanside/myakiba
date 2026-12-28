@@ -59,7 +59,8 @@ export type ReadScope = {
 
 export type Placeholders = Readonly<Record<string, string | number | boolean | Date | null>>;
 export type Statement<T> = { readonly execute: (placeholders?: Placeholders) => Promise<T> };
-export type Prepared<T> = { readonly statement: Statement<T> };
+export type Plan = "auto" | "custom";
+export type Prepared<T> = Readonly<Record<Plan, Statement<T>>>;
 
 export type PoolScope = Omit<ReadScope, "tx"> & {
   readonly pool: ReadTx;
@@ -99,9 +100,22 @@ type OpConfig<M extends string, O extends Operational = Operational> = {
   readonly operational?: O & Listable<O>;
 };
 
-type QueryConfig<M extends string, O extends Operational> = OpConfig<M, O> & {
-  readonly snapshot?: true;
-};
+type QueryConfig<M extends string, O extends Operational> = OpConfig<M, O> &
+  (
+    | {
+        /** Reads every statement from one snapshot, for a body whose reads must agree with each other. */
+        readonly snapshot: true;
+        readonly plan?: never;
+      }
+    | {
+        readonly snapshot?: undefined;
+        /**
+         * Plans every read again on each call, prepared ones included, where Postgres may otherwise
+         * keep one plan for every collector. Some reads get slower, so measure first.
+         */
+        readonly plan?: "custom";
+      }
+  );
 
 export type Op<I, T, F extends AnyFailure, M extends string> = OpConfig<M> & {
   readonly "~types"?: {
@@ -150,6 +164,7 @@ export const committedStages = new WeakMap<AnyOp, Stages<unknown>>();
 
 export const SNAPSHOT = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
 export const snapshots = new WeakSet<AnyOp>();
+export const customPlans = new WeakSet<AnyOp>();
 export function query<
   I,
   R extends AnyResult,
@@ -169,6 +184,7 @@ export function query<
     snapshots.add(op);
   } else {
     poolBodies.set(op, body as Body);
+    if (config.plan === "custom") customPlans.add(op);
   }
   return op;
 }

@@ -16,8 +16,8 @@ export function PageHeader({
           <h1 className="min-w-0 page-title break-words">{title}</h1>
         </div>
         {meta === undefined ? null : (
-          <p className="min-h-6 text-[1.0625rem] leading-6 text-muted-foreground tabular-nums">
-            {meta}
+          <p className="min-w-26 text-[1.0625rem] leading-6 text-muted-foreground tabular-nums">
+            {meta ?? "\u00A0"}
           </p>
         )}
       </div>

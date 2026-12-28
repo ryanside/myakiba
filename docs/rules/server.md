@@ -12,9 +12,10 @@
 - A command runs in one transaction and rolls back on any Err or throw. A command's optional `before` runs first, reads `scope.pool` outside the transaction and hands the body its value with `scope.proceed(value)`, so the body must re-check inside the transaction anything it writes against. `before` never writes.
 - A command that must commit a record before an effect outside the database, such as a picture's ledger row before the picture is stored, declares `commitFirst` and `store`: the kernel runs `commitFirst(tx, viewer, value)` once, after `before` proceeds, in a short transaction of its own that commits at once, so the body's rollback never undoes it, then `store` outside any transaction with what `commitFirst` returned. `commitFirst` alone is handed a `Tx`, and `store`'s Err answers without the body. Nothing `before` or `store` does outside the database, such as storing a file, is ever rolled back.
 - A query reads from `scope.pool`, so its parallel reads may see different commits; one whose reads must agree sets `snapshot: true` and reads from `scope.tx`.
+- A query sets `plan: "custom"` when Postgres's one plan for every collector is slow for the largest. The kernel then sends all of its reads, prepared ones too, to `customPlanDb`, a second pool that plans each statement again per call. Measure first, because planning costs time and `search/items` got slower with it. It does not combine with `snapshot: true`. The pool sends `plan_cache_mode` when it connects, which a connection pooler such as PgBouncer may refuse.
 - A moved router does not import `@myakiba/db/client` or elysia's `status`.
 
-Enforced by: `apps/server/src/domain/kernel.type-test.ts`, `apps/server/src/domain/kernel.test.ts`, `apps/server/src/routers/wire.type-test.ts` and `no-restricted-imports` in `oxlint.config.ts` (S2). Identifying throwing calls and the bare tryPromise ban are judgment.
+Enforced by: `apps/server/src/domain/kernel.type-test.ts`, `apps/server/src/domain/kernel.test.ts`, `apps/server/src/routers/wire.type-test.ts`, `apps/server/src/routers/custom-plans.test.ts` for which reads have custom plans, and `no-restricted-imports` in `oxlint.config.ts` (S2). Identifying throwing calls and the bare tryPromise ban are judgment.
 
 ## List endpoints
 

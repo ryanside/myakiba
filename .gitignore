@@ -33,3 +33,6 @@ logs/
 *.tsbuildinfo
 
 .test-results/
+
+# Load tests: servers, locks and results of one machine
+/.perf/

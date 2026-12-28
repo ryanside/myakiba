@@ -6,7 +6,13 @@ import type { ReadTx } from "@myakiba/db/tx";
 export const orderIsUnpaid = sql`NOT ${order.paid}`;
 export const orderIsPaid = sql`${order.paid}`;
 
-export const itemOrderJoin = [order, eq(collection.orderId, order.id)] as const;
+// An Order and its items always have one owner. Naming it lets Postgres read only the viewer's rows
+// of both tables, where the id alone makes it read every user's.
+const inOrder = and(eq(collection.orderId, order.id), eq(collection.userId, order.userId));
+
+export const orderItemsJoin = [collection, inOrder] as const;
+
+export const itemOrderJoin = [order, inOrder] as const;
 
 export const itemIsPaid = sql`(${collection.orderId} IS NULL OR ${order.paid})`;
 
@@ -41,7 +47,7 @@ export function selectSpend(
       isOrder: sql`TRUE`.as("is_order"),
     })
     .from(order)
-    .leftJoin(collection, eq(order.id, collection.orderId))
+    .leftJoin(...orderItemsJoin)
     .where(and(orders.where, orderIsPaid))
     .groupBy(order.id);
   const itemsOutsideOrders = tx
@@ -76,7 +82,7 @@ export function selectUnpaidCosts(tx: ReadTx, where: SQL | undefined) {
       unpaidCosts: orderUnpaidCosts.as("unpaid_costs"),
     })
     .from(order)
-    .leftJoin(collection, eq(order.id, collection.orderId))
+    .leftJoin(...orderItemsJoin)
     .where(where)
     .groupBy(order.id)
     .as("unpaid_by_order");
@@ -96,7 +102,7 @@ export function selectOrderTotals(tx: ReadTx, where: SQL | undefined) {
       unpaidCosts: orderUnpaidCosts.as("unpaid_costs"),
     })
     .from(order)
-    .leftJoin(collection, eq(order.id, collection.orderId))
+    .leftJoin(...orderItemsJoin)
     .where(where)
     .groupBy(order.id)
     .as("totals_by_order");
