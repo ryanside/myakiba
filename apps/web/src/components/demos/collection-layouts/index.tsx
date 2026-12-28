@@ -91,14 +91,19 @@ const AIM = { x: 0.7, y: 0.74 } as const;
 
 async function script(a: Act<State>): Promise<void> {
   await a.wait(1100);
+  a.mark("aim");
   await a.moveCursor({ at: "view-gallery", ...AIM });
   await a.wait(160);
+  a.mark("press");
   await a.click({ at: "view-gallery", ...AIM });
+  a.mark("gallery");
   await a.set({ gallery: true });
   await a.wait(500);
   await a.moveCursor(REST[a.layout], { duration: 750 });
   await a.wait(2300);
+  a.mark("back");
   await a.click({ at: "view-compact", ...AIM });
+  a.mark("compact");
   await a.set({ gallery: false });
   await a.wait(500);
   await a.moveCursor(REST[a.layout], { duration: 750 });
@@ -261,7 +266,7 @@ export function CollectionLayoutsDemo({ theme }: DemoProps): ReactNode {
         const compact = layout === "compact";
         return (
           <div className="mk-collection-layouts-mask">
-            <Window className="mk-collection-layouts-window">
+            <Window className="mk-collection-layouts-window" body={{ "data-crop": true }}>
               <div className="mk-collection-layouts-body">
                 <Toolbar gallery={state.gallery} compact={compact} />
                 <div

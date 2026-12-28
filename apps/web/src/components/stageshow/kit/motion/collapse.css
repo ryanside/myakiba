@@ -34,11 +34,11 @@
     overflow-clip-margin: 0;
   }
 
-  .ss-collapse[data-reveal="clip"][data-taller-than-a-row] > .ss-collapse__inner {
+  .ss-collapse[data-reveal="clip"][data-tall] > .ss-collapse__inner {
     justify-content: flex-start;
   }
 
-  .ss-collapse[data-reveal="clip"][data-taller-than-a-row][data-open] {
+  .ss-collapse[data-reveal="clip"][data-tall][data-open] {
     transition:
       grid-template-rows 0.46s cubic-bezier(0.4, 0, 0.2, 1),
       opacity 0.24s ease-out 0.3s;

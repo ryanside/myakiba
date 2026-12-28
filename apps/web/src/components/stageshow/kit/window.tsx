@@ -60,7 +60,7 @@ export function Bar({ w, h = 6, tone = 3, r = 2, className, style, ...rest }: Ba
     <span
       {...rest}
       className={`ss-bar${className ? ` ${className}` : ""}`}
-      data-text-line={isTextLine || undefined}
+      data-shrink={isTextLine || undefined}
       style={{ width: w, height: h, borderRadius: r, background: INK[tone - 1], ...style }}
     />
   );

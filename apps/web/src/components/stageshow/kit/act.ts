@@ -18,9 +18,9 @@ const isUpdater = <S>(patch: Patch<S>): patch is (s: S) => Partial<S> =>
 
 export interface Act<S> {
   set: (patch: Patch<S>) => Promise<void>;
-  setWithoutWaiting: (patch: Patch<S>) => void;
+  put: (patch: Patch<S>) => void;
   wait: (ms: number) => Promise<void>;
-  drawnRect: (name: string) => Rect;
+  rect: (name: string) => Rect;
   moveCursor: (
     to: Target,
     opts?: {
@@ -37,6 +37,7 @@ export interface Act<S> {
     fn: (item: T, i: number) => Promise<void> | void,
     gap?: number,
   ) => Promise<void>;
+  mark: (name: string) => void;
   type: (key: keyof S, text: string, opts?: { interval?: number }) => Promise<void>;
   drag: (
     to: Target,
@@ -88,6 +89,7 @@ export interface ActEnv<S> {
   hasMarkedCursors: Ref<boolean>;
   readCursorKindRef: Ref<((p: Point) => void) | null>;
   scaleRef: Ref<number>;
+  speed: number;
   layout: Layout;
   resolve: (t: Target) => Point;
   place: (p: Point) => void;
@@ -109,6 +111,7 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
     hasMarkedCursors,
     readCursorKindRef,
     scaleRef,
+    speed,
     layout,
     resolve: aim,
     place: placeAt,
@@ -136,12 +139,13 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
       signal.addEventListener("abort", abort, { once: true });
     });
   const frame = () => pause((done) => requestAnimationFrame(done), cancelAnimationFrame);
-  const wait = (ms: number) => pause((done) => setTimeout(done, ms), clearTimeout);
+  const wait = (ms: number) => pause((done) => setTimeout(done, ms / speed), clearTimeout);
   const tween = async (ms: number, step: (t: number) => void) => {
     const start = performance.now();
+    const duration = ms / speed;
     for (;;) {
       check();
-      const t = Math.min(1, (performance.now() - start) / ms);
+      const t = Math.min(1, (performance.now() - start) / duration);
       step(t);
       if (t === 1) return;
       await frame();
@@ -182,13 +186,13 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
       : (rootRef.current?.querySelector<HTMLElement>(`[data-target="${name}"]`) ?? null);
   };
 
-  const setWithoutWaiting = (patch: Patch<S>) => {
+  const put = (patch: Patch<S>) => {
     if (!signal.aborted) setState((s) => ({ ...s, ...(isUpdater(patch) ? patch(s) : patch) }));
   };
 
   const set = async (patch: Patch<S>) => {
     check();
-    setWithoutWaiting(patch);
+    put(patch);
     await frame();
     await frame();
     readCursorKindRef.current?.(pos.current);
@@ -200,7 +204,7 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
     await wait(ms);
   };
 
-  const drawnRect = (name: string) => {
+  const rect = (name: string) => {
     const root = rootRef.current;
     const el = root?.querySelector<HTMLElement>(`[data-target="${name}"]`);
     if (!root || !el) {
@@ -278,7 +282,7 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
       : rootRef.current;
     if (el) el.dataset.instant = "";
     try {
-      setWithoutWaiting(patch);
+      put(patch);
       await frame();
       await frame();
       check();
@@ -323,6 +327,10 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
         await fn(item, i);
       }),
     );
+  };
+
+  const mark = (name: string) => {
+    if (!signal.aborted && rootRef.current) rootRef.current.dataset.mark = name;
   };
 
   const type = async (field: keyof S, text: string, opts?: { interval?: number }) => {
@@ -376,14 +384,15 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
   return {
     layout,
     set: (patch) => reported(set(patch)),
-    setWithoutWaiting,
+    put,
     wait: (ms) => reported(pauseFor(ms)),
-    drawnRect,
+    rect,
     moveCursor: (to, opts) => reported(moveCursor(to, opts)),
     click: (to, opts) => reported(click(to, opts)),
     snap: (patch, scope) => reported(snap(patch, scope)),
     key: (combo) => reported(key(combo)),
     stagger: (items, fn, gap) => reported(stagger(items, fn, gap)),
+    mark,
     type: (field, text, opts) => reported(type(field, text, opts)),
     drag: (to, onMove, opts) => reported(drag(to, onMove, opts)),
   };

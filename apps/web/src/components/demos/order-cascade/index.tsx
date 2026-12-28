@@ -62,21 +62,21 @@ async function pick(a: Act<S>, to: Status) {
   await a.moveCursor({ at: "order-status", x: 0.78, y: 0.55 });
   await a.wait(180);
   await a.click({ at: "order-status", x: 0.78, y: 0.55 });
-  a.setWithoutWaiting({ open: true });
+  a.put({ open: true });
   await a.wait(520);
   await a.moveCursor({ at: `opt-${to}`, x: 0.72, y: 0.55 }, { duration: 420 });
   await a.wait(260);
   await a.click({ at: `opt-${to}`, x: 0.72, y: 0.55 });
-  a.setWithoutWaiting({ open: false });
+  a.put({ open: false });
   await a.wait(90);
-  a.setWithoutWaiting({ order: to });
+  a.put({ order: to });
 }
 
 async function cascade(a: Act<S>, to: Status) {
   await a.stagger(
     [0, 1, 2],
     (index) => {
-      a.setWithoutWaiting((s) => ({
+      a.put((s) => ({
         items: s.items.map((status, i) => (i === index ? to : status)),
       }));
     },
@@ -86,12 +86,15 @@ async function cascade(a: Act<S>, to: Status) {
 
 async function script(a: Act<S>) {
   await a.wait(1100);
+  a.mark("open");
   await pick(a, "Shipped");
   const away = a.moveCursor("rest", { duration: 700 });
   await a.wait(650);
+  a.mark("cascade");
   await cascade(a, "Shipped");
   await away;
   await a.wait(2600);
+  a.mark("reset");
   await pick(a, "Ordered");
   const back = a.moveCursor("rest", { duration: 700 });
   await a.wait(650);

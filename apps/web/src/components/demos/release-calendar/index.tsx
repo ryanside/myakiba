@@ -91,7 +91,7 @@ async function toggle(a: Act<State>, day: number): Promise<void> {
   await a.moveCursor(cellAim(day));
   await a.wait(160);
   await a.click(cellAim(day));
-  a.setWithoutWaiting((s) => ({
+  a.put((s) => ({
     ...s,
     days: s.days.includes(day)
       ? s.days.filter((d) => d !== day)
@@ -101,11 +101,15 @@ async function toggle(a: Act<State>, day: number): Promise<void> {
 
 async function pickDays(a: Act<State>): Promise<void> {
   await a.wait(900);
+  a.mark("first");
   await toggle(a, 11);
   await a.wait(1700);
+  a.mark("second");
   await toggle(a, 20);
   await a.moveCursor(READ, { duration: 700 });
+  a.mark("hold");
   await a.wait(2300);
+  a.mark("reset");
   await toggle(a, 20);
   await a.wait(600);
   await toggle(a, 11);
@@ -117,10 +121,11 @@ async function pickDays(a: Act<State>): Promise<void> {
 async function stepMonths(a: Act<State>): Promise<void> {
   await a.wait(900);
   for (const month of [12, 11] as const) {
+    a.mark(month === 12 ? "next" : "back");
     await a.moveCursor({ at: month === 12 ? "next" : "previous", x: 0.6, y: 0.6 });
     await a.wait(140);
     await a.click();
-    a.setWithoutWaiting({ month });
+    a.put({ month });
     await a.wait(2600);
   }
   await a.moveCursor(REST.compact, { duration: 700 });
@@ -299,11 +304,11 @@ export function ReleaseCalendarDemo({ theme }: DemoProps): ReactNode {
     >
       {(state, _rect, layout) =>
         layout === "wide" ? (
-          <Window className="mk-release-calendar-window">
+          <Window className="mk-release-calendar-window" body={{ "data-crop": true }}>
             <Page state={state} days />
           </Window>
         ) : (
-          <div className="ss-window mk-release-calendar-window" data-view="phone">
+          <div className="ss-window mk-release-calendar-window" data-view="phone" data-crop>
             <Page state={state} days={false} />
           </div>
         )

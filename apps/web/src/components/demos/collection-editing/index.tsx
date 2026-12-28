@@ -228,73 +228,78 @@ const REST = { wide: { x: 640, y: 372 }, compact: { x: 200, y: 366 } } as const;
 
 async function script(a: Act<S>): Promise<void> {
   await a.wait(900);
+  a.mark("price");
   await a.moveCursor({ at: "price", x: 0.6, y: 0.62 });
   await a.wait(140);
   await a.click();
-  a.setWithoutWaiting({ editing: "price" });
+  a.put({ editing: "price" });
   await a.wait(320);
   await a.type("price", "189.99", { interval: 95 });
   await a.wait(320);
-  a.setWithoutWaiting({ editing: null, savedPrice: true });
+  a.put({ editing: null, savedPrice: true });
   await a.wait(620);
 
   if (a.layout === "compact") {
-    a.setWithoutWaiting({ scroll: COMPACT_SCROLL });
+    a.put({ scroll: COMPACT_SCROLL });
     await a.wait(560);
   }
+  a.mark("shop");
   await a.moveCursor({ at: "shop", x: 0.5, y: 0.62 }, { duration: 520 });
   await a.wait(120);
   await a.click();
-  a.setWithoutWaiting({ editing: "shop" });
+  a.put({ editing: "shop" });
   await a.wait(300);
   await a.type("shop", "Am", { interval: 130 });
   await a.wait(360);
   await a.moveCursor({ at: "suggestion", x: 0.5, y: 0.6 }, { duration: 380 });
   await a.wait(140);
   await a.click();
-  a.setWithoutWaiting({ editing: null, savedShop: true });
+  a.put({ editing: null, savedShop: true });
   await a.wait(700);
 
   if (a.layout === "wide") {
+    a.mark("resize");
     await a.moveCursor({ at: "resize", x: 0.5, y: 0.6 }, { duration: 620 });
     await a.wait(120);
-    a.setWithoutWaiting({ resizing: true });
-    const { x, y } = a.drawnRect("resize");
+    a.put({ resizing: true });
+    const { x, y } = a.rect("resize");
     await a.drag(
       { x: x + 8 - (ITEM_WIDE - ITEM_NARROW), y: y + 21 },
       (at, from) => {
-        a.setWithoutWaiting({
+        a.put({
           itemWidth: Math.max(ITEM_NARROW, Math.min(ITEM_WIDE, ITEM_WIDE + at.x - from.x)),
         });
       },
       { duration: 900 },
     );
-    a.setWithoutWaiting({ resizing: false, itemWidth: ITEM_NARROW });
+    a.put({ resizing: false, itemWidth: ITEM_NARROW });
     await a.wait(520);
 
+    a.mark("pin");
     await a.moveCursor({ at: "head-item", x: 0.6, y: 0.6 }, { duration: 460 });
     await a.wait(120);
     await a.click();
-    a.setWithoutWaiting({ menu: true });
+    a.put({ menu: true });
     await a.wait(480);
     await a.moveCursor({ at: "menu-pin-left", x: 0.62, y: 0.6 }, { duration: 420 });
     await a.wait(180);
     await a.click();
-    a.setWithoutWaiting({ menu: false });
+    a.put({ menu: false });
     await a.wait(90);
-    a.setWithoutWaiting({ pinned: true });
+    a.put({ pinned: true });
     await a.wait(300);
     await a.moveCursor(REST.wide, { duration: 640 });
+    a.mark("scroll");
     await a.wait(200);
-    a.setWithoutWaiting({ scroll: SCROLL });
+    a.put({ scroll: SCROLL });
     await a.wait(2600);
-    a.setWithoutWaiting({ scroll: 0 });
+    a.put({ scroll: 0 });
     await a.wait(1200);
     return;
   }
   await a.moveCursor(REST[a.layout], { duration: 760 });
   await a.wait(1400);
-  a.setWithoutWaiting({ scroll: 0 });
+  a.put({ scroll: 0 });
   await a.wait(1200);
 }
 

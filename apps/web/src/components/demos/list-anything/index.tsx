@@ -150,31 +150,39 @@ const cls = (name: string) => `mk-list-anything-${name}`;
 
 async function script(a: Act<S>) {
   await a.wait(800);
+  a.mark("select");
   await a.click("check");
-  a.setWithoutWaiting({ picked: true });
+  a.put({ picked: true });
   await a.wait(650);
+  a.mark("add");
   await a.click({ at: "bar-add", x: a.layout === "wide" ? 0.88 : 0.5, y: 0.6 });
-  a.setWithoutWaiting({ dialog: true });
+  a.put({ dialog: true });
   await a.wait(750);
+  a.mark("tick");
   await a.click({ at: "list-check", x: 0.5, y: 0.5 });
-  a.setWithoutWaiting({ ticked: true });
+  a.put({ ticked: true });
   await a.wait(550);
+  a.mark("save");
   await a.click({ at: "save", x: 0.72, y: 0.62 });
-  a.setWithoutWaiting({ saving: true });
+  a.put({ saving: true });
   await a.wait(650);
+  a.mark("added");
   await a.set({ dialog: false, picked: false, saving: false });
   await a.wait(160);
-  a.setWithoutWaiting({ toast: true });
+  a.put({ toast: true });
   await a.snap({ ticked: false }, "dialog");
   await a.wait(900);
+  a.mark("open");
   await a.click({ at: "toast-open", x: 0.7, y: 0.62 });
   await a.set({ toast: false, page: "list" });
   await a.wait(450);
+  a.mark("list");
   await a.moveCursor(
     { at: "order-card", x: 0.58, y: a.layout === "wide" ? 0.62 : 0.55 },
     { duration: 750 },
   );
   await a.wait(2600);
+  a.mark("back");
   const away = a.moveCursor("rest", { duration: 800 });
   await a.wait(200);
   await a.set({ page: "orders" });

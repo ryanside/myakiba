@@ -73,18 +73,23 @@ function selectedRow(s: S): string {
 
 async function script(a: Act<S>) {
   await a.wait(800);
+  a.mark("open");
   await a.key("cmd+k");
   await a.set({ open: true });
   await a.wait(800);
+  a.mark("type");
   await a.type("query", "miku", { interval: 100 });
   await a.wait(240);
+  a.mark("results");
   await a.set({ searched: true });
   await a.wait(2200);
+  a.mark("enter");
   await a.key("enter");
   await a.set({ open: false, view: "order" });
   await a.wait(500);
   await a.snap({ query: "", searched: false }, "dialog");
   await a.wait(2000);
+  a.mark("back");
   await a.moveCursor({ at: "back", x: 0.14, y: 0.55 });
   await a.wait(150);
   await a.click({ at: "back", x: 0.14, y: 0.55 });
@@ -479,7 +484,7 @@ export function CommandMenuDemo({ theme }: DemoProps) {
         return (
           <>
             <Window className={cls("window")}>
-              <div className={cls("app")}>
+              <div className={cls("app")} data-crop>
                 <AppHeader compact={compact} />
                 <div className={cls("pages")}>
                   <div

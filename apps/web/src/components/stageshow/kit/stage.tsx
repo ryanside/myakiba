@@ -19,9 +19,15 @@ import {
   stageSpace,
 } from "./measure";
 import type { Point, Rect, Target } from "./measure";
-import { StillContext, useMotionOff } from "./reduced-motion";
+import { StillContext, useReducedMotion } from "./reduced-motion";
 import { useCursorIdle } from "./use-cursor-idle";
 import { isDev, warn } from "./util";
+
+declare global {
+  interface Window {
+    __stageshow?: { slow?: number; theme?: Theme };
+  }
+}
 
 type Play = "loop" | "once";
 
@@ -139,7 +145,7 @@ export function Stage<S extends object>({
   play = "loop",
   compact,
   keys: keysAt = "bottom",
-  theme = "light",
+  theme: themeProp = "light",
   className,
   children,
 }: StageProps<S>) {
@@ -152,13 +158,16 @@ export function Stage<S extends object>({
   const fitRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
-  const reduced = useMotionOff();
+  const reduced = useReducedMotion();
   const still = !script || reduced;
 
   const [state, setState] = useState<S>(() => (still && poster ? poster : initial));
   const stateRef = useRef(state);
   const [scale, setScale] = useState(1);
   const scaleRef = useRef(1);
+  const film = window.__stageshow ?? {};
+  const speed = 1 / (film.slow ?? 1);
+  const theme = film.theme ?? themeProp;
   const [kind, setKind] = useState<CursorKind>("pointer");
   const kindRef = useRef(kind);
   const [keys, setKeys] = useState<Keys>({ id: 0, caps: [], show: false, down: false });
@@ -279,6 +288,7 @@ export function Stage<S extends object>({
       delete el.dataset.hover;
       delete el.dataset.pressed;
     });
+    if (root) delete root.dataset.mark;
     const cursorEl = cursorRef.current;
     if (cursorEl) delete cursorEl.dataset.pressed;
     hovered.current = null;
@@ -323,6 +333,7 @@ export function Stage<S extends object>({
         hasMarkedCursors,
         readCursorKindRef,
         scaleRef,
+        speed,
         layout,
         resolve,
         place,
@@ -395,7 +406,7 @@ export function Stage<S extends object>({
       readCursorKindRef.current = null;
       cancelReset();
     };
-  }, [still, script, play, layout, reset, cancelReset, place, resolve, cursorIdle]);
+  }, [still, script, play, layout, speed, reset, cancelReset, place, resolve, cursorIdle]);
 
   const seen = useRef(state);
   useLayoutEffect(() => {

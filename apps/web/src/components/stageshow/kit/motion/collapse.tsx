@@ -38,14 +38,14 @@ export function Collapse({
       data-reveal="clip"
       data-solid={solid || undefined}
       data-moving={moving || undefined}
-      data-taller-than-a-row={tallerThanARow || undefined}
+      data-tall={tallerThanARow || undefined}
       onTransitionEnd={(e) => {
         if (e.target === e.currentTarget && e.propertyName === "grid-template-rows")
           setMoving(false);
         rest.onTransitionEnd?.(e);
       }}
     >
-      <div ref={inner} className="ss-collapse__inner">
+      <div ref={inner} className="ss-collapse__inner" data-crop>
         {children}
       </div>
     </div>

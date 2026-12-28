@@ -102,14 +102,17 @@ async function press(a: Act<S>, target: string, at: Point, ms: number) {
 }
 
 async function markPaid(a: Act<S>) {
+  a.mark("edit");
   await a.click({ at: "edit", x: 0.78, y: 0.6 });
   await a.set({ sheet: true });
   await a.wait(380);
 
+  a.mark("tick");
   await a.click({ at: "f-paid", x: 0.5, y: 0.5 });
   await a.set({ formPaid: true });
   await a.wait(440);
 
+  a.mark("date");
   await a.click({ at: "f-payment", x: 0.86, y: 0.6 });
   if (a.layout === "wide") {
     await a.set({ calendar: true });
@@ -125,6 +128,7 @@ async function markPaid(a: Act<S>) {
   }
   await a.wait(240);
 
+  a.mark("update");
   await a.click({ at: "update", x: 0.78, y: 0.6 });
   await a.set({ sheet: false, paid: true });
 }
@@ -134,10 +138,10 @@ async function lapse(a: Act<S>, step: keyof typeof DATE_TARGET_OF_STEP) {
   await a.set({ sheet: true });
   await a.wait(260);
   await press(a, "f-status", { x: 0.84, y: 0.6 }, 260);
-  a.setWithoutWaiting({ formStep: step });
+  a.put({ formStep: step });
   await a.wait(90);
   await press(a, DATE_TARGET_OF_STEP[step], { x: 0.86, y: 0.6 }, 260);
-  a.setWithoutWaiting({ formDates: step + 1 });
+  a.put({ formDates: step + 1 });
   await a.wait(90);
   await press(a, "update", { x: 0.78, y: 0.6 }, 300);
   await a.set({ sheet: false, step });
@@ -149,16 +153,20 @@ async function script(a: Act<S>) {
   const leave = a.moveCursor("rest", { duration: 700 });
   await a.wait(900);
   await leave;
+  a.mark("paid");
   await a.set({ counted: "paid" });
   await a.wait(1000);
 
+  a.mark("shipped");
   await lapse(a, 2);
   await a.wait(350);
 
+  a.mark("owned");
   await lapse(a, 3);
   const back = a.moveCursor("rest", { duration: 600 });
   await a.wait(800);
   await back;
+  a.mark("counted");
   await a.set({ counted: "owned" });
   await a.wait(2400);
 }

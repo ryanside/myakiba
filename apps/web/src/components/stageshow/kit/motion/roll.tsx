@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { useMotionOff } from "../reduced-motion";
+import { useReducedMotion } from "../reduced-motion";
 import "./roll.css";
 
 type Side = "start" | "end";
@@ -106,7 +106,7 @@ export function Roll({
   className,
   style,
 }: RollProps) {
-  const motionOff = useMotionOff();
+  const motionOff = useReducedMotion();
   const [view, setView] = useState(() => settled(children));
   const mid = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLSpanElement>(null);

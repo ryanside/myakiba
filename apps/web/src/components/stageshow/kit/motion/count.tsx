@@ -1,6 +1,6 @@
 import { useLayoutEffect, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { HTMLAttributes } from "react";
-import { useMotionOff } from "../reduced-motion";
+import { useReducedMotion } from "../reduced-motion";
 import "./count.css";
 
 export interface CountProps extends HTMLAttributes<HTMLSpanElement> {
@@ -45,7 +45,7 @@ export function Count({
   style,
   ...rest
 }: CountProps) {
-  const motionOff = useMotionOff();
+  const motionOff = useReducedMotion();
   const el = useRef<HTMLSpanElement>(null);
   const text = format(value);
   const { head, unit } = unitOf(text);
@@ -125,7 +125,7 @@ export function Count({
         const column = --fromRight;
         const at = strips.idx[column] ?? MIDDLE_DECADE_START + Number(c);
         return (
-          <span key={`d${column}`} className="ss-count__digit" aria-hidden>
+          <span key={`d${column}`} className="ss-count__digit" data-crop aria-hidden>
             <span
               className="ss-count__strip"
               style={{

@@ -146,39 +146,44 @@ async function enter(a: Act<S>, field: Field, typed: string) {
   await a.moveCursor({ at: `fee-${field}`, x: 0.66, y: 0.58 }, { duration: 560 });
   await a.wait(160);
   await a.click(undefined, { double: true });
-  a.setWithoutWaiting({ focus: field, sel: field });
+  a.put({ focus: field, sel: field });
   await a.wait(420);
-  a.setWithoutWaiting({ sel: null });
+  a.put({ sel: null });
   await a.type(field, typed, { interval: 115 });
   await a.wait(380);
 }
 
 async function script(a: Act<S>) {
   await a.wait(900);
+  a.mark("open");
   await a.moveCursor({ at: "total", x: 0.32, y: 0.55 });
   await a.wait(180);
   await a.click();
-  a.setWithoutWaiting({ open: true });
+  a.put({ open: true });
   await a.wait(700);
 
+  a.mark("duties");
   await enter(a, "duties", "18.40");
+  a.mark("tariffs");
   await enter(a, "tariffs", "32.00");
 
+  a.mark("save");
   await a.moveCursor({ at: "save", x: 0.9, y: 0.72 }, { duration: 460 });
   await a.wait(160);
   await a.click();
-  a.setWithoutWaiting({ open: false, focus: null, saved: true, wash: true });
+  a.put({ open: false, focus: null, saved: true, wash: true });
   const away = a.moveCursor("rest", { duration: 760 });
   await a.wait(1000);
-  a.setWithoutWaiting({ wash: false });
+  a.put({ wash: false });
 
   if (a.layout === "compact") {
-    a.setWithoutWaiting({ compactCardShown: true });
+    a.put({ compactCardShown: true });
     await a.wait(1000);
   } else {
     await a.wait(200);
   }
-  a.setWithoutWaiting({ cardHasFees: true });
+  a.mark("sync");
+  a.put({ cardHasFees: true });
   await away;
   await a.wait(2800);
 }
