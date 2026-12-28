@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
-import { parseDateOnly } from "@myakiba/utils/date-only";
+import { parseLocalDateOnly } from "@myakiba/utils/date-only";
 import { addDays } from "date-fns";
 import { useState } from "react";
 import { CurrencySelect } from "@/components/currency-select";
@@ -129,7 +129,7 @@ const PREVIEW_DATES = [
 
 /** An example order, as it reads with the formats not yet saved. */
 function FormatPreview({ currency, dateFormat }: Formats) {
-  const today = parseDateOnly(useToday()) ?? new Date();
+  const today = parseLocalDateOnly(useToday()) ?? new Date();
 
   return (
     <div className="flex flex-col gap-3 px-4 py-4 xl:flex-row xl:items-start xl:justify-between xl:gap-8">

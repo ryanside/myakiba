@@ -25,7 +25,7 @@ export function getValidDateOnlyParts(value: string): DateOnlyParts | null {
 }
 
 /** Writes the UTC day of a Date as YYYY-MM-DD. */
-export function toDateOnlyString(value: Date): string {
+export function toUtcDateOnly(value: Date): string {
   const year = String(value.getUTCFullYear()).padStart(4, "0");
   const month = String(value.getUTCMonth() + 1).padStart(2, "0");
   const day = String(value.getUTCDate()).padStart(2, "0");
@@ -104,7 +104,7 @@ function mfcDate(
 /**
  * Parses a date-only value into a local-midnight Date for date-picker components.
  */
-export function parseDateOnly(value: string): Date | undefined {
+export function parseLocalDateOnly(value: string): Date | undefined {
   const parts = getValidDateOnlyParts(value);
   if (!parts) return undefined;
 

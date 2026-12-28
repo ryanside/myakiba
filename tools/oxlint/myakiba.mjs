@@ -146,7 +146,7 @@ const noIsoSlice = {
         context.report({
           node,
           message:
-            'Trimming `.toISOString()` gives the UTC date or time, not the local one. For a local calendar day use format(date, "yyyy-MM-dd") from date-fns. toDateOnlyString from "@myakiba/utils/date-only" reads UTC fields, so use it only to turn a date-only value back into YYYY-MM-DD.',
+            'Trimming `.toISOString()` gives the UTC date or time, not the local one. For a local calendar day use format(date, "yyyy-MM-dd") from date-fns. toUtcDateOnly from "@myakiba/utils/date-only" reads UTC fields, so use it only to turn a date-only value back into YYYY-MM-DD.',
         });
       },
     };

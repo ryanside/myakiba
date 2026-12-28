@@ -2,7 +2,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
 import { format } from "date-fns";
 import { useId } from "react";
-import { parseDateOnly } from "@myakiba/utils/date-only";
+import { parseLocalDateOnly } from "@myakiba/utils/date-only";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -15,7 +15,7 @@ interface DatePickerProps {
 }
 
 export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }: DatePickerProps) {
-  const dateValue = value ? parseDateOnly(value) : undefined;
+  const dateValue = value ? parseLocalDateOnly(value) : undefined;
   const valueId = useId();
 
   const handleSelect = (date: Date | undefined): void => {
