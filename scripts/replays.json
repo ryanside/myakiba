@@ -612,7 +612,24 @@
         "an MFC Item page > gets an answer to hello when stored picks cannot be read, so its message closes at once"
       ],
       "testAt": "b017385290fde9af7d03fdd737728a4e908d6949",
-      "reason": "The extension's test harness at the head imports names that came after this fix, so it cannot load against it."
+      "reason": "The extension's test harness at the head imports names that came after this fix, so it cannot load against it.",
+      "renamedHeadCoverage": [
+        {
+          "test": "apps/extension/lib/mfc-page/start.test.ts",
+          "fixed": [
+            "a pick that is refused > says at once that the browser could not save it when stored picks cannot be read",
+            "a pick that is refused > on an unpick when stored picks cannot be read keeps the picked state and the count it showed"
+          ],
+          "reason": "The page's own tests cover what a refused Pick and Unpick show."
+        },
+        {
+          "test": "apps/extension/lib/pick-host.test.ts",
+          "fixed": [
+            "an MFC Item page > gets an answer to hello when stored picks cannot be read, so its message closes at once"
+          ],
+          "reason": "The answer to hello is tested where the background sends it."
+        }
+      ]
     },
     {
       "fix": "caae145d0487a662056ad5b2ccbd4d884520f36e",
