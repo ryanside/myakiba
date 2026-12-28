@@ -6333,6 +6333,22 @@
         "a chosen release that fails to load says so, and Retry recovers it",
         "the notice for a chosen release shows only while the page shows releases"
       ]
+    },
+    {
+      "fix": "f708f2ab906d3be093c879abb978e49b00486e98",
+      "bug": "A row that chose its Item's latest release sent it after a pick deleted it, so the save failed.",
+      "test": "apps/web/src/components/add/row-release.test.tsx",
+      "fixed": [
+        "a row that chose its Item's latest release drops it once a pick deletes it, though the Item fails to reload"
+      ]
+    },
+    {
+      "fix": "f708f2ab906d3be093c879abb978e49b00486e98",
+      "bug": "Under a sort by Price, a row kept the place it had before its chosen release brought its price.",
+      "test": "apps/web/src/components/add/add-table.test.tsx",
+      "fixed": [
+        "under a sort by Price, a chosen release that loads puts its row where its price belongs"
+      ]
     }
   ]
 }
