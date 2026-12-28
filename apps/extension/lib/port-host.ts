@@ -68,11 +68,11 @@ export function servePort(
     if (connected) port.postMessage(event);
   };
 
-  /** Hands the requester's context its picks. A store that will not read answers nothing, which the page reads as no picks. */
   const handOver = async (requestId: string): Promise<void> => {
     const read = await picks.read(requester.context);
     if (read.isErr()) {
       console.warn(`${read.error._tag}: ${read.error.message}`);
+      answer({ requestId, event: { type: "done", reason: "interrupted" } });
       return;
     }
     answer({ requestId, event: { type: "picks", picks: read.value } });

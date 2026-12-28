@@ -591,6 +591,14 @@
       "fixed": ["a search that matches more Items than it lists says so"]
     },
     {
+      "fix": "47f052aba2a2da1cf4ffbf71c388a82c8e22ebad",
+      "bug": "When the extension could not read its stored picks it answered nothing, so the Add page waited 5 s and then said there were no Items.",
+      "test": "apps/extension/lib/port-host.test.ts",
+      "fixed": [
+        "picks over the port > take-picks answers interrupted when storage will not read, so the page can say so"
+      ]
+    },
+    {
       "fix": "b017385290fde9af7d03fdd737728a4e908d6949",
       "bug": "When the browser could not read stored picks, a click on Pick or Unpick stayed on Working until the browser dropped the message, then said only that something went wrong.",
       "test": "apps/extension/lib/mfc-page/start.test.ts",
