@@ -21,6 +21,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import * as z from "zod";
+import { CURRENCIES, DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 import type { RouterAppContext } from "@/routes/__root";
 import { createSessionSource } from "@/lib/session";
 import type { Session, SessionSource } from "@/lib/session";
@@ -70,7 +71,7 @@ answerFetch(async (request) => {
   }
   if (url.endsWith("/update-user")) {
     const changes = z
-      .object({ currency: z.string(), dateFormat: z.string() })
+      .object({ currency: z.enum(CURRENCIES), dateFormat: z.enum(DATE_FORMATS) })
       .partial()
       .parse(await request.json());
     account = { ...account, user: { ...account.user, ...changes } };

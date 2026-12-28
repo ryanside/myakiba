@@ -1,6 +1,5 @@
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { useForm } from "@tanstack/react-form";
 import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
@@ -87,10 +86,7 @@ export function Account({ user }: { readonly user: User }) {
         <GoogleRow linkError={emailProblem === undefined ? error : undefined} />
       </SettingsGroup>
       <SettingsGroup title="Devices">
-        <Devices
-          // Better Auth types additional fields as strings, and the server only stores these enums.
-          dateFormat={user.dateFormat as DateFormat}
-        />
+        <Devices dateFormat={user.dateFormat} />
       </SettingsGroup>
       {canShowDanger || hasShownDanger ? (
         <SettingsGroup title="Danger zone">

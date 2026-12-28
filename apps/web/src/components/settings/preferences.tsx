@@ -1,7 +1,6 @@
 import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { DATE_FORMATS } from "@myakiba/contracts/shared/constants";
-import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { parseDateOnly } from "@myakiba/utils/date-only";
 import { addDays } from "date-fns";
@@ -20,9 +19,8 @@ import { SettingsRow } from "./settings-row";
 
 export function Preferences({ user }: { user: User }) {
   const session: Formats = {
-    // Better Auth types additional fields as strings, and the server only stores these enums.
-    currency: user.currency as Currency,
-    dateFormat: user.dateFormat as DateFormat,
+    currency: user.currency,
+    dateFormat: user.dateFormat,
   };
   const { save, saving: anySaveInFlight } = usePreferencesSave();
   const { status, run } = useButtonStatus();

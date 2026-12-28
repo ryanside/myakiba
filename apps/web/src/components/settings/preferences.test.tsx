@@ -19,7 +19,7 @@ import { answerFetch } from "../../../test/fetch";
 
 const user = signedInSession().user;
 
-const SAVED = { currency: "USD", dateFormat: "MM/DD/YYYY" };
+const SAVED: Pick<User, "currency" | "dateFormat"> = { currency: "USD", dateFormat: "MM/DD/YYYY" };
 let server = { ...SAVED };
 const savedChanges: unknown[] = [];
 let holdNextSave = false;
