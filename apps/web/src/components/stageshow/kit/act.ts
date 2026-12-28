@@ -140,6 +140,17 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
     });
   const frame = () => pause((done) => requestAnimationFrame(done), cancelAnimationFrame);
   const wait = (ms: number) => pause((done) => setTimeout(done, ms / speed), clearTimeout);
+  const releaseOnceWhenStopped = (release: () => void) => {
+    let held = true;
+    const done = () => {
+      if (!held) return;
+      held = false;
+      signal.removeEventListener("abort", done);
+      release();
+    };
+    signal.addEventListener("abort", done, { once: true });
+    return done;
+  };
   const tween = async (ms: number, step: (t: number) => void) => {
     const start = performance.now();
     const duration = ms / speed;
@@ -258,6 +269,10 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
     check();
     const el = to === undefined ? hovered.current : targetEl(to);
     const cursorEl = cursorRef.current;
+    const release = releaseOnceWhenStopped(() => {
+      delete cursorEl?.dataset.pressed;
+      delete el?.dataset.pressed;
+    });
     try {
       for (let i = 0; i < (opts?.double ? 2 : 1); i++) {
         if (i) await wait(70);
@@ -270,8 +285,7 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
         delete el?.dataset.pressed;
       }
     } finally {
-      delete cursorEl?.dataset.pressed;
-      delete el?.dataset.pressed;
+      release();
     }
   };
 
@@ -281,13 +295,14 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
       ? rootRef.current?.querySelector<HTMLElement>(`[data-target="${scope}"]`)
       : rootRef.current;
     if (el) el.dataset.instant = "";
+    const release = releaseOnceWhenStopped(() => delete el?.dataset.instant);
     try {
       put(patch);
       await frame();
       await frame();
       check();
     } finally {
-      delete el?.dataset.instant;
+      release();
     }
   };
 
@@ -351,6 +366,10 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
     const before = kindRef.current;
     dragging.current = true;
     const cursorEl = cursorRef.current;
+    const release = releaseOnceWhenStopped(() => {
+      dragging.current = false;
+      delete cursorEl?.dataset.pressed;
+    });
     try {
       if (cursorEl) cursorEl.dataset.pressed = "true";
       await wait(60);
@@ -375,8 +394,7 @@ export function createActForRun<S>(signal: AbortSignal, env: ActEnv<S>): Act<S> 
       check();
       setKind(before === "grab" ? "pointer" : before);
     } finally {
-      dragging.current = false;
-      delete cursorEl?.dataset.pressed;
+      release();
     }
     readCursorKindRef.current?.(end);
   };
