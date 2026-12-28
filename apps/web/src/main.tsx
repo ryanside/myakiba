@@ -1,5 +1,3 @@
-import "@fontsource-variable/inter/opsz.css";
-import "@fontsource-variable/orbitron/index.css";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import type { AnyRoute } from "@tanstack/react-router";
@@ -11,6 +9,7 @@ import { appStyles } from "@/lib/app-styles";
 import { addPagesLate } from "@/lib/late-pages";
 import { loadFontIfPossible } from "@/lib/load-font";
 import { startScrollFadeFallback } from "@/lib/scroll-fade";
+import "./fonts/fonts.css";
 import { routerOptions } from "./router-options";
 import { Route as rootRoute } from "./routes/__root";
 import { Route as indexRoute } from "./routes/index";

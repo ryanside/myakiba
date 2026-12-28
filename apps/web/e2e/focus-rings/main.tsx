@@ -1,4 +1,4 @@
-import "@fontsource-variable/inter/opsz.css";
+import "@/fonts/fonts.css";
 import "./focus-rings.css";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { Order } from "@myakiba/contracts/orders/types";

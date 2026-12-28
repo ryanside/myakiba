@@ -107,7 +107,8 @@ export default defineConfig({
     tanstackRouter({ autoCodeSplitting: true }),
     react({ include: /\.(js|jsx|mdx|ts|tsx)$/ }),
     buildIdTag(),
-    preloadFont("inter-latin-opsz-normal.woff2"),
+    preloadFont("inter-core.woff2"),
+    preloadFont("orbitron-core.woff2"),
     preloadPages(),
   ],
   resolve: {

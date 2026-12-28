@@ -23,6 +23,5 @@ letters=$(cat $out/letters.txt)
 cut $inter inter-first.woff2 "$letters" wght=400:600
 marks=inter/files/inter-latin-ext-opsz-normal.woff2
 cut $marks inter-greeting-marks-first.woff2 ˂˃˶ wght=400 opsz=17.6
-cut $marks inter-greeting-marks.woff2 ˂˃˶ wght=100:900
 cut orbitron/files/orbitron-latin-wght-normal.woff2 orbitron-first.woff2 "abcdefghijklmnopqrstuvwxyz " wght=500
 cut $inter inter-shelf.woff2 "$letters" wght=600:800 opsz=32

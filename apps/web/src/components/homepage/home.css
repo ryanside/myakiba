@@ -1,15 +1,7 @@
 @font-face {
   font-family: "Inter Variable";
   font-style: normal;
-  font-weight: 100 900;
-  src: url("../../prerender/inter-greeting-marks.woff2") format("woff2");
-  unicode-range: U+02C2-02C3, U+02F6;
-}
-
-@font-face {
-  font-family: "Inter Variable";
-  font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400 900;
   src: local("Helvetica"), local("Segoe UI"), local("Roboto");
   unicode-range: U+1D55;
 }

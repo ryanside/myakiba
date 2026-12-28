@@ -74,9 +74,15 @@ const FIRST_VIEW = [
 
 const droppedOnceFullFontsLoad = (css: string) => `<style data-first-letters>${css}</style>`;
 
-export function fontsOfTheShelfAndOfMissingLetters(shelf: string, full: string): string {
+export async function fontsOfTheShelfAndOfMissingLetters(
+  shelf: string,
+  core: string,
+): Promise<string> {
+  const css = await Bun.file(path.join(WEB, "src/fonts/fonts.css")).text();
+  const coreLetters = /inter-core\.woff2[^}]*(unicode-range:[^;]+)/u.exec(css)?.[1];
+  if (coreLetters === undefined) throw new Error("prerender: fonts.css has no inter-core.woff2");
   const shelfInPlaceOfFullFont = `@font-face{font-family:"Inter Variable";font-weight:600 800;src:url(/${shelf}) format("woff2")}`;
-  const lettersNoFirstFontHas = `@font-face{font-family:"Inter Rest";font-weight:100 900;src:url(/${full}) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}`;
+  const lettersNoFirstFontHas = `@font-face{font-family:"Inter Rest";font-weight:100 900;src:url(/${core}) format("woff2");${coreLetters}}`;
   return droppedOnceFullFontsLoad(shelfInPlaceOfFullFont + lettersNoFirstFontHas);
 }
 

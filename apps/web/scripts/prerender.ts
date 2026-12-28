@@ -38,7 +38,7 @@ const [firstCss, homeCss, shelfFont] = await Promise.all([
   homeStyles(entry, allFilesOf(routeKey, entry)),
   addAsset("inter-shelf.woff2", await letterFile("inter-shelf.woff2")),
 ]);
-const [fullFont = ""] = assetsLike(/\/inter-latin-opsz-normal-/u);
+const [coreFont = ""] = assetsLike(/\/inter-core-/u);
 const homeSheet = await addAsset("home.css", homeCss);
 
 const picture = (name: string) => `/${assetsLike(new RegExp(`/${name}-`, "u"))[0]}`;
@@ -90,7 +90,7 @@ html = html.replaceAll(REQUESTS, "");
 html = once(
   html,
   '<meta charset="utf-8" />',
-  `<meta charset="utf-8" />${await firstStyles(home.html, firstCss)}${fontsOfTheShelfAndOfMissingLetters(shelfFont, fullFont)}${appSheets}<script>${FIRST_SCRIPT}</script>`,
+  `<meta charset="utf-8" />${await firstStyles(home.html, firstCss)}${await fontsOfTheShelfAndOfMissingLetters(shelfFont, coreFont)}${appSheets}<script>${FIRST_SCRIPT}</script>`,
 );
 html = once(html, "</head>", `${HOMEPAGE_ONLY_TAGS}</head>`);
 html = once(
