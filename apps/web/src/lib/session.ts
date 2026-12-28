@@ -1,6 +1,6 @@
 import type { authClient } from "@/lib/auth-client";
 
-export type Session = Awaited<ReturnType<typeof authClient.getSession>>["data"];
+export type Session = typeof authClient.$Infer.Session | null;
 
 export type SessionCheck = {
   readonly session: Session;
