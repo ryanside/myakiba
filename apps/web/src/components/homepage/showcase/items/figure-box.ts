@@ -126,7 +126,7 @@ export function makeFigureBox(paint: Painter, { figure, sheet }: Cast): Group {
   inside.traverse((part) => {
     part.noShadow = true;
   });
-  inside.scale.setScalar(0.43);
+  inside.scale.setScalar(0.4);
   inside.position.set(0.004, WINDOW.y - 0.02, 0.01);
   box.add(inside);
   return box;

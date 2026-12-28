@@ -110,20 +110,27 @@ export function loadCast(): Promise<Cast> {
   return cast;
 }
 
-const SHADE = {
-  skin: "#f3b7ab",
-  hair: "#dc8bd0",
-  cloth: "#bdb4e6",
-} as const;
+const SKIN = "#f3b7ab";
+const FIGURE: ReadonlyMap<string, Finish> = new Map([
+  ["face", { shade: SKIN, flat: true }],
+  ["skin", { shade: SKIN }],
+  ["print", { shade: "#d8b0d8", flat: true }],
+  ["hair", { shade: "#b98ac0" }],
+  ["yellow", { shade: "#f2a070" }],
+  ["pink", { shade: "#d79be0" }],
+  ["navy", { shade: "#9a92d8" }],
+  ["white", { shade: "#c3cbf0" }],
+]);
 
 function finishOf(name: string): Finish {
-  if (/^(face|head|hand|skin|ear)/.test(name))
-    return { shade: SHADE.skin, flat: name === "face" || name === "head" };
-  if (/^(back|side|fringe|tail|nape)/.test(name)) return { shade: SHADE.hair };
-  return { shade: SHADE.cloth, gloss: name.startsWith("shoe") ? 0.985 : undefined };
+  const finish = FIGURE.get(name);
+  if (finish) return finish;
+  if (/^(head|hand|ear)/.test(name)) return { shade: SKIN, flat: name === "head" };
+  if (/^(back|fringe)/.test(name)) return { shade: "#dc8bd0" };
+  return { shade: "#bdb4e6" };
 }
 
-const PORTRAIT = { left: 1116 / 1312, top: 548 / 824, wide: 192 / 1312, tall: 192 / 824 };
+const PORTRAIT = { left: 0, top: 514 / 888, wide: 192 / 800, tall: 192 / 888 };
 
 export function artOf(geometry: Solid): Solid {
   const places = geometry.places.map((place, i) =>

@@ -70,7 +70,7 @@ test("the page can read the file it ships", async () => {
   });
 
   expect(items).toEqual([
-    { parts: 24, triangles: 11_694, low: "0.00", high: "1.00" },
+    { parts: 22, triangles: 8681, low: "0.00", high: "1.00" },
     { parts: 35, triangles: 8031, low: "0.00", high: "0.94" },
     { parts: 48, triangles: 4919, low: "0.00", high: "1.00" },
   ]);
