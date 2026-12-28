@@ -19,3 +19,9 @@
   --mk-shipped: var(--color-violet-500);
   --mk-owned: var(--success);
 }
+
+@property --mk-command-menu-fade {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}

@@ -340,6 +340,26 @@ describe("picks over the port", () => {
     consoleWarn.mockRestore();
   });
 
+  test("take-picks answers interrupted when storage will not read, so the page can say so", async () => {
+    const consoleWarn = spyOn(console, "warn").mockImplementation(() => {});
+    const { picks } = await stocked();
+    const unreadable = {
+      ...picks,
+      read: async () =>
+        Result.err(
+          new PickStorageFailed({ area: "local", op: "read", cause: new Error("damaged") }),
+        ),
+    };
+    const port = connect(OWN_CONTENT_SCRIPT, unreadable);
+    port.send({ type: "take-picks", requestId: REQUEST_ID });
+
+    expect(await answered(port, 1)).toEqual([
+      { requestId: REQUEST_ID, event: { type: "done", reason: "interrupted" } },
+    ]);
+    expect(await ok(picks.read(NORMAL))).toHaveLength(3);
+    consoleWarn.mockRestore();
+  });
+
   test("nothing is answered once the port closed", async () => {
     const { picks } = await stocked();
     const port = connect(OWN_CONTENT_SCRIPT, picks);

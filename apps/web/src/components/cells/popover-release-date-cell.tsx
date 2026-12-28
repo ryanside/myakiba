@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { parseDateOnly } from "@myakiba/utils/date-only";
+import { parseLocalDateOnly } from "@myakiba/utils/date-only";
 import { formatReleaseDate } from "@/lib/date-display";
 import { releaseDateKey, releaseDateOnDay } from "@myakiba/contracts/shared/release-date";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
@@ -219,7 +219,7 @@ export function PopoverReleaseDateCell({
   const { isOpen, setIsOpen, ignoredWhileFadingOut } = useCellPopover();
   const valueId = useId();
   const isNamedByOuterLabel = Boolean(id);
-  const dateValue = value ? parseDateOnly(value.start) : undefined;
+  const dateValue = value ? parseLocalDateOnly(value.start) : undefined;
 
   const handleReleaseSelect = ignoredWhileFadingOut(async (picked: ReleaseDate | null) => {
     setIsOpen(false);

@@ -31,7 +31,7 @@ const THEME_ICONS = {
   system: ComputerIcon,
 } satisfies Record<ThemeValue, IconSvgElement>;
 
-export default function UserMenu({ session }: { session: Session }) {
+export default function UserMenu({ session }: { session: NonNullable<Session> }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
 

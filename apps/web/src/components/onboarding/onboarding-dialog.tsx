@@ -39,7 +39,6 @@ import { useExtensionStatus } from "@/lib/extension-gate";
 import { useUsernameCheck } from "@/hooks/use-username-check";
 import { CURRENCIES, DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 import { isGeneratedUsername } from "@myakiba/contracts/shared/generated-username";
-import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { formSubmitHandler, runSubmit } from "@/lib/form-submit";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
@@ -118,8 +117,8 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
   const { run: updateUser } = useResourceMutation(settings.updateUser);
   const usernameCheck = useUsernameCheck();
   const sessionUsername = session.user.username ?? "";
-  const sessionCurrency = session.user.currency as Currency;
-  const sessionDateFormat = session.user.dateFormat as DateFormat;
+  const sessionCurrency = session.user.currency;
+  const sessionDateFormat = session.user.dateFormat;
   const needsUsername = isGeneratedUsername(sessionUsername);
   const startingValues = useMemo(() => {
     const savedFormats = { currency: sessionCurrency, dateFormat: sessionDateFormat };
@@ -320,8 +319,10 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
                               spacing={1}
                               value={[field.state.value]}
                               onValueChange={(next) => {
-                                const [value] = next;
-                                if (value) field.handleChange(value as DateFormat);
+                                const dateFormat = DATE_FORMATS.find(
+                                  (format) => format === next[0],
+                                );
+                                if (dateFormat) field.handleChange(dateFormat);
                               }}
                               className="flex-wrap"
                             >

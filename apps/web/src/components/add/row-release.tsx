@@ -18,8 +18,14 @@ import type { AddItem } from "./commit-input";
 
 type Release = NonNullable<AddItem["latestRelease"]>;
 
+export type RowRelease = AddItem["latestRelease"] | undefined;
+
+const choseLatest = ({ overrides }: DraftRow, item: AddItem) =>
+  overrides.releaseId === item.latestRelease?.id;
+
 export function useRowReleases(
   rows: readonly DraftRow[],
+  loadedItems: ReadonlyMap<string, AddItem>,
   dropStaleChoice: (itemId: string) => void,
 ) {
   const chosen = rows.filter((row) => row.overrides.releaseId !== undefined);
@@ -40,13 +46,21 @@ export function useRowReleases(
       if (releases !== undefined && release === undefined) dropStaleChoice(itemId);
     }
   });
-  const loaded = new Map(found.map(({ itemId, release }) => [itemId, release]));
-  const unreadReleases: ReadonlySet<string> = new Set(
-    found.flatMap(({ itemId, releases }) => (releases === undefined ? [itemId] : [])),
-  );
-  const releaseOf = (row: DraftRow, item: AddItem): AddItem["latestRelease"] =>
-    loaded.get(row.itemId) ?? item.latestRelease;
-  return { releaseOf, unreadReleases };
+  const choices = new Map(found.map((choice) => [choice.itemId, choice]));
+  const releaseOf = (row: DraftRow, item: AddItem): RowRelease => {
+    const choice = choices.get(row.itemId);
+    if (choice !== undefined && choice.releases === undefined && !choseLatest(row, item)) {
+      return undefined;
+    }
+    return choice?.release ?? item.latestRelease;
+  };
+  const failedReads = chosen.flatMap((row, index) => {
+    const read = reads[index];
+    const item = loadedItems.get(row.itemId);
+    return read?.isLoadingError && item && !choseLatest(row, item) ? [read] : [];
+  });
+  const refetchFailed = () => Promise.all(failedReads.map((read) => read.refetch()));
+  return { releaseOf, failedRead: failedReads[0]?.error ?? null, refetchFailed };
 }
 
 function releaseFacts(release: Release, c: AddController): readonly string[] {
@@ -66,7 +80,7 @@ export function ReleaseField({
 }: {
   readonly row: DraftRow;
   readonly item: AddItem;
-  readonly release: AddItem["latestRelease"];
+  readonly release: RowRelease;
   readonly c: AddController;
 }) {
   const { itemId } = row;
@@ -101,7 +115,7 @@ export function ReleaseField({
           title={release ? releaseFacts(release, c).join(", ") : undefined}
           className="w-full"
         >
-          <SelectValue placeholder="No release">
+          <SelectValue placeholder={release === undefined ? "—" : "No release"}>
             {release ? (
               <span className="flex w-full min-w-0 items-center gap-3 text-muted-foreground tabular-nums @max-3xl/grid:gap-1.5 @max-3xl/grid:text-xs">
                 <span className="shrink-0 font-medium text-foreground">

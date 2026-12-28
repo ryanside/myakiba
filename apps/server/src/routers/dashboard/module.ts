@@ -5,7 +5,7 @@ import { item, collection, item_release, order } from "@myakiba/db/schema/figure
 import type { ReadTx } from "@myakiba/db/tx";
 import { DASHBOARD_CHART_MONTHS_BACK } from "@myakiba/contracts/shared/constants";
 import type { Category, OrderStatus } from "@myakiba/contracts/shared/types";
-import { getDateOnlyMonthBounds, toDateOnlyString } from "@myakiba/utils/date-only";
+import { getDateOnlyMonthBounds, toUtcDateOnly } from "@myakiba/utils/date-only";
 import { boardOrder } from "@/lib/board-order";
 import { joinedImagesWithRepeatsSql, previewOf } from "@/lib/order-preview";
 import { Result } from "better-result";
@@ -332,10 +332,10 @@ export const Dashboard = {
       const lastReleaseMonth = new Date(
         Date.UTC(currentYear, currentMonthIndex + RELEASE_MONTHS_AHEAD, 1),
       );
-      const releasesBefore = toDateOnlyString(
+      const releasesBefore = toUtcDateOnly(
         new Date(Date.UTC(currentYear, currentMonthIndex + RELEASE_MONTHS_AHEAD + 1, 1)),
       );
-      const ownedSince = toDateOnlyString(
+      const ownedSince = toUtcDateOnly(
         new Date(Date.UTC(currentYear, currentMonthIndex, now.getUTCDate() - RECENTLY_OWNED_DAYS)),
       );
       const chartMonthStart = (offset: number) =>
@@ -376,8 +376,8 @@ export const Dashboard = {
 
         scope.read(monthlyOrdersRead, {
           userId,
-          chartStart: toDateOnlyString(chartMonthStart(0)),
-          chartEnd: toDateOnlyString(chartMonthStart(CHART_MONTH_COUNT)),
+          chartStart: toUtcDateOnly(chartMonthStart(0)),
+          chartEnd: toUtcDateOnly(chartMonthStart(CHART_MONTH_COUNT)),
         }),
       ]);
 

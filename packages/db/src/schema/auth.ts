@@ -1,37 +1,48 @@
-import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
+import { boolean, check, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { CURRENCIES, DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 
-export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").default(false).notNull(),
-  hasSeenOnboarding: boolean("has_seen_onboarding").default(true).notNull(),
-  image: text("image"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at")
-    .defaultNow()
-    .$onUpdate(() => new Date())
-    .notNull(),
-  username: text("username").unique().notNull(),
-  displayUsername: text("display_username"),
-  normalizedEmail: text("normalized_email").unique(),
-  currency: text("currency", {
-    enum: CURRENCIES,
-  })
-    .default("USD")
-    .notNull(),
-  dateFormat: text("date_format", {
-    enum: DATE_FORMATS,
-  })
-    .default("MM/DD/YYYY")
-    .notNull(),
-  role: text("role"),
-  banned: boolean("banned"),
-  banReason: text("ban_reason"),
-  banExpires: timestamp("ban_expires"),
-});
+const oneOf = (column: AnyPgColumn, values: readonly string[]) =>
+  sql`${column} IN (${sql.raw(values.map((value) => `'${value}'`).join(", "))})`;
+
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").default(false).notNull(),
+    hasSeenOnboarding: boolean("has_seen_onboarding").default(true).notNull(),
+    image: text("image"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+    username: text("username").unique().notNull(),
+    displayUsername: text("display_username"),
+    normalizedEmail: text("normalized_email").unique(),
+    currency: text("currency", {
+      enum: CURRENCIES,
+    })
+      .default("USD")
+      .notNull(),
+    dateFormat: text("date_format", {
+      enum: DATE_FORMATS,
+    })
+      .default("MM/DD/YYYY")
+      .notNull(),
+    role: text("role"),
+    banned: boolean("banned"),
+    banReason: text("ban_reason"),
+    banExpires: timestamp("ban_expires"),
+  },
+  (t) => [
+    check("user_currency_check", oneOf(t.currency, CURRENCIES)),
+    check("user_date_format_check", oneOf(t.dateFormat, DATE_FORMATS)),
+  ],
+);
 
 export const session = pgTable(
   "session",

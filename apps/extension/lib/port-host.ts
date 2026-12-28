@@ -69,6 +69,7 @@ export function servePort(
     const read = await picks.read(requester.context);
     if (read.isErr()) {
       console.warn(`${read.error._tag}: ${read.error.message}`);
+      answer({ requestId, event: { type: "done", reason: "interrupted" } });
       return;
     }
     answer({ requestId, event: { type: "picks", picks: read.value } });

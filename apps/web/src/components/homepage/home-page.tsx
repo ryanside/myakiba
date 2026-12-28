@@ -1,5 +1,4 @@
 import "@/components/demos/look.css";
-import "@/components/demos/command-menu/command-menu.css";
 import { Analytics } from "@/components/homepage/analytics";
 import { Closing } from "@/components/homepage/closing";
 import { Collection } from "@/components/homepage/collection";

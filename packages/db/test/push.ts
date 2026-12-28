@@ -1,4 +1,5 @@
 import path from "node:path";
+import { CURRENCIES, DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 
 export const PUSH_TIMEOUT = 60_000;
 const SCHEMA = path.join(import.meta.dir, "../src/schema");
@@ -36,6 +37,13 @@ export const COLLECTION_KEY_INDEXES = [
 ];
 
 export const COVERED_LINK_INDEX = [`DROP INDEX "entry_to_item_item_id_idx"`];
+
+const quoted = (values: readonly string[]) => values.map((value) => `'${value}'`).join(", ");
+
+export const USER_FORMAT_CHECKS = [
+  `ALTER TABLE "user" ADD CONSTRAINT "user_currency_check" CHECK ("user"."currency" IN (${quoted(CURRENCIES)}))`,
+  `ALTER TABLE "user" ADD CONSTRAINT "user_date_format_check" CHECK ("user"."date_format" IN (${quoted(DATE_FORMATS)}))`,
+];
 
 async function runFailingAtPrompts(command: readonly string[], env = process.env) {
   const child = Bun.spawn([...command], {

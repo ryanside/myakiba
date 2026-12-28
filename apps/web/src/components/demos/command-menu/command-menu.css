@@ -1,9 +1,3 @@
-@property --mk-command-menu-fade {
-  syntax: "<length-percentage>";
-  inherits: false;
-  initial-value: 0px;
-}
-
 .mk-command-menu {
   & .ss-stage {
     overflow: hidden;

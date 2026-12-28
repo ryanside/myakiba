@@ -208,13 +208,13 @@ export const auth = betterAuth({
         defaultValue: false,
       },
       currency: {
-        type: "string",
+        type: [...CURRENCIES],
         required: true,
         defaultValue: "USD",
         validator: { input: z.enum(CURRENCIES) },
       },
       dateFormat: {
-        type: "string",
+        type: [...DATE_FORMATS],
         required: true,
         defaultValue: "MM/DD/YYYY",
         validator: { input: z.enum(DATE_FORMATS) },

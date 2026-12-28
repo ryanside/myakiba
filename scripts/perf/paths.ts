@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { SQL } from "bun";
-import { toDateOnlyString } from "../../packages/utils/src/date-only";
+import { toUtcDateOnly } from "../../packages/utils/src/date-only";
 
 export type Path = { readonly endpoint: string; readonly user: string; readonly path: string };
 
@@ -255,7 +255,7 @@ export async function readPaths(databaseUrl: string, perEndpoint: number): Promi
           return values.slice(from, from + count);
         },
         month: monthsAround(random, now),
-        today: toDateOnlyString(now),
+        today: toUtcDateOnly(now),
       };
       return { endpoint, user, path: write(draw) };
     });

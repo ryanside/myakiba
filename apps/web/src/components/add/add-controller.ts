@@ -144,9 +144,10 @@ export function useAddController(search: AddSearchParams) {
     title: item.title,
   }));
   const newOrderTitle = defaultOrderTitle(commitRows.map(({ title }) => title));
-  const { releaseOf, unreadReleases } = useRowReleases(rows, (itemId) =>
+  const { releaseOf, failedRead, refetchFailed } = useRowReleases(rows, items, (itemId) =>
     dispatch({ type: "edit", itemId, overrides: { releaseId: undefined } }),
   );
+  const releasesReadError = formState.kind === "none" ? null : failedRead;
   const failedPicks = intake.rows.filter((pick) => pick.state === "failed").length;
   const unverifiedPick = intake.rows.some(
     (pick) => pick.state === "failed" && pick.reason.kind === "unverified",
@@ -155,6 +156,11 @@ export function useAddController(search: AddSearchParams) {
   const retryItems = async () => {
     searchTrigger.current?.focus();
     await refetchItems();
+  };
+
+  const retryReleases = async () => {
+    searchTrigger.current?.focus();
+    await refetchFailed();
   };
 
   const retryOrder = async () => {
@@ -301,6 +307,8 @@ export function useAddController(search: AddSearchParams) {
     retryItems,
     orderReadError,
     retryOrder,
+    releasesReadError,
+    retryReleases,
 
     resolvedForm,
     setForm,
@@ -311,7 +319,6 @@ export function useAddController(search: AddSearchParams) {
     rowCount,
     selectedCount,
     releaseOf,
-    unreadReleases,
     newOrderTitle,
     issues,
     announcement,

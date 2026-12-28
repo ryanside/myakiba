@@ -107,6 +107,7 @@ const answerOf = (body: CommitBody) =>
 const freshServer = () => ({
   releases: new Map<string, readonly ItemRelease[]>(),
   releasesGate: null as Promise<void> | null,
+  releasesFailure: null as Answer | null,
   pages: new Map<string, () => ReactNode>(),
   items: new Map<string, AddItem>(),
   itemsFailure: null as Answer | null,
@@ -232,6 +233,7 @@ await mock.module("@/lib/treaty-client", () => ({
         releases: {
           get: async () => {
             await server.releasesGate;
+            if (server.releasesFailure) return server.releasesFailure;
             return ok({ releases: server.releases.get(String(id)) ?? [] });
           },
         },

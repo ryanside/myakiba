@@ -6,6 +6,7 @@ import { migrateItemOwnership } from "../item-ownership/migrate";
 import { migratePaid } from "../paid/migrate";
 import { migrateOrderPaid, writeOrderPaidMigratedComment } from "../paid/order-paid";
 import { migrateReleasePrecision } from "../release-precision/migrate";
+import { enforceUserFormats } from "../user-formats/migrate";
 
 dotenv.config({
   path: "../../apps/server/.env",
@@ -74,8 +75,13 @@ const precisionMigration = await attempt(
   () => migrateReleasePrecision(database),
   "RELEASE DATE PRECISION MIGRATION FAILED. Any transaction it started rolled back, so Item Releases and Orders are as the step found them. The steps reported above have committed.",
 );
-await database.close();
 console.log(`Release date precision migration: ${JSON.stringify(precisionMigration)}`);
+const userFormats = await attempt(
+  () => enforceUserFormats(database),
+  "USER FORMATS STEP FAILED. It rolled back, so every user keeps their currency and date format, and the checks are as the step found them. The steps reported above have committed.",
+);
+await database.close();
+console.log(`User formats: ${JSON.stringify(userFormats)}`);
 
 const child = Bun.spawn(["bunx", "drizzle-kit", "push", "--verbose"], {
   cwd: process.cwd(),

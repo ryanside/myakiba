@@ -36,7 +36,7 @@ import {
 } from "@/components/form-fields";
 import { orderFieldId } from "./commit-input";
 import type { OrderFields } from "./commit-input";
-import { FieldGroup, hasOwnValue, plannedPrice, THUMBNAIL } from "./row-fields";
+import { FieldGroup, plannedPrice, THUMBNAIL } from "./row-fields";
 
 const FEES = [
   { field: "shippingFee", label: "Shipping Fee" },
@@ -59,11 +59,7 @@ const feeTotal = (fields: OrderFields) =>
 function priceTotal(c: AddController): number | null {
   if (c.pending) return null;
   return sumOf(
-    c.selectedRows.map(({ row, item }) =>
-      c.unreadReleases.has(row.itemId) && !hasOwnValue(row, "price")
-        ? null
-        : plannedPrice(row, c.releaseOf(row, item), c.currency),
-    ),
+    c.selectedRows.map(({ row, item }) => plannedPrice(row, c.releaseOf(row, item), c.currency)),
   );
 }
 
@@ -186,9 +182,11 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
   const set = (patch: Partial<OrderFields>) =>
     c.setForm({ ...form, order: { kind: "new", fields: { ...fields, ...patch } } });
   const fees = feeTotal(fields);
-  const latestRelease = latestReleaseDate(
-    c.selectedRows.map(({ row, item }) => c.releaseOf(row, item)?.date ?? null),
-  );
+  const releases = c.selectedRows.map(({ row, item }) => c.releaseOf(row, item));
+  const latestRelease = latestReleaseDate(releases.map((release) => release?.date ?? null));
+  const releaseDateText = latestRelease
+    ? formatReleaseDate(latestRelease, c.dateFormat)
+    : "Select date";
 
   return (
     <section aria-label="New Order" className={SECTION}>
@@ -279,11 +277,7 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
           <DatePicker
             id={`${id}-release-date`}
             value={fields.releaseDate}
-            placeholder={
-              latestRelease === null
-                ? "Select date"
-                : formatReleaseDate(latestRelease, c.dateFormat)
-            }
+            placeholder={releases.includes(undefined) ? "—" : releaseDateText}
             onChange={(releaseDate) => set({ releaseDate })}
           />
         </LabeledField>

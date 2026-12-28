@@ -8,6 +8,7 @@ import {
   PUSH_TIMEOUT,
   REPEATED_ON_EVERY_PUSH,
   TRASH,
+  USER_FORMAT_CHECKS,
   pushSchema,
 } from "../../test/push";
 import { ownerGuardsInstalled, ownershipMismatches } from "../../test/ownership";
@@ -39,6 +40,7 @@ test(
         ...MANUAL_ORDER,
         ...COLLECTION_KEY_INDEXES,
         ...COVERED_LINK_INDEX,
+        ...USER_FORMAT_CHECKS,
       ].toSorted(),
     });
     const after = await snapshot(sql);
