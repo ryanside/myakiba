@@ -52,7 +52,11 @@ type ItemRow = {
   readonly row: DraftRow;
   readonly item: AddItem;
   readonly release: RowRelease;
-  /** What its sortable columns sort by, which a blank field takes from its default. */
+  /**
+   * What its sortable columns sort by, which a blank field takes from its default. Until a chosen
+   * release loads, that is the Item's latest, as a row that moved once it loaded could move the row
+   * being typed in.
+   */
   readonly price: number | undefined;
   readonly count: number;
   readonly condition: string;
@@ -91,7 +95,7 @@ function tableRows(c: AddController): AddRow[] {
         row,
         item,
         release,
-        price: plannedPrice(row, release, c.currency) ?? undefined,
+        price: plannedPrice(row, release ?? item.latestRelease, c.currency) ?? undefined,
         count: row.overrides.count ?? shared?.count ?? 1,
         condition: row.overrides.condition ?? shared?.condition ?? "New",
       };
@@ -137,12 +141,9 @@ function isEmptySpace(event: MouseEvent<HTMLTableRowElement>): boolean {
   );
 }
 
-const awaitsPrice = (row: AddRow) => row.kind === "item" && row.release === undefined;
-
 /**
- * Sorts when the sort or the set of rows changes, or when a release brings the price a row is
- * sorted by, and not on an edit, or the row being typed in would move away from the caret. A row
- * with no fields has nothing to sort by, so it stays on top.
+ * Sorts when the sort or the set of rows changes, and not on an edit, or the row being typed in
+ * would move away from the caret. A row with no fields has nothing to sort by, so it stays on top.
  */
 function heldSortedRowModel(table: Table<AddRow>): () => RowModel<AddRow> {
   const sorted = getSortedRowModel<AddRow>()(table);
@@ -154,12 +155,9 @@ function heldSortedRowModel(table: Table<AddRow>): () => RowModel<AddRow> {
       held = null;
       return model;
     }
-    const byPrice = sorting.some(({ id }) => id === "price");
     const key = JSON.stringify([
       sorting,
       model.rows.map(({ id, original }) => `${id} ${original.kind}`).toSorted(),
-      byPrice &&
-        model.rows.flatMap(({ id, original }) => (awaitsPrice(original) ? [id] : [])).toSorted(),
     ]);
     if (held?.key !== key) {
       const hasFields = ({ original }: (typeof model.rows)[number]) =>
