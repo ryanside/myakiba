@@ -2795,7 +2795,7 @@
         "Reset Filters on /orders > hides when an outside change clears a search typed and committed here",
         "Reset Filters on /collection > hides when an outside change clears a search typed and committed here"
       ],
-      "atHead": [
+      "headTestNames": [
         "Reset Filters on /orders > turns off when an outside change clears a search typed and committed here",
         "Reset Filters on /collection > turns off when an outside change clears a search typed and committed here"
       ],
@@ -2834,7 +2834,7 @@
         "Reset Filters on /orders > hides Reset when blur applies a deferred outside clear",
         "Reset Filters on /collection > hides Reset when blur applies a deferred outside clear"
       ],
-      "atHead": [
+      "headTestNames": [
         "Reset Filters on /orders > keeps Reset while an outside clear is deferred by the focused search",
         "Reset Filters on /collection > keeps Reset while an outside clear is deferred by the focused search",
         "Reset Filters on /orders > turns Reset off when blur applies a deferred outside clear",
@@ -2903,7 +2903,7 @@
         "Reset Filters on /orders > clears a deferred search and restores focus when Reset is shown only for its text",
         "Reset Filters on /collection > clears a deferred search and restores focus when Reset is shown only for its text"
       ],
-      "atHead": [
+      "headTestNames": [
         "Reset Filters on /orders > clears a deferred search and restores focus when Reset is on only for its text",
         "Reset Filters on /collection > clears a deferred search and restores focus when Reset is on only for its text"
       ],
@@ -2993,7 +2993,7 @@
         "Reset Filters on /orders > stays hidden for a flag that is off",
         "Reset Filters on /collection > stays hidden for a flag that is off"
       ],
-      "atHead": [
+      "headTestNames": [
         "Reset Filters on /orders > stays off for a flag that is off",
         "Reset Filters on /collection > stays off for a flag that is off"
       ],
