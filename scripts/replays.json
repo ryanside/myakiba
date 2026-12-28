@@ -598,7 +598,9 @@
       "test": "apps/extension/lib/port-host.test.ts",
       "fixed": [
         "picks over the port > take-picks answers interrupted when storage will not read, so the page can say so"
-      ]
+      ],
+      "testAt": "47f052aba2a2da1cf4ffbf71c388a82c8e22ebad",
+      "reason": "The extension's test harness at the head imports names that came after this fix, so it cannot load against it."
     },
     {
       "fix": "b017385290fde9af7d03fdd737728a4e908d6949",
@@ -608,7 +610,9 @@
         "a pick that is refused > says at once that the browser could not save it when stored picks cannot be read",
         "a pick that is refused > on an unpick when stored picks cannot be read keeps the picked state and the count it showed",
         "an MFC Item page > gets an answer to hello when stored picks cannot be read, so its message closes at once"
-      ]
+      ],
+      "testAt": "b017385290fde9af7d03fdd737728a4e908d6949",
+      "reason": "The extension's test harness at the head imports names that came after this fix, so it cannot load against it."
     },
     {
       "fix": "caae145d0487a662056ad5b2ccbd4d884520f36e",
@@ -1855,7 +1859,9 @@
       "test": "apps/extension/lib/page-bridge.test.ts",
       "fixed": [
         "relaying picks > a pick request that never got an answer does not keep a finished run's keepalive going"
-      ]
+      ],
+      "testAt": "ce8ce05f24efdbed252514251da37ce7e12650ba",
+      "reason": "The extension's test harness at the head imports names that came after this fix, so it cannot load against it."
     },
     {
       "fix": "f44011e68d4a498acf79525c6716343a22f4f428",
@@ -4239,7 +4245,9 @@
       "test": "apps/extension/lib/tabs.test.ts",
       "fixed": [
         "the browser's tabs, read as Results > a refused query points at the site access it needs, not at a permission the extension lacks"
-      ]
+      ],
+      "testAt": "186f7b35965f5f7cd32f7ef49381aaade357384b",
+      "reason": "The extension's test harness at the head imports names that came after this fix, so it cannot load against it."
     },
     {
       "fix": "139c47d5b212393ad1f199dc32b19ef347823e12",
@@ -4247,7 +4255,9 @@
       "test": "apps/extension/lib/picks.test.ts",
       "fixed": [
         "an index that no longer fits its schema, as after an update > written while the background runs keeps the older picks through the next pick"
-      ]
+      ],
+      "testAt": "139c47d5b212393ad1f199dc32b19ef347823e12",
+      "reason": "The extension's test harness at the head imports names that came after this fix, so it cannot load against it."
     },
     {
       "fix": "7313dadb1a3c1a24130b765768854cc743fc0f14",
