@@ -6333,6 +6333,16 @@
       "bug": "On an Order's page the Lists line loaded late and pushed Created and Updated down.",
       "test": "apps/web/src/components/order-page-edit.test.tsx",
       "fixed": ["what follows the Lists waits for them, so they push nothing down"]
+    },
+    {
+      "fix": "e66a3b8053ffe7cb9ef9cd209e052c06b8a9fabd",
+      "bug": "The Stageshow skill could not film a demo at a named beat, slowed down or in the dark theme.",
+      "test": "apps/web/src/components/stageshow/kit/film-hooks.test.tsx",
+      "fixed": [
+        "a script names its beat on the stage, where film.mjs --at waits for it",
+        "film.mjs --slow stretches the script's time",
+        "film.mjs --dark shows any stage in its dark theme"
+      ]
     }
   ]
 }
