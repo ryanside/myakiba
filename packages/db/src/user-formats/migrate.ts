@@ -7,7 +7,7 @@ export type UserFormatsReport =
       readonly status: "checked";
       readonly currenciesReset: number;
       readonly dateFormatsReset: number;
-      readonly outdatedChecksDropped: readonly string[];
+      readonly outdatedChecksReplaced: readonly string[];
     };
 
 type Format = {
@@ -30,43 +30,48 @@ const DATE_FORMAT: Format = {
   fallback: "MM/DD/YYYY",
 };
 
-async function hasOutdatedCheck(tx: SQL, { check, listed }: Format): Promise<boolean> {
+const inList = ({ column, listed }: Format) =>
+  `${column} IN (${listed.map((value) => `'${value}'`).join(", ")})`;
+
+type CheckState = "missing" | "outdated" | "current";
+
+async function checkStateOf(tx: SQL, { check, listed }: Format): Promise<CheckState> {
   const [existing] = await tx<{ definition: string }[]>`
     SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
     WHERE conrelid = 'public.user'::regclass AND conname = ${check}
   `;
-  if (!existing) return false;
+  if (!existing) return "missing";
   const allowed = [...existing.definition.matchAll(/'([^']*)'/g)].map(([, value]) => value);
-  return allowed.join(",") !== listed.join(",");
+  return allowed.join(",") === listed.join(",") ? "current" : "outdated";
 }
 
-async function resetUnlisted(tx: SQL, { column, listed, fallback }: Format): Promise<number> {
-  const values = listed.map((value) => `'${value}'`).join(", ");
+async function enforce(tx: SQL, format: Format) {
+  const state = await checkStateOf(tx, format);
+  if (state === "current") return { reset: 0, replaced: [] };
+
+  // drizzle-kit push compares checks by name, so it never updates one whose list has changed.
+  await tx.unsafe(`ALTER TABLE "user" DROP CONSTRAINT IF EXISTS "${format.check}"`);
   const { count } = await tx.unsafe(
-    `UPDATE "user" SET ${column} = '${fallback}' WHERE ${column} NOT IN (${values})`,
+    `UPDATE "user" SET ${format.column} = '${format.fallback}' WHERE NOT (${inList(format)})`,
   );
-  return count;
+  await tx.unsafe(`ALTER TABLE "user" ADD CONSTRAINT "${format.check}" CHECK (${inList(format)})`);
+  return { reset: Number(count), replaced: state === "outdated" ? [format.check] : [] };
 }
 
-export async function resetUserFormats(sql: SQL): Promise<UserFormatsReport> {
+export async function enforceUserFormats(sql: SQL): Promise<UserFormatsReport> {
   return sql.begin(async (tx) => {
     const [{ hasUsers }] = await tx<[{ hasUsers: boolean }]>`
       SELECT to_regclass('public.user') IS NOT NULL AS "hasUsers"
     `;
     if (!hasUsers) return { status: "fresh-database" };
 
-    // drizzle-kit push compares checks by name, so it never updates one whose list has changed.
-    const outdatedChecksDropped: string[] = [];
-    for (const format of [CURRENCY, DATE_FORMAT]) {
-      if (!(await hasOutdatedCheck(tx, format))) continue;
-      await tx.unsafe(`ALTER TABLE "user" DROP CONSTRAINT "${format.check}"`);
-      outdatedChecksDropped.push(format.check);
-    }
+    const currency = await enforce(tx, CURRENCY);
+    const dateFormat = await enforce(tx, DATE_FORMAT);
     return {
       status: "checked",
-      currenciesReset: await resetUnlisted(tx, CURRENCY),
-      dateFormatsReset: await resetUnlisted(tx, DATE_FORMAT),
-      outdatedChecksDropped,
+      currenciesReset: currency.reset,
+      dateFormatsReset: dateFormat.reset,
+      outdatedChecksReplaced: [...currency.replaced, ...dateFormat.replaced],
     };
   });
 }

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { snapshot, testDatabases } from "../../test/database";
+import { enforceUserFormats } from "./migrate";
 import { PUSH_TIMEOUT, REPEATED_ON_EVERY_PUSH, dbPush, pushSchema } from "../../test/push";
 
 const databases = testDatabases();
@@ -17,10 +18,10 @@ async function formatsOf(sql: SQL) {
   return Object.fromEntries(users.map(({ id, formats }) => [id, formats]));
 }
 
-const resetReport = (output: string) => /User formats reset: (.*)/.exec(output)?.[1];
+const resetReport = (output: string) => /User formats: (.*)/.exec(output)?.[1];
 
 const NOTHING_RESET =
-  '{"status":"checked","currenciesReset":0,"dateFormatsReset":0,"outdatedChecksDropped":[]}';
+  '{"status":"checked","currenciesReset":0,"dateFormatsReset":0,"outdatedChecksReplaced":[]}';
 
 test(
   "db-push resets only unlisted currencies and date formats, then the database refuses them; a second run changes nothing",
@@ -37,7 +38,7 @@ test(
     const first = await dbPush(url);
     expect(first.exitCode).toBe(0);
     expect(resetReport(first.output)).toBe(
-      '{"status":"checked","currenciesReset":2,"dateFormatsReset":2,"outdatedChecksDropped":[]}',
+      '{"status":"checked","currenciesReset":2,"dateFormatsReset":2,"outdatedChecksReplaced":[]}',
     );
     expect(await formatsOf(sql)).toEqual({
       both: "USD MM/DD/YYYY",
@@ -81,10 +82,30 @@ test(
     const upgraded = await dbPush(url);
     expect(upgraded.exitCode).toBe(0);
     expect(resetReport(upgraded.output)).toBe(
-      '{"status":"checked","currenciesReset":0,"dateFormatsReset":0,"outdatedChecksDropped":["user_currency_check"]}',
+      '{"status":"checked","currenciesReset":0,"dateFormatsReset":0,"outdatedChecksReplaced":["user_currency_check"]}',
     );
     expect(await snapshot(sql)).toEqual(current);
     await addUser(sql, "new", "PEN", "DD/MM/YYYY");
   },
   PUSH_TIMEOUT * 2,
 );
+
+test("the reset and the checks commit together, so a write that arrives meanwhile is refused", async () => {
+  const { sql } = await databases.create(
+    await databases.legacyTemplate((legacy) => addUser(legacy, "saved", "not-money", "D.M.YYYY")),
+  );
+  const running = await sql.reserve();
+  await running`BEGIN`;
+  await running`UPDATE "user" SET name = 'held' WHERE id = 'saved'`;
+  const enforced = enforceUserFormats(sql);
+  await Bun.sleep(200);
+  const late = Promise.allSettled([sql`UPDATE "user" SET currency = 'late' WHERE id = 'saved'`]);
+  await running`COMMIT`;
+  await running.release();
+
+  expect(await enforced).toMatchObject({ currenciesReset: 1, dateFormatsReset: 1 });
+  expect(await late).toMatchObject([
+    { status: "rejected", reason: { errno: "23514", constraint: "user_currency_check" } },
+  ]);
+  expect(await formatsOf(sql)).toEqual({ saved: "USD MM/DD/YYYY" });
+});
