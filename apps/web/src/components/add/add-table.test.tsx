@@ -25,6 +25,13 @@ const YEN_RELEASE = {
   priceCurrency: "JPY",
 };
 
+const USD_RELEASE = {
+  ...YEN_RELEASE,
+  id: "00000000-0000-4000-8000-000000000002",
+  price: 500_000,
+  priceCurrency: "USD",
+};
+
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
@@ -207,6 +214,60 @@ test("Price sorts by what each row will save, and a row with no fields stays on 
   expect(rowOrder()).toEqual(["gone00000001", "rem000000001", "miku00000001"]);
   await sortBy(user, "Price");
   expect(rowOrder()).toEqual(["gone00000001", "miku00000001", "rem000000001"]);
+});
+
+test("a chosen release that loads under a sort moves no row, so typing goes on where it was", async () => {
+  const chosen = { ...YEN_RELEASE, itemId: "miku00000001", price: 1500, priceCurrency: "USD" };
+  server.releases.set("miku00000001", [chosen]);
+  let read = () => {};
+  server.releasesGate = new Promise<void>((resolve) => {
+    read = resolve;
+  });
+  seedItems(
+    item("miku00000001", { title: "Miku", latestRelease: USD_RELEASE }),
+    item("rem000000001", { title: "Rem" }),
+    item("aqua00000001", { title: "Aqua" }),
+  );
+  seedDraft([
+    { itemId: "miku00000001", overrides: { releaseId: chosen.id }, selected: true },
+    { itemId: "aqua00000001", overrides: { price: "20" }, selected: true },
+    { itemId: "rem000000001", overrides: { price: "10" }, selected: true },
+  ]);
+  const user = userEvent.setup();
+  openAddPage("/add?to=collection");
+  await screen.findByRole("checkbox", { name: "Select Miku" });
+  await sortBy(user, "Price");
+  const order = ["rem000000001", "aqua00000001", "miku00000001"];
+  expect(rowOrder()).toEqual(order);
+
+  const price = screen.getByRole("textbox", { name: "Price for Rem" });
+  await user.click(price);
+  await user.keyboard("39");
+  read();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("textbox", { name: "Price for Miku" }).getAttribute("placeholder"),
+    ).toBe("$15.00"),
+  );
+  expect(rowOrder()).toEqual(order);
+  expect(document.activeElement).toBe(price);
+});
+
+test("a row whose chosen release has not loaded sorts by its Item's latest price", async () => {
+  server.releasesGate = new Promise(() => {});
+  seedItems(
+    item("miku00000001", { title: "Miku", latestRelease: USD_RELEASE }),
+    item("rem000000001", { title: "Rem" }),
+  );
+  seedDraft([
+    { itemId: "rem000000001", overrides: { price: "9000" }, selected: true },
+    { itemId: "miku00000001", overrides: { releaseId: YEN_RELEASE.id }, selected: true },
+  ]);
+  const user = userEvent.setup();
+  openAddPage("/add?to=collection");
+  await screen.findByRole("checkbox", { name: "Select Miku" });
+  await sortBy(user, "Price");
+  expect(rowOrder()).toEqual(["miku00000001", "rem000000001"]);
 });
 
 test("an edit under a sort keeps the row where it is, with focus in it", async () => {

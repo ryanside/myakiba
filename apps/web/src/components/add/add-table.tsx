@@ -44,14 +44,19 @@ import {
 } from "./row-fields";
 import type { Field } from "./row-fields";
 import { ReleaseField } from "./row-release";
+import type { RowRelease } from "./row-release";
 
 type ItemRow = {
   readonly kind: "item";
   readonly id: string;
   readonly row: DraftRow;
   readonly item: AddItem;
-  readonly release: AddItem["latestRelease"];
-  /** What its sortable columns sort by, which a blank field takes from its default. */
+  readonly release: RowRelease;
+  /**
+   * What its sortable columns sort by, which a blank field takes from its default. Until a chosen
+   * release loads, that is the Item's latest, as a row that moved once it loaded could move the row
+   * being typed in.
+   */
   readonly price: number | undefined;
   readonly count: number;
   readonly condition: string;
@@ -90,7 +95,7 @@ function tableRows(c: AddController): AddRow[] {
         row,
         item,
         release,
-        price: plannedPrice(row, release, c.currency) ?? undefined,
+        price: plannedPrice(row, release ?? item.latestRelease, c.currency) ?? undefined,
         count: row.overrides.count ?? shared?.count ?? 1,
         condition: row.overrides.condition ?? shared?.condition ?? "New",
       };

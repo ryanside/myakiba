@@ -22,6 +22,7 @@ import type { DraftRow, RowOverrides } from "./add-draft";
 import { EnumSelect, LabeledField, TagsField } from "@/components/form-fields";
 import { priceFieldId } from "./commit-input";
 import type { AddItem, DestinationForm } from "./commit-input";
+import type { RowRelease } from "./row-release";
 
 export type FieldId = Exclude<FillFieldId, "status" | "paid">;
 
@@ -100,21 +101,26 @@ export function FieldGroup({
 const fieldId = (field: FieldId, itemId: string) =>
   field === "price" ? priceFieldId(itemId) : `add-${field}-${itemId}`;
 
-/** What a row's Price will save, or null when the typed text cannot be read. */
+/** What a blank Price saves, or null until the release it comes from has loaded. */
+function blankPrice(release: RowRelease, currency: AddController["currency"]): number | null {
+  return release === undefined ? null : releasePriceDefault(release, currency);
+}
+
+/** What a row's Price will save, or null when it is not known yet or its text cannot be read. */
 export function plannedPrice(
   row: DraftRow,
-  release: AddItem["latestRelease"],
+  release: RowRelease,
   currency: AddController["currency"],
 ): number | null {
   const text = (row.overrides.price ?? "").trim();
-  if (text === "") return releasePriceDefault(release, currency);
+  if (text === "") return blankPrice(release, currency);
   const parsed = parseMoneyInputToMinorUnits(text);
   return parsed.isOk() ? parsed.value : null;
 }
 
-/** What a blank Price saves. A release in another currency saves nothing, so it reads as no price. */
-function pricePlaceholder(release: AddItem["latestRelease"], currency: AddController["currency"]) {
-  const saved = releasePriceDefault(release, currency);
+/** A release in another currency saves nothing, so it reads as no price. */
+function pricePlaceholder(saved: number | null, currency: AddController["currency"]) {
+  if (saved === null) return "—";
   return saved === 0
     ? "No price"
     : formatCurrencyFromMinorUnits(saved, currency, getCurrencyLocale(currency));
@@ -162,7 +168,7 @@ export function RowField({
   readonly row: DraftRow;
   readonly item: AddItem;
   /** The release this row saves with, which a blank Price takes its default from. */
-  readonly release: AddItem["latestRelease"];
+  readonly release: RowRelease;
   readonly c: AddController;
 }) {
   const { itemId, overrides } = row;
@@ -188,19 +194,20 @@ export function RowField({
   switch (field.id) {
     case "price": {
       const issue = c.issues.find((candidate) => candidate.fieldId === id);
+      const saved = blankPrice(release, c.currency);
       return (
         <LabeledField id={id} label={cellLabel} error={issue?.message} className={cellGap}>
           <MaskInput
             id={id}
             currency={c.currency}
             locale={getCurrencyLocale(c.currency)}
-            placeholder={pricePlaceholder(release, c.currency)}
+            placeholder={pricePlaceholder(saved, c.currency)}
             invalid={issue !== undefined}
             aria-describedby={issue ? `${id}-error` : undefined}
             className={cn(
               INLINE_CELL,
               "tabular-nums",
-              releasePriceDefault(release, c.currency) === 0 && "placeholder:text-muted-foreground",
+              !saved && "placeholder:text-muted-foreground",
             )}
             onFocus={selectAll}
             value={overrides.price ?? ""}
