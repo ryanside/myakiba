@@ -21,20 +21,20 @@ type Release = NonNullable<AddItem["latestRelease"]>;
 /** The release a row saves with, or `undefined` until the one it chose has loaded. */
 export type RowRelease = AddItem["latestRelease"] | undefined;
 
+const choseLatest = ({ overrides }: DraftRow, item: AddItem) =>
+  overrides.releaseId === item.latestRelease?.id;
+
 /**
  * The release each row saves with: its choice, else the Item's latest. A row with no choice reads
- * nothing, so a hundred untouched rows make no request. After a reload a choice is read beside its
- * Item, not after it, so an older release shows sooner.
+ * nothing, so a hundred untouched rows make no request. A choice is read even when the Item already
+ * shows it, because a pick may have deleted it since.
  */
 export function useRowReleases(
   rows: readonly DraftRow[],
   loadedItems: ReadonlyMap<string, AddItem>,
   dropStaleChoice: (itemId: string) => void,
 ) {
-  const chosen = rows.filter(
-    ({ itemId, overrides: { releaseId } }) =>
-      releaseId !== undefined && releaseId !== loadedItems.get(itemId)?.latestRelease?.id,
-  );
+  const chosen = rows.filter((row) => row.overrides.releaseId !== undefined);
   const reads = useReads(
     items.releases,
     chosen.map((row) => row.itemId),
@@ -55,12 +55,15 @@ export function useRowReleases(
   const choices = new Map(found.map((choice) => [choice.itemId, choice]));
   const releaseOf = (row: DraftRow, item: AddItem): RowRelease => {
     const choice = choices.get(row.itemId);
-    if (choice !== undefined && choice.releases === undefined) return undefined;
+    if (choice !== undefined && choice.releases === undefined && !choseLatest(row, item)) {
+      return undefined;
+    }
     return choice?.release ?? item.latestRelease;
   };
-  const failedReads = chosen.flatMap(({ itemId }, index) => {
+  const failedReads = chosen.flatMap((row, index) => {
     const read = reads[index];
-    return read?.isLoadingError && loadedItems.has(itemId) ? [read] : [];
+    const item = loadedItems.get(row.itemId);
+    return read?.isLoadingError && item && !choseLatest(row, item) ? [read] : [];
   });
   const refetchFailed = () => Promise.all(failedReads.map((read) => read.refetch()));
   return { releaseOf, failedRead: failedReads[0]?.error ?? null, refetchFailed };
