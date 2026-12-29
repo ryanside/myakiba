@@ -1,6 +1,7 @@
 import process from "node:process";
 import { SQL } from "bun";
 import dotenv from "dotenv";
+import { makeAccountsUnique, refuseSharedSignIns } from "../account-key/migrate";
 import { installOwnerGuards } from "../item-ownership/guards";
 import { migrateItemOwnership } from "../item-ownership/migrate";
 import { migratePaid } from "../paid/migrate";
@@ -65,6 +66,10 @@ if (integerItemIds.length > 0) {
   ]);
 }
 await attempt(
+  () => refuseSharedSignIns(database),
+  "CHECKING FOR SHARED SIGN-INS FAILED. Nothing ran, so the database is as it was.",
+);
+await attempt(
   () => database`CREATE EXTENSION IF NOT EXISTS pg_trgm`,
   "CREATING THE pg_trgm EXTENSION FAILED. The migration did not run, so the database is as it was.",
 );
@@ -97,7 +102,12 @@ const userFormats = await attempt(
   "USER FORMATS STEP FAILED. It rolled back, so every user keeps their currency and date format, and the checks are as the step found them. The steps reported above have committed.",
 );
 console.log(`User formats: ${JSON.stringify(userFormats)}`);
+const accountKey = await attempt(
+  () => makeAccountsUnique(database),
+  "ACCOUNT KEY STEP FAILED. It rolled back, so every account row is as the step found it. The steps reported above have committed.",
+);
 await database.close();
+console.log(`Account key: ${JSON.stringify(accountKey)}`);
 
 const child = Bun.spawn(["bunx", "drizzle-kit", "push", "--verbose"], {
   cwd: process.cwd(),
