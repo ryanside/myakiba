@@ -6429,6 +6429,64 @@
       "bug": "A stylesheet that failed fast ended the wait for the others, so a page could show unstyled until they came.",
       "test": "apps/web/src/lib/app-styles.test.ts",
       "fixed": ["a stylesheet that fails does not end the wait for another still on its way"]
+    },
+    {
+      "fix": "89749738aba6df1e5286ea060db7f7be6bf6573e",
+      "bug": "A List create sent twice, by a double click or a retry after a lost answer, made two Lists.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": ["two of the same write at once leave what one leaves > POST /api/lists"]
+    },
+    {
+      "fix": "c35cae0d84d0907072c802102aab156d2b257654",
+      "bug": "A move of items to a new Order sent twice made a second new Order and left the first one empty.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": [
+        "two of the same write at once leave what one leaves > POST /api/orders/split of Order Items",
+        "two of the same write at once leave what one leaves > POST /api/orders/split of a loose Collection Item"
+      ]
+    },
+    {
+      "fix": "3f02b6a53cc26fe0c8c30f0920ff615763886ad7",
+      "bug": "A move of Order Items that named their Orders answered 404 to its repeat, though the move had worked.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": [
+        "two of the same write at once leave what one leaves > PUT /api/orders/move-items from a named Order"
+      ]
+    },
+    {
+      "fix": "1e52b8b2f148c3bb51eb28823672e9c3cb4a2c0a",
+      "bug": "The web app sent a double click or a retry of a new List or new Order as another create, so the server could not tell it was a repeat.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a List > sent by two clicks in one tick goes out under one commit id",
+        "a List > keeps its commit id for a retry when the answer was lost",
+        "a List > keeps its commit id for a retry when the answer was a 502 of the proxy",
+        "a List > made again after it was saved is a new one",
+        "a List > sent again after the server refused it is a new one",
+        "a List > with other choices is a new one while the first waits",
+        "a List > sent again once the server may have forgotten its answer is a new one",
+        "a List from the Add to Lists dialog > sent by two clicks in one tick goes out under one commit id",
+        "a List from the Add to Lists dialog > keeps its commit id for a retry when the answer was lost",
+        "a List from the Add to Lists dialog > keeps its commit id for a retry when the answer was a 502 of the proxy",
+        "a List from the Add to Lists dialog > made again after it was saved is a new one",
+        "a List from the Add to Lists dialog > sent again after the server refused it is a new one",
+        "a List from the Add to Lists dialog > with other choices is a new one while the first waits",
+        "a List from the Add to Lists dialog > sent again once the server may have forgotten its answer is a new one",
+        "a new Order on the Orders page > sent by two clicks in one tick goes out under one commit id",
+        "a new Order on the Orders page > keeps its commit id for a retry when the answer was lost",
+        "a new Order on the Orders page > keeps its commit id for a retry when the answer was a 502 of the proxy",
+        "a new Order on the Orders page > made again after it was saved is a new one",
+        "a new Order on the Orders page > sent again after the server refused it is a new one",
+        "a new Order on the Orders page > with other choices is a new one while the first waits",
+        "a new Order on the Orders page > sent again once the server may have forgotten its answer is a new one",
+        "a new Order on the Collection page > sent by two clicks in one tick goes out under one commit id",
+        "a new Order on the Collection page > keeps its commit id for a retry when the answer was lost",
+        "a new Order on the Collection page > keeps its commit id for a retry when the answer was a 502 of the proxy",
+        "a new Order on the Collection page > made again after it was saved is a new one",
+        "a new Order on the Collection page > sent again after the server refused it is a new one",
+        "a new Order on the Collection page > with other choices is a new one while the first waits",
+        "a new Order on the Collection page > sent again once the server may have forgotten its answer is a new one"
+      ]
     }
   ]
 }
