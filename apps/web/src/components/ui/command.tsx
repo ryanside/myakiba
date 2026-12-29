@@ -46,7 +46,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "top-1/2 -translate-y-1/2 overflow-hidden rounded-xl! p-0",
+          "top-1/2 max-h-[calc(100dvh-2rem)] -translate-y-1/2 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl! p-0",
           "bg-background/80 ring-1 ring-foreground/10 backdrop-blur-sm",
           className,
         )}
@@ -80,8 +80,8 @@ function CommandInput({
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
-            "w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
-            "in-data-[slot=dialog-content]:pr-4 in-data-[slot=dialog-content]:text-[15px] in-data-[slot=dialog-content]:placeholder:text-muted-foreground",
+            "w-full text-sm pointer-coarse:text-base outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+            "in-data-[slot=dialog-content]:pr-4 in-data-[slot=dialog-content]:text-[15px] in-data-[slot=dialog-content]:pointer-coarse:text-base in-data-[slot=dialog-content]:placeholder:text-muted-foreground",
             className,
           )}
           {...props}
