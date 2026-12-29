@@ -1,4 +1,4 @@
-import { listInputSchema } from "@myakiba/contracts/lists/schema";
+import { listInputSchema, newListSchema } from "@myakiba/contracts/lists/schema";
 import { positionOrderInputSchema } from "@myakiba/contracts/shared/position-order";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
@@ -15,7 +15,7 @@ import { Lists } from "./module";
 
 const listsRouter = privateApi("/lists")
   .get("/", (ctx) => serve(ctx, Lists.list, ctx.query), { query: listPageQuerySchema })
-  .post("/", (ctx) => serve(ctx, Lists.create, ctx.body), { body: listInputSchema })
+  .post("/", (ctx) => serve(ctx, Lists.create, ctx.body), { body: newListSchema })
   .patch("/order", (ctx) => serve(ctx, Lists.move, ctx.body), { body: positionOrderInputSchema })
   .post("/targets/options", (ctx) => serve(ctx, Lists.targetOptions, ctx.body), {
     body: listOptionsForTargetsSchema,

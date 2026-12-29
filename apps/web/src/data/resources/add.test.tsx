@@ -322,8 +322,8 @@ describe("an Add commit", () => {
     ],
     [
       "a reused commitId",
-      refused(409, "These items were already added with different choices"),
-      "These items were already added with different choices",
+      refused(409, "This was already saved with different choices"),
+      "This was already saved with different choices",
     ],
     ["an unverified email", refused(403, EMAIL_VERIFICATION_REQUIRED), EMAIL_VERIFICATION_REQUIRED],
     [

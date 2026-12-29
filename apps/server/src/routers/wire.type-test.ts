@@ -50,7 +50,7 @@ void (true satisfies Equal<
       | "404 List or selection not found"
       | "404 Order not found"
       | "404 Some items are no longer in the item database"
-      | "409 These items were already added with different choices"
+      | "409 This was already saved with different choices"
       | "500 Failed to add the items";
   }
 >);
@@ -138,7 +138,7 @@ void (true satisfies Equal<
   Wire<typeof Lists>,
   {
     list: "500 Failed to get lists";
-    create: "500 Failed to create list";
+    create: "409 This was already saved with different choices" | "500 Failed to create list";
     move: "404 List not found" | "500 Failed to move lists" | "List order saved";
     targetOptions: "404 Selection not found" | "500 Failed to get List options";
     addTargets: "404 List or selection not found" | "500 Failed to add to Lists";

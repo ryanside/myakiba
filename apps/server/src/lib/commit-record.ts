@@ -10,7 +10,10 @@ const expired = sql`${addCommit.createdAt} <= now() - interval '10 minutes'`;
 
 type CommitKey = { readonly userId: string; readonly commitId: string };
 
-type Commit = CommitKey & {
+type Commit = {
+  readonly userId: string;
+  /** A tab opened before creates sent one sends none, and its repeat writes again. */
+  readonly commitId: string | undefined;
   readonly operation: "add.commit" | "lists.create" | "orders.split";
   readonly choices: object;
 };
@@ -41,11 +44,16 @@ export async function commitOnce<T extends NonNullable<JsonValue>, E>(
   write: () => Promise<Result<T, E>>,
 ): Promise<Result<{ readonly answer: T; readonly repeated: boolean }, E | CommitIdReused>> {
   const { userId, commitId } = commit;
+  if (commitId === undefined) {
+    const written = await write();
+    return written.map((answer) => ({ answer, repeated: false }));
+  }
+  const key = { userId, commitId };
   const bodyHash = hashOf(commit);
   // ON CONFLICT DO UPDATE locks a live record too, so no sweep deletes it before it is read.
   const claimed = await tx
     .insert(addCommit)
-    .values({ userId, commitId, bodyHash })
+    .values({ ...key, bodyHash })
     .onConflictDoUpdate({
       target: [addCommit.userId, addCommit.commitId],
       set: { bodyHash, answer: null, createdAt: sql`now()` },
@@ -58,7 +66,7 @@ export async function commitOnce<T extends NonNullable<JsonValue>, E>(
     const [earlier] = await tx
       .select({ bodyHash: addCommit.bodyHash, answer: addCommit.answer })
       .from(addCommit)
-      .where(keyOf(commit));
+      .where(keyOf(key));
     if (!earlier || earlier.answer === null)
       panic(
         `${commit.operation} ${commitId} has a live record without an answer, but a record commits only with its answer`,
@@ -69,6 +77,6 @@ export async function commitOnce<T extends NonNullable<JsonValue>, E>(
 
   const written = await write();
   if (written.isErr()) return written;
-  await tx.update(addCommit).set({ answer: written.value }).where(keyOf(commit));
+  await tx.update(addCommit).set({ answer: written.value }).where(keyOf(key));
   return Result.ok({ answer: written.value, repeated: false });
 }

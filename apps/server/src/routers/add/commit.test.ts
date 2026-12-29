@@ -759,7 +759,7 @@ test("a commit id reused with different choices answers 409 and writes nothing m
 
   expect(reused).toMatchObject({
     status: 409,
-    body: "These items were already added with different choices",
+    body: "This was already saved with different choices",
   });
   expect(await written()).toEqual(afterFirst);
 });
