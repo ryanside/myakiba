@@ -361,6 +361,23 @@ body {
   }
 }
 
+@utility fill-gap {
+  --reach-past-press-shrink: 4px;
+  --reach-until-grown-back: inset 0s var(--motion-press);
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--half-gap-y, 0px)) calc(-1 * var(--half-gap-x, 0px));
+    transition: var(--reach-until-grown-back);
+  }
+  &:active::before {
+    inset: calc(-1 * var(--half-gap-y, 0px) - var(--reach-past-press-shrink))
+      calc(-1 * var(--half-gap-x, 0px) - var(--reach-past-press-shrink));
+    transition: none;
+  }
+}
+
 @utility press-none {
   --press-scale: 1;
 }

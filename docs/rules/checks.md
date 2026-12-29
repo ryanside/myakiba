@@ -47,7 +47,7 @@ CI runs no browser check.
 
 After a change to layout, scrolling, dragging, popups, focus or stylesheets, run `bun run e2e` in `apps/web`. After a change to the extension's Pick or page bridge, run it in `apps/extension`.
 
-Enforced by: judgment: `apps/web/e2e/ordered-list.e2e.test.ts` covers long lists, masonry and Back, `apps/web/e2e/manual-order.e2e.test.ts` dragging rows and tiles, `apps/web/e2e/board.e2e.test.ts` the Dashboard board at 360 px, `apps/web/e2e/layout-shift.e2e.test.ts` the Dashboard's tabs, which must not move the page, `apps/web/e2e/focus-rings.e2e.test.ts` clipped focus rings and the List form under a long description, `apps/web/e2e/late-stylesheet.e2e.test.ts` stylesheets that load late, `apps/web/e2e/scroll-fade.e2e.test.ts` fades in Firefox, and `apps/extension/e2e/mfc-pick.e2e.test.ts` the Pick on an MFC page.
+Enforced by: judgment: `apps/web/e2e/ordered-list.e2e.test.ts` covers long lists, masonry and Back, `apps/web/e2e/manual-order.e2e.test.ts` dragging rows and tiles, `apps/web/e2e/board.e2e.test.ts` the Dashboard board at 360 px, `apps/web/e2e/layout-shift.e2e.test.ts` the Dashboard's tabs, which must not move the page, `apps/web/e2e/focus-rings.e2e.test.ts` clipped focus rings and the List form under a long description, `apps/web/e2e/late-stylesheet.e2e.test.ts` stylesheets that load late, `apps/web/e2e/scroll-fade.e2e.test.ts` fades in Firefox, `apps/web/e2e/dead-gaps.e2e.test.ts` clicks in the gap between two links, tabs or toggles of one list, and `apps/extension/e2e/mfc-pick.e2e.test.ts` the Pick on an MFC page.
 
 ## Adding a rule
 

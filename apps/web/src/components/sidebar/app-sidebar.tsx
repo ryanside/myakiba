@@ -139,7 +139,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           type="button"
           aria-haspopup="dialog"
           onClick={openOnboarding}
-          className="-mx-1.5 w-fit rounded-md px-1.5 text-left text-[0.8125rem] text-muted-foreground outline-ring color-motion hover:text-foreground focus-visible:outline-2"
+          className="relative -mx-1.5 w-fit rounded-md px-1.5 text-left before:absolute before:inset-x-0 before:top-full before:h-1 text-[0.8125rem] text-muted-foreground outline-ring color-motion hover:text-foreground focus-visible:outline-2"
         >
           Getting started
         </button>

@@ -89,7 +89,7 @@ export function DataTablePagination({
     totalPages: lastPage,
     currentPage: Math.min(currentPage, lastPage),
   });
-  const buttonClasses = "size-7 p-0 text-sm";
+  const buttonClasses = "size-7 fill-gap p-0 text-sm [--half-gap-x:3px]";
   const arrowButtonClasses = `${buttonClasses} rtl:transform rtl:rotate-180`;
 
   return (
