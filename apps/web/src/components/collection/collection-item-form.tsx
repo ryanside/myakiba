@@ -123,12 +123,12 @@ function CollectionItemFormContent({
 
   return (
     <SheetContent side="right" className="h-full data-[side=right]:w-full sm:max-w-lg!">
-      <form onSubmit={formSubmitHandler(form)}>
+      <form className="flex max-h-full flex-col" onSubmit={formSubmitHandler(form)}>
         <SheetHeader>
           <SheetTitle>Edit Item</SheetTitle>
           <SheetDescription>{itemData.itemTitle}</SheetDescription>
         </SheetHeader>
-        <div className="overflow-y-auto max-h-[70vh] px-2 scroll-fade-b">
+        <div className="min-h-0 overflow-y-auto max-h-[70vh] px-2 scroll-fade-b">
           <div className="flex flex-col gap-3 p-2">
             <FormSection title="Basics">
               <div className="grid grid-cols-2 gap-3">

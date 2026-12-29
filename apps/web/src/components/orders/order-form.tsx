@@ -442,8 +442,8 @@ function OrderFormContent(
   }
 
   return (
-    <DialogContent className="sm:max-w-lg!">
-      <form onSubmit={formSubmitHandler(form)}>
+    <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] sm:max-w-lg!">
+      <form className="flex min-h-0 flex-col" onSubmit={formSubmitHandler(form)}>
         <DialogHeader>
           <DialogTitle>Merge Orders</DialogTitle>
           <DialogDescription>
@@ -451,7 +451,7 @@ function OrderFormContent(
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-y-auto max-h-[70vh] py-4 scroll-fade-b">{formFields}</div>
+        <div className="min-h-0 overflow-y-auto max-h-[70vh] py-4 scroll-fade-b">{formFields}</div>
 
         <DialogFooter>
           <form.Subscribe
