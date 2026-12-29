@@ -81,9 +81,9 @@ export function AddSearch({
         aria-label="Add from myakiba"
         initialFocus={input}
         align="end"
-        className="w-96 max-w-[calc(100vw-2rem)] gap-0 p-0"
+        className="max-h-(--available-height) w-96 max-w-[calc(100vw-2rem)] gap-0 p-0"
       >
-        <search>
+        <search className="flex min-h-0 flex-col">
           <p role="status" className="sr-only">
             {showResults && !stale ? resultsAnnouncement(results.length, totalCount, isError) : ""}
           </p>
@@ -108,7 +108,7 @@ export function AddSearch({
             </div>
             <div
               role="presentation"
-              className="flex max-h-[min(26rem,55dvh)] flex-col overflow-hidden"
+              className="flex max-h-[min(26rem,55dvh)] min-h-0 flex-col overflow-hidden"
               onMouseDown={keepFocusInSearch}
             >
               {showResults ? (
