@@ -212,8 +212,9 @@ type Prepared = { readonly as: Jar; readonly call: Call };
 type Write = {
   readonly prepare: () => Promise<Prepared | readonly [Prepared, Prepared]>;
   readonly answers: number;
-  readonly refusal?: readonly number[];
-  readonly refusedTo?: RegExp;
+  readonly repeatStatuses?: readonly number[];
+  readonly repeatRedirect?: RegExp;
+  /** What a person who asks twice gets twice. Everything else happens once. */
   readonly perRequest?: "session" | "mail";
 };
 
@@ -231,7 +232,7 @@ type Writes = { readonly [path: string]: { readonly [name: string]: Write } };
 
 const WRITES = {
   "/sign-up/email": {
-    "": { prepare: signedOut("/sign-up/email", signUp), answers: 200, refusal: [400, 422] },
+    "": { prepare: signedOut("/sign-up/email", signUp), answers: 200, repeatStatuses: [400, 422] },
   },
   "/sign-in/email": {
     "": {
@@ -259,13 +260,13 @@ const WRITES = {
     "replayed, of a new person": {
       prepare: () => backFromGoogle("google@example.com"),
       answers: 302,
-      refusedTo: /[?&]error=(?:state_mismatch|unable_to_create_user)/u,
+      repeatRedirect: /[?&]error=(?:state_mismatch|unable_to_create_user)/u,
       perRequest: "session",
     },
     "replayed, of a person who has a password": {
       prepare: () => backFromGoogle("collector@example.com"),
       answers: 302,
-      refusedTo: /[?&]error=state_mismatch/u,
+      repeatRedirect: /[?&]error=state_mismatch/u,
       perRequest: "session",
     },
     "replayed, of a person who already uses Google": {
@@ -274,7 +275,7 @@ const WRITES = {
         return backFromGoogle("collector@example.com");
       },
       answers: 302,
-      refusedTo: /[?&]error=state_mismatch/u,
+      repeatRedirect: /[?&]error=state_mismatch/u,
       perRequest: "session",
     },
     "from two sign-ins of a new person": {
@@ -283,7 +284,7 @@ const WRITES = {
         await backFromGoogle("google@example.com"),
       ],
       answers: 302,
-      refusedTo: /[?&]error=unable_to_create_user/u,
+      repeatRedirect: /[?&]error=unable_to_create_user/u,
       perRequest: "session",
     },
     "from two sign-ins of a person who has a password": {
@@ -308,7 +309,7 @@ const WRITES = {
         return as("collector", "/unlink-account", { accountId: "collector-google" })();
       },
       answers: 200,
-      refusal: [400],
+      repeatStatuses: [400],
     },
   },
   "/request-password-reset": {
@@ -335,14 +336,14 @@ const WRITES = {
         };
       },
       answers: 200,
-      refusal: [400],
+      repeatStatuses: [400],
     },
   },
   "/send-verification-email": {
     "": {
       prepare: signedOut("/send-verification-email", { email: "unverified@example.com" }),
       answers: 200,
-      refusal: [429],
+      repeatStatuses: [429],
     },
   },
   "/verify-email": {
@@ -377,7 +378,7 @@ const WRITES = {
         revokeOtherSessions: true,
       }),
       answers: 200,
-      refusal: [401],
+      repeatStatuses: [401],
       perRequest: "session",
     },
   },
@@ -391,7 +392,7 @@ const WRITES = {
     "": {
       prepare: as("collector", "/delete-user", { password: PASSWORD }),
       answers: 200,
-      refusal: [401],
+      repeatStatuses: [401],
     },
   },
   "/delete-user/callback": {
@@ -424,7 +425,7 @@ const WRITES = {
     },
   },
   "/revoke-sessions": {
-    "": { prepare: as("collector", "/revoke-sessions"), answers: 200, refusal: [401] },
+    "": { prepare: as("collector", "/revoke-sessions"), answers: 200, repeatStatuses: [401] },
   },
   "/revoke-other-sessions": {
     "": {
@@ -461,7 +462,7 @@ const WRITES = {
         password: PASSWORD,
       }),
       answers: 200,
-      refusal: [400],
+      repeatStatuses: [400],
     },
   },
   "/admin/update-user": {
@@ -534,7 +535,7 @@ const WRITES = {
     "": {
       prepare: as("admin", "/admin/remove-user", { userId: "collector" }),
       answers: 200,
-      refusal: [404],
+      repeatStatuses: [404],
     },
   },
   "/admin/set-user-password": {
@@ -647,8 +648,8 @@ describe("two of the same auth write at once leave what one leaves", () => {
             ? [first, second]
             : [second, first];
         expect({ how, ...answered }).toEqual({ how, ...alone });
-        expect([write.answers, ...(write.refusal ?? [])]).toContain(repeated.status);
-        if (repeated.status === write.answers && !write.refusedTo?.test(repeated.to ?? "")) {
+        expect([write.answers, ...(write.repeatStatuses ?? [])]).toContain(repeated.status);
+        if (repeated.status === write.answers && !write.repeatRedirect?.test(repeated.to ?? "")) {
           expect({ how, to: repeated.to }).toEqual({ how, to: alone.to });
         }
         const extra = left.sessions - once.sessions;

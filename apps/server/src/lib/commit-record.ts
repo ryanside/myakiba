@@ -17,6 +17,7 @@ type Commit = {
   readonly choices: object;
 };
 
+// Add hashes its choices alone, as the records an older server saved do.
 const hashOf = ({ operation, choices }: Commit) =>
   createHash("sha256")
     .update(JSON.stringify(operation === "add.commit" ? choices : { operation, choices }))

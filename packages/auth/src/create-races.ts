@@ -35,6 +35,7 @@ async function refuseTakenEmail(adapter: Adapter, email: string): Promise<void> 
 
 /**
  * Better Auth looks for a row and then creates it, so of two requests at once one hits a unique key.
+ * Only an admin is told that an email is taken, because sign-up must not reveal who has an account.
  *
  * It changes the adapter it is given, because Better Auth's transactions hold that very object and
  * would create past a copy.

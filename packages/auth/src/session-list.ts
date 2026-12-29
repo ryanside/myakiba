@@ -5,7 +5,7 @@ import { decodeJson } from "@myakiba/utils/parse-json";
 const LIST_KEY = "active-sessions-";
 const SESSION_TOKEN = /^[A-Za-z0-9]{32}$/u;
 
-const REWRITE_LIST = `
+const CHANGE_LIST = `
 local now, removed = tonumber(ARGV[1]), ARGV[3]
 local expiries = {}
 local function add(json)
@@ -43,17 +43,21 @@ type Client = Pick<typeof redis, "get" | "set" | "del" | "eval">;
  * two sign-ins at once one was missing from it.
  */
 export function sessionStorage(client: Client) {
+  const changeList = (list: string, { add = "[]", remove = "" }) => {
+    const keys = remove ? [list, remove] : [list];
+    return client.eval(CHANGE_LIST, keys.length, ...keys, Date.now(), add, remove);
+  };
   return {
     set: async (key: string, value: string, ttl?: number): Promise<void> => {
       if (key.startsWith(LIST_KEY)) {
-        await client.eval(REWRITE_LIST, 1, key, Date.now(), value, "");
+        await changeList(key, { add: value });
       } else if (ttl) await client.set(key, value, "EX", ttl);
       else await client.set(key, value);
     },
     /** Better Auth deletes a list it read as empty, and a session may have joined it since. */
     delete: async (key: string): Promise<void> => {
       if (key.startsWith(LIST_KEY)) {
-        await client.eval(REWRITE_LIST, 1, key, Date.now(), "[]", "");
+        await changeList(key, {});
         return;
       }
       const stored = SESSION_TOKEN.test(key) ? await client.get(key) : null;
@@ -62,8 +66,7 @@ export function sessionStorage(client: Client) {
         await client.del(key);
         return;
       }
-      const list = `${LIST_KEY}${session.data.session.userId}`;
-      await client.eval(REWRITE_LIST, 2, list, key, Date.now(), "[]", key);
+      await changeList(`${LIST_KEY}${session.data.session.userId}`, { remove: key });
     },
   };
 }

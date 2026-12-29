@@ -25,6 +25,8 @@ export async function refuseSharedSignIns(sql: SQL): Promise<void> {
   );
 }
 
+// The index is made here and not by the push, so an older server still running cannot save a
+// duplicate between the two.
 export async function makeAccountsUnique(sql: SQL): Promise<AccountKeyReport> {
   return sql.begin(async (tx) => {
     const [found] = await tx<[{ accounts: boolean; index: boolean }]>`

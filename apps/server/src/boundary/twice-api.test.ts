@@ -39,7 +39,8 @@ type Body = Exclude<Parameters<typeof send>[2], undefined>;
 type Sent = { readonly to?: string; readonly body?: Body };
 type Write = {
   readonly sent: () => Sent | Promise<Sent>;
-  readonly second?: 404;
+  /** The repeat's answer, when the first send already deleted, moved or restored its records. */
+  readonly repeatStatus?: 404;
   readonly sameAnswer?: true;
 };
 
@@ -115,7 +116,7 @@ const WRITES = {
     },
   },
   "DELETE /api/collection": {
-    "": { sent: () => ({ body: { ids: ["c-owned", "c-loose"] } }), second: 404 },
+    "": { sent: () => ({ body: { ids: ["c-owned", "c-loose"] } }), repeatStatus: 404 },
   },
   "POST /api/item/:id/resync": {
     "": {
@@ -155,12 +156,12 @@ const WRITES = {
     "": { sent: () => ({ to: "/lists/list-1", body: { title: "Renamed", description: "" } }) },
   },
   "DELETE /api/lists": {
-    "": { sent: () => ({ body: { listIds: ["list-2", "list-1"] } }), second: 404 },
+    "": { sent: () => ({ body: { listIds: ["list-2", "list-1"] } }), repeatStatus: 404 },
   },
   "DELETE /api/lists/:listId/members": {
     "": {
       sent: () => ({ to: "/lists/list-1/members", body: { memberIds: ["m-item", "m-order"] } }),
-      second: 404,
+      repeatStatus: 404,
     },
   },
   "PATCH /api/lists/:listId/members/order": {
@@ -182,7 +183,10 @@ const WRITES = {
     "": { sent: () => ({ body: { collectionIds: ["c-2"] } }) },
   },
   "POST /api/orders/merge": {
-    "": { sent: () => ({ body: { orderIds: ["order-2", "order-1"], newOrder } }), second: 404 },
+    "": {
+      sent: () => ({ body: { orderIds: ["order-2", "order-1"], newOrder } }),
+      repeatStatus: 404,
+    },
   },
   "POST /api/orders/split": {
     "of Order Items": {
@@ -240,13 +244,13 @@ const WRITES = {
     },
   },
   "DELETE /api/orders": {
-    "": { sent: () => ({ body: { orderIds: ["order-2", "order-1"] } }), second: 404 },
+    "": { sent: () => ({ body: { orderIds: ["order-2", "order-1"] } }), repeatStatus: 404 },
   },
   "DELETE /api/orders/items": {
-    "": { sent: () => ({ body: { collectionIds: ["c-owned", "c-2"] } }), second: 404 },
+    "": { sent: () => ({ body: { collectionIds: ["c-owned", "c-2"] } }), repeatStatus: 404 },
   },
   "DELETE /api/orders/:orderId/items/:collectionId": {
-    "": { sent: () => ({ to: "/orders/order-1/items/c-ordered" }), second: 404 },
+    "": { sent: () => ({ to: "/orders/order-1/items/c-ordered" }), repeatStatus: 404 },
   },
   "POST /api/vocabulary/shops/rename": {
     "": { sent: () => ({ body: { from: ["AmiAmi"], to: "HLJ" } }) },
@@ -257,14 +261,14 @@ const WRITES = {
         const { batchId } = await deletedOrder();
         return { body: { batchId } };
       },
-      second: 404,
+      repeatStatus: 404,
     },
     "from the Trash page": {
       sent: async () => {
         await deletedOrder();
         return { body: { ids: [await inTrash("AmiAmi preorder")] } };
       },
-      second: 404,
+      repeatStatus: 404,
     },
   },
   "DELETE /api/trash": {
@@ -273,7 +277,7 @@ const WRITES = {
         await deletedOrder();
         return { body: { ids: [await inTrash("AmiAmi preorder")] } };
       },
-      second: 404,
+      repeatStatus: 404,
     },
     "of everything": {
       sent: async () => {
@@ -338,7 +342,7 @@ describe("two of the same write at once leave what one leaves", () => {
         expect({ how, ...(await twice.result()) }).toEqual({ how, ...one });
         expect({ how, statuses: answers.map((answer) => answer.status).toSorted() }).toEqual({
           how,
-          statuses: [200, write.second ?? 200],
+          statuses: [200, write.repeatStatus ?? 200],
         });
         if (write.sameAnswer)
           expect({ how, body: answers[1].body }).toEqual({ how, body: answers[0].body });
