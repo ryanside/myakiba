@@ -13,6 +13,7 @@
     "test": "bun test --isolate --env-file=../../apps/server/test.env"
   },
   "dependencies": {
+    "@better-auth/core": "^1.7.16",
     "@better-auth/infra": "^0.4.26",
     "@myakiba/contracts": "workspace:*",
     "@myakiba/db": "workspace:*",

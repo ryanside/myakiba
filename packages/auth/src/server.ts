@@ -16,6 +16,7 @@ import { CURRENCIES, DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 import { generateUsername } from "@myakiba/contracts/shared/generated-username";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 
+import { answerCreateRaces } from "./create-races";
 import { accessSessionStore } from "./session-store";
 import { sendAuthEmail } from "./send-auth-email";
 
@@ -93,10 +94,12 @@ export const auth = betterAuth({
       ipAddressHeaders: [env.CLIENT_IP_HEADER],
     },
   },
-  database: drizzleAdapter(db, {
-    provider: "pg",
-    schema,
-  }),
+  database: answerCreateRaces(
+    drizzleAdapter(db, {
+      provider: "pg",
+      schema,
+    }),
+  ),
   databaseHooks: {
     user: {
       create: {
