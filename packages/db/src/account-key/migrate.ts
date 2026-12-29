@@ -25,10 +25,6 @@ export async function refuseSharedSignIns(sql: SQL): Promise<void> {
   );
 }
 
-/**
- * Better Auth of an earlier release could save one person's sign-in twice. The index is made here
- * and not by the push, so a server still running cannot add a duplicate between the two.
- */
 export async function makeAccountsUnique(sql: SQL): Promise<AccountKeyReport> {
   return sql.begin(async (tx) => {
     const [found] = await tx<[{ accounts: boolean; index: boolean }]>`

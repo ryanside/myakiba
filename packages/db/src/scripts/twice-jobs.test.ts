@@ -32,7 +32,6 @@ async function pushedDatabase() {
 
 let v070Template: Promise<string> | undefined;
 
-/** Rows are stamped with the time they are made, so every database here is a copy of one. */
 async function v070Database() {
   const release = path.join(import.meta.dir, "../../test/releases/v0.7.0.sql");
   const schema = await Bun.file(release).text();

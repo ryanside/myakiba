@@ -112,7 +112,6 @@ async function signedIn(name: string): Promise<Jar> {
 
 const redirectSchema = z.object({ url: z.url() });
 
-/** Starts a Google sign-in and gives the visit Google then sends the browser on. */
 async function backFromGoogle(email: string) {
   const started = await callAs(anonymous())({
     path: "/sign-in/social",
@@ -184,7 +183,6 @@ async function linkGoogle() {
 
 const sessionSchema = z.object({ session: z.object({ userId: z.string() }) });
 
-/** The sessions Better Auth accepts, those missing from their user's session list, and what else is stored. */
 async function storedInRedis() {
   const stored = await unprefixed.keys(`${prefix}*`);
   const sessions = new Map<string, string>();
@@ -214,11 +212,8 @@ type Prepared = { readonly as: Jar; readonly call: Call };
 type Write = {
   readonly prepare: () => Promise<Prepared | readonly [Prepared, Prepared]>;
   readonly answers: number;
-  /** What the second request may be told instead, when the first one left it nothing to do. */
   readonly refusal?: readonly number[];
-  /** A spent or beaten Google callback sends the browser to the sign-in page instead. */
   readonly refusedTo?: RegExp;
-  /** A person who asks twice is signed in twice, or mailed twice. Everything else happens once. */
   readonly perRequest?: "session" | "mail";
 };
 
@@ -578,7 +573,6 @@ const personSchema = z.looseObject({ username: z.string() });
 const signInSchema = z.looseObject({ password: z.string().nullable() });
 type Row = Dump[string][number];
 
-/** Two runs never get the same password salt or generated username either. */
 function nameless(row: Row): Row {
   const { username, ...person } = personSchema.parse(row);
   return { ...person, username: isGeneratedUsername(username) ? "generated" : username } as Row;

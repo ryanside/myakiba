@@ -39,9 +39,7 @@ type Body = Exclude<Parameters<typeof send>[2], undefined>;
 type Sent = { readonly to?: string; readonly body?: Body };
 type Write = {
   readonly sent: () => Sent | Promise<Sent>;
-  /** A write that finds its records already deleted, moved or restored answers 404. */
   readonly second?: 404;
-  /** A create sent under one commit id answers its repeat with what the first send made. */
   readonly sameAnswer?: true;
 };
 

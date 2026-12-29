@@ -34,7 +34,6 @@ async function attempt<T>(work: () => PromiseLike<T>, failed: string): Promise<T
   }
 }
 
-/** Held until this process ends, so of two runs at once the second starts on a finished database. */
 const lockHolder = new SQL({ url: databaseUrl, max: 1 });
 async function waitForOtherPushes(): Promise<void> {
   const connection = await lockHolder.reserve();

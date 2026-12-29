@@ -12,13 +12,11 @@ type CommitKey = { readonly userId: string; readonly commitId: string };
 
 type Commit = {
   readonly userId: string;
-  /** A tab opened before creates sent one sends none, and its repeat writes again. */
   readonly commitId: string | undefined;
   readonly operation: "add.commit" | "lists.create" | "orders.split";
   readonly choices: object;
 };
 
-// Add's records hash its choices alone, as those saved before other operations had records do.
 const hashOf = ({ operation, choices }: Commit) =>
   createHash("sha256")
     .update(JSON.stringify(operation === "add.commit" ? choices : { operation, choices }))

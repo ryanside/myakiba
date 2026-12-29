@@ -17,7 +17,6 @@ const signInSchema = z.object({
 type SignIn = z.infer<typeof signInSchema>;
 const newUserSchema = z.object({ email: z.string() });
 
-/** The same person's sign-in that another request saved first. Another person's stays an error. */
 async function savedSignIn<R>(adapter: Adapter, signIn: SignIn, refusal: Error) {
   const saved = await adapter.findOne<R>({
     model: "account",
@@ -36,9 +35,6 @@ async function refuseTakenEmail(adapter: Adapter, email: string): Promise<void> 
 
 /**
  * Better Auth looks for a row and then creates it, so of two requests at once one hits a unique key.
- * That request answers here what it would have answered had it come later. Only an admin is told that
- * an email is taken: sign-up must not say so, and a Google callback needs the error as it is to send
- * the browser to the sign-in page.
  *
  * It changes the adapter it is given, because Better Auth's transactions hold that very object and
  * would create past a copy.

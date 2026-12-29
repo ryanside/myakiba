@@ -1,7 +1,6 @@
 import { afterAll } from "bun:test";
 import Redis from "ioredis";
 
-/** A client whose keys no other test file sees. `clear` deletes them. */
 export function testRedis() {
   const url = process.env.TEST_REDIS_URL;
   if (!url) throw new Error("Set TEST_REDIS_URL to a Redis server this test can write to");

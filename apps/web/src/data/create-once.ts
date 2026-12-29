@@ -1,14 +1,8 @@
 import type { Result } from "better-result";
 import type { ApiFailure } from "./api";
 
-/** Under the 10 minutes the server keeps the answer to a commit id. */
 const RETRY_WINDOW_MS = 9 * 60 * 1000;
 
-/**
- * Sends a create under a commit id that the same body keeps until it is saved, so a double
- * click, or a retry after a lost answer, makes one record. A refusal keeps it too, because an
- * earlier send may have been saved.
- */
 export function createOnce<Body extends object, Output>(
   send: (body: Body & { readonly commitId: string }) => Promise<Result<Output, ApiFailure>>,
 ) {

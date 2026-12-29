@@ -41,7 +41,6 @@ const GENERATED = [
   /\b[A-Za-z0-9]{32}\b/gu,
 ];
 
-/** Two runs never get the same generated ids and times, so those become the same words in both. */
 export function comparable(after: Dump, before: Dump, fixedIds: readonly string[] = []): Dump {
   const earlier = JSON.stringify(before);
   const nameless = (row: JsonValue) =>
@@ -73,10 +72,6 @@ async function oneAfterTheOther<T>(first: Send<T>, second: Send<T>): Promise<[T,
   return [await first(), await second()];
 }
 
-/**
- * Sends both while every table refuses locks and writes but still answers reads, and lets go once
- * neither can get further. So both have read the state before either of them changed it.
- */
 async function bothPastTheirReads<T>(first: Send<T>, second: Send<T>): Promise<[T, T]> {
   const db = await database();
   const names = await publicTables();

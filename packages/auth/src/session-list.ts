@@ -5,10 +5,6 @@ import { decodeJson } from "@myakiba/utils/parse-json";
 const LIST_KEY = "active-sessions-";
 const SESSION_TOKEN = /^[A-Za-z0-9]{32}$/u;
 
-/**
- * KEYS: the list, then the session to delete, if any.
- * ARGV: the time now, the sessions to add, the token to leave out.
- */
 const REWRITE_LIST = `
 local now, removed = tonumber(ARGV[1]), ARGV[3]
 local expiries = {}
@@ -44,8 +40,7 @@ type Client = Pick<typeof redis, "get" | "set" | "del" | "eval">;
 
 /**
  * Better Auth keeps a user's sessions in one list, which it reads, changes and writes back, so of
- * two sign-ins at once one was missing from it. Here a write only adds to the list and a deleted
- * session takes itself off, each in one step.
+ * two sign-ins at once one was missing from it.
  */
 export function sessionStorage(client: Client) {
   return {
