@@ -212,7 +212,8 @@ function ListOptionRow({
             title={`Open ${list.title} in a new tab`}
             className={cn(
               buttonVariants({ variant: "ghost", size: "icon-xs" }),
-              "relative size-4.5 rounded-sm after:absolute after:-inset-x-1 after:-top-1.5 after:-bottom-0.5",
+              "relative size-4.5 rounded-sm after:absolute after:-inset-x-1 after:-top-1.5",
+              list.memberCount > 0 ? "after:-bottom-0.5" : "after:-bottom-1.5",
             )}
           >
             <HugeiconsIcon icon={ExternalIcon} className="size-3" aria-hidden="true" />
