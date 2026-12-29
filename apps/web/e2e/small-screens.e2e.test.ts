@@ -1,0 +1,520 @@
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { chromium } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
+import { testIn } from "./browser-test";
+import { buildApp, session } from "./built-app";
+import { LONG_LIST_TITLE, answer } from "./small-screens/backend";
+
+setDefaultTimeout(120_000);
+
+const out = mkdtempSync(path.join(tmpdir(), "small-screens-"));
+let server: ReturnType<typeof Bun.serve>;
+
+async function respond(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/auth/get-session") {
+    return Response.json(request.headers.has("x-signed-out") ? null : session);
+  }
+  if (url.pathname.startsWith("/api/")) return await answer(url);
+  if (url.pathname.startsWith("/pictures/")) return new Response("", { status: 404 });
+  const file = Bun.file(path.join(out, url.pathname));
+  const isFile = url.pathname !== "/" && (await file.exists());
+  return new Response(isFile ? file : Bun.file(path.join(out, "index.html")));
+}
+
+beforeAll(() => {
+  server = Bun.serve({ port: 0, fetch: respond });
+  buildApp(out, server.url.origin);
+});
+
+afterAll(async () => {
+  await server.stop(true);
+  rmSync(out, { recursive: true, force: true });
+});
+
+const test = testIn(chromium, 60_000);
+
+type Screen = {
+  readonly width: number;
+  readonly height?: number;
+  readonly mouse?: boolean;
+  readonly signedOut?: boolean;
+  readonly before?: (page: Page) => Promise<void>;
+};
+
+async function open(browser: Browser, place: string, screen: Screen): Promise<Page> {
+  const { width, height = 844, mouse = false, signedOut = false, before } = screen;
+  const page = await browser.newPage({
+    viewport: { width, height },
+    hasTouch: !mouse,
+    isMobile: !mouse,
+    reducedMotion: "reduce",
+    ...(signedOut && { extraHTTPHeaders: { "x-signed-out": "1" } }),
+  });
+  page.setDefaultTimeout(10_000);
+  await before?.(page);
+  await page.goto(new URL(place, server.url).href);
+  await page.evaluate(() => document.fonts.ready);
+  return page;
+}
+
+const hold = (api: string, until: Promise<true>) => async (page: Page) => {
+  await page.route(api, async (route) => {
+    await until;
+    await route.continue();
+  });
+};
+
+async function boxOf(element: Locator) {
+  await element.waitFor();
+  const box = await element.boundingBox();
+  if (!box) throw new Error("The element is not shown");
+  const { x: left, y: top, width, height } = box;
+  return { left, top, width, height, right: left + width, bottom: top + height };
+}
+type Box = Awaited<ReturnType<typeof boxOf>>;
+const middleOf = ({ top, height }: Box) => top + height / 2;
+const isOneRow = (boxes: readonly Box[]) =>
+  Math.max(...boxes.map(middleOf)) - Math.min(...boxes.map(middleOf)) < 3;
+
+async function expectInWindow(page: Page, element: Locator): Promise<void> {
+  const { left, top, right, bottom } = await boxOf(element);
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  expect({
+    left: left >= -0.5,
+    top: top >= -0.5,
+    right: right <= width + 0.5,
+    bottom: bottom <= height + 0.5,
+  }).toEqual({ left: true, top: true, right: true, bottom: true });
+}
+
+const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: !(name instanceof RegExp) }).first();
+
+const CHALLENGE = `window.turnstile = {
+  render(element, options) {
+    const frame = document.createElement("iframe");
+    frame.title = "Challenge";
+    frame.style.cssText = "width:100%;height:65px;border:0;display:block";
+    element.append(frame);
+    options["before-interactive-callback"]();
+    return "widget";
+  },
+  remove() {},
+};
+window.onloadTurnstileCallback?.();`;
+
+test.each(["login", "signup", "forgot-password"])(
+  "/%s and its interactive challenge fit a 320 px screen",
+  async (browser, place) => {
+    const page = await open(browser, place, {
+      width: 320,
+      signedOut: true,
+      before: async (opened) => {
+        await opened.route("https://challenges.cloudflare.com/**", (route) =>
+          route.fulfill({ contentType: "text/javascript", body: CHALLENGE }),
+        );
+      },
+    });
+    await expectInWindow(page, page.locator('iframe[title="Challenge"]'));
+    await expectInWindow(page, page.getByRole("textbox", { name: "Email" }));
+    await expectInWindow(page, page.locator('button[type="submit"]'));
+    expect(await pageWidth(page)).toBe(320);
+  },
+);
+
+const EDGE_GAP = 16;
+const NEIGHBOUR_GAP = 24;
+const kpiTexts = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(String.raw`.\@container\/kpi`)].flatMap((card) => {
+      const amount = [...card.querySelectorAll("p")].find((line) =>
+        line.className.includes("display"),
+      );
+      if (!amount) return [];
+      const range = document.createRange();
+      range.selectNodeContents(amount);
+      const { left, right, top } = range.getBoundingClientRect();
+      return [{ left, right, row: Math.round(top) }];
+    }),
+  );
+
+describe("a seven-digit amount keeps clear of its neighbour and the screen's edge", () => {
+  test.each(
+    ["dashboard", "dashboard?tab=monthly", "collection", "orders"].flatMap((place) =>
+      [320, 390, 1024].map((width) => [place, width] as const),
+    ),
+  )("on /%s at %d px", async (browser, place, width) => {
+    const page = await open(browser, place, { width });
+    await page.getByText("$1,246,515.00").nth(1).waitFor();
+    const texts = await kpiTexts(page);
+    expect(texts).toHaveLength(4);
+    const cut = texts.filter(({ right, row }, index) => {
+      const next = texts[index + 1];
+      return next?.row === row ? right > next.left - NEIGHBOUR_GAP : right > width - EDGE_GAP;
+    });
+    expect(cut).toEqual([]);
+  });
+});
+
+test.each([320, 390, 1024, 1440])(
+  "at %d px the Dashboard's figures are as tall as their skeleton",
+  async (browser, width) => {
+    const held = Promise.withResolvers<true>();
+    const page = await open(browser, "dashboard", {
+      width,
+      before: hold("**/api/dashboard", held.promise),
+    });
+    const group = page.locator('[data-slot="tabs-content"] > div').first();
+    await group.locator('[data-slot="skeleton"]').first().waitFor();
+    const { height } = await boxOf(group);
+    held.resolve(true);
+    await page.getByText("$1,246,515.00").nth(1).waitFor();
+    const loaded = await boxOf(group);
+    expect(loaded.height).toBe(height);
+  },
+);
+
+const chartLabels = async (page: Page) => {
+  const labels = page.locator(".recharts-xAxis-tick-labels text");
+  await labels.first().waitFor();
+  return await labels.evaluateAll((shown) =>
+    shown.map((label) => {
+      const { left, right } = label.getBoundingClientRect();
+      return { month: label.textContent, left, right };
+    }),
+  );
+};
+
+test.each([320, 390, 768, 1024, 1100, 1280, 1440])(
+  "at %d px the months under the Dashboard's chart do not overlap",
+  async (browser, width) => {
+    const page = await open(browser, "dashboard", { width });
+    const labels = await chartLabels(page);
+    const overlapping = labels.filter(({ left }, index) => left < (labels[index - 1]?.right ?? 0));
+    expect(overlapping).toEqual([]);
+    expect(labels.length).toBeGreaterThanOrEqual(4);
+    if (width === 390 || width === 768 || width === 1440) expect(labels).toHaveLength(12);
+  },
+);
+
+describe("the arrow that opens an Order from the table", () => {
+  const arrow = (page: Page) => page.locator("tbody a[aria-label^='View']").nth(1);
+  const opacity = (page: Page) => arrow(page).evaluate((link) => getComputedStyle(link).opacity);
+
+  test("shows on a touch tablet", async (browser) => {
+    const page = await open(browser, "orders", { width: 1024 });
+    await arrow(page).waitFor();
+    expect(await opacity(page)).toBe("1");
+  });
+
+  test("waits for the mouse on a desktop", async (browser) => {
+    const page = await open(browser, "orders", { width: 1440, mouse: true });
+    await arrow(page).waitFor();
+    expect(await opacity(page)).toBe("0");
+    await page.locator("tbody tr").first().hover();
+    await page.waitForTimeout(300);
+    expect(await opacity(page)).toBe("1");
+  });
+});
+
+test.each([600, 700, 768, 900, 1024, 1440])(
+  "at %d px the Calendar's month and view controls share one row, beside or under the title",
+  async (browser, width) => {
+    const page = await open(browser, "calendar?month=12&year=2026", { width });
+    const title = await boxOf(page.getByRole("heading", { name: "Calendar" }));
+    const month = await boxOf(page.getByRole("group", { name: "Select month" }));
+    const view = await boxOf(page.getByRole("tablist"));
+    expect(isOneRow([month, view])).toBe(true);
+    expect(isOneRow([title, month]) || title.bottom <= month.top).toBe(true);
+  },
+);
+
+test.each([320, 390, 700, 768, 1024, 1440])(
+  "at %d px a List's description has room, and its header loads in place",
+  async (browser, width) => {
+    const held = Promise.withResolvers<true>();
+    const page = await open(browser, "lists/list-1", {
+      width,
+      before: hold("**/api/lists/list-1", held.promise),
+    });
+    const edit = button(page, "Edit");
+    const loading = await boxOf(edit);
+    held.resolve(true);
+    await page.getByRole("heading", { name: "Miku 2" }).waitFor();
+    const { left, top } = await boxOf(edit);
+    expect({ left, top }).toEqual({ left: loading.left, top: loading.top });
+    if (width < 700) return;
+    const { width: shown } = await boxOf(page.getByText("Everything I still want"));
+    expect(shown).toBeGreaterThan(240);
+  },
+);
+
+const fieldSizes = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("input, textarea, select")]
+      .filter(
+        (field) =>
+          field.getClientRects().length > 0 &&
+          !field.matches("[type=checkbox], [type=radio], [aria-hidden=true]"),
+      )
+      .map((field) => Number.parseFloat(getComputedStyle(field).fontSize)),
+  );
+
+type FieldCase = {
+  readonly place: string;
+  readonly field: string;
+  readonly mousePx: number;
+  readonly show?: (page: Page) => Promise<void>;
+};
+const FIELDS: readonly FieldCase[] = [
+  { place: "analytics/artists", field: "the search", mousePx: 13 },
+  { place: "calendar", field: "the month and year", mousePx: 13 },
+  {
+    place: "settings",
+    field: "the search",
+    mousePx: 13,
+    show: (page) => page.getByRole("searchbox", { name: "Search settings" }).waitFor(),
+  },
+  {
+    place: "dashboard",
+    field: "Cmd+K",
+    mousePx: 15,
+    show: (page) => button(page, "Search").click(),
+  },
+  {
+    place: "orders/order-1",
+    field: "a cell editor",
+    mousePx: 13,
+    show: (page) => button(page, /edit shop/i).click(),
+  },
+  {
+    place: "orders/order-1",
+    field: "the fees",
+    mousePx: 12,
+    show: async (page) => {
+      await button(page, /\$10\.00/).click();
+      await page.getByLabel("Taxes").first().waitFor();
+    },
+  },
+  {
+    place: "orders/order-1",
+    field: "a date picker's month and year",
+    mousePx: 13,
+    show: async (page) => {
+      await button(page, /edit order date/i).click();
+      await page.getByRole("combobox", { name: /month/i }).waitFor();
+    },
+  },
+  {
+    place: "lists/list-1",
+    field: "the List form",
+    mousePx: 13,
+    show: async (page) => {
+      await page.getByRole("heading", { name: "Miku 2" }).waitFor();
+      await button(page, "Edit").click();
+      await page.getByRole("textbox", { name: "Description" }).waitFor();
+    },
+  },
+];
+
+describe("a field a finger can focus is 16 px or more, so iOS does not zoom", () => {
+  test.each(
+    FIELDS.flatMap(({ field, ...shown }) =>
+      [390, 1024].map((width) => [`${field} of /${shown.place}`, width, shown] as const),
+    ),
+  )("%s at %d px", async (browser, _name, width, { place, mousePx, show }) => {
+    const touch = await open(browser, place, { width });
+    await touch.locator("#main-content h1").first().waitFor();
+    await show?.(touch);
+    const sizes = await fieldSizes(touch);
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.filter((size) => size < 16)).toEqual([]);
+    if (width < 1024) return;
+
+    const mouse = await open(browser, place, { width, mouse: true });
+    await mouse.locator("#main-content h1").first().waitFor();
+    await show?.(mouse);
+    expect(await fieldSizes(mouse)).toContain(mousePx);
+  });
+
+  test("and an Order's title keeps its own larger size", async (browser) => {
+    const page = await open(browser, "orders/order-1", { width: 1024 });
+    await button(page, /edit order title/i).click();
+    expect(await fieldSizes(page)).toContain(24);
+  });
+});
+
+const BARS: [place: string, width: number, height: number][] = [
+  ["orders", 320, 568],
+  ["orders", 390, 844],
+  ["orders", 844, 390],
+  ["collection", 320, 568],
+  ["collection", 390, 844],
+  ["orders/order-1", 320, 568],
+  ["lists/list-1", 320, 568],
+  ["lists/list-1", 390, 844],
+  ["orders", 1440, 900],
+  ["collection", 1024, 768],
+];
+
+describe("the selection bar", () => {
+  test.each(BARS)("of /%s at %d by %d", async (browser, place, width, height) => {
+    const page = await open(browser, place, { width, height });
+    await page
+      .getByRole("checkbox", { name: /^Select (?!all)/ })
+      .first()
+      .click();
+    const toolbar = page.getByRole("toolbar").filter({ hasText: "selected" });
+    await expectInWindow(page, toolbar);
+    const bar = await boxOf(toolbar);
+    const count = await boxOf(toolbar.locator('[data-slot="action-bar-selection"]'));
+    const clear = await boxOf(toolbar.getByRole("button", { name: "Clear selection" }));
+    const items = await toolbar.locator('[data-slot="action-bar-item"]').all();
+    const actions = await Promise.all(items.map(boxOf));
+    const separators = await toolbar.locator('[data-slot="action-bar-separator"]:visible').count();
+
+    expect(isOneRow([count, clear])).toBe(true);
+    expect(count.left - bar.left).toBeLessThan(12);
+    expect(bar.right - clear.right).toBeLessThan(20);
+    if (isOneRow([count, ...actions])) {
+      expect(separators).toBe(2);
+      expect(clear.left).toBeGreaterThan(Math.max(...actions.map(({ right }) => right)));
+    } else {
+      expect(separators).toBe(0);
+      expect(Math.min(...actions.map(({ top }) => top))).toBeGreaterThanOrEqual(count.bottom);
+    }
+
+    const reach = 11.5;
+    const hits = await page.evaluate(
+      (points) =>
+        points.map(([x, y]) =>
+          document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
+        ),
+      [-reach, reach].flatMap((by): [number, number][] => [
+        [clear.left + clear.width / 2 + by, middleOf(clear)],
+        [clear.left + clear.width / 2, middleOf(clear) + by],
+      ]),
+    );
+    expect(hits).toEqual(hits.map(() => "Clear selection"));
+  });
+
+  test("is one row where it fits", async (browser) => {
+    const page = await open(browser, "orders", { width: 1440, mouse: true });
+    await page
+      .getByRole("checkbox", { name: /^Select (?!all)/ })
+      .first()
+      .click();
+    const { height } = await boxOf(page.getByRole("toolbar").filter({ hasText: "selected" }));
+    expect(height).toBeLessThan(50);
+  });
+});
+
+const TOUCH_SCREENS: [width: number, height: number][] = [
+  [844, 390],
+  [390, 844],
+  [320, 568],
+];
+
+describe("Cmd+K", () => {
+  const search = async (page: Page) => {
+    await button(page, "Search").click();
+    await page.getByRole("combobox").fill("frieren");
+    await page.getByRole("option", { name: "View all items" }).waitFor();
+  };
+
+  test.each(TOUCH_SCREENS)("fits %d by %d, its box in sight", async (browser, width, height) => {
+    const page = await open(browser, "dashboard", { width, height });
+    await search(page);
+    await expectInWindow(page, page.getByRole("dialog"));
+    await expectInWindow(page, page.getByRole("combobox"));
+    const last = page.getByRole("option").last();
+    await last.scrollIntoViewIfNeeded();
+    await expectInWindow(page, last);
+    expect(await page.getByText("to navigate").isVisible()).toBe(false);
+  });
+
+  test("keeps its size and key hints on a desktop", async (browser) => {
+    const page = await open(browser, "dashboard", { width: 1440, height: 900, mouse: true });
+    await search(page);
+    expect(await page.getByText("to navigate").isVisible()).toBe(true);
+    const { top, bottom } = await boxOf(page.getByRole("dialog"));
+    expect(Math.abs(top - (900 - bottom))).toBeLessThan(2);
+  });
+});
+
+describe("an edit form in a landscape phone keeps its buttons in sight and scrolls", () => {
+  const LANDSCAPE_PHONES: [width: number, height: number][] = [
+    [844, 390],
+    [667, 331],
+  ];
+  const reach = async (page: Page, submit: string, lastField: Locator) => {
+    const dialog = page.getByRole("dialog");
+    await expectInWindow(page, dialog.getByRole("button", { name: submit }));
+    await expectInWindow(page, dialog.getByRole("button", { name: "Cancel" }));
+    await lastField.scrollIntoViewIfNeeded();
+    await expectInWindow(page, lastField);
+    await expectInWindow(page, dialog.getByRole("button", { name: submit }));
+  };
+
+  test.each(LANDSCAPE_PHONES)("Edit Item at %d by %d", async (browser, width, height) => {
+    const page = await open(browser, "collection", { width, height });
+    await button(page, "Edit item").click();
+    await reach(page, "Update", page.getByLabel("Tags"));
+  });
+
+  test.each(LANDSCAPE_PHONES)("Edit Order at %d by %d", async (browser, width, height) => {
+    const page = await open(browser, "orders", { width, height });
+    await button(page, "Edit order").click();
+    await reach(page, "Update", page.getByLabel("Miscellaneous"));
+  });
+
+  test.each(LANDSCAPE_PHONES)("Merge Orders at %d by %d", async (browser, width, height) => {
+    const page = await open(browser, "orders", { width, height });
+    const rows = page.getByRole("checkbox", { name: /^Select (?!all)/ });
+    await rows.first().click();
+    await rows.nth(1).click();
+    await button(page, "Merge").click();
+    await reach(page, "Merge", page.getByLabel("Miscellaneous"));
+  });
+});
+
+test("a long List title in the Add to List dialog ends in an ellipsis", async (browser) => {
+  const page = await open(browser, "orders/order-1", { width: 390 });
+  await button(page, "Add to List").click();
+  const title = page.getByText(LONG_LIST_TITLE).first();
+  await title.waitFor();
+  const { display, textOverflow, isCut } = await title.evaluate((label) => ({
+    display: getComputedStyle(label).display,
+    textOverflow: getComputedStyle(label).textOverflow,
+    isCut: label.scrollWidth > label.clientWidth,
+  }));
+  // CSS draws no ellipsis for text that sits straight in a flex box.
+  expect({ display, textOverflow, isCut }).toEqual({
+    display: "block",
+    textOverflow: "ellipsis",
+    isCut: true,
+  });
+});
+
+test.each(TOUCH_SCREENS)(
+  "the Add page's 24 results fit %d by %d",
+  async (browser, width, height) => {
+    const page = await open(browser, "add", { width, height });
+    await button(page, "Search myakiba").click();
+    const field = page.getByPlaceholder("Search by title");
+    await field.fill("frieren");
+    await page.getByRole("option").nth(23).waitFor({ state: "attached" });
+    await page.waitForTimeout(300);
+    await expectInWindow(page, page.getByRole("dialog", { name: "Add from myakiba" }));
+    await expectInWindow(page, field);
+    await expectInWindow(page, page.getByRole("link", { name: /Search MFC for/ }));
+    const last = page.getByRole("option").last();
+    await last.scrollIntoViewIfNeeded();
+    await expectInWindow(page, last);
+  },
+);

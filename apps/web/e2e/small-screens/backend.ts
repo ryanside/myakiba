@@ -1,0 +1,158 @@
+import type { ItemDatabaseItem, SearchCommandData } from "@myakiba/contracts/search/schema";
+import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
+import type { NewOrder } from "@myakiba/contracts/orders/schema";
+import { answer as answerList } from "../ordered-list/backend";
+
+export const LONG_LIST_TITLE = "Things to sell before moving to the new apartment in spring";
+const DESCRIPTION =
+  "Everything I still want to find at a fair price, sorted by how much I would regret missing it.";
+const ITEM_TITLE =
+  "Frieren: Beyond Journey's End - Frieren - Beautiful Moonlight Anniversary Dress Another Color Edition - 1/7 (Alter)";
+const SEVEN_DIGITS = 124_651_500;
+
+const columnTotals = { Ordered: 0, Shipped: 0, Owned: 0 };
+const FIRST_CHART_MONTH = 10;
+const dashboard: DashboardResponse = {
+  collectionStats: { totalItems: 56, totalSpent: SEVEN_DIGITS },
+  categoriesOwned: [{ name: "Prepainted", count: 22, totalValue: SEVEN_DIGITS }],
+  orders: [],
+  columnTotals,
+  ordered: { lastMonth: 2, withNoReleaseDate: 0 },
+  ownedSince: "2026-11-29",
+  ordersSummary: {
+    totalActiveOrderCount: 27,
+    totalShippingAllTime: 0,
+    totalTaxesAllTime: 0,
+    totalDutiesAllTime: 0,
+    totalTariffsAllTime: 0,
+    totalMiscFeesAllTime: 0,
+  },
+  unpaidOrderCount: 19,
+  unpaidCosts: SEVEN_DIGITS,
+  monthlyOrders: Array.from({ length: 12 }, (_, index) => ({
+    year: 2026 + Math.floor((FIRST_CHART_MONTH - 1 + index) / 12),
+    month: ((FIRST_CHART_MONTH - 1 + index) % 12) + 1,
+    orderCount: index,
+  })),
+};
+const monthly: MonthlyData = {
+  itemCount: 28,
+  orderCount: 14,
+  unpaidOrderCount: 5,
+  paidAmount: SEVEN_DIGITS,
+  unpaidAmount: SEVEN_DIGITS,
+  shopBreakdown: [],
+  costBreakdown: {
+    items: SEVEN_DIGITS,
+    shipping: 0,
+    taxes: 0,
+    duties: 0,
+    tariffs: 0,
+    miscFees: 0,
+  },
+  orders: [],
+  columnTotals,
+};
+
+const items: ItemDatabaseItem[] = Array.from({ length: 24 }, (_, index) => ({
+  itemId: `item-${index}`,
+  externalId: 100 + index,
+  title: `${ITEM_TITLE} #${index}`,
+  image: null,
+  category: "Prepainted",
+  latestRelease: null,
+  collectionCount: 1,
+  onOrderCount: 0,
+  wishlisted: true,
+}));
+const command: SearchCommandData = {
+  itemResults: items.slice(0, 3),
+  characterResults: Array.from({ length: 3 }, (_, index) => ({
+    entryId: `entry-${index}`,
+    name: `Frieren ${index}`,
+    ownedCount: index,
+  })),
+  orderResults: [],
+  listResults: [{ listId: "list-1", listTitle: LONG_LIST_TITLE }],
+};
+
+const lists = Array.from({ length: 6 }, (_, index) => ({
+  id: `list-${index}`,
+  title: index % 2 === 0 ? `${LONG_LIST_TITLE} ${index}` : `Miku ${index}`,
+}));
+
+const mergeDraft: NewOrder = {
+  title: "Order 1",
+  shop: "AmiAmi",
+  orderDate: null,
+  releaseDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "EMS",
+  status: "Ordered",
+  paid: false,
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+};
+
+const ANSWERS = {
+  "/api/version": { buildId: "dev" },
+  "/api/dashboard": dashboard,
+  "/api/dashboard/monthly": monthly,
+  "/api/dashboard/release-calendar": { releaseCalendar: { releases: [] } },
+  "/api/calendar": { view: "items", month: 12, year: 2026, items: [] },
+  "/api/calendar/money": { orderCount: 14, orderTotal: SEVEN_DIGITS, unpaidCosts: SEVEN_DIGITS },
+  "/api/lists": {
+    items: lists.map((list) => ({ ...list, description: "", images: [] })),
+    totalCount: lists.length,
+    limit: 25,
+    offset: 0,
+  },
+  "/api/lists/list-1": { id: "list-1", title: "Miku 2", description: DESCRIPTION },
+  "/api/lists/list-1/members": {
+    items: items.slice(0, 6).map(({ itemId, externalId, title }) => ({
+      id: `member-${itemId}`,
+      type: "item",
+      targetId: itemId,
+      title,
+      image: null,
+      itemExternalId: externalId,
+    })),
+    totalCount: 6,
+    limit: 25,
+    offset: 0,
+  },
+  "/api/lists/targets/options": { lists: lists.map((list) => ({ ...list, memberCount: 0 })) },
+  "/api/orders/merge-draft": mergeDraft,
+  "/api/analytics/artists": {
+    analytics: {
+      totalCount: 1,
+      kpis: { uniqueCount: 1, totalItemCount: 56, totalSpent: 100, averageSpent: 100 },
+      rows: [{ id: "entry-1", name: "Alter", itemCount: 8, totalSpent: SEVEN_DIGITS }],
+    },
+  },
+  "/api/search/items": { items, totalCount: 85 },
+  "/api/search/command": { searchData: command },
+};
+
+const answers = new Map(Object.entries(ANSWERS));
+
+export async function answer(url: URL): Promise<Response> {
+  const known = answers.get(url.pathname);
+  if (known !== undefined) return Response.json(known);
+  const listed = answerList(url);
+  if (!/^\/api\/(?:orders|collection)\/ids$/u.test(url.pathname)) return listed;
+  return Response.json({
+    ...(await listed.json()),
+    activeOrders: 27,
+    totalSpent: SEVEN_DIGITS,
+    unpaidCosts: SEVEN_DIGITS,
+    totalValue: SEVEN_DIGITS,
+    paidItemCount: 1,
+  });
+}
