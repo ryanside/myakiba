@@ -33,6 +33,36 @@ test(
   PUSH_TIMEOUT * 2,
 );
 
+test(
+  "db-push waits for another one before it reads or changes anything",
+  async () => {
+    const { sql, url } = await databases.create();
+    const other = await sql.reserve();
+    await other`SELECT pg_advisory_lock(hashtext('myakiba db-push'))`;
+    const before = await snapshot(sql);
+
+    const push = dbPush(url);
+    for (;;) {
+      const waiting = await sql`
+        SELECT pid FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event = 'advisory'
+      `;
+      if (waiting.length > 0) break;
+      const ended = await Promise.race([push, Bun.sleep(20)]);
+      if (ended) throw new Error(`db-push did not wait: ${ended.output}`);
+    }
+    expect(await snapshot(sql)).toEqual(before);
+    await other`SELECT pg_advisory_unlock(hashtext('myakiba db-push'))`;
+    await other.release();
+
+    const { exitCode, output } = await push;
+    expect(exitCode).toBe(0);
+    expect(output).toContain("Another db-push is running on this database. Waiting for it");
+    expect(await ownerGuardsInstalled(sql)).toBe(true);
+  },
+  PUSH_TIMEOUT,
+);
+
 const MAIN_SEED = `
 CREATE TABLE "data_transfer_import_item" (
   "user_id" text NOT NULL,
