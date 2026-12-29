@@ -219,7 +219,7 @@ function OrderBarsChart({
           radius={6.25}
           isAnimationActive={!reduceMotion}
           animationDuration={300}
-          animationEasing="ease-in-out"
+          animationEasing="ease-out"
           {...orderBarRenderer}
           onMouseEnter={(_, index) => onBarEnter(index)}
           onClick={(_, index) => onBarClick(index)}
