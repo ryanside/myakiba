@@ -13,8 +13,11 @@ import {
 } from "@tanstack/react-router";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
+import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Result } from "better-result";
 import { MotionGlobalConfig } from "motion/react";
+import { useState } from "react";
 import ReactDOM from "react-dom/client";
 import { InlineCountCell } from "@/components/cells/inline-count-cell";
 import { InlineCurrencyCell } from "@/components/cells/inline-currency-cell";
@@ -35,6 +38,14 @@ import {
 } from "@/components/reui/data-grid/data-grid";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import {
+  ActionBar,
+  ActionBarClose,
+  ActionBarGroup,
+  ActionBarItem,
+  ActionBarSelection,
+  ActionBarSeparator,
+} from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { FormSection } from "@/components/ui/form-section";
@@ -127,6 +138,7 @@ const COLUMNS: ColumnDef<Row>[] = [
   },
   {
     id: "shop",
+    accessorKey: "shop",
     header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: ({ row }) => <InlineTextCell label="Shop" value={row.original.shop} onSubmit={saved} />,
     size: 168,
@@ -134,6 +146,7 @@ const COLUMNS: ColumnDef<Row>[] = [
   },
   {
     id: "price",
+    accessorFn: () => 17_000,
     header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
     cell: () => (
       <InlineCurrencyCell
@@ -212,6 +225,14 @@ const COLUMNS: ColumnDef<Row>[] = [
     size: 140,
     meta: { headerTitle: "Release date" },
   },
+  {
+    id: "scale",
+    accessorFn: () => "1/7",
+    header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
+    cell: ({ getValue }) => getValue(),
+    size: 90,
+    meta: { headerTitle: "Scale" },
+  },
 ];
 
 const ROWS: Row[] = [
@@ -246,6 +267,28 @@ function Field({ id, label, children }: { id: string; label: string; children: R
       <Label htmlFor={id}>{label}</Label>
       {children}
     </div>
+  );
+}
+
+function Selection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        Select both
+      </Button>
+      <ActionBar open={open} onOpenChange={setOpen}>
+        <ActionBarSelection>2 selected</ActionBarSelection>
+        <ActionBarSeparator />
+        <ActionBarGroup>
+          <ActionBarItem>Delete</ActionBarItem>
+        </ActionBarGroup>
+        <ActionBarSeparator />
+        <ActionBarClose aria-label="Clear selection">
+          <HugeiconsIcon icon={Cancel01Icon} />
+        </ActionBarClose>
+      </ActionBar>
+    </>
   );
 }
 
@@ -322,6 +365,7 @@ function Page() {
           submitLabel="Save"
           onSubmit={saved}
         />
+        <Selection />
       </div>
     </main>
   );

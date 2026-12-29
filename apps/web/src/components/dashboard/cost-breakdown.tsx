@@ -77,7 +77,7 @@ export function CostBreakdown({
         {isLoading ? (
           <Skeleton className="h-4 my-1 w-32" />
         ) : (
-          <FrameTitle className="animate-data-in text-base font-medium">
+          <FrameTitle className="animate-data-in text-base font-medium tabular-nums">
             {formatCurrencyFromMinorUnits(total, currency, locale)} total
           </FrameTitle>
         )}

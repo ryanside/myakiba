@@ -93,7 +93,7 @@ export function AddSearch({
             label="Search myakiba"
             className="bg-transparent p-0 [--inset:--spacing(1)]"
           >
-            <div className="p-2">
+            <div className="p-(--inset) [--inset:--spacing(2)]">
               <CommandPageInput
                 ref={(element) => {
                   input.current = element;
@@ -103,7 +103,7 @@ export function AddSearch({
                 value={text}
                 onValueChange={setText}
                 placeholder="Search by title, MFC ID, or entry"
-                className="text-ellipsis"
+                className="rounded-inner! text-ellipsis"
               />
             </div>
             <div

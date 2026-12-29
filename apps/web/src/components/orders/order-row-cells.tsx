@@ -16,7 +16,7 @@ export function OrderItemCountCell({ row }: { readonly row: Row<Order> }): React
     <Button
       type="button"
       variant="ghost"
-      className="pr-0 tabular-nums"
+      className="-mr-px pr-0 tabular-nums"
       aria-expanded={row.getIsExpanded()}
       onClick={() => row.getToggleExpandedHandler()()}
     >

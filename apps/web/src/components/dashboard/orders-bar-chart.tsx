@@ -139,7 +139,7 @@ export function OrdersBarChart({ data, isLoading }: OrdersBarChartProps): React.
         {isLoading ? (
           <Skeleton className="h-4 my-1 w-32" />
         ) : (
-          <FrameTitle className="animate-data-in text-base font-medium">
+          <FrameTitle className="animate-data-in text-base font-medium tabular-nums">
             {maxValueIndex.value} {maxValueIndex.value === 1 ? "order" : "orders"} releasing in{" "}
             {chartData[maxValueIndex.index]?.label}
           </FrameTitle>
@@ -219,7 +219,7 @@ function OrderBarsChart({
           radius={6.25}
           isAnimationActive={!reduceMotion}
           animationDuration={300}
-          animationEasing="ease-in-out"
+          animationEasing="ease-out"
           {...orderBarRenderer}
           onMouseEnter={(_, index) => onBarEnter(index)}
           onClick={(_, index) => onBarClick(index)}

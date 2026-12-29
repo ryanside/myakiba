@@ -88,8 +88,8 @@ function DataGridContainer({ children, className }: { children: ReactNode; class
 
 const NUMERIC_COLUMN_META = {
   headerClassName:
-    "pe-6 [&>div:not([data-slot=column-resize-handle])]:justify-end [&_button]:-me-3 [&_button]:ms-0 [&_button]:flex-row-reverse",
-  cellClassName: "pe-6 text-right tabular-nums [&_button]:justify-end [&_input]:text-right",
+    "pe-5 [&>div:not([data-slot=column-resize-handle])]:justify-end [&_button]:-me-2 [&_button]:ms-0 [&_button]:flex-row-reverse",
+  cellClassName: "pe-5 text-right tabular-nums [&_button]:justify-end [&_input]:text-right",
 } as const;
 
 function columnTitle<TData, TValue>(column: Column<TData, TValue>): string {

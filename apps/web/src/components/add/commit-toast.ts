@@ -159,7 +159,7 @@ export function showCommitToast(
         decorative: true,
         showRemainingCount: true,
         className:
-          "size-12 shrink-0 rounded-inner outline-1 -outline-offset-1 outline-black/10 [--inset:--spacing(3)] [--radius-outer:var(--radius-2xl)] dark:outline-white/10",
+          "size-12 shrink-0 rounded-inner outline-1 -outline-offset-1 outline-black/10 [--inset:calc(--spacing(3)+1px)] [--radius-outer:var(--radius-2xl)] dark:outline-white/10",
         fallbackIcon: createElement(HugeiconsIcon, {
           icon: outcome.ownership.kind === "order" ? PackageIcon : Image01Icon,
           className: "size-5 text-muted-foreground",

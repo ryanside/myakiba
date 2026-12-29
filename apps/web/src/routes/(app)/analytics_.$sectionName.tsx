@@ -186,7 +186,7 @@ function RouteComponent(): ReactNode {
 
             <div className="relative flex items-center justify-between gap-3 pt-2">
               {data && data.totalCount > 0 ? (
-                <p className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap shrink-0">
                   Showing {pageRange({ totalCount: data.totalCount, limit, offset })}
                 </p>
               ) : null}

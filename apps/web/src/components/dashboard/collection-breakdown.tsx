@@ -45,7 +45,7 @@ export function CollectionBreakdown({
         {isLoading ? (
           <Skeleton className="h-4 my-1 w-32" />
         ) : (
-          <FrameTitle className="animate-data-in text-base font-medium">
+          <FrameTitle className="animate-data-in text-base font-medium tabular-nums">
             {totalItems} {totalItems === 1 ? "item" : "items"} across {categoryCount}{" "}
             {categoryCount === 1 ? "category" : "categories"}
           </FrameTitle>

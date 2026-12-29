@@ -47,7 +47,10 @@ export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): Reac
           if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) return;
           await edit.editorHandlers.onKeyDown(event);
         }}
-        className={cn(CELL_EDITOR_CLASS_NAME, "h-auto min-h-20 py-1.5 leading-relaxed")}
+        className={cn(
+          CELL_EDITOR_CLASS_NAME,
+          "h-auto min-h-20 py-[calc(--spacing(1.5)+1px)] leading-relaxed",
+        )}
       />
     );
   }

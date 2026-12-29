@@ -184,7 +184,7 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
               <Button
                 type="button"
                 variant="ghost"
-                className="press-none h-auto w-full justify-between gap-2 rounded px-1.5 py-1 text-left font-normal"
+                className="press-none h-auto w-full justify-between gap-2 rounded px-[calc(--spacing(1.5)-1px)] py-1 text-left font-normal"
               >
                 <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
                 <span

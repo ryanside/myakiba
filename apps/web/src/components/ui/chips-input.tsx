@@ -73,12 +73,16 @@ export function ChipsInput({
         <ul className="flex flex-wrap gap-1.5">
           {values.map((value, index) => (
             <li key={`${index}-${value}`}>
-              <Badge variant="outline" className="h-auto min-h-6 max-w-full gap-0.5 pr-0.5 pl-1.5">
+              <Badge
+                variant="outline"
+                className="h-auto min-h-6 max-w-full gap-0.5 pr-0.5 pl-1.5 [--inset:calc(--spacing(0.5)+1px)] [--radius-outer:var(--radius-sm)]"
+              >
                 <span className="[overflow-wrap:anywhere] whitespace-normal">{value}</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
+                  className="rounded-inner"
                   aria-label={`Remove ${noun} ${value}`}
                   disabled={disabled}
                   onClick={() => {

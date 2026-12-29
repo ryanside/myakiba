@@ -242,7 +242,7 @@ export function PopoverReleaseDateCell({
       data-empty={!dateValue}
       className={cn(
         "w-full justify-start",
-        triggerVariant === "ghost" && [CELL_TRIGGER_CLASS_NAME, "text-foreground"],
+        triggerVariant === "ghost" && [CELL_TRIGGER_CLASS_NAME, "text-foreground tabular-nums"],
         triggerVariant === "outline" &&
           "data-[empty=true]:text-muted-foreground min-w-0 overflow-hidden text-left font-normal",
         triggerClassName,
