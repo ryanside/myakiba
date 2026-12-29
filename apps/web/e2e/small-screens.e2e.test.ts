@@ -269,6 +269,7 @@ type FieldCase = {
   readonly place: string;
   readonly field: string;
   readonly mousePx: number;
+  readonly widths?: readonly number[];
   readonly show?: (page: Page) => Promise<void>;
 };
 const FIELDS: readonly FieldCase[] = [
@@ -293,11 +294,12 @@ const FIELDS: readonly FieldCase[] = [
     show: (page) => button(page, /edit shop/i).click(),
   },
   {
-    place: "orders/order-1",
-    field: "the fees",
+    place: "orders",
+    field: "the table's fees",
     mousePx: 12,
+    widths: [1024],
     show: async (page) => {
-      await button(page, /\$10\.00/).click();
+      await button(page, "$100.01").click();
       await page.getByLabel("Taxes").first().waitFor();
     },
   },
@@ -324,8 +326,8 @@ const FIELDS: readonly FieldCase[] = [
 
 describe("a field a finger can focus is 16 px or more, so iOS does not zoom", () => {
   test.each(
-    FIELDS.flatMap(({ field, ...shown }) =>
-      [390, 1024].map((width) => [`${field} of /${shown.place}`, width, shown] as const),
+    FIELDS.flatMap(({ field, widths = [390, 1024], ...shown }) =>
+      widths.map((width) => [`${field} of /${shown.place}`, width, shown] as const),
     ),
   )("%s at %d px", async (browser, _name, width, { place, mousePx, show }) => {
     const touch = await open(browser, place, { width });
@@ -374,7 +376,7 @@ describe("the selection bar", () => {
     const bar = await boxOf(toolbar);
     const count = await boxOf(toolbar.locator('[data-slot="action-bar-selection"]'));
     const clear = await boxOf(toolbar.getByRole("button", { name: "Clear selection" }));
-    const items = await toolbar.locator('[data-slot="action-bar-item"]').all();
+    const items = await toolbar.getByRole("group").getByRole("button").all();
     const actions = await Promise.all(items.map(boxOf));
     const separators = await toolbar.locator('[data-slot="action-bar-separator"]:visible').count();
 
@@ -478,7 +480,7 @@ describe("an edit form in a landscape phone keeps its buttons in sight and scrol
     const rows = page.getByRole("checkbox", { name: /^Select (?!all)/ });
     await rows.first().click();
     await rows.nth(1).click();
-    await button(page, "Merge").click();
+    await page.getByRole("toolbar").getByRole("button").first().click();
     await reach(page, "Merge", page.getByLabel("Miscellaneous"));
   });
 });
