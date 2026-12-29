@@ -77,8 +77,9 @@ function holdPageHeightUntilPainted() {
   });
 }
 
-async function takeOverPrerendered() {
-  await router.load();
+async function openHomepage() {
+  const isPrerendered = Object.hasOwn(document.documentElement.dataset, "firstView");
+  await Promise.all([router.load(), isPrerendered ? undefined : appStyles()]);
   void noteEntrance();
   const [visit] = performance.getEntriesByType("navigation");
   const isNew = visit instanceof PerformanceNavigationTiming && visit.type === "navigate";
@@ -89,4 +90,4 @@ async function takeOverPrerendered() {
 
 startFonts();
 startScrollFadeFallback();
-await (router.history.location.pathname === "/" ? takeOverPrerendered() : loadPages());
+await (router.history.location.pathname === "/" ? openHomepage() : loadPages());
