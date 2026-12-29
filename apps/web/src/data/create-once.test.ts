@@ -1,0 +1,116 @@
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { QueryClient } from "@tanstack/react-query";
+import { answerFetch } from "../../test/fetch";
+import { runWrite } from "./client";
+import { assignToNewOrderCommand } from "./resources/collection";
+import { createListCommand, createListQuietlyCommand } from "./resources/lists";
+import { splitOrdersCommand } from "./resources/orders";
+
+const newOrder = {
+  status: "Ordered",
+  paid: false,
+  title: "Combined shipment",
+  shop: "HLJ",
+  orderDate: null,
+  releaseDate: null,
+  paymentDate: null,
+  shippingDate: null,
+  collectionDate: null,
+  shippingMethod: "EMS",
+  shippingFee: 0,
+  taxes: 0,
+  duties: 0,
+  tariffs: 0,
+  miscFees: 0,
+  notes: "",
+} as const;
+
+const client = new QueryClient();
+const list = (title: string) => ({ title, description: "" });
+const moved = (id: string) => ({ values: newOrder, collectionIds: new Set([id]) });
+
+const creates = {
+  "a List": (name: string) => runWrite(client, createListCommand, list(name)),
+  "a List from the Add to Lists dialog": (name: string) =>
+    runWrite(client, createListQuietlyCommand, list(name)),
+  "a new Order on the Orders page": (name: string) =>
+    runWrite(client, splitOrdersCommand, moved(name)),
+  "a new Order on the Collection page": (name: string) =>
+    runWrite(client, assignToNewOrderCommand, moved(name)),
+};
+
+const saved = () => Response.json({ id: "list-1" });
+const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+
+function serve(...answers: readonly (() => Response | Promise<Response>)[]) {
+  const commitIds: string[] = [];
+  answerFetch(async (request) => {
+    const { commitId } = await request.json();
+    commitIds.push(commitId);
+    return (answers[commitIds.length - 1] ?? saved)();
+  });
+  return commitIds;
+}
+
+afterEach(() => {
+  setSystemTime();
+});
+
+describe.each(Object.entries(creates))("%s", (_name, create) => {
+  test("sent by two clicks in one tick goes out under one commit id", async () => {
+    const commitIds = serve();
+
+    const both = await Promise.all([create("double"), create("double")]);
+
+    expect(both.map((answer) => answer.isOk())).toEqual([true, true]);
+    expect(commitIds).toEqual([expect.any(String), commitIds[0]]);
+  });
+
+  test.each([
+    ["lost", lost],
+    ["a 502 of the proxy", () => new Response("Bad Gateway", { status: 502 })],
+  ])("keeps its commit id for a retry when the answer was %s", async (_answer, answer) => {
+    const commitIds = serve(answer);
+
+    await create("retried");
+    await create("retried");
+
+    expect(commitIds).toEqual([expect.any(String), commitIds[0]]);
+  });
+
+  test("made again after it was saved is a new one", async () => {
+    const commitIds = serve();
+
+    await create("again");
+    await create("again");
+
+    expect(new Set(commitIds).size).toBe(2);
+  });
+
+  test("sent again after the server refused it is a new one", async () => {
+    const commitIds = serve(() => new Response("Refused", { status: 409 }));
+
+    await create("refused");
+    await create("refused");
+
+    expect(new Set(commitIds).size).toBe(2);
+  });
+
+  test("with other choices is a new one while the first waits", async () => {
+    const commitIds = serve();
+
+    await Promise.all([create("one"), create("other")]);
+
+    expect(new Set(commitIds).size).toBe(2);
+  });
+
+  test("sent again once the server may have forgotten its answer is a new one", async () => {
+    const commitIds = serve(lost);
+
+    await create("late");
+    setSystemTime(Date.now() + 10 * 60 * 1000);
+    await create("late");
+
+    expect(new Set(commitIds).size).toBe(2);
+  });
+});
