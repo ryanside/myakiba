@@ -149,6 +149,17 @@ describe.each<[string, BrowserType]>([
     },
   );
 
+  test("the homepage still leads to /login when a stylesheet fails", async (browser) => {
+    const page = await browser.newPage();
+    await page.route("**/assets/*.css", (route) => route.fulfill({ status: 503 }));
+    await page.route("**/api/**", (route) => route.fulfill({ json: null }));
+    await page.goto(server.url.href);
+    await page.locator("html[data-taken-over]").waitFor();
+    await page.locator('a[href="/login"]').first().click();
+    await page.getByRole("textbox", { name: "Email" }).waitFor({ timeout: 10_000 });
+    expect(await signOf(page).isVisible()).toBe(false);
+  });
+
   test("the homepage shows its own first view and no loading sign", async (browser) => {
     const { page } = await open(browser, "/");
     await page.getByRole("heading", { level: 1 }).waitFor();

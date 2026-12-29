@@ -438,6 +438,9 @@ describe("the selection bar", () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 844 } });
     await hold("**/*.woff2", fonts.promise)(page);
     await page.goto(new URL("orders", server.url).href, { waitUntil: "commit" });
+    const widerFallback = await page.addStyleTag({
+      content: '[role="toolbar"] { letter-spacing: 2px }',
+    });
     const toolbar = await selectOne(page);
     const isStacked = () => toolbar.evaluate((bar) => Object.hasOwn(bar.dataset, "stacked"));
     let width = 1440;
@@ -449,6 +452,7 @@ describe("the selection bar", () => {
     const oneRow = page.waitForFunction(
       () => !document.querySelector('[role="toolbar"][data-stacked]'),
     );
+    await widerFallback.evaluate((style) => (style as HTMLStyleElement).remove());
     fonts.resolve(true);
     await oneRow;
   });
@@ -607,6 +611,13 @@ describe("a dialog taller than a landscape phone stays in the window and scrolls
 
   test("Assign Order", async (browser) => {
     await reachEnd(await assignToNewOrder(browser, { width: 667, height: 331 }), "Assign");
+  });
+
+  test("Assign Order to an existing one", async (browser) => {
+    const page = await assignToNewOrder(browser, { width: 667, height: 331 });
+    await page.getByRole("radio", { name: "Existing Order" }).click();
+    await page.getByText("Select Order").waitFor();
+    await reachEnd(page, "Assign");
   });
 
   test("Getting started", async (browser) => {
