@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:te
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { chromium } from "playwright";
+import { chromium, firefox } from "playwright";
 import type { Browser, Locator, Page } from "playwright";
 import { testIn } from "./browser-test";
 import { buildApp, session } from "./built-app";
-import { LONG_LIST_TITLE, answer } from "./small-screens/backend";
+import { ITEM_TITLE, LONG_LIST_TITLE, answer } from "./small-screens/backend";
 
 setDefaultTimeout(120_000);
 
@@ -36,6 +36,7 @@ afterAll(async () => {
 });
 
 const test = testIn(chromium, 60_000);
+const testInFirefox = testIn(firefox, 60_000);
 
 type Screen = {
   readonly width: number;
@@ -50,7 +51,7 @@ async function open(browser: Browser, place: string, screen: Screen): Promise<Pa
   const page = await browser.newPage({
     viewport: { width, height },
     hasTouch: !mouse,
-    isMobile: !mouse,
+    isMobile: !mouse && browser.browserType() !== firefox,
     reducedMotion: "reduce",
     ...(signedOut && { extraHTTPHeaders: { "x-signed-out": "1" } }),
   });
@@ -405,6 +406,53 @@ describe("the selection bar", () => {
     expect(hits).toEqual(hits.map(() => "Clear selection"));
   });
 
+  const selectOne = async (page: Page) => {
+    await page
+      .getByRole("checkbox", { name: /^Select (?!all)/ })
+      .first()
+      .press("Space");
+    return page.getByRole("toolbar").filter({ hasText: "selected" });
+  };
+
+  testInFirefox("never wraps its Clear selection button at any width", async (browser) => {
+    const page = await open(browser, "orders/order-1", { width: 700, mouse: true });
+    const toolbar = await selectOne(page);
+    const count = toolbar.locator('[data-slot="action-bar-selection"]');
+    const clear = toolbar.getByRole("button", { name: "Clear selection" });
+    const wrapped: string[] = [];
+    for (const padding of [8, 8.25, 8.5, 8.75]) {
+      await count.evaluate((element, left) => {
+        element.style.paddingLeft = `${left}px`;
+      }, padding);
+      for (let width = 430; width <= 480; width += 1) {
+        await page.setViewportSize({ width, height: 844 });
+        const boxes = [await boxOf(count), await boxOf(clear)];
+        if (!isOneRow(boxes)) wrapped.push(`${width} px, padding ${padding} px`);
+      }
+    }
+    expect(wrapped).toEqual([]);
+  });
+
+  test("goes back to one row when its font arrives and it fits", async (browser) => {
+    const fonts = Promise.withResolvers<true>();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 844 } });
+    await hold("**/*.woff2", fonts.promise)(page);
+    await page.goto(new URL("orders", server.url).href, { waitUntil: "commit" });
+    const toolbar = await selectOne(page);
+    const isStacked = () => toolbar.evaluate((bar) => Object.hasOwn(bar.dataset, "stacked"));
+    let width = 1440;
+    while (width > 700 && !(await isStacked())) {
+      width -= 1;
+      await page.setViewportSize({ width, height: 844 });
+    }
+    expect(await isStacked()).toBe(true);
+    const oneRow = page.waitForFunction(
+      () => !document.querySelector('[role="toolbar"][data-stacked]'),
+    );
+    fonts.resolve(true);
+    await oneRow;
+  });
+
   test("is one row where it fits", async (browser) => {
     const page = await open(browser, "orders", { width: 1440, mouse: true });
     await page
@@ -475,6 +523,36 @@ describe("an edit form in a landscape phone keeps its buttons in sight and scrol
     await reach(page, "Update", page.getByLabel("Miscellaneous"));
   });
 
+  test.each([
+    ["collection", "Edit item", "Tags"],
+    ["orders", "Edit order", "Miscellaneous"],
+  ])("a long title in /%s leaves room for the fields", async (browser, place, edit, field) => {
+    const page = await open(browser, place, {
+      width: 568,
+      height: 250,
+      before: async (opened) => {
+        await opened.route(`**/api/${place}**`, async (route) => {
+          const response = await route.fetch();
+          const text = await response.text();
+          const long = ITEM_TITLE.repeat(12);
+          await route.fulfill({
+            response,
+            body: text.replaceAll(/"(?:Item 0|Order 1)/gu, `"${long} `),
+          });
+        });
+      },
+    });
+    await button(page, edit).click();
+    const dialog = page.getByRole("dialog");
+    const input = page.getByLabel(field);
+    await input.scrollIntoViewIfNeeded();
+    await expectInWindow(page, input);
+    const { height } = await boxOf(dialog.locator('[data-slot="sheet-header"] + div'));
+    expect(height).toBeGreaterThan(100);
+    await dialog.getByRole("button", { name: "Update" }).scrollIntoViewIfNeeded();
+    await expectInWindow(page, dialog.getByRole("button", { name: "Update" }));
+  });
+
   test.each(LANDSCAPE_PHONES)("Merge Orders at %d by %d", async (browser, width, height) => {
     const page = await open(browser, "orders", { width, height });
     const rows = page.getByRole("checkbox", { name: /^Select (?!all)/ });
@@ -508,6 +586,25 @@ describe("a dialog taller than a landscape phone stays in the window and scrolls
     await button(page, "Getting started").click();
     await page.getByRole("heading", { name: /^Welcome/ }).waitFor();
     await reachEnd(page, "Continue");
+
+    await button(page, "Continue").scrollIntoViewIfNeeded();
+    await button(page, "Continue").click();
+    const nextHeading = page.getByRole("heading", { name: /^Install/ });
+    await nextHeading.waitFor();
+    await expectInWindow(page, nextHeading);
+  });
+
+  test("Getting started fits its last step's buttons at 320 px", async (browser) => {
+    const page = await open(browser, "dashboard", { width: 320, height: 568 });
+    await button(page, /sidebar/i).click();
+    await button(page, "Getting started").click();
+    for (const heading of [/^Install/, /^Pick/]) {
+      await button(page, "Continue").click();
+      await page.getByRole("heading", { name: heading }).waitFor();
+    }
+    const dialog = await boxOf(page.getByRole("dialog"));
+    const last = await boxOf(button(page, "Get started"));
+    expect(dialog.right - last.right).toBeGreaterThanOrEqual(12);
   });
 });
 

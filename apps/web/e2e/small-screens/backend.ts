@@ -6,7 +6,7 @@ import { answer as answerList } from "../ordered-list/backend";
 export const LONG_LIST_TITLE = "Things to sell before moving to the new apartment in spring";
 const DESCRIPTION =
   "Everything I still want to find at a fair price, sorted by how much I would regret missing it.";
-const ITEM_TITLE =
+export const ITEM_TITLE =
   "Frieren: Beyond Journey's End - Frieren - Beautiful Moonlight Anniversary Dress Another Color Edition - 1/7 (Alter)";
 const SEVEN_DIGITS = 124_651_500;
 

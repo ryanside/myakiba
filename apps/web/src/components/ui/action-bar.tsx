@@ -3,6 +3,7 @@ import * as ReactDOM from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useComposedRefs } from "@/lib/compose-refs";
 import { isComposingKey } from "@/lib/composing-key";
+import { loadFontIfPossible } from "@/lib/load-font";
 import { cn } from "@/lib/utils";
 import { useAsRef } from "@/hooks/use-as-ref";
 
@@ -145,12 +146,14 @@ function useRoomBelowPage(barRef: React.RefObject<HTMLElement | null>, isCoverin
   }, [barRef, isCovering]);
 }
 
+const layoutWidth = (element: HTMLElement) => Number.parseFloat(getComputedStyle(element).width);
+
 function stackIfWiderThanWindow(bar: HTMLElement) {
   bar.toggleAttribute("data-stacked", false);
   bar.style.maxWidth = "none";
-  const oneRowWidth = bar.offsetWidth;
+  const oneRowWidth = layoutWidth(bar);
   bar.style.maxWidth = "";
-  bar.toggleAttribute("data-stacked", oneRowWidth > bar.offsetWidth);
+  bar.toggleAttribute("data-stacked", oneRowWidth > layoutWidth(bar));
 }
 
 function useStackedWhenNarrow(barRef: React.RefObject<HTMLElement | null>) {
@@ -158,11 +161,16 @@ function useStackedWhenNarrow(barRef: React.RefObject<HTMLElement | null>) {
     if (barRef.current) stackIfWiderThanWindow(barRef.current);
   });
   React.useEffect(() => {
-    const onResize = () => {
+    const measure = () => {
       if (barRef.current) stackIfWiderThanWindow(barRef.current);
     };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    window.addEventListener("resize", measure);
+    const measureInItsFont = async () => {
+      await loadFontIfPossible('1em "Inter Variable"');
+      measure();
+    };
+    void measureInItsFont();
+    return () => window.removeEventListener("resize", measure);
   }, [barRef]);
 }
 

@@ -394,12 +394,15 @@ function OrderFormContent(
   if (props.type === "edit-order") {
     return (
       <SheetContent side="right" className="h-full data-[side=right]:w-full sm:max-w-lg!">
-        <form className="flex max-h-full flex-col" onSubmit={formSubmitHandler(form)}>
+        <form
+          className="flex max-h-full flex-col overflow-y-auto"
+          onSubmit={formSubmitHandler(form)}
+        >
           <SheetHeader>
             <SheetTitle>Edit Order</SheetTitle>
             <SheetDescription>{props.orderData.title}</SheetDescription>
           </SheetHeader>
-          <div className="min-h-0 overflow-y-auto max-h-[70vh] px-2 scroll-fade-b">
+          <div className="min-h-32 overflow-y-auto max-h-[70vh] px-2 scroll-fade-b">
             {formFields}
           </div>
           {props.orderData.itemCount > 0 ? (
