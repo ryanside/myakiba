@@ -93,10 +93,10 @@ function RouteComponent(): React.JSX.Element {
   return (
     <div className="mx-auto flex max-w-[88rem] flex-col gap-6" aria-busy={isPending}>
       <RecordTitle kind="List" title={isPending ? undefined : data?.title} />
-      <div className="flex flex-col gap-1">
+      <div className="@container flex flex-col gap-1">
         <BackLink to="/lists" text="All Lists" font="sans" className="self-start" />
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-6">
+        <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-start @2xl:gap-6">
           <div className="flex min-w-0 flex-1 items-start gap-4">
             <div aria-hidden="true" className="w-[5.625rem] shrink-0">
               {isPending ? (
@@ -137,7 +137,7 @@ function RouteComponent(): React.JSX.Element {
             ) : null}
           </div>
 
-          <div className="flex items-center justify-between gap-2 sm:h-18 sm:justify-end">
+          <div className="flex items-center justify-between gap-2 @2xl:h-18 @2xl:justify-end">
             <ViewToggle
               modes={VIEW_PREFERENCES.lists.modes}
               value={viewMode}
