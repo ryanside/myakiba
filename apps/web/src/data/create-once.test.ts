@@ -69,6 +69,7 @@ describe.each(Object.entries(creates))("%s", (_name, create) => {
   test.each([
     ["lost", lost],
     ["a 502 of the proxy", () => new Response("Bad Gateway", { status: 502 })],
+    ["a refusal", () => new Response("Too many requests", { status: 429 })],
   ])("keeps its commit id for a retry when the answer was %s", async (_answer, answer) => {
     const commitIds = serve(answer);
 
@@ -78,20 +79,21 @@ describe.each(Object.entries(creates))("%s", (_name, create) => {
     expect(commitIds).toEqual([expect.any(String), commitIds[0]]);
   });
 
+  test("keeps its commit id when a retry of a lost answer is refused", async () => {
+    const commitIds = serve(lost, () => new Response("Unauthorized", { status: 401 }));
+
+    await create("signed out");
+    await create("signed out");
+    await create("signed out");
+
+    expect(new Set(commitIds).size).toBe(1);
+  });
+
   test("made again after it was saved is a new one", async () => {
     const commitIds = serve();
 
     await create("again");
     await create("again");
-
-    expect(new Set(commitIds).size).toBe(2);
-  });
-
-  test("sent again after the server refused it is a new one", async () => {
-    const commitIds = serve(() => new Response("Refused", { status: 409 }));
-
-    await create("refused");
-    await create("refused");
 
     expect(new Set(commitIds).size).toBe(2);
   });

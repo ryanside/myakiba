@@ -97,9 +97,7 @@ function isApiFailure(error: Error): error is ApiFailure {
   );
 }
 
-export function isRejection(
-  failure: ApiFailure,
-): failure is ApiNotFound | ApiInvalid | ApiRejected {
+function isRejection(failure: ApiFailure): failure is ApiNotFound | ApiInvalid | ApiRejected {
   if (failure._tag === "ApiRejected") return failure.status >= 400;
   return failure._tag === "ApiNotFound" || failure._tag === "ApiInvalid";
 }
