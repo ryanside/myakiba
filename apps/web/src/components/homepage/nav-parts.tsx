@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DiscordLogo, GitHubLogo } from "@/components/ui/brand-icons";
 
 const NAV_LINK =
-  "block text-sm font-medium tracking-[-0.01em] text-foreground/65 color-motion hover:text-foreground";
+  "fill-gap block text-sm font-medium tracking-[-0.01em] text-foreground/65 color-motion [--fill-x:--spacing(3)] hover:text-foreground";
 
 export function LogoLink() {
   return (

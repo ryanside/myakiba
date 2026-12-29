@@ -361,6 +361,20 @@ body {
   }
 }
 
+/* Takes the pointer in the gap to the next control: --fill-x and --fill-y are half of that gap.
+   A pressed control shrinks, so it reaches further until the click ends. */
+@utility fill-gap {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--fill-y, 0px)) calc(-1 * var(--fill-x, 0px));
+  }
+  &:active::before {
+    inset: calc(-1 * var(--fill-y, 0px) - 4px) calc(-1 * var(--fill-x, 0px) - 4px);
+  }
+}
+
 @utility press-none {
   --press-scale: 1;
 }
