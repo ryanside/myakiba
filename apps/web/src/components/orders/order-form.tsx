@@ -442,7 +442,7 @@ function OrderFormContent(
   }
 
   return (
-    <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] sm:max-w-lg!">
+    <DialogContent className="grid-rows-[minmax(0,1fr)] sm:max-w-lg!">
       <form className="flex min-h-0 flex-col" onSubmit={formSubmitHandler(form)}>
         <DialogHeader>
           <DialogTitle>Merge Orders</DialogTitle>

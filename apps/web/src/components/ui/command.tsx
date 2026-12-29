@@ -46,7 +46,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "top-1/2 max-h-[calc(100dvh-2rem)] -translate-y-1/2 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl! p-0",
+          "top-1/2 -translate-y-1/2 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl! p-0",
           "bg-background/80 ring-1 ring-foreground/10 backdrop-blur-sm",
           className,
         )}

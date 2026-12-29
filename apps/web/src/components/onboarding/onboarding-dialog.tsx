@@ -208,7 +208,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
       {children}
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
-          className="sm:max-w-xl gap-0 overflow-hidden p-0 bg-background/80 backdrop-blur-sm"
+          className="sm:max-w-xl gap-0 p-0 bg-background/80 backdrop-blur-sm"
           showCloseButton={false}
         >
           <Stepper value={currentStep}>

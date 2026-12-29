@@ -60,7 +60,7 @@ export function ListFormDialog({
     >
       {renderTrigger ? <DialogTrigger render={renderTrigger} /> : null}
       {actualOpen ? (
-        <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)]">
+        <DialogContent className="grid-rows-[auto_minmax(0,1fr)]">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
