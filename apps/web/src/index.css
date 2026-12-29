@@ -337,7 +337,7 @@ body {
 }
 
 @utility rounded-inner {
-  border-radius: max(0px, calc(var(--radius-outer) - var(--inset)));
+  border-radius: max(4px, calc(var(--radius-outer) - var(--inset)));
 }
 
 @utility color-motion {
