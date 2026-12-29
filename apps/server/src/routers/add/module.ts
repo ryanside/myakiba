@@ -2,10 +2,10 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { Result } from "better-result";
 import { item } from "@myakiba/db/schema/figure";
 import { command, query } from "@/domain/kernel";
+import { commitOnce } from "@/lib/commit-record";
 import { itemSummaryColumns } from "@/lib/item-summaries";
 import { latestRelease } from "@/lib/latest-release";
 import { writeCommit } from "./commit";
-import { commitOnce } from "./commit-record";
 import type { AddCommit, AddItemsQuery } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
 
@@ -84,8 +84,10 @@ export const Add = {
         },
       });
       const userId = scope.viewer.userId;
-      const once = await commitOnce(scope.tx, { userId, commitId }, choices, () =>
-        writeCommit(scope.tx, userId, choices, currency),
+      const once = await commitOnce(
+        scope.tx,
+        { userId, commitId, operation: "add.commit", choices },
+        () => writeCommit(scope.tx, userId, choices, currency),
       );
       if (once.isErr()) return once;
       scope.log.set({ add: { repeated: once.value.repeated } });

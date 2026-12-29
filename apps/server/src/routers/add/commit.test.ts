@@ -3,8 +3,7 @@ import { Elysia } from "elysia";
 import Redis from "ioredis";
 import { asc, eq, sql } from "drizzle-orm";
 import type * as z from "zod";
-import { addCommitResponseSchema } from "@myakiba/contracts/add/schema";
-import type { addCommitSchema } from "@myakiba/contracts/add/schema";
+import { addCommitResponseSchema, addCommitSchema } from "@myakiba/contracts/add/schema";
 import { EMAIL_VERIFICATION_REQUIRED } from "@myakiba/contracts/shared/messages";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import * as authSchema from "@myakiba/db/schema/auth";
@@ -734,6 +733,17 @@ test("a repeat of a commit answers its first answer and writes nothing more", as
   expect(repeat).toMatchObject({ status: 200, body: first.body });
   expect(await written()).toEqual(afterFirst);
   expect(afterFirst.collection).toHaveLength(2);
+});
+
+test("a commit saved before a deploy still answers its repeat", async () => {
+  const body = request({ rows: bare("item-1"), ownership: toCollection() });
+  const { commitId, ...choices } = addCommitSchema.parse(body);
+  const answer = { committed: [], orderId: null, wishlistAdded: 0, listIds: [] };
+  const bodyHash = new Bun.CryptoHasher("sha256").update(JSON.stringify(choices)).digest("hex");
+  await db.insert(addCommit).values({ userId, commitId, bodyHash, answer });
+
+  expect(await commit(body)).toMatchObject({ status: 200, body: answer });
+  expect(await ownedRows()).toEqual([]);
 });
 
 test("a commit id reused with different choices answers 409 and writes nothing more", async () => {

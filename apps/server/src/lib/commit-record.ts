@@ -1,18 +1,25 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Result, panic } from "better-result";
-import type { AddCommitResponse } from "@myakiba/contracts/add/schema";
 import { addCommit } from "@myakiba/db/schema/figure";
 import type { Tx } from "@myakiba/db/tx";
+import type { JsonValue } from "@myakiba/utils/parse-json";
 import { CommitIdReused } from "./errors/commit-id-reused";
-import type { AddChoices } from "./model";
 
 const expired = sql`${addCommit.createdAt} <= now() - interval '10 minutes'`;
 
 type CommitKey = { readonly userId: string; readonly commitId: string };
 
-const hashOf = (choices: AddChoices) =>
-  createHash("sha256").update(JSON.stringify(choices)).digest("hex");
+type Commit = CommitKey & {
+  readonly operation: "add.commit" | "lists.create" | "orders.split";
+  readonly choices: object;
+};
+
+// Add's records hash its choices alone, as those saved before other operations had records do.
+const hashOf = ({ operation, choices }: Commit) =>
+  createHash("sha256")
+    .update(JSON.stringify(operation === "add.commit" ? choices : { operation, choices }))
+    .digest("hex");
 
 const keyOf = ({ userId, commitId }: CommitKey) =>
   and(eq(addCommit.userId, userId), eq(addCommit.commitId, commitId));
@@ -28,42 +35,40 @@ async function sweepExpired(tx: Tx, userId: string) {
     .where(and(eq(addCommit.userId, userId), inArray(addCommit.commitId, stale)));
 }
 
-export async function commitOnce<E>(
+export async function commitOnce<T extends NonNullable<JsonValue>, E>(
   tx: Tx,
-  key: CommitKey,
-  choices: AddChoices,
-  write: () => Promise<Result<AddCommitResponse, E>>,
-): Promise<
-  Result<{ readonly answer: AddCommitResponse; readonly repeated: boolean }, E | CommitIdReused>
-> {
-  const bodyHash = hashOf(choices);
+  commit: Commit,
+  write: () => Promise<Result<T, E>>,
+): Promise<Result<{ readonly answer: T; readonly repeated: boolean }, E | CommitIdReused>> {
+  const { userId, commitId } = commit;
+  const bodyHash = hashOf(commit);
   // ON CONFLICT DO UPDATE locks a live record too, so no sweep deletes it before it is read.
   const claimed = await tx
     .insert(addCommit)
-    .values({ ...key, bodyHash })
+    .values({ userId, commitId, bodyHash })
     .onConflictDoUpdate({
       target: [addCommit.userId, addCommit.commitId],
       set: { bodyHash, answer: null, createdAt: sql`now()` },
       setWhere: expired,
     })
     .returning({ commitId: addCommit.commitId });
-  await sweepExpired(tx, key.userId);
+  await sweepExpired(tx, userId);
 
   if (claimed.length === 0) {
     const [earlier] = await tx
       .select({ bodyHash: addCommit.bodyHash, answer: addCommit.answer })
       .from(addCommit)
-      .where(keyOf(key));
-    if (!earlier?.answer)
+      .where(keyOf(commit));
+    if (!earlier || earlier.answer === null)
       panic(
-        `Add commit ${key.commitId} has a live record without an answer, but a record commits only with its answer`,
+        `${commit.operation} ${commitId} has a live record without an answer, but a record commits only with its answer`,
       );
     if (earlier.bodyHash !== bodyHash) return Result.err(new CommitIdReused());
-    return Result.ok({ answer: earlier.answer, repeated: true });
+    return Result.ok({ answer: earlier.answer as T, repeated: true });
   }
 
   const written = await write();
   if (written.isErr()) return written;
-  await tx.update(addCommit).set({ answer: written.value }).where(keyOf(key));
+  await tx.update(addCommit).set({ answer: written.value }).where(keyOf(commit));
   return Result.ok({ answer: written.value, repeated: false });
 }
