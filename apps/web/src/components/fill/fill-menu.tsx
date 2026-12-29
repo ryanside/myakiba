@@ -347,7 +347,7 @@ export function FillMenu<Field extends FillFieldId>({
                   key={field}
                   type="button"
                   variant="ghost"
-                  className="fill-gap justify-start font-normal [--fill-y:2px]"
+                  className="fill-gap justify-start font-normal [--half-gap-y:2px]"
                   disabled={selected === 0}
                   onClick={() => {
                     flushSync(() => setChosen({ group: key, field }));

@@ -59,7 +59,7 @@ function ToggleGroupItem({ className, children, ...props }: TogglePrimitive.Prop
       data-size={context.size}
       data-spacing={context.spacing}
       className={cn(
-        "shrink-0 fill-gap [--fill-x:calc(var(--spacing)*var(--gap)/2)] [--fill-y:var(--fill-x)] data-[variant=outline]:[--fill-x:calc(var(--spacing)*var(--gap)/2+1px)] group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l",
+        "shrink-0 fill-gap [--half-gap-x:calc(var(--spacing)*var(--gap)/2)] [--half-gap-y:var(--half-gap-x)] data-[variant=outline]:[--half-gap-x:calc(var(--spacing)*var(--gap)/2+1px)] group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l",
         toggleVariants({ variant: context.variant, size: context.size }),
         className,
       )}
