@@ -2816,6 +2816,11 @@
       "test": "apps/web/src/components/cells/cell-editor-size.test.tsx",
       "fixed": [
         "an open cell editor is 16px on phones and 13px from md up > in a fees field, 12px from md up"
+      ],
+      "testAt": "f6bd83e32c34c8ac2b84aa22803b2ad567178529",
+      "reason": "The fields are 16px under touch now too, which this fix does not do, so the test file stays at the fix.",
+      "headTestNames": [
+        "an open cell editor is 16px on phones and under touch, and 13px from md up with a mouse > in a fees field, 12px from md up with a mouse"
       ]
     },
     {
@@ -6407,6 +6412,23 @@
       "fixed": [
         "a row that chose its Item's latest release drops it once a pick deletes it, though the Item fails to reload"
       ]
+    },
+    {
+      "fix": "5b2ca4d9f782fa15275f368184f29b606f562b5a",
+      "bug": "On a touch tablet an open cell editor was under 16px, the size below which iOS zooms the page when a field takes focus.",
+      "test": "apps/web/src/components/cells/cell-editor-size.test.tsx",
+      "fixed": [
+        "an open cell editor is 16px on phones and under touch, and 13px from md up with a mouse > in a text cell",
+        "an open cell editor is 16px on phones and under touch, and 13px from md up with a mouse > in a count cell",
+        "an open cell editor is 16px on phones and under touch, and 13px from md up with a mouse > in a fees field, 12px from md up with a mouse",
+        "an open cell editor is 16px on phones and under touch, and 13px from md up with a mouse > in a currency cell"
+      ]
+    },
+    {
+      "fix": "7aa36bd7f8975e756ac04a0c8196b51e6489168d",
+      "bug": "A stylesheet that failed fast ended the wait for the others, so a page could show unstyled until they came.",
+      "test": "apps/web/src/lib/app-styles.test.ts",
+      "fixed": ["a stylesheet that fails does not end the wait for another still on its way"]
     }
   ]
 }

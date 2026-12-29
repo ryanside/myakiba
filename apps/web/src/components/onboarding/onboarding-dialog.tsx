@@ -108,6 +108,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
   const isNewAccount = !hasSeenOnboarding;
   const { reopenAtExtensionStep, setExtensionStepOpen } = useOnboarding();
   const [open, setOpen] = useState(isNewAccount || reopenAtExtensionStep);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [currentStep, setCurrentStep] = useState(
     reopenAtExtensionStep ? EXTENSION_STEP : FIRST_STEP,
   );
@@ -140,7 +141,11 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
     setExtensionStepOpen(atExtensionStep);
   }, [atExtensionStep, setExtensionStepOpen]);
 
-  const advance = () => setCurrentStep(currentStep + 1);
+  const showStep = (step: number) => {
+    dialogRef.current?.scrollTo(0, 0);
+    setCurrentStep(step);
+  };
+  const advance = () => showStep(currentStep + 1);
 
   const form = useForm({
     defaultValues: startingValues,
@@ -188,7 +193,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
 
   const openOnboarding = useCallback(() => handleOpenChange(true), [handleOpenChange]);
 
-  const handleBack = () => setCurrentStep(currentStep - 1);
+  const handleBack = () => showStep(currentStep - 1);
 
   const handleContinue = async () => {
     if (currentMeta.id === "preferences") {
@@ -208,7 +213,8 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
       {children}
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
-          className="sm:max-w-xl gap-0 overflow-hidden p-0 bg-background/80 backdrop-blur-sm"
+          ref={dialogRef}
+          className="sm:max-w-xl gap-0 p-0 bg-background/80 backdrop-blur-sm"
           showCloseButton={false}
         >
           <Stepper value={currentStep}>
@@ -427,11 +433,11 @@ function StepFooter({
   const skipLabel = "Close";
 
   return (
-    <div className="flex items-center justify-between gap-2 border-t bg-background px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-background px-4 py-3">
       <Button variant="ghost" onClick={onSkip} disabled={isSaving}>
         {skipLabel}
       </Button>
-      <div className="flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2">
         {!isFirst && (
           <Button variant="outline" onClick={onBack} disabled={isSaving}>
             <HugeiconsIcon icon={PreviousIcon} data-icon="inline-start" strokeWidth={2} />

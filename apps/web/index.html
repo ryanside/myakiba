@@ -65,6 +65,55 @@
 
   <body>
     <div id="app"></div>
+    <style>
+      html {
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+      }
+      #loading {
+        position: fixed;
+        inset: 2rem 0 0;
+        margin: auto;
+        color: oklch(0.25 0 89.9);
+        animation:
+          loading-spin 1s linear infinite,
+          loading-appear 0.2s 0.3s backwards;
+      }
+      html.dark #loading {
+        color: oklch(0.98 0 0);
+      }
+      #app:not(:empty) ~ #loading {
+        display: none;
+      }
+      @keyframes loading-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes loading-appear {
+        from {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+    </style>
+    <!-- While a page's preloads are still loading, WebKit paints nothing until it has a picture of over 32 x 32 pixels, so the sign has an empty edge. -->
+    <svg
+      id="loading"
+      role="img"
+      aria-label="Loading"
+      width="48"
+      height="48"
+      viewBox="-12 -12 48 48"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+    >
+      <path
+        d="M12 3V6M12 18V21M21 12L18 12M6 12L3 12M18.3635 5.63672L16.2422 7.75804M7.75804 16.2422L5.63672 18.3635M18.3635 18.3635L16.2422 16.2422M7.75804 7.75804L5.63672 5.63672"
+      />
+    </svg>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

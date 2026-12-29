@@ -28,11 +28,10 @@ async function loadFullFonts() {
 }
 
 async function load(held: readonly HTMLLinkElement[]) {
-  try {
-    await Promise.all(held.map(fetched));
-  } finally {
-    loading = undefined;
-  }
+  const results = await Promise.allSettled(held.map(fetched));
+  loading = undefined;
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
   drop("link[data-first-styles]");
   void loadFullFonts();
 }

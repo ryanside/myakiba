@@ -199,7 +199,7 @@ function ListOptionRow({
         <div className="flex min-w-0 items-center gap-1">
           <FieldLabel
             htmlFor={`add-to-list-${list.id}`}
-            className="min-w-0 truncate font-normal"
+            className="block min-w-0 truncate font-normal"
             title={list.title}
           >
             {list.title}

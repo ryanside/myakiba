@@ -5,11 +5,11 @@ import path from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 import type { Browser, BrowserType, Page } from "playwright";
 import { testIn } from "./browser-test";
+import { buildApp, session } from "./built-app";
 import { answer } from "./ordered-list/backend";
 
 setDefaultTimeout(120_000);
 
-const WEB = path.join(import.meta.dir, "..");
 const out = mkdtempSync(path.join(tmpdir(), "late-stylesheet-"));
 const ANSWER_MS = 100;
 const ROWS_MS = 1000;
@@ -20,31 +20,6 @@ const STYLESHEET_MS = 2500;
  */
 const LOADED_MS = 5000;
 let server: ReturnType<typeof Bun.serve>;
-
-const signedInAt = "2026-01-05T00:00:00.000Z";
-const session = {
-  user: {
-    id: "user-1",
-    name: "Collector",
-    email: "collector@example.com",
-    emailVerified: true,
-    username: "collector",
-    createdAt: signedInAt,
-    updatedAt: signedInAt,
-    currency: "USD",
-    locale: "en-US",
-    dateFormat: "MM/DD/YYYY",
-    hasSeenOnboarding: true,
-  },
-  session: {
-    id: "session-1",
-    userId: "user-1",
-    token: "token",
-    expiresAt: "2099-01-05T00:00:00.000Z",
-    createdAt: signedInAt,
-    updatedAt: signedInAt,
-  },
-};
 
 async function respond(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -65,20 +40,7 @@ async function respond(request: Request): Promise<Response> {
 
 beforeAll(() => {
   server = Bun.serve({ port: 0, fetch: respond });
-  const build = Bun.spawnSync(
-    ["bun", "run", "vite", "build", "--outDir", out, "--emptyOutDir", "--logLevel", "error"],
-    {
-      cwd: WEB,
-      env: {
-        ...process.env,
-        VITE_SERVER_URL: server.url.origin,
-        VITE_TURNSTILE_SITE_KEY: "e2e",
-      },
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  if (build.exitCode !== 0) throw new Error("The app did not build");
+  buildApp(out, server.url.origin);
 });
 
 afterAll(async () => {

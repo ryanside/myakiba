@@ -95,7 +95,7 @@ html = once(
 html = once(html, "</head>", `${HOMEPAGE_ONLY_TAGS}</head>`);
 html = once(
   html,
-  '<div id="app"></div>',
+  /<div id="app"><\/div>.*?<\/svg>/su,
   [
     `<div id="app"><div class="grid grid-rows-[auto_1fr] min-h-dvh">${home.html}</div></div>`,
     `<template id="home-code">${code.join("")}</template><template id="home-extras">${extras.join("")}</template>`,

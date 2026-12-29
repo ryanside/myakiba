@@ -182,7 +182,7 @@ export function createOrdersColumns({
           </div>
           <RecordLink
             record={{ kind: "order", id: order.orderId }}
-            className="shrink-0 rounded-sm p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="shrink-0 rounded-sm p-0.5 text-muted-foreground transition-opacity hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
             aria-label={`View ${order.title}`}
             onClick={(e) => e.stopPropagation()}
           >

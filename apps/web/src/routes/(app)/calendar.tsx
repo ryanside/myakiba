@@ -141,19 +141,21 @@ function RouteComponent(): ReactNode {
 
   return (
     <div className="mx-auto flex w-full max-w-[88rem] flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-        <PageHeader title="Calendar" />
-        <div className="min-w-0 flex-1">
-          <CalendarToolbar
-            view={view}
-            month={month}
-            year={year}
-            yearOptions={yearOptions}
-            onShiftMonth={shiftMonth}
-            onChangeMonth={(nextMonth) => updateSearch({ month: nextMonth })}
-            onChangeYear={(nextYear) => updateSearch({ year: nextYear })}
-            onChangeView={setView}
-          />
+      <div className="@container">
+        <div className="flex flex-col gap-4 @min-[34rem]:flex-row @min-[34rem]:items-center @min-[34rem]:gap-6">
+          <PageHeader title="Calendar" />
+          <div className="min-w-0 flex-1">
+            <CalendarToolbar
+              view={view}
+              month={month}
+              year={year}
+              yearOptions={yearOptions}
+              onShiftMonth={shiftMonth}
+              onChangeMonth={(nextMonth) => updateSearch({ month: nextMonth })}
+              onChangeYear={(nextYear) => updateSearch({ year: nextYear })}
+              onChangeView={setView}
+            />
+          </div>
         </div>
       </div>
 

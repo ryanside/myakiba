@@ -21,6 +21,7 @@ if (!rootElement) {
 }
 
 const root = ReactDOM.createRoot(rootElement);
+const isPrerendered = Object.hasOwn(document.documentElement.dataset, "firstView");
 const render = (runtime?: ReactNode) =>
   root.render(
     <>
@@ -39,8 +40,15 @@ const router = createRouter({
   routeTree: rootRoute.addChildren([homepage]) as AnyRoute,
 });
 
+async function stylesUnlessTheyFail() {
+  await Promise.allSettled([appStyles()]);
+}
+
 const loadPages = addPagesLate(router, async () => {
-  const [{ addPages, PagesRuntime }] = await Promise.all([import("./pages"), appStyles()]);
+  const [{ addPages, PagesRuntime }] = await Promise.all([
+    import("./pages"),
+    isPrerendered ? appStyles() : stylesUnlessTheyFail(),
+  ]);
   addPages(router);
   render(
     <PagesRuntime router={router}>
@@ -77,8 +85,8 @@ function holdPageHeightUntilPainted() {
   });
 }
 
-async function takeOverPrerendered() {
-  await router.load();
+async function openHomepage() {
+  await Promise.all([router.load(), isPrerendered ? undefined : stylesUnlessTheyFail()]);
   void noteEntrance();
   const [visit] = performance.getEntriesByType("navigation");
   const isNew = visit instanceof PerformanceNavigationTiming && visit.type === "navigate";
@@ -89,4 +97,4 @@ async function takeOverPrerendered() {
 
 startFonts();
 startScrollFadeFallback();
-await (router.history.location.pathname === "/" ? takeOverPrerendered() : loadPages());
+await (router.history.location.pathname === "/" ? openHomepage() : loadPages());

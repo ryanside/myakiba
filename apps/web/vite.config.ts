@@ -95,6 +95,19 @@ const preloadPages = (): Plugin => ({
   },
 });
 
+const holdStylesForLoadingSign = (): Plugin => ({
+  name: "hold-styles-for-loading-sign",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler: (html) =>
+      html.replaceAll(
+        /<link rel="stylesheet"([^>]*)>/gu,
+        '<link rel="preload" as="style"$1><link rel="stylesheet" disabled$1>',
+      ),
+  },
+});
+
 export default defineConfig({
   plugins: [
     {
@@ -110,6 +123,7 @@ export default defineConfig({
     preloadFont("inter-core.woff2"),
     preloadFont("orbitron-core.woff2"),
     preloadPages(),
+    holdStylesForLoadingSign(),
   ],
   resolve: {
     alias: {

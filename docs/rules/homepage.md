@@ -20,6 +20,14 @@ Enforced by: `apps/server/src/html-headers.test.ts` for the headers, `apps/web/s
 
 Enforced by: `apps/server/src/html-headers.test.ts` for which page gets the file, `apps/web/scripts/used-css.test.ts` for the styles it keeps, `apps/web/src/lib/app-styles.test.ts` for the wait, and the build for the markup's letters. That the first view matches the page, and the letters that only code or the 3D shelf writes, are judgment.
 
+## Loading sign
+
+- `apps/web/index.html` serves every page but the homepage and shows a spinner of its own until React fills `#app`. It has the look and the place of `defaultPendingComponent` in `apps/web/src/router-options.tsx`, which follows it, so change both together.
+- A stylesheet in the HTML would hold back the first paint. The build marks each one `disabled` and preloads it, and `appStyles` turns them on before `apps/web/src/main.tsx` renders. Render nothing before that, or a page shows unstyled. A stylesheet that fails does not hold the page: it opens without that one, as it would with a plain link.
+- The homepage has a first view of its own, so `apps/web/scripts/prerender.ts` leaves the sign out of `home.html`.
+
+Enforced by: `apps/web/e2e/loading-sign.e2e.test.ts` for the first paint, the place and the wait for the styles. The spinner's look is judgment.
+
 ## App fonts
 
 - `apps/web/scripts/fonts.py` cuts Inter and Orbitron from the `@fontsource-variable` packages into `apps/web/src/fonts/`, and its output is committed. The build does not cut fonts. In `apps/web`, run `pip install "fonttools[woff]==4.62.1"` and `python3 scripts/fonts.py`, and commit what changes.

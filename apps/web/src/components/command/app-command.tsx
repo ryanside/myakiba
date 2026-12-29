@@ -501,7 +501,7 @@ export function AppCommand(): React.JSX.Element {
               <CommandGroup heading="More pages">{morePages.map(pageRow)}</CommandGroup>
             ) : null}
           </CommandList>
-          <CommandFooter>
+          <CommandFooter className="pointer-coarse:hidden">
             <CommandFooterHint keys={["↑", "↓"]} label="to navigate" />
             <CommandFooterHint keys={["↵"]} label="to select" />
             <CommandFooterHint keys={["esc"]} label="to close" />
