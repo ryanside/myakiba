@@ -1,16 +1,22 @@
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { createTestDatabase } from "../../test/database";
 import { testRedis } from "../../test/redis";
+import { MEETINGS } from "../../test/twice";
 
 const { redis } = testRedis();
 await mock.module("@myakiba/redis/client", () => ({ redis }));
 initLogger({ enabled: false });
 const db = await createTestDatabase();
 const { auth } = await import("@myakiba/auth/server");
-const { adapter, internalAdapter } = await auth.$context;
+const { publicRoutes } = await import("./public-routes");
+const { adapter, internalAdapter, password } = await auth.$context;
+spyOn(globalThis, "fetch").mockImplementation(
+  Object.assign(async () => Response.json({ success: true }), { preconnect: () => {} }),
+);
+const [[, bothPastTheirReads]] = MEETINGS;
 
 const google = (userId: string) => ({
   providerId: "google",
@@ -75,4 +81,46 @@ test("outside an admin's create-user a taken email stays the error Better Auth e
       { method: "email-password" },
     ),
   ).rejects.toMatchObject(uniqueViolation);
+});
+
+test("two of an admin's create-user at once make one user, and the second answers 400", async () => {
+  await db.update(authSchema.user).set({ role: "admin", emailVerified: true });
+  await internalAdapter.linkAccount({
+    providerId: "credential",
+    accountId: "collector",
+    userId: "collector",
+    password: await password.hash("password-123456"),
+  });
+  const post = (path: string, body: Readonly<Record<string, string>>, cookie = "") =>
+    publicRoutes.handle(
+      new Request(`http://localhost:3000/api/auth${path}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3001",
+          "x-captcha-response": "token",
+          cookie,
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  const signedIn = await post("/sign-in/email", {
+    email: "collector@example.com",
+    password: "password-123456",
+  });
+  const cookie = signedIn.headers
+    .getSetCookie()
+    .map((entry) => entry.split(";")[0])
+    .join("; ");
+  const create = () =>
+    post("/admin/create-user", { name: "New", email: "new@example.com" }, cookie);
+
+  const answers = await bothPastTheirReads(create, create);
+
+  expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 400]);
+  const refused = answers.find(({ status }) => status === 400);
+  const later = await create();
+  expect(later.status).toBe(400);
+  expect(await refused?.json()).toEqual(await later.json());
+  expect(await db.$count(authSchema.user, eq(authSchema.user.email, "new@example.com"))).toBe(1);
 });
