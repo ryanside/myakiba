@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { initLogger } from "evlog";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { storage } from "../test/redis";
+import { clearRedis } from "../test/redis";
 
 initLogger({ silent: true });
 const { auth } = await import("./server");
@@ -25,7 +25,7 @@ async function signIn(headers: Record<string, string>): Promise<number> {
 }
 
 test("a new X-Forwarded-For on each sign-in guess still reaches the limit", async () => {
-  storage.clear();
+  await clearRedis();
   const statuses: number[] = [];
   for (const address of ["198.51.100.1", "198.51.100.2", "198.51.100.3", "198.51.100.4"]) {
     statuses.push(await signIn({ "x-forwarded-for": address }));
@@ -34,7 +34,7 @@ test("a new X-Forwarded-For on each sign-in guess still reaches the limit", asyn
 });
 
 test("the limit follows cf-connecting-ip, which Cloudflare sets", async () => {
-  storage.clear();
+  await clearRedis();
   const statuses: number[] = [];
   for (const address of ["198.51.100.1", "198.51.100.1", "198.51.100.1", "198.51.100.2"]) {
     statuses.push(await signIn({ "cf-connecting-ip": address }));

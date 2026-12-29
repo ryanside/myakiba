@@ -30,17 +30,19 @@ async function pushedDatabase() {
   return database;
 }
 
+let v070Template: Promise<string> | undefined;
+
+/** Rows are stamped with the time they are made, so every database here is a copy of one. */
 async function v070Database() {
   const release = path.join(import.meta.dir, "../../test/releases/v0.7.0.sql");
   const schema = await Bun.file(release).text();
-  return databases.create(
-    await databases.legacyTemplate(
-      async (sql) => {
-        await sql.unsafe(V0_7_0_ROWS);
-      },
-      [schema],
-    ),
+  v070Template ??= databases.legacyTemplate(
+    async (sql) => {
+      await sql.unsafe(V0_7_0_ROWS);
+    },
+    [schema],
   );
+  return databases.create(await v070Template);
 }
 
 test("every job in this folder is run twice below", async () => {

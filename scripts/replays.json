@@ -6498,6 +6498,42 @@
         "a new Order on the Collection page > keeps its commit id for a retry when the answer was a refusal",
         "a new Order on the Collection page > keeps its commit id when a retry of a lost answer is refused"
       ]
+    },
+    {
+      "fix": "48e7ca304c0bbc6ba3cc035671b77a9c86929c0d",
+      "bug": "Two db-push runs at once each changed a database the other had already read, so one failed.",
+      "test": "packages/db/src/scripts/push-schema.test.ts",
+      "fixed": ["db-push waits for another one before it reads or changes anything"]
+    },
+    {
+      "fix": "c7f0e68eb3cf48dc8e9cfad2361284e90862fcbd",
+      "bug": "Two Google sign-ins at once saved the same Google account twice, because no unique key stopped the second.",
+      "test": "packages/db/src/account-key/push.test.ts",
+      "fixed": [
+        "db-push keeps the latest of one user's duplicate sign-ins, then the database refuses another; a second run changes nothing",
+        "db-push stops at a sign-in that different users hold before it changes anything, and names its rows"
+      ]
+    },
+    {
+      "fix": "f7048205c499f056e022d5d955530775d9bf06fd",
+      "bug": "The request that lost a race to create a row failed: a second Google sign-in ended on an error page, and an admin's second create-user answered 500.",
+      "test": "apps/server/src/boundary/create-races.test.ts",
+      "fixed": [
+        "a Google account that the same person's other request linked first is answered with its row",
+        "the same holds in a Better Auth transaction, which a first Google sign-in runs in",
+        "two of an admin's create-user at once make one user, and the second answers 400"
+      ]
+    },
+    {
+      "fix": "b679486514a9c47fa0d514cf45fa5a0149cbcd9c",
+      "bug": "Of two sign-ins at once, one was missing from its user's session list, so Settings did not show it and it could not be signed out there.",
+      "test": "packages/auth/src/session-list.test.ts",
+      "fixed": [
+        "two sign-ins that both read the list before either wrote it are both on it",
+        "a write keeps the later expiry of a session, drops expired ones and lasts as long as the last",
+        "a deleted session leaves its user's list and the others stay",
+        "deleting a list that was read as empty keeps a session created since"
+      ]
     }
   ]
 }
