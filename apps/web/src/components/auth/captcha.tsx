@@ -82,9 +82,10 @@ export function Captcha({ captcha }: { readonly captcha: CaptchaHandle }) {
   const { settle, leaveInteractive } = captcha;
   const fail = () => settle(FAILED);
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
       <Turnstile
         key={captcha.challenge}
+        className="justify-self-center"
         siteKey={env.VITE_TURNSTILE_SITE_KEY}
         onSuccess={(token) => settle({ kind: "ready", token })}
         onExpire={() => settle(checking())}
