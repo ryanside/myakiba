@@ -31,7 +31,7 @@ export function KPICard({
         </div>
       ) : (
         <div className="flex flex-col gap-x-2 @min-[16rem]/kpi:flex-row @min-[16rem]/kpi:flex-wrap @min-[16rem]/kpi:items-baseline">
-          <p className="animate-data-in display text-2xl leading-8 font-medium text-foreground tabular-nums group-hover/kpi:underline">
+          <p className="animate-data-in display text-lg/8 font-medium text-foreground tabular-nums group-hover/kpi:underline @min-[9.5rem]/kpi:text-xl/8 @min-[11rem]/kpi:text-2xl/8">
             {value}
           </p>
           {subvalueTitle && subvalue !== undefined && (
@@ -60,5 +60,7 @@ export function KPICard({
 }
 
 export function KPIGroup({ children }: { readonly children: ReactNode }): ReactNode {
-  return <div className="grid grid-cols-2 gap-x-10 gap-y-5 lg:grid-cols-4">{children}</div>;
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-x-10 lg:grid-cols-4">{children}</div>
+  );
 }
