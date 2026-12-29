@@ -41,12 +41,15 @@ type Write = {
   readonly sent: () => Sent | Promise<Sent>;
   /** A write that finds its records already deleted, moved or restored answers 404. */
   readonly second?: 404;
+  /** A create sent under one commit id answers its repeat with what the first send made. */
+  readonly sameAnswer?: true;
 };
 
 const today = "?today=2026-06-15";
 const place = (movedIds: string[], anchorId: string | null = null) => ({
   body: { movedIds, anchorId, placement: "before" },
 });
+const once = (body: Body) => () => ({ body: { ...body, commitId: crypto.randomUUID() } });
 const deletedOrder = () => remove("/orders", { orderIds: ["order-1"] });
 
 function add(ownership: Body, listIds: string[] = []) {
@@ -124,7 +127,9 @@ const WRITES = {
       },
     },
   },
-  "POST /api/lists": { "": { sent: () => ({ body: { title: "Wants", description: "" } }) } },
+  "POST /api/lists": {
+    "": { sent: once({ title: "Wants", description: "" }), sameAnswer: true },
+  },
   "PATCH /api/lists/order": { "": { sent: () => place(["list-1"], "list-2") } },
   "POST /api/lists/targets/options": {
     "": { sent: () => ({ body: { targets: [{ type: "order", id: "order-2" }] } }) },
@@ -182,9 +187,13 @@ const WRITES = {
     "": { sent: () => ({ body: { orderIds: ["order-2", "order-1"], newOrder } }), second: 404 },
   },
   "POST /api/orders/split": {
-    "of Order Items": { sent: () => ({ body: { collectionIds: ["c-ordered", "c-2"], newOrder } }) },
+    "of Order Items": {
+      sent: once({ collectionIds: ["c-ordered", "c-2"], newOrder }),
+      sameAnswer: true,
+    },
     "of a loose Collection Item": {
-      sent: () => ({ body: { collectionIds: ["c-loose"], newOrder } }),
+      sent: once({ collectionIds: ["c-loose"], newOrder }),
+      sameAnswer: true,
     },
   },
   "PUT /api/orders/move-items": {
@@ -323,16 +332,18 @@ describe("two of the same write at once leave what one leaves", () => {
       const single = await start(route, write);
       const { status } = await single.request();
       expect(status).toBe(200);
-      const once = await single.result();
+      const one = await single.result();
 
       for (const [how, meet] of MEETINGS) {
         const twice = await start(route, write);
         const answers = await meet(twice.request, twice.request);
-        expect({ how, ...(await twice.result()) }).toEqual({ how, ...once });
+        expect({ how, ...(await twice.result()) }).toEqual({ how, ...one });
         expect({ how, statuses: answers.map((answer) => answer.status).toSorted() }).toEqual({
           how,
           statuses: [200, write.second ?? 200],
         });
+        if (write.sameAnswer)
+          expect({ how, body: answers[1].body }).toEqual({ how, body: answers[0].body });
       }
     },
     60_000,
