@@ -145,6 +145,27 @@ function useRoomBelowPage(barRef: React.RefObject<HTMLElement | null>, isCoverin
   }, [barRef, isCovering]);
 }
 
+function stackIfWiderThanWindow(bar: HTMLElement) {
+  bar.toggleAttribute("data-stacked", false);
+  bar.style.maxWidth = "none";
+  const oneRowWidth = bar.offsetWidth;
+  bar.style.maxWidth = "";
+  bar.toggleAttribute("data-stacked", oneRowWidth > bar.offsetWidth);
+}
+
+function useStackedWhenNarrow(barRef: React.RefObject<HTMLElement | null>) {
+  React.useLayoutEffect(() => {
+    if (barRef.current) stackIfWiderThanWindow(barRef.current);
+  });
+  React.useEffect(() => {
+    const onResize = () => {
+      if (barRef.current) stackIfWiderThanWindow(barRef.current);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [barRef]);
+}
+
 interface ActionBarProps extends DivProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -177,6 +198,7 @@ function ActionBar(props: ActionBarProps) {
     return () => ownerDocument.removeEventListener("keydown", onKeyDown);
   }, [open, onOpenChangeRef]);
 
+  useStackedWhenNarrow(rootRef);
   useRoomBelowPage(rootRef, open);
 
   const contextValue = React.useMemo<ActionBarContextValue>(
@@ -229,7 +251,7 @@ function ActionBarSelection(props: DivProps) {
       data-slot="action-bar-selection"
       {...selectionProps}
       className={cn(
-        "flex items-center gap-1 rounded-sm border px-2 py-1 font-medium text-sm tabular-nums",
+        "flex items-center gap-1 rounded-sm border px-2 py-1 font-medium text-sm tabular-nums in-data-stacked:min-w-0 in-data-stacked:flex-1",
         className,
       )}
     />
@@ -350,7 +372,7 @@ function ActionBarGroup(props: DivProps) {
         {...groupProps}
         ref={composedRef}
         className={cn(
-          "flex max-w-full min-w-0 flex-wrap items-center gap-2 outline-none",
+          "flex max-w-full min-w-0 flex-wrap items-center gap-2 outline-none in-data-stacked:order-last in-data-stacked:w-full",
           className,
         )}
         onBlur={onBlur}
@@ -505,7 +527,7 @@ function ActionBarClose(props: ActionBarCloseProps) {
       data-slot="action-bar-close"
       {...closeProps}
       className={cn(
-        "rounded-xs opacity-70 outline-none hover:opacity-100 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative rounded-xs opacity-70 outline-none before:absolute before:-inset-1.5 pointer-coarse:before:-inset-3 in-data-stacked:mr-2 hover:opacity-100 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       onClick={onCloseClick}
@@ -524,7 +546,7 @@ function ActionBarSeparator(props: DivProps) {
       data-slot="action-bar-separator"
       {...separatorProps}
       className={cn(
-        "h-6 w-px in-data-[slot=action-bar-selection]:ml-0.5 in-data-[slot=action-bar-selection]:h-4 in-data-[slot=action-bar-selection]:w-px bg-border",
+        "h-6 w-px in-data-stacked:hidden in-data-[slot=action-bar-selection]:ml-0.5 in-data-[slot=action-bar-selection]:h-4 in-data-[slot=action-bar-selection]:w-px bg-border",
         className,
       )}
     />
