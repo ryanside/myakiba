@@ -17,6 +17,7 @@ import { generateUsername } from "@myakiba/contracts/shared/generated-username";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 
 import { answerCreateRaces } from "./create-races";
+import { sessionStorage } from "./session-list";
 import { accessSessionStore } from "./session-store";
 import { sendAuthEmail } from "./send-auth-email";
 
@@ -29,6 +30,7 @@ const SESSIONLESS_PASSWORD_AND_MAIL_ENDPOINTS = [
 ];
 
 const resend = new Resend(env.RESEND_API_KEY);
+const sessions = sessionStorage(redis);
 
 /** Better Auth leaves a user's name and image unbounded, and every session read loads them. */
 const profileTextSchema = z.looseObject({
@@ -68,12 +70,10 @@ export const auth = betterAuth({
       return await accessSessionStore("get", () => redis.get(key));
     },
     set: async (key, value, ttl) => {
-      await accessSessionStore("set", () =>
-        ttl ? redis.set(key, value, "EX", ttl) : redis.set(key, value),
-      );
+      await accessSessionStore("set", () => sessions.set(key, value, ttl));
     },
     delete: async (key) => {
-      await accessSessionStore("delete", () => redis.del(key));
+      await accessSessionStore("delete", () => sessions.delete(key));
     },
     getAndDelete: async (key) => {
       return await redis.getdel(key);

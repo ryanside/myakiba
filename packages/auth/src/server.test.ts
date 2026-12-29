@@ -1,31 +1,11 @@
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { z } from "zod";
 import { initLogger } from "evlog";
 import type { DrainContext } from "evlog";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
+import { clearRedis, redis } from "../test/redis";
 
-process.env.REDIS_HOST = "127.0.0.1";
-process.env.REDIS_PORT = "1";
-process.env.DATABASE_URL = "postgres://unused@127.0.0.1:1/unused";
-const storage = new Map<string, string>();
-let storageFailure: Error | null = null;
-await mock.module("@myakiba/redis/client", () => ({
-  redis: {
-    get: async (key: string) => {
-      if (storageFailure) throw storageFailure;
-      return storage.get(key) ?? null;
-    },
-    set: async (key: string, value: string) => {
-      if (storageFailure) throw storageFailure;
-      return storage.set(key, value);
-    },
-    del: async (key: string) => {
-      if (storageFailure) throw storageFailure;
-      return storage.delete(key);
-    },
-  },
-}));
 const events: DrainContext[] = [];
 initLogger({
   silent: true,
@@ -72,9 +52,8 @@ function testAuth(requireEmailVerification = true) {
   });
 }
 
-beforeEach(() => {
-  storage.clear();
-  storageFailure = null;
+beforeEach(async () => {
+  await clearRedis();
   events.length = 0;
   sendFails = true;
 });
@@ -214,11 +193,15 @@ test("sign-up succeeds and logs when verification email fails", async () => {
   ).toBe(true);
 });
 
-test.each(["get", "set", "delete"] as const)(
+test.each([
+  ["get", "get"],
+  ["set", "set"],
+  ["delete", "del"],
+] as const)(
   "session storage %s preserves its rejection and logs SessionStoreUnavailable",
-  async (operation) => {
+  async (operation, command) => {
     const cause = new Error("Redis unavailable");
-    storageFailure = cause;
+    using _failing = spyOn(redis, command).mockRejectedValue(cause);
     const secondary = auth.options.secondaryStorage;
     if (!secondary) throw new Error("secondary storage missing");
     const pending =
