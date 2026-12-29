@@ -184,13 +184,15 @@ async function linkGoogle() {
 
 const sessionSchema = z.object({ session: z.object({ userId: z.string() }) });
 
-/** The live sessions, those missing from their user's session list, and what else is stored. */
+/** The sessions Better Auth accepts, those missing from their user's session list, and what else is stored. */
 async function storedInRedis() {
   const stored = await unprefixed.keys(`${prefix}*`);
   const sessions = new Map<string, string>();
   const otherKeys = new Set<string>();
   for (const key of stored.map((name) => name.slice(prefix.length))) {
     if (/^[A-Za-z0-9]{32}$/u.test(key)) {
+      // Two password changes at once each end what was signed in before, so one can end the other's.
+      if (!(await internalAdapter.findSession(key))) continue;
       const value = await redis.get(key);
       const { session } = parseJson(sessionSchema, value ?? "").unwrap();
       sessions.set(key, session.userId);
