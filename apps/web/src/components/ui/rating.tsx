@@ -81,7 +81,7 @@ function Rating({
       <span
         id={valueId}
         data-slot="rating-value"
-        className={cn("w-5 text-sm text-muted-foreground", starClassName)}
+        className={cn("w-5 text-sm text-muted-foreground tabular-nums", starClassName)}
       >
         {displayRating.toFixed(1)}
       </span>

@@ -66,7 +66,7 @@ export function ItemHero({
             <span className="flex items-center gap-1 text-xs text-muted-foreground/60">
               Updated{" "}
               {item?.updatedAt ? (
-                <span className="animate-data-in inline-block min-w-16">
+                <span className="animate-data-in inline-block min-w-16 tabular-nums">
                   {formatRelativeTimeToNow(new Date(item.updatedAt))}
                 </span>
               ) : (

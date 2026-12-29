@@ -67,7 +67,7 @@ function ReleaseCalendar({
       <FrameHeader>
         <div className="flex items-center justify-between">
           <div className="flex min-w-0 items-center gap-1.5">
-            <FrameTitle className="text-base font-medium select-none">
+            <FrameTitle className="text-base font-medium tabular-nums select-none">
               {CALENDAR_MONTH_LABEL_FORMATTER.format(displayDate)}
             </FrameTitle>
             {isPending ? (

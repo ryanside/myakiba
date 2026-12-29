@@ -137,7 +137,7 @@ export function OrderHero({
                 onSubmit={(method) => onEditField("shippingMethod", method)}
               />
             </div>
-            <span>
+            <span className="tabular-nums">
               {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
             </span>
             <div className="flex items-center gap-1">

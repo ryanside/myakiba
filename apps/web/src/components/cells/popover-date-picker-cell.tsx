@@ -50,7 +50,11 @@ export function PopoverDatePickerCell({
       variant="ghost"
       data-empty={!dateValue}
       aria-label={label && editLabel(shownText || placeholder || "Empty", label)}
-      className={cn(CELL_TRIGGER_CLASS_NAME, "justify-start text-foreground", triggerClassName)}
+      className={cn(
+        CELL_TRIGGER_CLASS_NAME,
+        "justify-start text-foreground tabular-nums",
+        triggerClassName,
+      )}
       disabled={disabled}
     >
       {shownText || <EmptyValue placeholder={placeholder} />}

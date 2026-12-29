@@ -71,7 +71,7 @@ export function ShopTable({
     resultCount = <Skeleton className="h-3 w-28" />;
   } else if (totalCount > 0) {
     resultCount = (
-      <p className="animate-data-in shrink-0 whitespace-nowrap text-xs text-muted-foreground">
+      <p className="animate-data-in shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
         Showing {pageRange({ totalCount, limit: SHOP_PAGE_SIZE, offset })}
       </p>
     );
