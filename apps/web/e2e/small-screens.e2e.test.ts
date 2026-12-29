@@ -485,6 +485,32 @@ describe("an edit form in a landscape phone keeps its buttons in sight and scrol
   });
 });
 
+describe("a dialog taller than a landscape phone stays in the window and scrolls to its end", () => {
+  const reachEnd = async (page: Page, last: string) => {
+    const dialog = page.getByRole("dialog");
+    await expectInWindow(page, dialog);
+    await dialog.getByRole("button", { name: last }).scrollIntoViewIfNeeded();
+    await expectInWindow(page, dialog.getByRole("button", { name: last }));
+    await dialog.getByRole("heading").first().scrollIntoViewIfNeeded();
+    await expectInWindow(page, dialog.getByRole("heading").first());
+  };
+
+  test("Add to List", async (browser) => {
+    const page = await open(browser, "orders/order-1", { width: 667, height: 331 });
+    await button(page, "Add to List").click();
+    await page.getByText(LONG_LIST_TITLE).first().waitFor();
+    await reachEnd(page, "Save");
+  });
+
+  test("Getting started", async (browser) => {
+    const page = await open(browser, "dashboard", { width: 667, height: 331 });
+    await button(page, /sidebar/i).click();
+    await button(page, "Getting started").click();
+    await page.getByRole("heading", { name: /^Welcome/ }).waitFor();
+    await reachEnd(page, "Continue");
+  });
+});
+
 test("a long List title in the Add to List dialog ends in an ellipsis", async (browser) => {
   const page = await open(browser, "orders/order-1", { width: 390 });
   await button(page, "Add to List").click();
