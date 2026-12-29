@@ -1,20 +1,20 @@
-import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, expect, setDefaultTimeout } from "bun:test";
 import { chromium } from "playwright";
-import type { Browser, Locator, Page } from "playwright";
+import type { Locator, Page } from "playwright";
+import { testIn } from "./browser-test";
 import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
 
+const test = testIn(chromium, 60_000);
+
 let server: Awaited<ReturnType<typeof serveHarness>>;
-let browser: Browser;
 
 beforeAll(async () => {
   server = await serveHarness("dead-gaps");
-  browser = await chromium.launch();
 });
 
 afterAll(async () => {
-  await browser.close();
   await server.stop();
 });
 
@@ -69,7 +69,7 @@ async function deadGaps(page: Page, list: Locator) {
         event.preventDefault();
         event.stopPropagation();
         const target = event.target instanceof Element ? event.target.closest("a, button") : null;
-        document.body.dataset.clicked = target ? "control" : "nothing";
+        if (target) document.body.dataset.clicks = String(Number(document.body.dataset.clicks) + 1);
       },
       { capture: true },
     );
@@ -79,13 +79,15 @@ async function deadGaps(page: Page, list: Locator) {
   for (const { between, points } of gaps) {
     for (const [x, y] of points) {
       await page.evaluate(() => {
-        document.body.dataset.clicked = "nothing";
+        document.body.dataset.clicks = "0";
       });
       await page.mouse.move(x, y);
       await page.mouse.down();
       await page.waitForTimeout(HOLD_PAST_PRESS_ANIMATION_MS);
       await page.mouse.up();
-      if ((await page.evaluate(() => document.body.dataset.clicked)) !== "control") {
+      await page.mouse.down();
+      await page.mouse.up();
+      if ((await page.evaluate(() => document.body.dataset.clicks)) !== "2") {
         dead.push(between);
         break;
       }
@@ -94,26 +96,29 @@ async function deadGaps(page: Page, list: Locator) {
   return { gaps: gaps.length, dead };
 }
 
-test.each([
+test.each<[string, number]>([
   ["view toggle", 2],
   ["wrapped filter chips", 6],
   ["outlined toggles", 1],
   ["pagination", 4],
   ["line tabs", 2],
   ["homepage links", 1],
-] as const)("a click between two controls of the %s reaches one of them", async (name, atLeast) => {
-  const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
-  await page.goto(server.href);
-  const list = page.getByTestId(name);
-  await list.waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  const { gaps, dead } = await deadGaps(page, list);
-  expect(gaps).toBeGreaterThanOrEqual(atLeast);
-  expect(dead).toEqual([]);
-  await page.close();
-});
+])(
+  "a held click and a quick second one between two controls of the %s both reach one",
+  async (browser, name, atLeast) => {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+    await page.goto(server.href);
+    const list = page.getByTestId(name);
+    await list.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const { gaps, dead } = await deadGaps(page, list);
+    expect(gaps).toBeGreaterThanOrEqual(atLeast);
+    expect(dead).toEqual([]);
+    await page.close();
+  },
+);
 
-test("a click between two fields of the Fill menu reaches one of them", async () => {
+test("a held click and a quick second one between two fields of the Fill menu both reach one", async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1000, height: 1000 } });
   await page.goto(server.href);
   await page.getByRole("button", { name: "Fill", exact: true }).click();
