@@ -580,6 +580,35 @@ describe("a dialog taller than a landscape phone stays in the window and scrolls
     await reachEnd(page, "Save");
   });
 
+  const assignToNewOrder = async (browser: Browser, screen: Screen) => {
+    const page = await open(browser, "collection", screen);
+    await page
+      .getByRole("checkbox", { name: /^Select (?!all)/ })
+      .first()
+      .press("Space");
+    await page.getByRole("toolbar").getByRole("button", { name: "Assign Order" }).click();
+    await page.getByRole("radio", { name: "New Order" }).click();
+    await page.getByLabel("Miscellaneous").waitFor();
+    return page;
+  };
+
+  test.each([
+    [320, 568],
+    [390, 844],
+    [1280, 600],
+  ])("Assign Order at %d by %d shows its button at once", async (browser, width, height) => {
+    const page = await assignToNewOrder(browser, { width, height, mouse: width === 1280 });
+    const dialog = page.getByRole("dialog");
+    await expectInWindow(page, dialog.getByRole("button", { name: "Assign" }));
+    expect(await dialog.evaluate((box) => box.scrollHeight - box.clientHeight)).toBe(0);
+    await page.getByLabel("Miscellaneous").scrollIntoViewIfNeeded();
+    await expectInWindow(page, page.getByLabel("Miscellaneous"));
+  });
+
+  test("Assign Order", async (browser) => {
+    await reachEnd(await assignToNewOrder(browser, { width: 667, height: 331 }), "Assign");
+  });
+
   test("Getting started", async (browser) => {
     const page = await open(browser, "dashboard", { width: 667, height: 331 });
     await button(page, /sidebar/i).click();

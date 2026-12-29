@@ -156,7 +156,7 @@ function UnifiedItemMoveFormContent({
   });
 
   return (
-    <DialogContent className="sm:max-w-lg! px-0">
+    <DialogContent className="grid-rows-[auto_minmax(0,1fr)] sm:max-w-lg! px-0">
       <DialogHeader className="px-4">
         <DialogTitle>{dialogTitle}</DialogTitle>
         <DialogDescription>
@@ -165,8 +165,8 @@ function UnifiedItemMoveFormContent({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="grid gap-4">
-        <div className="grid gap-2 px-4">
+      <div className="flex min-h-0 flex-col gap-4">
+        <div className="grid shrink-0 gap-2 px-4">
           <Label id={destinationLabelId}>Destination</Label>
           <RadioGroup
             aria-labelledby={destinationLabelId}
@@ -416,8 +416,8 @@ function NewOrderForm({
   });
 
   return (
-    <form onSubmit={formSubmitHandler(newOrderForm)}>
-      <div className="overflow-y-auto w-full max-h-[60vh] py-2 scroll-fade-b">
+    <form className="flex min-h-0 flex-col" onSubmit={formSubmitHandler(newOrderForm)}>
+      <div className="min-h-32 overflow-y-auto w-full max-h-[60vh] py-2 scroll-fade-b">
         <div className="flex flex-col gap-3 px-4">
           <FormSection title="Basics">
             <div className="grid grid-cols-2 gap-3">
