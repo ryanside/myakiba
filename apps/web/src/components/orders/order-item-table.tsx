@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
+import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
 import { Button } from "@/components/ui/button";
 import { DataGridColumnCombobox } from "@/components/ui/data-grid-column-combobox";
 import { functionalUpdate, getCoreRowModel, useReactTable } from "@tanstack/react-table";
@@ -143,7 +142,7 @@ export function OrderItemsHeader({
           table={table}
           trigger={
             <Button variant="outline" size="sm">
-              <HugeiconsIcon icon={DragDropVerticalIcon} data-icon="inline-start" strokeWidth={2} />
+              <GripVerticalIcon data-icon="inline-start" />
               Columns
             </Button>
           }

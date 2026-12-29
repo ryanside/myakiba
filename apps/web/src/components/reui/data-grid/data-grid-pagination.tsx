@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
 
 interface DataGridPaginationProps {
@@ -162,7 +161,7 @@ function DataGridPagination({
               disabled={offset === 0}
             >
               <span className="sr-only">Go to previous page</span>
-              <HugeiconsIcon icon={PreviousIcon} strokeWidth={2} className="size-4" />
+              <PreviousIcon className="size-4" />
             </Button>
 
             {renderEllipsisPrevButton()}
@@ -179,7 +178,7 @@ function DataGridPagination({
               disabled={!table.getCanNextPage()}
             >
               <span className="sr-only">Go to next page</span>
-              <HugeiconsIcon icon={NextIcon} strokeWidth={2} className="size-4" />
+              <NextIcon className="size-4" />
             </Button>
           </div>
         )}

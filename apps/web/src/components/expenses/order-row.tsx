@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { RecordLink } from "@/components/record-link";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
@@ -39,7 +38,7 @@ export function ExpenseOrderRow({
         <ImageThumbnail
           images={order.images}
           title={order.title}
-          fallbackIcon={<HugeiconsIcon icon={PackageIcon} className="size-4" />}
+          fallbackIcon={<PackageIcon className="size-4" />}
           className="size-8 shrink-0 rounded-md"
           showRemainingCount
         />

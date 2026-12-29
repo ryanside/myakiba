@@ -1,5 +1,4 @@
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { SearchIcon } from "@/components/icons/search-icon";
 import { buttonVariants } from "@/components/ui/button";
 import { ExpandIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
@@ -70,10 +69,7 @@ export function ShopsTable({
       className="min-w-0"
       action={
         <div className="relative w-64 min-w-0">
-          <HugeiconsIcon
-            icon={Search01Icon}
-            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
+          <SearchIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <div className="flex h-8 w-full min-w-0 items-center rounded-full border border-transparent bg-muted py-1 ps-9 pe-3.5 text-sm text-muted-foreground">
             Search shops...
           </div>
@@ -101,7 +97,7 @@ export function ShopsTable({
           >
             <div className="p-1.5">
               <span className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
-                <HugeiconsIcon icon={ExpandIcon} className="text-muted-foreground" />
+                <ExpandIcon className="text-muted-foreground" />
               </span>
             </div>
             <div className="p-1.5 text-muted-foreground">{index + 1}</div>

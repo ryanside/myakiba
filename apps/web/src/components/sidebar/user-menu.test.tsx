@@ -8,10 +8,10 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import ComputerIcon from "@hugeicons/core-free-icons/ComputerIcon";
-import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
-import Sun01Icon from "@hugeicons/core-free-icons/Sun01Icon";
-import type { IconSvgElement } from "@hugeicons/react";
+import { MonitorIcon } from "@/components/icons/monitor-icon";
+import { MoonIcon } from "@/components/icons/moon-icon";
+import { SunIcon } from "@/components/icons/sun-icon";
+import type { IconComponent } from "@/lib/icons";
 import { ThemeProvider } from "next-themes";
 import UserMenu from "./user-menu";
 import { signedInSession } from "../../../test/session";
@@ -102,15 +102,17 @@ test("each account menu theme tab shows its own icon", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Account menu" }));
 
   const tabs = await screen.findAllByRole("tab");
-  const pathsOf = (icon: IconSvgElement) => icon.map(([, { d }]) => String(d));
+  const pathsIn = (root: Element) =>
+    [...root.querySelectorAll("path")].map((path) => path.getAttribute("d"));
+  const pathsOf = (Icon: IconComponent) => pathsIn(render(<Icon />).container);
   expect(
     tabs.map((tab) => ({
       name: tab.getAttribute("aria-label"),
-      paths: [...tab.querySelectorAll("path")].map((path) => path.getAttribute("d")),
+      paths: pathsIn(tab),
     })),
   ).toEqual([
-    { name: "Light", paths: pathsOf(Sun01Icon) },
-    { name: "Dark", paths: pathsOf(Moon02Icon) },
-    { name: "System", paths: pathsOf(ComputerIcon) },
+    { name: "Light", paths: pathsOf(SunIcon) },
+    { name: "Dark", paths: pathsOf(MoonIcon) },
+    { name: "System", paths: pathsOf(MonitorIcon) },
   ]);
 });

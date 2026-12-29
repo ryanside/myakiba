@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { ORDER_STATUSES, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import type { DateFormat, Currency } from "@myakiba/contracts/shared/types";
@@ -68,15 +67,15 @@ export function OrderHero({
         </div>
         <div className="flex items-center gap-2 self-end max-lg:invisible lg:self-auto">
           <Button variant="outline" disabled>
-            <HugeiconsIcon icon={FolderAddIcon} data-icon="inline-start" />
+            <FolderPlusIcon data-icon="inline-start" />
             Add to List
           </Button>
           <Button variant="outline" disabled>
-            <HugeiconsIcon icon={Edit03Icon} data-icon="inline-start" />
+            <PencilIcon data-icon="inline-start" />
             Edit
           </Button>
           <Button variant="outline" size="icon" disabled aria-label="Delete order">
-            <HugeiconsIcon icon={Delete02Icon} />
+            <TrashIcon />
           </Button>
         </div>
       </div>
@@ -89,7 +88,7 @@ export function OrderHero({
         <ImageThumbnail
           images={order.images}
           title={order.title}
-          fallbackIcon={<HugeiconsIcon icon={PackageIcon} className="size-7" />}
+          fallbackIcon={<PackageIcon className="size-7" />}
           className="animate-data-in size-20 shrink-0 rounded-xl ring-1 ring-foreground/10"
           showRemainingCount
           decorative
@@ -163,7 +162,7 @@ export function OrderHero({
           targetTitle={order.title}
           renderTrigger={
             <Button variant="outline">
-              <HugeiconsIcon icon={FolderAddIcon} data-icon="inline-start" />
+              <FolderPlusIcon data-icon="inline-start" />
               Add to List
             </Button>
           }
@@ -171,7 +170,7 @@ export function OrderHero({
         <OrderForm
           renderTrigger={
             <Button variant="outline">
-              <HugeiconsIcon icon={Edit03Icon} data-icon="inline-start" /> Edit
+              <PencilIcon data-icon="inline-start" /> Edit
             </Button>
           }
           type="edit-order"
@@ -188,7 +187,7 @@ export function OrderHero({
             disabled={isDeleting}
             onClick={() => onDeleteOrder(order.orderId)}
           >
-            <HugeiconsIcon icon={Delete02Icon} />
+            <TrashIcon />
           </Button>
         </ControlTooltip>
       </div>

@@ -1,7 +1,6 @@
 import { useDndContext } from "@dnd-kit/core";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import * as React from "react";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -132,9 +131,7 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
           <ImageThumbnail
             images={order.itemImages.slice(0, 4)}
             title={order.title}
-            fallbackIcon={
-              <HugeiconsIcon icon={PackageIcon} className="size-4 text-muted-foreground" />
-            }
+            fallbackIcon={<PackageIcon className="size-4 text-muted-foreground" />}
             className="size-12 shrink-0 rounded-inner [&_img]:pointer-events-none [&_img]:outline [&_img]:outline-black/10 dark:[&_img]:outline-white/10"
             loading="lazy"
           />
@@ -261,7 +258,7 @@ function ColumnBody({
   if (isLoading) {
     return (
       <div className="flex size-full justify-center pt-4">
-        <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />
+        <Loader3Icon className="animate-spin" />
       </div>
     );
   }

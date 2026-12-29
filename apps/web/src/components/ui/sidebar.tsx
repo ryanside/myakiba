@@ -17,8 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { HugeiconsIcon } from "@hugeicons/react";
-import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
+import { SidebarIcon } from "@/components/icons/sidebar-icon";
 
 const SIDEBAR_STORAGE_KEY = "sidebar:open";
 const SIDEBAR_WIDTH = "14rem";
@@ -220,7 +219,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      <HugeiconsIcon icon={PanelLeftIcon} className="cn-rtl-flip" />
+      <SidebarIcon className="cn-rtl-flip" />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   );

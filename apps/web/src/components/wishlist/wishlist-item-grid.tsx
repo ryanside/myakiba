@@ -1,9 +1,8 @@
 import { useSortable } from "@dnd-kit/sortable";
-import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { LibraryIcon } from "@/components/icons/library-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
+import { StarIcon } from "@/components/icons/star-icon";
 import { useState } from "react";
 import type { AnimationEvent } from "react";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
@@ -99,16 +98,7 @@ function SortableWishlistItem({
                 await onRemove(wishlistItem.itemId, wishlistItem.itemExternalId);
               }}
             >
-              {removing ? (
-                <Spinner />
-              ) : (
-                <HugeiconsIcon
-                  icon={StarIcon}
-                  fill="currentColor"
-                  className="text-yellow-400"
-                  aria-hidden="true"
-                />
-              )}
+              {removing ? <Spinner /> : <StarIcon className="text-yellow-400" aria-hidden="true" />}
             </ItemControl>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger
@@ -117,18 +107,18 @@ function SortableWishlistItem({
                     aria-label={`Actions for ${wishlistItem.title}`}
                     title="More actions"
                   >
-                    <HugeiconsIcon icon={MoreHorizontalIcon} aria-hidden="true" />
+                    <MoreHorizontalIcon aria-hidden="true" />
                   </ItemControl>
                 }
               />
               <DropdownMenuContent align="end" className="w-auto">
                 <DropdownMenuGroup>
                   <AddMenuItem search={{ item: wishlistItem.itemId, to: "order-new" }}>
-                    <HugeiconsIcon icon={PackageIcon} aria-hidden="true" />
+                    <PackageIcon aria-hidden="true" />
                     Add to Order
                   </AddMenuItem>
                   <AddMenuItem search={{ item: wishlistItem.itemId, to: "collection" }}>
-                    <HugeiconsIcon icon={LibraryIcon} aria-hidden="true" />
+                    <LibraryIcon aria-hidden="true" />
                     Add to Collection
                   </AddMenuItem>
                 </DropdownMenuGroup>

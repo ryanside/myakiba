@@ -1,5 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
+import { CalendarIcon } from "@/components/icons/calendar-icon";
 import { format } from "date-fns";
 import { useId } from "react";
 import { parseLocalDateOnly } from "@myakiba/utils/date-only";
@@ -41,7 +40,7 @@ export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }:
             className="data-[empty=true]:text-muted-foreground press-none w-full min-w-0 justify-start overflow-hidden text-left font-normal"
             aria-describedby={isNamedByOuterLabel ? valueId : undefined}
           >
-            <HugeiconsIcon icon={Calendar01Icon} data-icon="inline-start" className="shrink-0" />
+            <CalendarIcon data-icon="inline-start" className="shrink-0" />
             {dateValue && <span className="sr-only">{placeholder}, </span>}
             <span
               id={valueId}

@@ -11,9 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
-import { HugeiconsIcon } from "@hugeicons/react";
-import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { SearchIcon } from "@/components/icons/search-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
@@ -87,11 +86,7 @@ function CommandInput({
           {...props}
         />
         <InputGroupAddon>
-          <HugeiconsIcon
-            icon={SearchIcon}
-            strokeWidth={2}
-            className="size-4 shrink-0 opacity-50 in-data-[slot=dialog-content]:size-[1.1rem] in-data-[slot=dialog-content]:opacity-60"
-          />
+          <SearchIcon className="size-4 shrink-0 opacity-50 in-data-[slot=dialog-content]:size-[1.1rem] in-data-[slot=dialog-content]:opacity-60" />
         </InputGroupAddon>
       </InputGroup>
     </div>
@@ -166,11 +161,7 @@ function CommandItem({
       {...props}
     >
       {children}
-      <HugeiconsIcon
-        icon={Tick02Icon}
-        strokeWidth={2}
-        className="ml-auto opacity-0 group-data-[checked=true]/command-item:opacity-100"
-      />
+      <CheckIcon className="ml-auto opacity-0 group-data-[checked=true]/command-item:opacity-100" />
     </CommandPrimitive.Item>
   );
 }

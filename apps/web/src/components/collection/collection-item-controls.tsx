@@ -1,11 +1,10 @@
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
-import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
+import { ArrowMoveIcon } from "@/components/icons/arrow-move-icon";
+import { EyeIcon } from "@/components/icons/eye-icon";
 import type { CollectionItem } from "@myakiba/contracts/collection/types";
 import type { CollectionItemChange } from "@/queries/collection";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
@@ -27,7 +26,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ItemControl, ItemControls, ItemControlsSelection } from "@/components/ui/item-controls";
 import { OpenOnMfcMenuItem } from "@/components/open-on-mfc-menu-item";
-import { cn } from "@/lib/utils";
 import type { Saving } from "@/data/client";
 import { RecordLink } from "@/components/record-link";
 
@@ -84,16 +82,13 @@ export function CollectionItemControls({
         onMenuOpenChange={setMenuOpen}
         editTrigger={
           <ItemControl disabled={isPending} title="Edit item">
-            <HugeiconsIcon icon={Edit03Icon} />
+            <PencilIcon />
             <span className="sr-only">Edit item</span>
           </ItemControl>
         }
         menuTrigger={
           <ItemControl disabled={isPending} title="More actions">
-            <HugeiconsIcon
-              icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-              className={cn(isPending && "animate-spin")}
-            />
+            {isPending ? <Loader3Icon className="animate-spin" /> : <MoreHorizontalIcon />}
             <span className="sr-only">Open menu</span>
           </ItemControl>
         }
@@ -149,7 +144,7 @@ export function CollectionItemActions({
                   />
                 }
               >
-                <HugeiconsIcon icon={ViewIcon} />
+                <EyeIcon />
                 View details
               </DropdownMenuLinkItem>
               <OpenOnMfcMenuItem externalId={item.itemExternalId} />
@@ -159,7 +154,7 @@ export function CollectionItemActions({
                   setAddToListsOpen(true);
                 }}
               >
-                <HugeiconsIcon icon={FolderAddIcon} />
+                <FolderPlusIcon />
                 Add to List
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -168,7 +163,7 @@ export function CollectionItemActions({
                   setAssignOrderOpen(true);
                 }}
               >
-                <HugeiconsIcon icon={MoveIcon} />
+                <ArrowMoveIcon />
                 Assign order
               </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -182,7 +177,7 @@ export function CollectionItemActions({
                   return onDeleteCollectionItems(new Set([item.id]));
                 }}
               >
-                <HugeiconsIcon icon={Delete02Icon} />
+                <TrashIcon />
                 Delete item
               </DropdownMenuItem>
             </DropdownMenuGroup>

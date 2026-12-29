@@ -1,18 +1,17 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
-import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
-import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
+import { PlusIcon } from "@/components/icons/plus-icon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { SidebarIcon } from "@/components/icons/sidebar-icon";
+import { SearchIcon } from "@/components/icons/search-icon";
 import { Collapse, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
 import type { AppNavigationItem } from "@/lib/app-navigation";
 import { BackIcon, NavigateIcon } from "@/lib/icons";
+import type { IconComponent } from "@/lib/icons";
 import { Thumbs } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MADOKA, MIKU_BIRTHDAY, MIKU_SHAOHUA, MIKU_V3, SAYA } from "../items";
@@ -34,7 +33,7 @@ const cls = (name: string) => `mk-command-menu-${name}`;
 
 type NavItem = Pick<AppNavigationItem, "title" | "icon">;
 
-const ADD_ITEMS: NavItem = { title: "Add items", icon: Add01Icon };
+const ADD_ITEMS: NavItem = { title: "Add items", icon: PlusIcon };
 
 const ORDER = {
   title: "Miku preorders",
@@ -99,15 +98,21 @@ async function script(a: Act<S>) {
   await a.wait(200);
 }
 
-function Icon({ icon, size = 16 }: { readonly icon: IconSvgElement; readonly size?: number }) {
-  return <HugeiconsIcon icon={icon} size={size} strokeWidth={1.5} />;
+function Icon({
+  icon: Glyph,
+  size = 16,
+}: {
+  readonly icon: IconComponent;
+  readonly size?: number;
+}) {
+  return <Glyph width={size} height={size} />;
 }
 
 function AppHeader({ compact }: { readonly compact: boolean }) {
   return (
     <div className={cls("header")}>
       <span className={cls("header-button")}>
-        <Icon icon={PanelLeftIcon} />
+        <Icon icon={SidebarIcon} />
       </span>
       <span className={cls("header-button")}>
         <Icon icon={SearchIcon} />
@@ -116,7 +121,7 @@ function AppHeader({ compact }: { readonly compact: boolean }) {
         <>
           <span className={cls("spacer")} />
           <span className={cls("add")}>
-            <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={2} />
+            <PlusIcon width={16} height={16} />
           </span>
           <span className={cls("avatar")} />
         </>
@@ -219,7 +224,7 @@ function OrderPage({ compact }: { readonly compact: boolean }) {
   return (
     <div className={cls("order-page")}>
       <span className={cls("back")} data-target="back">
-        <HugeiconsIcon icon={BackIcon} size={14} strokeWidth={1.5} />
+        <BackIcon width={14} height={14} />
         <span>Back</span>
       </span>
       <div className={cls("hero")}>
@@ -242,15 +247,15 @@ function OrderPage({ compact }: { readonly compact: boolean }) {
         {compact ? null : (
           <div className={cls("actions")}>
             <span className={cls("button")}>
-              <Icon icon={FolderAddIcon} />
+              <Icon icon={FolderPlusIcon} />
               Add to List
             </span>
             <span className={cls("button")}>
-              <Icon icon={Edit03Icon} />
+              <Icon icon={PencilIcon} />
               Edit
             </span>
             <span className={`${cls("button")} ${cls("button-icon")}`}>
-              <Icon icon={Delete02Icon} />
+              <Icon icon={TrashIcon} />
             </span>
           </div>
         )}
@@ -307,7 +312,7 @@ function CommandRow({
   );
 }
 
-function LeadIcon({ icon }: { readonly icon: IconSvgElement }) {
+function LeadIcon({ icon }: { readonly icon: IconComponent }) {
   return (
     <span className={cls("lead")}>
       <Icon icon={icon} />
@@ -320,7 +325,7 @@ function LoadingRow({ label }: { readonly label: string }) {
     <div className={`${cls("item")} ${cls("loading")}`}>
       <span className={`${cls("lead")} ${cls("lead-muted")}`}>
         <span className={cls("spinner")}>
-          <Icon icon={Loading03Icon} />
+          <Icon icon={Loader3Icon} />
         </span>
       </span>
       <span className={cls("loading-label")}>{label}</span>
@@ -356,7 +361,7 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
     >
       <div className={cls("input")}>
         <span className={cls("search-icon")}>
-          <HugeiconsIcon icon={SearchIcon} size={18} strokeWidth={2} />
+          <SearchIcon width={18} height={18} />
         </span>
         <span className={cls("field")}>
           {s.query ? (

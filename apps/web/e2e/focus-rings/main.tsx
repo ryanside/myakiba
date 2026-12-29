@@ -13,8 +13,7 @@ import {
 } from "@tanstack/react-router";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
 import { Result } from "better-result";
 import { MotionGlobalConfig } from "motion/react";
 import { useState } from "react";
@@ -285,7 +284,7 @@ function Selection() {
         </ActionBarGroup>
         <ActionBarSeparator />
         <ActionBarClose aria-label="Clear selection">
-          <HugeiconsIcon icon={Cancel01Icon} />
+          <XIcon />
         </ActionBarClose>
       </ActionBar>
     </>

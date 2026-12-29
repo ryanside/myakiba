@@ -21,7 +21,6 @@ import type { Saving } from "@/data/client";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import type { FillFieldId } from "@/lib/fill-fields";
 import { PreviousIcon } from "@/lib/icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 
 export type FillDraft = {
   readonly status: OrderStatus;
@@ -320,7 +319,7 @@ export function FillMenu<Field extends FillFieldId>({
                 document.querySelector<HTMLElement>("[data-fill-list] button:enabled")?.focus();
               }}
             >
-              <HugeiconsIcon icon={PreviousIcon} data-icon="inline-start" aria-hidden="true" />
+              <PreviousIcon data-icon="inline-start" aria-hidden="true" />
               All fields
             </Button>
             <SuggestionsHost value={popup}>

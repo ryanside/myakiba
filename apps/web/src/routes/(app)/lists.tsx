@@ -1,6 +1,5 @@
-import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PlusIcon } from "@/components/icons/plus-icon";
+import { FolderIcon } from "@/components/icons/folder-icon";
 import { useSortable } from "@dnd-kit/sortable";
 import type { ListInput } from "@myakiba/contracts/lists/schema";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
@@ -322,7 +321,7 @@ function RouteComponent(): React.JSX.Element {
             <ListFormDialog
               renderTrigger={
                 <Button variant="default">
-                  <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" strokeWidth={2} />
+                  <PlusIcon data-icon="inline-start" />
                   New List
                 </Button>
               }
@@ -354,7 +353,7 @@ function RouteComponent(): React.JSX.Element {
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
             <EmptyMedia className={STATE_ICON_CLASS_NAME}>
-              <HugeiconsIcon icon={Folder01Icon} className="size-5" aria-hidden="true" />
+              <FolderIcon className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>No Lists yet</EmptyTitle>
             <EmptyDescription>Create a List to start organizing.</EmptyDescription>

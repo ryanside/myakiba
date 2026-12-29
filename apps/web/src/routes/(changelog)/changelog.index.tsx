@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChangelogCoverImage } from "@/components/changelog/changelog-mdx";
 import { ARROW_ICON_CLASS_NAME } from "@/components/ui/back-link";
@@ -67,8 +66,7 @@ function ChangelogIndex() {
 
                   <span className="flex min-h-10 w-fit items-center gap-1.5 text-sm">
                     Read more
-                    <HugeiconsIcon
-                      icon={NavigateIcon}
+                    <NavigateIcon
                       className={cn(
                         ARROW_ICON_CLASS_NAME,
                         "group-hover:translate-x-(--nudge) size-3 mt-0.5",

@@ -1,5 +1,4 @@
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -74,7 +73,7 @@ function Chip({
         <span ref={textRef} className="max-w-72 min-w-0 truncate">
           {text}
         </span>
-        <HugeiconsIcon icon={Cancel01Icon} data-icon="inline-end" aria-hidden="true" />
+        <XIcon data-icon="inline-end" aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent>{text}</TooltipContent>
     </Tooltip>

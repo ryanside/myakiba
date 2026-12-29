@@ -1,5 +1,4 @@
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { StarIcon } from "@/components/icons/star-icon";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useResourceMutation } from "@/data/client";
@@ -34,10 +33,8 @@ export function WishlistToggleButton({
       {mutation.isPending ? (
         <Spinner data-icon="inline-start" />
       ) : (
-        <HugeiconsIcon
-          icon={StarIcon}
-          fill={isWishlisted ? "currentColor" : "none"}
-          className={isWishlisted ? "text-yellow-400" : undefined}
+        <StarIcon
+          className={isWishlisted ? "text-yellow-400" : "text-muted-foreground"}
           data-icon="inline-start"
           aria-hidden="true"
         />

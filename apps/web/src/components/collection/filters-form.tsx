@@ -1,9 +1,8 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { releasePriceCurrency } from "@/lib/filter-chips";
 import { moneyDraft, optionalMinorUnits } from "@/lib/money-input";
 import { MoneyField } from "@/components/money-field";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import { XIcon } from "@/components/icons/x-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
 import {
   DialogClose,
   DialogDescription,
@@ -252,7 +251,7 @@ function FiltersDraft({
                           }}
                           className="-my-2 hover:text-red-500 hover:bg-transparent!"
                         >
-                          <HugeiconsIcon icon={Cancel01Icon} />
+                          <XIcon />
                         </Button>
                       </Badge>
                     ))}
@@ -269,8 +268,7 @@ function FiltersDraft({
                             className="press-none w-full justify-between"
                           >
                             Select entries...
-                            <HugeiconsIcon
-                              icon={DisclosureIcon}
+                            <DisclosureIcon
                               data-icon="inline-end"
                               className="shrink-0 opacity-50"
                             />
@@ -289,10 +287,7 @@ function FiltersDraft({
                           <CommandList id={entriesListId}>
                             {entrySearch.length === 0 && isSuggestedPending && (
                               <div className="flex items-center justify-center gap-2 px-2 py-6 text-sm text-muted-foreground">
-                                <HugeiconsIcon
-                                  icon={Loading03Icon}
-                                  className="size-4 animate-spin"
-                                />
+                                <Loader3Icon className="size-4 animate-spin" />
                                 Loading...
                               </div>
                             )}
@@ -325,10 +320,7 @@ function FiltersDraft({
                             )}
                             {entrySearch.length > 0 && isEntriesPending && !isEntriesError && (
                               <div className="flex items-center justify-center gap-2 px-2 py-6 text-sm text-muted-foreground">
-                                <HugeiconsIcon
-                                  icon={Loading03Icon}
-                                  className="size-4 animate-spin"
-                                />
+                                <Loader3Icon className="size-4 animate-spin" />
                                 Searching...
                               </div>
                             )}
@@ -362,8 +354,7 @@ function FiltersDraft({
                                     >
                                       {isFetchingMoreEntries ? (
                                         <>
-                                          <HugeiconsIcon
-                                            icon={Loading03Icon}
+                                          <Loader3Icon
                                             data-icon="inline-start"
                                             className="animate-spin"
                                           />

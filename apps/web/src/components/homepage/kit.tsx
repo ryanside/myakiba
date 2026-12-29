@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PuzzleIcon } from "@/components/icons/puzzle-icon";
 import { Link } from "@tanstack/react-router";
 import { colorOf } from "@/components/homepage/chapters";
 import { DemoStage } from "@/components/homepage/demos";
@@ -186,7 +185,7 @@ export function InstallAction() {
         "How it works"
       ) : (
         <>
-          <HugeiconsIcon icon={PuzzleIcon} data-icon="inline-start" className="size-4" />
+          <PuzzleIcon data-icon="inline-start" className="size-4" />
           Install extension
           <span className="sr-only"> (opens in a new tab)</span>
         </>

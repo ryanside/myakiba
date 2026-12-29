@@ -1,6 +1,5 @@
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
+import { TrashIcon } from "@/components/icons/trash-icon";
 import {
   ActionBar,
   ActionBarClose,
@@ -41,13 +40,13 @@ export function ListsActionBar({
           onClick={onDelete}
           variant="destructive"
         >
-          <HugeiconsIcon icon={Delete02Icon} />
+          <TrashIcon />
           <span>{action}</span>
         </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">
-        <HugeiconsIcon icon={Cancel01Icon} />
+        <XIcon />
       </ActionBarClose>
     </ActionBar>
   );

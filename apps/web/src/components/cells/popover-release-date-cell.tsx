@@ -1,7 +1,6 @@
 import type { ReactElement } from "react";
 import { useId, useMemo } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
+import { CalendarIcon } from "@/components/icons/calendar-icon";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -251,9 +250,7 @@ export function PopoverReleaseDateCell({
       aria-label={label && editLabel(formattedDisplay ?? placeholder ?? "Empty", label)}
       aria-describedby={isNamedByOuterLabel ? valueId : undefined}
     >
-      {triggerVariant === "outline" && (
-        <HugeiconsIcon icon={Calendar01Icon} data-icon="inline-start" />
-      )}
+      {triggerVariant === "outline" && <CalendarIcon data-icon="inline-start" />}
       <span
         id={valueId}
         className={triggerVariant === "outline" ? "min-w-0 flex-1 truncate" : undefined}

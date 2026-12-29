@@ -1,6 +1,5 @@
 import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible";
 import { cn } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ExpandIcon } from "@/lib/icons";
 
 type FormSectionProps = {
@@ -21,11 +20,7 @@ function FormSection({ title, defaultOpen = true, children, className }: FormSec
           "color-motion",
         )}
       >
-        <HugeiconsIcon
-          icon={ExpandIcon}
-          strokeWidth={2}
-          className="size-3.5 shrink-0 collapse-chevron group-aria-expanded/trigger:rotate-90"
-        />
+        <ExpandIcon className="size-3.5 shrink-0 collapse-chevron group-aria-expanded/trigger:rotate-90" />
         <span>{title}</span>
       </CollapsiblePrimitive.Trigger>
       <CollapsiblePrimitive.Panel className="collapse-motion">

@@ -1,8 +1,7 @@
 import { useRead } from "@/data/client";
 import { searches } from "@/data/resources/search";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import PackageSearchIcon from "@hugeicons/core-free-icons/PackageSearchIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { ArchiveSearchIcon } from "@/components/icons/archive-search-icon";
 import type { ReactNode } from "react";
 import { DataTablePagination, pageRange } from "@/components/data-table/data-table-pagination";
 import { SearchPill } from "@/components/search-pill";
@@ -50,7 +49,7 @@ export function ItemDatabase(): React.JSX.Element {
       <Empty className={STATE_PANEL_CLASS_NAME}>
         <EmptyHeader>
           <EmptyMedia className={STATE_ICON_CLASS_NAME}>
-            <HugeiconsIcon icon={PackageSearchIcon} className="size-5" aria-hidden="true" />
+            <ArchiveSearchIcon className="size-5" aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{isLaterPage ? "No items on this page." : "No items found."}</EmptyTitle>
           {search.query && !isLaterPage ? (

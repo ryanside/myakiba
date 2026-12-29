@@ -1,5 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
+import { PuzzleIcon } from "@/components/icons/puzzle-icon";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,7 +39,7 @@ export function ExtensionRequiredDialog() {
         <DialogContent className="sm:max-w-sm" showCloseButton={false}>
           <div className="flex items-start gap-3 py-1">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
-              <HugeiconsIcon icon={PuzzleIcon} strokeWidth={2} className="size-5 text-primary" />
+              <PuzzleIcon className="size-5 text-primary" />
             </div>
             <div className="flex flex-col justify-center gap-1">
               <DialogTitle className="text-sm font-medium">{copy.title}</DialogTitle>

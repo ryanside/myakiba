@@ -1,7 +1,6 @@
 import { Fragment } from "react";
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import FilterResetIcon from "@hugeicons/core-free-icons/FilterResetIcon";
+import { FilterXIcon } from "@/components/icons/filter-x-icon";
 import { EXPENSE_RANGES } from "@/components/expenses/range";
 import type { ExpenseRange, ExpensesView } from "@/components/expenses/range";
 import { shopName } from "@/lib/shop-name";
@@ -130,7 +129,7 @@ export function ExpensesFilters({
       </Field>
       {hasShops ? (
         <Button type="button" variant="ghost" onClick={onClear} className="text-muted-foreground">
-          <HugeiconsIcon icon={FilterResetIcon} data-icon="inline-start" />
+          <FilterXIcon data-icon="inline-start" />
           <span className="max-md:sr-only">Reset Filters</span>
         </Button>
       ) : null}

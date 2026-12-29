@@ -1,10 +1,9 @@
-import DatabaseIcon from "@hugeicons/core-free-icons/DatabaseIcon";
-import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
-import PackageAddIcon from "@hugeicons/core-free-icons/PackageAddIcon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
+import { DatabaseIcon } from "@/components/icons/database-icon";
+import { LibraryIcon } from "@/components/icons/library-icon";
+import { ShoppingBagPlusIcon } from "@/components/icons/shopping-bag-plus-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
+import { StarIcon } from "@/components/icons/star-icon";
+import type { IconComponent } from "@/lib/icons";
 import { Fragment, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -40,10 +39,10 @@ import { useWordsTip, WordsTip } from "./words-tip";
 const CHOICES: readonly {
   readonly value: Choice;
   readonly label: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconComponent;
 }[] = [
   { value: "collection", label: "Collection", icon: LibraryIcon },
-  { value: "order-new", label: "New Order", icon: PackageAddIcon },
+  { value: "order-new", label: "New Order", icon: ShoppingBagPlusIcon },
   { value: "order-existing", label: "Existing Order", icon: PackageIcon },
   { value: "none", label: "Item Database", icon: DatabaseIcon },
 ];
@@ -95,8 +94,7 @@ function DestinationSelect({
             className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden"
           >
             {chosen ? (
-              <HugeiconsIcon
-                icon={chosen.icon}
+              <chosen.icon
                 className={cn("size-4 shrink-0 text-muted-foreground", CHOICE_ICON)}
                 aria-hidden="true"
               />
@@ -111,16 +109,12 @@ function DestinationSelect({
           data-instant={openedByKey ? "" : undefined}
           className="w-52 max-w-[90vw] p-(--inset)"
         >
-          {CHOICES.map(({ value, label, icon }) => (
+          {CHOICES.map(({ value, label, icon: Icon }) => (
             <Fragment key={value}>
               {value === "order-new" || value === "none" ? <SelectSeparator /> : null}
               <SelectItem value={value}>
                 <span className="flex items-center gap-2">
-                  <HugeiconsIcon
-                    icon={icon}
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
+                  <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   {label}
                 </span>
               </SelectItem>
@@ -182,14 +176,8 @@ export function DestinationSentence({
               htmlFor={`${baseId}-wishlist`}
               className={cn("font-normal", disabled ? "opacity-50" : "cursor-pointer")}
             >
-              <HugeiconsIcon
-                icon={StarIcon}
-                strokeWidth={2}
-                className={cn(
-                  "size-4",
-                  ICONS,
-                  form.wishlist ? "[&_path]:fill-current" : "text-muted-foreground",
-                )}
+              <StarIcon
+                className={cn("size-4", ICONS, !form.wishlist && "text-muted-foreground")}
                 aria-hidden="true"
               />
               <span ref={setWishlistWords} className={ICON_WORDS}>

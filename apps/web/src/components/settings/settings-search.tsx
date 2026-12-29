@@ -1,5 +1,4 @@
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { SearchIcon } from "@/components/icons/search-icon";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -71,7 +70,7 @@ export function SettingsSearchField({ query }: { readonly query: string }) {
     <div role="search" className="flex flex-col">
       <InputGroup className="h-8 rounded-full border-transparent bg-muted dark:bg-muted">
         <InputGroupAddon>
-          <HugeiconsIcon icon={Search01Icon} aria-hidden="true" />
+          <SearchIcon aria-hidden="true" />
         </InputGroupAddon>
         <InputGroupInput
           id={SEARCH_FIELD_ID}
@@ -157,8 +156,7 @@ export function SettingsSearchResults({ query }: { readonly query: string }) {
                     <Highlight text={SETTINGS[id].description} terms={terms} />
                   </span>
                 </span>
-                <HugeiconsIcon
-                  icon={NavigateIcon}
+                <NavigateIcon
                   className="size-4 shrink-0 text-muted-foreground group-hover/result:text-foreground"
                   aria-hidden="true"
                 />

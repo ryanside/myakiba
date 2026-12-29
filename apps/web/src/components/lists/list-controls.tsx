@@ -1,8 +1,7 @@
 import type { InferOk } from "better-result";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
 import type { ListInput } from "@myakiba/contracts/lists/schema";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -67,7 +66,7 @@ export function ListControls({
         <DropdownMenuTrigger
           render={
             <ItemControl aria-label={`Actions for ${list.title}`} title="More actions">
-              <HugeiconsIcon icon={MoreHorizontalIcon} />
+              <MoreHorizontalIcon />
             </ItemControl>
           }
         />
@@ -79,7 +78,7 @@ export function ListControls({
                 setEditOpen(true);
               }}
             >
-              <HugeiconsIcon icon={Edit03Icon} />
+              <PencilIcon />
               Edit
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -93,7 +92,7 @@ export function ListControls({
                 return onDelete(list.id);
               }}
             >
-              <HugeiconsIcon icon={Delete02Icon} />
+              <TrashIcon />
               Delete
             </DropdownMenuItem>
           </DropdownMenuGroup>

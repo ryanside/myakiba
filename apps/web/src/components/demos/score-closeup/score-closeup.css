@@ -240,10 +240,6 @@
     color: var(--color-yellow-400, oklch(85.2% 0.199 91.936));
     opacity: 0;
     transition: opacity 0.12s ease-out;
-
-    & svg {
-      fill: currentColor;
-    }
   }
 
   & .mk-score-closeup-star-fill[data-on] {

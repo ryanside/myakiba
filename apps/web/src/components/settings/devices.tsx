@@ -1,8 +1,7 @@
-import ComputerIcon from "@hugeicons/core-free-icons/ComputerIcon";
-import SmartPhone01Icon from "@hugeicons/core-free-icons/SmartPhone01Icon";
-import Tablet01Icon from "@hugeicons/core-free-icons/Tablet01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
+import { MonitorIcon } from "@/components/icons/monitor-icon";
+import { SmartphoneIcon } from "@/components/icons/smartphone-icon";
+import { TabletIcon } from "@/components/icons/tablet-icon";
+import type { IconComponent } from "@/lib/icons";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,10 +16,10 @@ import { SettingsRow, useSettingAnchor } from "./settings-row";
 import { FreshSignInNotice } from "./sign-in-again";
 
 const DEVICE_ICONS = {
-  desktop: ComputerIcon,
-  phone: SmartPhone01Icon,
-  tablet: Tablet01Icon,
-} as const satisfies Record<DeviceKind, IconSvgElement>;
+  desktop: MonitorIcon,
+  phone: SmartphoneIcon,
+  tablet: TabletIcon,
+} as const satisfies Record<DeviceKind, IconComponent>;
 
 const SESSION_RENEWAL_MS = 24 * 60 * 60 * 1000;
 
@@ -106,6 +105,7 @@ function DeviceRow({
   const signOut = useResourceMutation(settings.revokeSession);
   const device = describeUserAgent(session.userAgent);
   const name = deviceName(device);
+  const DeviceIcon = DEVICE_ICONS[device.kind];
   const details = [
     isCurrent ? "Active now" : lastActive(new Date(session.updatedAt)),
     `Signed in ${formatDateOnlyForDisplay(new Date(session.createdAt), dateFormat)}`,
@@ -117,11 +117,7 @@ function DeviceRow({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="flex items-center gap-1.5 text-sm font-medium">
-            <HugeiconsIcon
-              icon={DEVICE_ICONS[device.kind]}
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
+            <DeviceIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             {name}
           </span>
           {isCurrent ? (

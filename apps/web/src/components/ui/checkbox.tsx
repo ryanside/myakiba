@@ -3,9 +3,8 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 
 import { cn } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
-import MinusSignIcon from "@hugeicons/core-free-icons/MinusSignIcon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { MinusIcon } from "@/components/icons/minus-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
@@ -21,16 +20,8 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
         data-slot="checkbox-indicator"
         className="grid place-content-center text-current tick-motion [&>svg]:size-3.5"
       >
-        <HugeiconsIcon
-          icon={Tick02Icon}
-          strokeWidth={2}
-          className="group-data-indeterminate/checkbox:hidden"
-        />
-        <HugeiconsIcon
-          icon={MinusSignIcon}
-          strokeWidth={2}
-          className="hidden group-data-indeterminate/checkbox:block"
-        />
+        <CheckIcon className="group-data-indeterminate/checkbox:hidden" />
+        <MinusIcon className="hidden group-data-indeterminate/checkbox:block" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

@@ -1,7 +1,6 @@
 import type { InferOk } from "better-result";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { useSortable } from "@dnd-kit/sortable";
 import type { AnimationEvent, ComponentProps } from "react";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
@@ -94,9 +93,7 @@ function SortableListMember({
           <ImageThumbnail
             images={memberImages(member)}
             title={member.title}
-            fallbackIcon={
-              <HugeiconsIcon icon={PackageIcon} className="size-8 text-muted-foreground/40" />
-            }
+            fallbackIcon={<PackageIcon className="size-8 text-muted-foreground/40" />}
             className="size-full"
             decorative
             loading="lazy"
@@ -136,7 +133,7 @@ function SortableListMember({
               disabled={removeDisabled}
               onClick={() => onRemove(member.id)}
             >
-              {isRemoving ? <Spinner /> : <HugeiconsIcon icon={Delete02Icon} aria-hidden="true" />}
+              {isRemoving ? <Spinner /> : <TrashIcon aria-hidden="true" />}
             </ItemControl>
           </>
         }

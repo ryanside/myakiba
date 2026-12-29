@@ -1,9 +1,8 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
@@ -424,12 +423,9 @@ function StepFooter({
   onContinue,
   onSkip,
 }: StepFooterProps) {
-  const getContinueIcon = () => {
-    if (isSaving) return Loading03Icon;
-    if (isLast) return Tick02Icon;
-    return NextIcon;
-  };
-  const continueIcon = getContinueIcon();
+  let ContinueIcon = NextIcon;
+  if (isSaving) ContinueIcon = Loader3Icon;
+  else if (isLast) ContinueIcon = CheckIcon;
   const skipLabel = "Close";
 
   return (
@@ -440,18 +436,13 @@ function StepFooter({
       <div className="ml-auto flex items-center gap-2">
         {!isFirst && (
           <Button variant="outline" onClick={onBack} disabled={isSaving}>
-            <HugeiconsIcon icon={PreviousIcon} data-icon="inline-start" strokeWidth={2} />
+            <PreviousIcon data-icon="inline-start" />
             Back
           </Button>
         )}
         <Button onClick={onContinue} disabled={isSaving || !canContinue}>
           {isLast ? "Get started" : "Continue"}
-          <HugeiconsIcon
-            icon={continueIcon}
-            data-icon="inline-end"
-            strokeWidth={2}
-            className={cn(isSaving && "animate-spin")}
-          />
+          <ContinueIcon data-icon="inline-end" className={cn(isSaving && "animate-spin")} />
         </Button>
       </div>
     </div>

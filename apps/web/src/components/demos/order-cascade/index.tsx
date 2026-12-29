@@ -1,6 +1,5 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon } from "@/lib/icons";
@@ -118,7 +117,7 @@ function Check() {
 function More() {
   return (
     <span className={cls("more")}>
-      <HugeiconsIcon icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+      <MoreHorizontalIcon width={16} height={16} />
     </span>
   );
 }
@@ -203,7 +202,7 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                     >
                       <RollingStatus status={s.order} />
                       <span className={cls("chevron")}>
-                        <HugeiconsIcon icon={DisclosureIcon} size={16} strokeWidth={2} />
+                        <DisclosureIcon width={16} height={16} />
                       </span>
                     </span>
                   </span>
@@ -297,7 +296,7 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                     <span>{status}</span>
                     {status === s.order ? (
                       <span className={cls("tick")}>
-                        <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={2} />
+                        <CheckIcon width={16} height={16} />
                       </span>
                     ) : null}
                   </span>

@@ -1,5 +1,4 @@
-import FilterResetIcon from "@hugeicons/core-free-icons/FilterResetIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { FilterXIcon } from "@/components/icons/filter-x-icon";
 import type { PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ControlLabel, ControlTooltip } from "@/components/ui/control-tooltip";
@@ -23,7 +22,7 @@ export function ToolbarSearchResetButton({
         variant="ghost"
         className="text-muted-foreground"
       >
-        <HugeiconsIcon icon={FilterResetIcon} data-icon="inline-start" />
+        <FilterXIcon data-icon="inline-start" />
         <ControlLabel className={TOOLBAR_LABEL_CLASS}>Reset Filters</ControlLabel>
       </Button>
     </ControlTooltip>

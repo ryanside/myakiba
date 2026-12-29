@@ -1,6 +1,5 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { useId, useState } from "react";
 import type { ReactElement } from "react";
 import type { Table } from "@tanstack/react-table";
@@ -42,7 +41,7 @@ export function DataGridColumnCombobox<TData>({
       aria-expanded={isOpen}
       className="justify-between"
     >
-      <HugeiconsIcon icon={DragDropVerticalIcon} data-icon="inline-start" />
+      <GripVerticalIcon data-icon="inline-start" />
       <ControlLabel className={TOOLBAR_LABEL_CLASS}>Columns</ControlLabel>
     </Button>
   );
@@ -75,8 +74,7 @@ export function DataGridColumnCombobox<TData>({
                     }}
                     className="capitalize"
                   >
-                    <HugeiconsIcon
-                      icon={Tick02Icon}
+                    <CheckIcon
                       className={cn(
                         "mr-2 size-4 text-primary",
                         isVisible ? "opacity-100" : "opacity-0",

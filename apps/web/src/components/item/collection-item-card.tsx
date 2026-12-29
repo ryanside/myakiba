@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { ArrowMoveIcon } from "@/components/icons/arrow-move-icon";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { SelectCell } from "@/components/cells/select-cell";
 import {
@@ -74,7 +73,7 @@ export function CollectionItemCard({
       className="text-muted-foreground"
       disabled={!collectionItem || !item}
     >
-      <HugeiconsIcon icon={Edit03Icon} className="size-3.5" />
+      <PencilIcon className="size-3.5" />
       <span className="sr-only">Edit collection item</span>
     </Button>
   );
@@ -91,7 +90,7 @@ export function CollectionItemCard({
           : "Only owned collection items can be added to Lists"
       }
     >
-      <HugeiconsIcon icon={FolderAddIcon} className="size-3.5" />
+      <FolderPlusIcon className="size-3.5" />
       <span className="sr-only">Add collection item to List</span>
     </Button>
   );
@@ -103,10 +102,11 @@ export function CollectionItemCard({
       className="text-muted-foreground"
       disabled={!collectionItem || !item || isOrderActionPending}
     >
-      <HugeiconsIcon
-        icon={isOrderActionPending ? Loading03Icon : MoveIcon}
-        className={cn("size-3.5", isOrderActionPending && "animate-spin")}
-      />
+      {isOrderActionPending ? (
+        <Loader3Icon className="size-3.5 animate-spin" />
+      ) : (
+        <ArrowMoveIcon className="size-3.5" />
+      )}
       <span className="sr-only">{collectionItem?.orderId ? "Move item" : "Assign order"}</span>
     </Button>
   );
@@ -156,7 +156,7 @@ export function CollectionItemCard({
                   <span className="truncate font-normal group-hover/order:underline">
                     {relatedOrder.title}
                   </span>
-                  <HugeiconsIcon icon={NavigateIcon} strokeWidth={2} />
+                  <NavigateIcon />
                 </Badge>
               ) : null}
             </>
@@ -222,7 +222,7 @@ export function CollectionItemCard({
             disabled={!collectionItem || !item || isDeletingCollectionItems}
             onClick={() => collectionItem && onDelete(new Set([collectionItem.id]))}
           >
-            <HugeiconsIcon icon={Delete01Icon} className="size-3.5" />
+            <TrashIcon className="size-3.5" />
             <span className="sr-only">Delete collection item</span>
           </Button>
         </div>

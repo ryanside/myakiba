@@ -1,5 +1,4 @@
-import RefreshIcon from "@hugeicons/core-free-icons/RefreshIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { RefreshIcon } from "@/components/icons/refresh-icon";
 import { Link } from "@tanstack/react-router";
 import type { ComponentType, SVGProps } from "react";
 import { DISCORD_URL, GITHUB_URL } from "@/components/homepage/links";
@@ -76,7 +75,7 @@ function VersionRow() {
             Server has <BuildId id={serverBuild} />
           </span>
           <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-            <HugeiconsIcon icon={RefreshIcon} data-icon="inline-start" aria-hidden="true" />
+            <RefreshIcon data-icon="inline-start" aria-hidden="true" />
             Refresh
           </Button>
         </>
@@ -129,12 +128,7 @@ function ExternalRow({
         <Logo data-icon="inline-start" aria-hidden="true" className="[&_path]:fill-current" />
         {label}
         <span className="sr-only"> (opens in a new tab)</span>
-        <HugeiconsIcon
-          icon={ExternalIcon}
-          data-icon="inline-end"
-          aria-hidden="true"
-          className="text-muted-foreground"
-        />
+        <ExternalIcon data-icon="inline-end" aria-hidden="true" className="text-muted-foreground" />
       </a>
     </SettingsRow>
   );

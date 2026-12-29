@@ -1,7 +1,6 @@
 "use client";
 
-import { HugeiconsIcon } from "@hugeicons/react";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import { StarIcon } from "@/components/icons/star-icon";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -43,11 +42,7 @@ function Rating({
           onMouseEnter={() => setHoveredRating(i)}
           onMouseLeave={() => setHoveredRating(null)}
         >
-          <HugeiconsIcon
-            icon={StarIcon}
-            data-slot="rating-star-empty"
-            className="h-5 w-5 text-muted-foreground/30"
-          />
+          <StarIcon data-slot="rating-star-empty" className="h-5 w-5 text-muted-foreground/30" />
 
           <span
             className="absolute inset-0 overflow-hidden"
@@ -55,11 +50,7 @@ function Rating({
               width: filled ? "100%" : `${fillPercentage}%`,
             }}
           >
-            <HugeiconsIcon
-              icon={StarIcon}
-              data-slot="rating-star-filled"
-              className="h-5 w-5 fill-yellow-400 text-yellow-400"
-            />
+            <StarIcon data-slot="rating-star-filled" className="h-5 w-5 text-yellow-400" />
           </span>
         </button>,
       );

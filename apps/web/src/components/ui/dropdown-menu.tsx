@@ -2,8 +2,7 @@ import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 
 import { cn } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { SubmenuIcon } from "@/lib/icons";
 
 const dropdownMenuItemClassName =
@@ -103,7 +102,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <HugeiconsIcon icon={SubmenuIcon} strokeWidth={2} className="ml-auto" />
+      <SubmenuIcon className="ml-auto" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }
@@ -153,7 +152,7 @@ function DropdownMenuCheckboxItem({
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
         <MenuPrimitive.CheckboxItemIndicator>
-          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
+          <CheckIcon />
         </MenuPrimitive.CheckboxItemIndicator>
       </span>
       {children}

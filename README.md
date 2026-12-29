@@ -106,4 +106,4 @@ CI runs the same checks. Read [`AGENTS.md`](AGENTS.md) for the full repository r
 
 ## License
 
-myakiba is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+myakiba is licensed under the [GNU Affero General Public License v3.0](LICENSE). Its icons are from Lunicons and are not covered by that license; see [`NOTICE`](NOTICE).

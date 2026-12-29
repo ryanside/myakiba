@@ -11,8 +11,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import type { Active, CollisionDetection } from "@dnd-kit/core";
-import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { createContext, use, useCallback, useMemo } from "react";
@@ -156,7 +155,7 @@ function DragHandle({ id, title, surface }: RowDragHandleProps): React.JSX.Eleme
     className:
       "cursor-grab touch-manipulation select-none [-webkit-touch-callout:none] active:cursor-grabbing",
   };
-  const icon = <HugeiconsIcon icon={DragDropVerticalIcon} aria-hidden="true" />;
+  const icon = <GripVerticalIcon aria-hidden="true" />;
   if (surface === "tile") return <ItemControl {...props}>{icon}</ItemControl>;
   return (
     <Button {...props} variant="ghost" size="icon-sm">
@@ -175,11 +174,11 @@ export function MoveToEndItems({ id }: { readonly id: string }): ReactNode {
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
         <DropdownMenuItem onClick={moveToEnd("before")}>
-          <HugeiconsIcon icon={MoveToTopIcon} />
+          <MoveToTopIcon />
           Move to top
         </DropdownMenuItem>
         <DropdownMenuItem onClick={moveToEnd("after")}>
-          <HugeiconsIcon icon={MoveToBottomIcon} />
+          <MoveToBottomIcon />
           Move to bottom
         </DropdownMenuItem>
       </DropdownMenuGroup>

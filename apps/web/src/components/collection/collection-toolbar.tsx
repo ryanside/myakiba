@@ -1,5 +1,4 @@
-import FilterIcon from "@hugeicons/core-free-icons/FilterIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { FilterIcon } from "@/components/icons/filter-icon";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import { useToolbarSearch } from "@/hooks/use-toolbar-search";
 import { SearchPill } from "@/components/search-pill";
@@ -65,7 +64,7 @@ export function CollectionToolbar({
         renderTrigger={
           <ControlTooltip label="Filters">
             <Button variant="outline" data-filters-trigger="">
-              <HugeiconsIcon icon={FilterIcon} data-icon="inline-start" />
+              <FilterIcon data-icon="inline-start" />
               <ControlLabel className={TOOLBAR_LABEL_CLASS}>Filters</ControlLabel>
             </Button>
           </ControlTooltip>

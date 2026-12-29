@@ -1,5 +1,4 @@
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PencilIcon } from "@/components/icons/pencil-icon";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -114,7 +113,7 @@ export function PopoverTagsCell({
               {isBlank ? (
                 <EmptyValue placeholder={placeholder} />
               ) : (
-                <HugeiconsIcon icon={Edit03Icon} aria-hidden="true" />
+                <PencilIcon aria-hidden="true" />
               )}
             </Button>
           }

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -105,7 +104,7 @@ export function DataTablePagination({
             disabled={offset === 0}
           >
             <span className="sr-only">Go to previous page</span>
-            <HugeiconsIcon icon={PreviousIcon} strokeWidth={2} className="size-4" />
+            <PreviousIcon className="size-4" />
           </Button>
         </PaginationItem>
 
@@ -147,7 +146,7 @@ export function DataTablePagination({
             disabled={currentPage >= totalPages}
           >
             <span className="sr-only">Go to next page</span>
-            <HugeiconsIcon icon={NextIcon} strokeWidth={2} className="size-4" />
+            <NextIcon className="size-4" />
           </Button>
         </PaginationItem>
       </PaginationContent>

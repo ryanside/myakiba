@@ -1,7 +1,6 @@
-import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PlusIcon } from "@/components/icons/plus-icon";
+import { FolderIcon } from "@/components/icons/folder-icon";
+import { StarIcon } from "@/components/icons/star-icon";
 import { MAX_COMMIT_LISTS } from "@myakiba/contracts/add/constants";
 import { useEffect, useId, useState } from "react";
 import { ListFormDialog } from "@/components/lists/list-form-dialog";
@@ -87,9 +86,7 @@ export function ListsPicker({
                     >
                       {name}
                     </span>
-                    <HugeiconsIcon
-                      icon={DisclosureIcon}
-                      strokeWidth={2}
+                    <DisclosureIcon
                       className={cn("shrink-0 text-muted-foreground", WORDS_ONLY)}
                       aria-hidden="true"
                     />
@@ -106,12 +103,8 @@ export function ListsPicker({
                       aria-hidden="true"
                       className="me-0.5 flex items-center gap-1"
                     >
-                      <HugeiconsIcon
-                        icon={StarIcon}
-                        strokeWidth={2}
-                        className={
-                          wishlist.checked ? "[&_path]:fill-current" : "text-muted-foreground"
-                        }
+                      <StarIcon
+                        className={wishlist.checked ? undefined : "text-muted-foreground"}
                       />
                       <ListsCount chosen={chosen} />
                     </span>
@@ -191,12 +184,7 @@ export function ListsPicker({
               setCreating(true);
             }}
           >
-            <HugeiconsIcon
-              icon={Add01Icon}
-              data-icon="inline-start"
-              strokeWidth={2}
-              aria-hidden="true"
-            />
+            <PlusIcon data-icon="inline-start" aria-hidden="true" />
             New list…
           </Button>
         </PopoverContent>
@@ -216,11 +204,7 @@ export function ListsPicker({
 function ListsCount({ chosen }: { readonly chosen: readonly ChosenList[] }) {
   return (
     <>
-      <HugeiconsIcon
-        icon={Folder01Icon}
-        strokeWidth={2}
-        className={chosen.length === 0 ? "text-muted-foreground" : undefined}
-      />
+      <FolderIcon className={chosen.length === 0 ? "text-muted-foreground" : undefined} />
       {chosen.length > 0 ? <span className="tabular-nums">{chosen.length}</span> : null}
     </>
   );

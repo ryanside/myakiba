@@ -1,14 +1,13 @@
-import ChartColumnIcon from "@hugeicons/core-free-icons/ChartColumnIcon";
-import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
-import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { BarChartIcon } from "@/components/icons/bar-chart-icon";
+import { HomeIcon } from "@/components/icons/home-icon";
+import { LibraryIcon } from "@/components/icons/library-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
+import { StarIcon } from "@/components/icons/star-icon";
 import { cn } from "@/lib/utils";
 
 export type Scheme = "light" | "dark";
 
-const NAV = [Home01Icon, ChartColumnIcon, PackageIcon, LibraryIcon, StarIcon] as const;
+const NAV = [HomeIcon, BarChartIcon, PackageIcon, LibraryIcon, StarIcon] as const;
 const ACTIVE_NAV = 1;
 
 const CARD = { x: 50, y: 58, width: 56, height: 76, gap: 8, inset: 3 } as const;
@@ -52,14 +51,13 @@ export function ThemePreview({
         rx="5"
         className="fill-sidebar-accent"
       />
-      {NAV.map((icon, index) => (
-        <HugeiconsIcon
+      {NAV.map((Icon, index) => (
+        <Icon
           key={index}
-          icon={icon}
           x="12"
           y={39 + index * 18}
-          size={10}
-          strokeWidth={1.75}
+          width={10}
+          height={10}
           className={
             index === ACTIVE_NAV ? "text-sidebar-accent-foreground" : "text-muted-foreground"
           }

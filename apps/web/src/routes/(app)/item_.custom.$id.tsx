@@ -1,5 +1,4 @@
-import PackageMovingIcon from "@hugeicons/core-free-icons/PackageMovingIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { TruckIcon } from "@/components/icons/truck-icon";
 import { createFileRoute } from "@tanstack/react-router";
 import { STATE_ICON_CLASS_NAME, STATE_PANEL_CLASS_NAME } from "@/components/page-states";
 import { BackLink } from "@/components/ui/back-link";
@@ -25,7 +24,7 @@ function RouteComponent() {
       <Empty className={STATE_PANEL_CLASS_NAME}>
         <EmptyHeader>
           <EmptyMedia className={STATE_ICON_CLASS_NAME}>
-            <HugeiconsIcon icon={PackageMovingIcon} className="size-5" aria-hidden="true" />
+            <TruckIcon className="size-5" aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>Custom items are on the way</EmptyTitle>
           <EmptyDescription>

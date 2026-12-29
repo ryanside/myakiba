@@ -1,29 +1,29 @@
-import type { IconSvgElement } from "@hugeicons/react";
-import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
-import ChartColumnIcon from "@hugeicons/core-free-icons/ChartColumnIcon";
-import CreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
-import DatabaseIcon from "@hugeicons/core-free-icons/DatabaseIcon";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
-import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import type { IconComponent } from "@/lib/icons";
+import { CalendarIcon } from "@/components/icons/calendar-icon";
+import { BarChartIcon } from "@/components/icons/bar-chart-icon";
+import { CreditCardIcon } from "@/components/icons/credit-card-icon";
+import { DatabaseIcon } from "@/components/icons/database-icon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { HomeIcon } from "@/components/icons/home-icon";
+import { LibraryIcon } from "@/components/icons/library-icon";
+import { FolderIcon } from "@/components/icons/folder-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
+import { SettingsIcon } from "@/components/icons/settings-icon";
+import { StarIcon } from "@/components/icons/star-icon";
 
 export type AppNavigationItem = {
   readonly title: string;
   readonly to: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconComponent;
   readonly keywords: readonly string[];
 };
 
 export const APP_COMMAND_NAVIGATION_ITEMS = [
-  { title: "Dashboard", to: "/dashboard", icon: Home01Icon, keywords: ["home", "overview"] },
+  { title: "Dashboard", to: "/dashboard", icon: HomeIcon, keywords: ["home", "overview"] },
   {
     title: "Analytics",
     to: "/analytics",
-    icon: ChartColumnIcon,
+    icon: BarChartIcon,
     keywords: ["reports", "insights", "stats"],
   },
   {
@@ -48,7 +48,7 @@ export const APP_COMMAND_NAVIGATION_ITEMS = [
   {
     title: "Lists",
     to: "/lists",
-    icon: Folder01Icon,
+    icon: FolderIcon,
     keywords: ["folders", "groups", "organize"],
   },
   {
@@ -60,19 +60,19 @@ export const APP_COMMAND_NAVIGATION_ITEMS = [
   {
     title: "Calendar",
     to: "/calendar",
-    icon: Calendar01Icon,
+    icon: CalendarIcon,
     keywords: ["releases", "schedule", "dates", "month"],
   },
   {
     title: "Trash",
     to: "/trash",
-    icon: Delete02Icon,
+    icon: TrashIcon,
     keywords: ["deleted", "restore", "undo", "recover", "recycle bin"],
   },
   {
     title: "Settings",
     to: "/settings",
-    icon: Settings01Icon,
+    icon: SettingsIcon,
     keywords: ["preferences", "account"],
   },
 ] as const satisfies readonly AppNavigationItem[];

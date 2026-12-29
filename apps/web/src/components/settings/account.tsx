@@ -1,5 +1,4 @@
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { useForm } from "@tanstack/react-form";
 import { Link, getRouteApi, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
@@ -110,9 +109,7 @@ function StatusText({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-1 text-xs", STATUS_TONES[tone])}>
-      {tone === "positive" ? (
-        <HugeiconsIcon icon={Tick02Icon} className="size-3.5" strokeWidth={2} aria-hidden="true" />
-      ) : null}
+      {tone === "positive" ? <CheckIcon className="size-3.5" aria-hidden="true" /> : null}
       {children}
     </span>
   );

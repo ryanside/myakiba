@@ -1,5 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
+import { PuzzleIcon } from "@/components/icons/puzzle-icon";
 import { EXTENSION_MIN_BROWSER_VERSION } from "@myakiba/contracts/shared/extension-browsers";
 import { buttonVariants } from "@/components/ui/button";
 import type { ExtensionAvailability, ExtensionListing } from "@/lib/extension-availability";
@@ -103,12 +102,7 @@ export function pickExtensionCopy(availability: ExtensionAvailability): Extensio
 export function ExtensionNotice({ copy }: { readonly copy: ExtensionNoticeCopy }) {
   return (
     <div className="flex items-start gap-3 rounded-xl border p-4 text-left">
-      <HugeiconsIcon
-        icon={PuzzleIcon}
-        strokeWidth={2}
-        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-        aria-hidden="true"
-      />
+      <PuzzleIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="flex min-w-0 flex-col items-start gap-1">
         <p className="text-sm font-medium text-foreground">{copy.title}</p>
         <p className="text-pretty text-sm text-muted-foreground">{copy.body}</p>

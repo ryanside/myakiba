@@ -1,6 +1,5 @@
 import { useMemo, useState, useCallback } from "react";
 import { addMonths, startOfMonth, subMonths } from "date-fns";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -90,7 +89,7 @@ function ReleaseCalendar({
                 disabled={isPending}
                 aria-label="Previous month"
               >
-                <HugeiconsIcon icon={PreviousIcon} className="size-3.5" />
+                <PreviousIcon className="size-3.5" />
               </Button>
               <Button
                 variant="ghost"
@@ -99,7 +98,7 @@ function ReleaseCalendar({
                 disabled={isPending}
                 aria-label="Next month"
               >
-                <HugeiconsIcon icon={NextIcon} className="size-3.5" />
+                <NextIcon className="size-3.5" />
               </Button>
             </div>
           )}

@@ -1,85 +1,110 @@
 import { expect, test } from "bun:test";
 import path from "node:path";
-import * as hugeicons from "@hugeicons/core-free-icons";
-import * as icons from "./icons";
 
 const src = path.resolve(import.meta.dir, "..");
-const mapped = new Set<unknown>(Object.values(icons));
-const glyphs = new Map<string, unknown>(Object.entries(hugeicons));
-const iconFile = /from\s*"@hugeicons\/core-free-icons\/([^"]+)"/g;
-const iconFiles = path.dirname(Bun.resolveSync("@hugeicons/core-free-icons", import.meta.dir));
-const wholePackage = /"@hugeicons\/core-free-icons"/;
+const iconFiles = path.join(src, "components/icons");
+const byMeaning = "lib/icons.ts";
+const importedModule = /(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g;
 const directionName =
-  /^(Circle|Square)?(Fading)?(Arrows?|Chevrons?|Move)(Big|Move|Out)?(Up|Down|Left|Right|Top|Bottom)|^(Circle|Square)?(Arrows?|Chevrons?)(Diagonal|Horizontal|Vertical|First|Last|AllDirection)|^Curvy(Left|Right|Up|Down)/;
-// Hugeicons exports one glyph under several names, so an alias such as NewTab is caught by its glyph.
-const directionGlyphs = new Set(
-  [...glyphs].filter(([name]) => directionName.test(name)).map(([, glyph]) => glyph),
-);
+  /^(?:arrows?|carets?|chevrons?)-(?:big-|corner-|u-turn-)?(?:up|down|left|right|first|last|horizontal|vertical|diagonal)\b/;
 
-function bypassesOf(source: string): string[] {
-  return [...source.matchAll(iconFile)]
-    .map(([, name = ""]) => name)
-    .filter((name) => directionGlyphs.has(glyphs.get(name)) || mapped.has(glyphs.get(name)));
+type IconImport = { readonly from: string; readonly icon: string | null };
+
+function iconImportsOf(file: string, source: string): IconImport[] {
+  return [...source.matchAll(importedModule)].flatMap(([, from = ""]) => {
+    if (from.startsWith("@hugeicons/")) return [{ from, icon: null }];
+    if (!/^(?:@\/|\.)/.test(from)) return [];
+    const target = from.startsWith("@/")
+      ? path.join(src, from.slice(2))
+      : path.resolve(src, path.dirname(file), from);
+    const icon = path.relative(iconFiles, target).replace(/\.tsx?$/, "");
+    if (icon.startsWith("..")) return [];
+    return [{ from, icon: icon === "" || icon === "index" ? null : icon }];
+  });
 }
 
-test("imports each icon from its own file, and only from files the package has", async () => {
+async function wrongImportsOf(file: string, source: string): Promise<string[]> {
   const wrong: string[] = [];
-  for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan(src)) {
-    if (file === "lib/icons.test.ts") continue;
-    const source = await Bun.file(path.join(src, file)).text();
-    if (wholePackage.test(source)) wrong.push(`${file} imports the whole package`);
-    for (const [, name = ""] of source.matchAll(iconFile))
-      if (!(await Bun.file(path.join(iconFiles, `${name}.js`)).exists()))
-        wrong.push(`${file} imports ${name}`);
+  for (const { from, icon } of iconImportsOf(file, source))
+    if (icon === null || !(await Bun.file(path.join(iconFiles, `${icon}.tsx`)).exists()))
+      wrong.push(from);
+  return wrong;
+}
+
+const byMeaningSource = await Bun.file(path.join(src, byMeaning)).text();
+const mapped = new Set(iconImportsOf(byMeaning, byMeaningSource).map(({ icon }) => icon));
+
+function bypassesOf(file: string, source: string): string[] {
+  return iconImportsOf(file, source)
+    .filter(({ icon }) => icon !== null && (directionName.test(icon) || mapped.has(icon)))
+    .map(({ from }) => from);
+}
+
+async function* sources(): AsyncGenerator<{ readonly file: string; readonly source: string }> {
+  for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan(src))
+    if (file !== "lib/icons.test.ts")
+      yield { file, source: await Bun.file(path.join(src, file)).text() };
+}
+
+test("imports each icon from its own file, and only from files that exist", async () => {
+  const wrong: string[] = [];
+  for await (const { file, source } of sources()) {
+    const found = await wrongImportsOf(file, source);
+    wrong.push(...found.map((from) => `${file} imports ${from}`));
   }
   expect(wrong).toEqual([]);
 });
 
 test("picks every direction icon by meaning from lib/icons", async () => {
   const bypasses: string[] = [];
-  for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan(src)) {
-    if (file.startsWith("lib/icons.")) continue;
-    const names = bypassesOf(await Bun.file(path.join(src, file)).text());
-    bypasses.push(...names.map((name) => `${file} imports ${name}`));
-  }
+  for await (const { file, source } of sources())
+    if (file !== byMeaning)
+      bypasses.push(...bypassesOf(file, source).map((from) => `${file} imports ${from}`));
   expect(bypasses).toEqual([]);
 });
 
-test("finds a direction icon imported straight from hugeicons", () => {
-  const names = [
-    "PackageIcon",
-    "ArrowRight01Icon",
-    "ArrowUpRight01Icon",
-    "MoveLeftIcon",
-    "ArrowTurnBackwardIcon",
-    "ArrowDiagonalIcon",
-    "ChevronFirstIcon",
-    "ChevronLastIcon",
-    "SquareArrowVerticalIcon",
-    "MoveTopIcon",
-    "CircleFadingArrowUpIcon",
-    "ArrowAllDirectionIcon",
-    "CurvyLeftRightDirectionIcon",
-    "BowArrowIcon",
-    "PinOffIcon",
-    "DragDropVerticalIcon",
-    "ArrowExpandIcon",
-    "DirectionLeft01Icon",
+const importing = (modules: readonly string[]) =>
+  modules.map((module) => `import { Icon } from "${module}";`).join("\n");
+
+test("finds an icon imported from a barrel, a missing file or Hugeicons", async () => {
+  const wrong = [
+    "@/components/icons",
+    "@/components/icons/index",
+    "../icons",
+    "@/components/icons/no-such-icon",
+    "@hugeicons/react",
+    "@hugeicons/core-free-icons/StarIcon",
   ];
-  const source = names
-    .map((name) => `import ${name} from "@hugeicons/core-free-icons/${name}";`)
-    .join("\n");
-  expect(bypassesOf(source)).toEqual([
-    "ArrowRight01Icon",
-    "ArrowUpRight01Icon",
-    "MoveLeftIcon",
-    "ArrowDiagonalIcon",
-    "ChevronFirstIcon",
-    "ChevronLastIcon",
-    "SquareArrowVerticalIcon",
-    "MoveTopIcon",
-    "CircleFadingArrowUpIcon",
-    "ArrowAllDirectionIcon",
-    "CurvyLeftRightDirectionIcon",
-  ]);
+  const right = ["@/components/icons/star-icon", "../icons/star-icon", "@/lib/icons"];
+  expect(await wrongImportsOf("components/ui/x.tsx", importing([...wrong, ...right]))).toEqual(
+    wrong,
+  );
+});
+
+test("finds a direction icon imported straight from its file", () => {
+  const bypasses = [
+    "@/components/icons/chevron-right-icon",
+    "../icons/arrow-up-down-icon",
+    "@/components/icons/external-link-icon",
+    "@/components/icons/arrow-up-right-circle-icon",
+    "@/components/icons/arrow-down-from-line-icon",
+    "@/components/icons/arrow-big-left-line-icon",
+    "@/components/icons/arrow-corner-down-right-icon",
+    "@/components/icons/arrow-u-turn-left-icon",
+    "@/components/icons/arrows-vertical-icon",
+    "@/components/icons/arrows-diagonal-2-icon",
+    "@/components/icons/caret-down-icon",
+    "@/components/icons/chevron-first-icon",
+    "@/components/icons/chevrons-up-icon",
+  ];
+  const others = [
+    "@/components/icons/package-icon",
+    "@/components/icons/arrow-move-icon",
+    "@/components/icons/undo-icon",
+    "@/components/icons/bow-arrow-icon",
+    "@/components/icons/pin-off-icon",
+    "@/components/icons/grip-vertical-icon",
+    "@/components/icons/arrows-expand-vertical-icon",
+  ];
+  expect(bypassesOf("components/ui/x.tsx", importing([...bypasses, ...others]))).toEqual(bypasses);
 });

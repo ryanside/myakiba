@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { CalendarIcon } from "@/components/icons/calendar-icon";
+import { XIcon } from "@/components/icons/x-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { Count, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, NextIcon, PreviousIcon } from "@/lib/icons";
@@ -205,7 +204,7 @@ function Check({ checked, target }: { readonly checked: boolean; readonly target
       data-checked={checked || undefined}
       data-target={target}
     >
-      <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} />
+      <CheckIcon width={14} height={14} />
     </span>
   );
 }
@@ -238,7 +237,7 @@ function Hero({ s, compact }: { readonly s: S; readonly compact: boolean }) {
           data-target="edit"
           data-open={s.sheet || undefined}
         >
-          <HugeiconsIcon icon={Edit03Icon} size={16} strokeWidth={1.5} />
+          <PencilIcon width={16} height={16} />
           Edit
         </span>
       </div>
@@ -358,7 +357,7 @@ function DateValue({ s, field }: { readonly s: S; readonly field: DateField }) {
   const set = s.formDates > DATE_FILL_ORDER.indexOf(field);
   return (
     <span className="mk-order-lifecycle-date" data-empty={!set || undefined}>
-      <HugeiconsIcon icon={Calendar01Icon} size={16} strokeWidth={1.5} />
+      <CalendarIcon width={16} height={16} />
       <Roll variant="fade">{set ? DATES[field] : "Select date"}</Roll>
     </span>
   );
@@ -379,7 +378,7 @@ function PaymentDateLabel({ s }: { readonly s: S }) {
 function Section({ title }: { readonly title: string }) {
   return (
     <div className="mk-order-lifecycle-section">
-      <HugeiconsIcon icon={ExpandIcon} size={14} strokeWidth={2} />
+      <ExpandIcon width={14} height={14} />
       <span>{title}</span>
     </div>
   );
@@ -393,7 +392,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
         <span className="mk-order-lifecycle-sheet-title">Edit Order</span>
         {compact ? null : <span className="mk-order-lifecycle-sheet-desc">{ORDER.title}</span>}
         <span className="mk-order-lifecycle-close">
-          <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={2} />
+          <XIcon width={16} height={16} />
         </span>
       </div>
       <div className="mk-order-lifecycle-form">
@@ -402,7 +401,7 @@ function Sheet({ s, compact }: { readonly s: S; readonly compact: boolean }) {
           <Field label="Status" target="f-status">
             <span className="mk-order-lifecycle-select">
               <StatusText status={formStatus} />
-              <HugeiconsIcon icon={DisclosureIcon} size={16} strokeWidth={2} />
+              <DisclosureIcon width={16} height={16} />
             </span>
           </Field>
           <Field label="Shop">{ORDER.shop}</Field>
@@ -469,20 +468,20 @@ function Calendar({ s, field }: { readonly s: S; readonly field: Rect }) {
     >
       <div className="mk-order-lifecycle-cal-head">
         <span className="mk-order-lifecycle-cal-nav">
-          <HugeiconsIcon icon={PreviousIcon} size={16} strokeWidth={2} />
+          <PreviousIcon width={16} height={16} />
         </span>
         <span className="mk-order-lifecycle-cal-caption">
           <span>
             Jul
-            <HugeiconsIcon icon={DisclosureIcon} size={14} strokeWidth={2} />
+            <DisclosureIcon width={14} height={14} />
           </span>
           <span>
             2026
-            <HugeiconsIcon icon={DisclosureIcon} size={14} strokeWidth={2} />
+            <DisclosureIcon width={14} height={14} />
           </span>
         </span>
         <span className="mk-order-lifecycle-cal-nav">
-          <HugeiconsIcon icon={NextIcon} size={16} strokeWidth={2} />
+          <NextIcon width={16} height={16} />
         </span>
       </div>
       <div className="mk-order-lifecycle-cal-grid">

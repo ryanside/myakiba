@@ -1,0 +1,10 @@
+Icons
+
+The icons in apps/web/src/components/icons/, and the loading sign in
+apps/web/index.html, which is a copy of one of them, are from Lunicons
+(https://lunicons.app) and are used under the Lunicons license
+(https://lunicons.app/license). They are not covered by this project's
+GNU Affero General Public License.
+
+You may use them as part of this project and its forks. You may not reuse
+them anywhere else without a Lunicons license of your own.

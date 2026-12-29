@@ -2,8 +2,7 @@ import {
   wishlistReleaseStatusSchema,
   wishlistSearchSchema,
 } from "@myakiba/contracts/wishlist/schema";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { StarIcon } from "@/components/icons/star-icon";
 import { Link, createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import type * as z from "zod";
@@ -125,7 +124,7 @@ function RouteComponent(): React.JSX.Element {
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
             <EmptyMedia className={STATE_ICON_CLASS_NAME}>
-              <HugeiconsIcon icon={StarIcon} className="size-5" aria-hidden="true" />
+              <StarIcon className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{RELEASE_FILTERS[releaseStatus].emptyTitle}</EmptyTitle>
             <EmptyDescription>

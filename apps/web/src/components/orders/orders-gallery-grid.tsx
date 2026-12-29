@@ -1,5 +1,4 @@
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import {
@@ -153,9 +152,7 @@ function OrderGalleryTile({
         <ImageThumbnail
           images={order.images}
           title={order.title}
-          fallbackIcon={
-            <HugeiconsIcon icon={PackageIcon} className="size-10 text-muted-foreground/40" />
-          }
+          fallbackIcon={<PackageIcon className="size-10 text-muted-foreground/40" />}
           className={galleryLayout === "masonry" ? "size-full" : "absolute inset-0"}
           layout={galleryLayout === "masonry" ? "masonry" : "fixed"}
           decorative

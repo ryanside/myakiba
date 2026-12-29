@@ -1,6 +1,5 @@
 import { Fragment } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { CollectionItemControls } from "@/components/collection/collection-item-controls";
 import type { CollectionItemHandlers } from "@/components/collection/collection-item-controls";
 import { useCollectionPending } from "@/components/collection/collection-pending-context";
@@ -140,7 +139,7 @@ function CollectionCard({
           />
         ) : (
           <div className="flex size-full items-center justify-center">
-            <HugeiconsIcon icon={PackageIcon} className="size-8 text-muted-foreground/40" />
+            <PackageIcon className="size-8 text-muted-foreground/40" />
           </div>
         )}
       </MediaCardImage>

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import { StarIcon } from "@/components/icons/star-icon";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
@@ -44,7 +43,7 @@ export function CalendarFilters({
         ))}
       </ToggleGroup>
       <Toggle variant="pill" pressed={showsWishlist} onPressedChange={onChangeShowsWishlist}>
-        <HugeiconsIcon icon={StarIcon} strokeWidth={2} aria-hidden="true" />
+        <StarIcon aria-hidden="true" />
         Wishlist
       </Toggle>
     </div>

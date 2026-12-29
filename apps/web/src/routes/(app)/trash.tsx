@@ -1,5 +1,4 @@
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { TrashIcon } from "@/components/icons/trash-icon";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { InfiniteListStatus } from "@/components/lists/infinite-list-status";
@@ -107,7 +106,7 @@ function RouteComponent(): React.JSX.Element {
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
             <EmptyMedia className={STATE_ICON_CLASS_NAME}>
-              <HugeiconsIcon icon={Delete02Icon} className="size-5" aria-hidden="true" />
+              <TrashIcon className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>Trash is empty</EmptyTitle>
           </EmptyHeader>

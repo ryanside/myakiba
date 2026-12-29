@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   BUILD_LINK,
   PICK,
@@ -80,7 +79,7 @@ export function EmptyState() {
             className={buttonVariants()}
           >
             {link.label}
-            <HugeiconsIcon icon={ExternalIcon} data-icon="inline-end" aria-hidden="true" />
+            <ExternalIcon data-icon="inline-end" aria-hidden="true" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : null}

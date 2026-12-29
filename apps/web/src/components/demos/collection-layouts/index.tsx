@@ -1,14 +1,13 @@
 import type { CSSProperties, ReactNode } from "react";
-import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
-import FilterIcon from "@hugeicons/core-free-icons/FilterIcon";
-import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
-import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
-import LeftToRightListDashIcon from "@hugeicons/core-free-icons/LeftToRightListDashIcon";
-import Menu01Icon from "@hugeicons/core-free-icons/Menu01Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PlusIcon } from "@/components/icons/plus-icon";
+import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
+import { FilterIcon } from "@/components/icons/filter-icon";
+import { LayoutGridIcon } from "@/components/icons/layout-grid-icon";
+import { ImageIcon } from "@/components/icons/image-icon";
+import { ListIcon } from "@/components/icons/list-icon";
+import { MenuIcon } from "@/components/icons/menu-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
+import { SearchIcon } from "@/components/icons/search-icon";
 import { Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
 import { getCategoryColor } from "@/lib/category-colors";
@@ -111,24 +110,24 @@ async function script(a: Act<State>): Promise<void> {
 }
 
 const MODES = [
-  { mode: "compact", icon: LeftToRightListDashIcon },
-  { mode: "table", icon: Menu01Icon },
-  { mode: "grid", icon: GridViewIcon },
-  { mode: "gallery", icon: Image01Icon },
+  { mode: "compact", icon: ListIcon },
+  { mode: "table", icon: MenuIcon },
+  { mode: "grid", icon: LayoutGridIcon },
+  { mode: "gallery", icon: ImageIcon },
 ] as const;
 
 function ViewToggle({ gallery }: { readonly gallery: boolean }): ReactNode {
   return (
     <div className="mk-collection-layouts-toggle" data-value={gallery ? "gallery" : "compact"}>
       <span className="mk-collection-layouts-toggle-thumb" aria-hidden />
-      {MODES.map(({ mode, icon }) => (
+      {MODES.map(({ mode, icon: Icon }) => (
         <span
           key={mode}
           className="mk-collection-layouts-toggle-item"
           data-target={mode === "compact" || mode === "gallery" ? `view-${mode}` : undefined}
           data-on={(gallery ? mode === "gallery" : mode === "compact") || undefined}
         >
-          <HugeiconsIcon icon={icon} size={16} strokeWidth={2} />
+          <Icon width={16} height={16} />
         </span>
       ))}
     </div>
@@ -148,17 +147,17 @@ function Toolbar({
       {compact ? null : (
         <>
           <span className="mk-collection-layouts-search">
-            <HugeiconsIcon icon={Search01Icon} size={16} />
+            <SearchIcon width={16} height={16} />
             Search
           </span>
           <span className="mk-collection-layouts-button">
-            <HugeiconsIcon icon={FilterIcon} size={16} />
+            <FilterIcon width={16} height={16} />
           </span>
           <span className="mk-collection-layouts-button">
-            <HugeiconsIcon icon={UnsortedIcon} size={16} />
+            <UnsortedIcon width={16} height={16} />
           </span>
           <span className="mk-collection-layouts-button" data-gone={gallery || undefined}>
-            <HugeiconsIcon icon={DragDropVerticalIcon} size={16} />
+            <GripVerticalIcon width={16} height={16} />
           </span>
         </>
       )}
@@ -166,7 +165,7 @@ function Toolbar({
       <ViewToggle gallery={gallery} />
       {compact ? null : (
         <span className="mk-collection-layouts-add">
-          <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={2} />
+          <PlusIcon width={16} height={16} />
           Add
         </span>
       )}
@@ -209,7 +208,7 @@ function Rows({ compact }: { readonly compact: boolean }): ReactNode {
               <span className="mk-collection-layouts-cell">{item.shop}</span>
               <span className="mk-collection-layouts-cell">{item.collected}</span>
               <span className="mk-collection-layouts-more">
-                <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
+                <MoreHorizontalIcon width={16} height={16} />
               </span>
             </>
           )}

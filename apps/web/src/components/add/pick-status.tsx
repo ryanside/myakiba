@@ -1,5 +1,4 @@
-import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertTriangleIcon } from "@/components/icons/alert-triangle-icon";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { PickRow } from "@/data/picks";
@@ -22,7 +21,7 @@ export function PickStatus({
     <div className={cn(ROW_CONTENT, "flex flex-wrap items-center gap-x-3 gap-y-2")}>
       <div className={cn(THUMBNAIL, "flex items-center justify-center")} aria-hidden="true">
         {copy ? (
-          <HugeiconsIcon icon={Alert02Icon} className="size-4 text-warning-foreground" />
+          <AlertTriangleIcon className="size-4 text-warning-foreground" />
         ) : (
           <Spinner className="size-4 text-muted-foreground" />
         )}

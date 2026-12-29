@@ -1,13 +1,11 @@
-import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
-import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
-import Store01Icon from "@hugeicons/core-free-icons/Store01Icon";
-import UserIcon from "@hugeicons/core-free-icons/UserIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
+import { PlusIcon } from "@/components/icons/plus-icon";
+import { FolderIcon } from "@/components/icons/folder-icon";
+import { LibraryIcon } from "@/components/icons/library-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
+import { SearchIcon } from "@/components/icons/search-icon";
+import { StoreIcon } from "@/components/icons/store-icon";
+import { UserIcon } from "@/components/icons/user-icon";
 import { useRead } from "@/data/client";
 import { searches } from "@/data/resources/search";
 import { vocabulary } from "@/data/resources/vocabulary";
@@ -44,6 +42,7 @@ import {
 import type { SettingId } from "@/components/settings/settings-registry";
 import { shownMessageOf } from "@/data/api";
 import { NavigateIcon } from "@/lib/icons";
+import type { IconComponent } from "@/lib/icons";
 import { isTypingTarget } from "@/lib/keyboard";
 import { getStatusVariant } from "@/lib/orders";
 import { findShops } from "@/lib/vocabulary-suggestions";
@@ -56,7 +55,7 @@ type CommandPage = {
   readonly title: string;
   readonly subtitle: string;
   readonly to: AppNavigationTarget | "/add";
-  readonly icon: IconSvgElement;
+  readonly icon: IconComponent;
   readonly keywords: readonly string[];
 };
 
@@ -68,7 +67,7 @@ const ADD_PAGE: CommandPage = {
   title: "Add items",
   subtitle: "Open the Add page to review your picks or search myakiba",
   to: "/add",
-  icon: Add01Icon,
+  icon: PlusIcon,
   keywords: [
     "add",
     "pick",
@@ -110,10 +109,10 @@ function hasWords({ title, keywords }: CommandPage, query: string): boolean {
   );
 }
 
-function CommandLeadIcon({ icon }: { readonly icon: IconSvgElement }): React.JSX.Element {
+function CommandLeadIcon({ icon: Icon }: { readonly icon: IconComponent }): React.JSX.Element {
   return (
     <div className="flex size-8 shrink-0 items-center justify-center rounded-md">
-      <HugeiconsIcon icon={icon} className="size-4 text-muted-foreground" />
+      <Icon className="size-4 text-muted-foreground" />
     </div>
   );
 }
@@ -150,7 +149,7 @@ function LoadingCommandItem({ label }: { readonly label: string }): React.JSX.El
   return (
     <CommandItem value={label} disabled className="gap-3 py-2">
       <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-        <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin text-muted-foreground" />
+        <Loader3Icon className="size-4 animate-spin text-muted-foreground" />
       </div>
       <div className="text-sm text-muted-foreground">{label}</div>
     </CommandItem>
@@ -327,7 +326,7 @@ export function AppCommand(): React.JSX.Element {
         className="size-7"
         onClick={() => setOpen(true)}
       >
-        <HugeiconsIcon icon={SearchIcon} className="cn-rtl-flip" />
+        <SearchIcon className="cn-rtl-flip" />
         <span className="sr-only">Search</span>
       </Button>
 
@@ -368,7 +367,7 @@ export function AppCommand(): React.JSX.Element {
                     key={list.listId}
                     value={`list-${list.listId}`}
                     title={list.listTitle}
-                    leading={<CommandLeadIcon icon={Folder01Icon} />}
+                    leading={<CommandLeadIcon icon={FolderIcon} />}
                     onSelect={() => handleListOpen(list.listId)}
                   />
                 ))}
@@ -395,7 +394,7 @@ export function AppCommand(): React.JSX.Element {
                       <ImageThumbnail
                         images={order.itemImages}
                         title={order.orderTitle}
-                        fallbackIcon={<HugeiconsIcon icon={PackageIcon} className="size-4" />}
+                        fallbackIcon={<PackageIcon className="size-4" />}
                         className="size-8 shrink-0 rounded-md"
                         showRemainingCount
                       />
@@ -429,7 +428,7 @@ export function AppCommand(): React.JSX.Element {
                       <ImageThumbnail
                         images={item.image ? [item.image] : []}
                         title={item.title}
-                        fallbackIcon={<HugeiconsIcon icon={LibraryIcon} className="size-4" />}
+                        fallbackIcon={<LibraryIcon className="size-4" />}
                         className="size-8 shrink-0 rounded-md"
                       />
                     }
@@ -472,7 +471,7 @@ export function AppCommand(): React.JSX.Element {
                     value={`shop-${shop.name}`}
                     title={shop.name}
                     subtitle={`${shop.count} in ${shop.page === "orders" ? "Orders" : "Collection"}`}
-                    leading={<CommandLeadIcon icon={Store01Icon} />}
+                    leading={<CommandLeadIcon icon={StoreIcon} />}
                     onSelect={() => handleShopOpen(shop)}
                   />
                 ))}

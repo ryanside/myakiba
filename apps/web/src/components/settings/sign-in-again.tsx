@@ -1,5 +1,4 @@
-import SquareLockPasswordIcon from "@hugeicons/core-free-icons/SquareLockPasswordIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { LockPasswordIcon } from "@/components/icons/lock-password-icon";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -54,7 +53,7 @@ export function FreshSignInNotice({
           data-slot="fresh-sign-in-icon"
           className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted"
         >
-          <HugeiconsIcon icon={SquareLockPasswordIcon} className="size-4" aria-hidden="true" />
+          <LockPasswordIcon className="size-4" aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="text-balance text-sm font-medium">{title}</p>

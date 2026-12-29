@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
 import { dragColumn } from "@/components/data-table/drag-column";
 import { selectColumn } from "@/components/data-table/select-column";
@@ -10,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { InlineShopCell } from "@/components/vocabulary-fields";
 import { EmptyValue } from "@/components/cells/empty-value";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
-import { cn } from "@/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CollectionItemActions } from "./collection-item-controls";
 import type { CollectionItemHandlers } from "./collection-item-controls";
@@ -52,17 +50,14 @@ function CollectionActionsCell({
             disabled={isPending}
             className="text-muted-foreground"
           >
-            <HugeiconsIcon icon={Edit03Icon} />
+            <PencilIcon />
             <span className="sr-only">Edit item</span>
           </Button>
         }
         menuTrigger={
           <Button variant="ghost" size="icon-sm" disabled={isPending}>
             <span className="sr-only">Open menu</span>
-            <HugeiconsIcon
-              icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-              className={cn(isPending && "animate-spin")}
-            />
+            {isPending ? <Loader3Icon className="animate-spin" /> : <MoreHorizontalIcon />}
           </Button>
         }
       />

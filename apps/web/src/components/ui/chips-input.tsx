@@ -1,5 +1,4 @@
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
 import { useId, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { Badge } from "@/components/reui/badge";
@@ -90,7 +89,7 @@ export function ChipsInput({
                     onValuesChange(values.filter((_, other) => other !== index));
                   }}
                 >
-                  <HugeiconsIcon icon={Cancel01Icon} aria-hidden="true" />
+                  <XIcon aria-hidden="true" />
                 </Button>
               </Badge>
             </li>

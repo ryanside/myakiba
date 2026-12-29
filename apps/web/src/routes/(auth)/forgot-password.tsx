@@ -1,5 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
+import { MailIcon } from "@/components/icons/mail-icon";
 import { createFileRoute } from "@tanstack/react-router";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
@@ -75,10 +74,7 @@ function RouteComponent() {
           <AuthHeading title="Check your email" />
           <div className="text-center space-y-4">
             <div className="mx-auto size-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-              <HugeiconsIcon
-                icon={Mail01Icon}
-                className="size-6 text-green-600 dark:text-green-400"
-              />
+              <MailIcon className="size-6 text-green-600 dark:text-green-400" />
             </div>
             <p className="text-muted-foreground">
               We&apos;ve sent a password reset link to <br />

@@ -1,6 +1,5 @@
-import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { ImageIcon } from "@/components/icons/image-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import type { NavigateOptions } from "@tanstack/react-router";
 import { createElement } from "react";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
@@ -160,8 +159,7 @@ export function showCommitToast(
         showRemainingCount: true,
         className:
           "size-12 shrink-0 rounded-inner outline-1 -outline-offset-1 outline-black/10 [--inset:calc(--spacing(3)+1px)] [--radius-outer:var(--radius-2xl)] dark:outline-white/10",
-        fallbackIcon: createElement(HugeiconsIcon, {
-          icon: outcome.ownership.kind === "order" ? PackageIcon : Image01Icon,
+        fallbackIcon: createElement(outcome.ownership.kind === "order" ? PackageIcon : ImageIcon, {
           className: "size-5 text-muted-foreground",
           "aria-hidden": true,
         }),

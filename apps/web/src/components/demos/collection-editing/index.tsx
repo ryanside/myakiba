@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
-import PinOffIcon from "@hugeicons/core-free-icons/PinOffIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
+import { PinOffIcon } from "@/components/icons/pin-off-icon";
 import { Menu, Popover, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Rect } from "@/components/stageshow/kit";
 import {
@@ -420,11 +419,9 @@ function HeadCell({
         data-open={(column === "item" && s.menu) || undefined}
       >
         {HEADS[column]}
-        {column === "order" ? null : (
-          <HugeiconsIcon icon={UnsortedIcon} size={13} strokeWidth={2} />
-        )}
+        {column === "order" ? null : <UnsortedIcon width={13} height={13} />}
       </span>
-      {place.pinned ? <HugeiconsIcon icon={PinOffIcon} size={14} strokeWidth={2} /> : null}
+      {place.pinned ? <PinOffIcon width={14} height={14} /> : null}
       {column === "item" ? (
         <span
           className={cls("resize")}
@@ -444,7 +441,7 @@ const MENU = [
   { key: "pin-right", label: "Pin to right", icon: PinRightIcon },
   { key: "move-left", label: "Move to Left", icon: MoveLeftIcon },
   { key: "move-right", label: "Move to Right", icon: MoveRightIcon },
-  { key: "columns", label: "Columns", icon: DragDropVerticalIcon },
+  { key: "columns", label: "Columns", icon: GripVerticalIcon },
 ] as const;
 
 function ColumnMenu({ s, head }: { readonly s: S; readonly head: Rect }): ReactNode {
@@ -458,12 +455,12 @@ function ColumnMenu({ s, head }: { readonly s: S; readonly head: Rect }): ReactN
       <Menu
         className={cls("menu")}
         targets={MENU.map(({ key }) => `menu-${key}`)}
-        items={MENU.map(({ key, label, icon }) => (
+        items={MENU.map(({ key, label, icon: Icon }) => (
           <span key={key} className={cls("menu-item")}>
-            <HugeiconsIcon icon={icon} size={14} strokeWidth={2} />
+            <Icon width={14} height={14} />
             <span>{label}</span>
             {key === "columns" ? (
-              <HugeiconsIcon icon={ExpandIcon} size={14} strokeWidth={2} className={cls("sub")} />
+              <ExpandIcon width={14} height={14} className={cls("sub")} />
             ) : null}
           </span>
         ))}

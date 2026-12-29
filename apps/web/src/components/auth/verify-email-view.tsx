@@ -1,5 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
+import { MailIcon } from "@/components/icons/mail-icon";
 import { BackLink } from "@/components/ui/back-link";
 import { AuthHeading } from "@/components/auth/auth-heading";
 
@@ -15,7 +14,7 @@ export function VerifyEmailView({ email, redirectTo }: VerifyEmailViewProps) {
 
       <div className="text-center space-y-4">
         <div className="mx-auto size-12 bg-primary/10 rounded-full flex items-center justify-center">
-          <HugeiconsIcon icon={Mail01Icon} className="size-6 text-primary" />
+          <MailIcon className="size-6 text-primary" />
         </div>
         {email ? (
           <p className="text-muted-foreground">

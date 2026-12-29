@@ -1,9 +1,8 @@
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
-import PaintBucketIcon from "@hugeicons/core-free-icons/PaintBucketIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { ArrowMoveIcon } from "@/components/icons/arrow-move-icon";
+import { PaintPotIcon } from "@/components/icons/paint-pot-icon";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionItemHandlers } from "@/components/collection/collection-item-controls";
 import { SavedFillMenu } from "@/components/fill/saved-fill-menu";
@@ -81,7 +80,7 @@ export function CollectionActionBar({
               }
               variant="default"
             >
-              <HugeiconsIcon icon={MoveIcon} />
+              <ArrowMoveIcon />
               <span>
                 {isAddingCollectionItemsToOrder || isCreatingCollectionOrder
                   ? "Assigning..."
@@ -107,7 +106,7 @@ export function CollectionActionBar({
           currency={currency}
           trigger={
             <ActionBarItem disabled={isFillingCollectionItems} variant="default">
-              <HugeiconsIcon icon={PaintBucketIcon} />
+              <PaintPotIcon />
               <span>Fill</span>
             </ActionBarItem>
           }
@@ -126,7 +125,7 @@ export function CollectionActionBar({
               disabled={listCap !== ""}
               variant="default"
             >
-              <HugeiconsIcon icon={FolderAddIcon} />
+              <FolderPlusIcon />
               <span className={cn(listCap === "" && "hidden md:block")}>
                 Add Items to List{listCap}
               </span>
@@ -138,13 +137,13 @@ export function CollectionActionBar({
           onClick={() => onDeleteCollectionItems(selectedItems.collectionIds)}
           variant="destructive"
         >
-          <HugeiconsIcon icon={Delete01Icon} />
+          <TrashIcon />
           <span>{isDeletingCollectionItems ? "Deleting..." : `Delete${writeCap}`}</span>
         </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">
-        <HugeiconsIcon icon={Cancel01Icon} />
+        <XIcon />
       </ActionBarClose>
     </ActionBar>
   );
