@@ -57,3 +57,15 @@ test("a stylesheet that does not come fails the wait, and the next one asks for 
   await Bun.sleep(5);
   expect(sheets()).toEqual(["data-app", "data-page"]);
 });
+
+test("a stylesheet that fails does not end the wait for another still on its way", async () => {
+  document.body.innerHTML = `
+    <link rel="stylesheet" disabled data-late>
+    <link rel="stylesheet" disabled data-app>`;
+  const waiting = Promise.resolve(appStyles()).catch(() => {});
+  answer("error");
+  expect(await settled(waiting)).toBe(false);
+
+  document.querySelector("link[data-late]")?.dispatchEvent(new Event("load"));
+  expect(await settled(waiting)).toBe(true);
+});
