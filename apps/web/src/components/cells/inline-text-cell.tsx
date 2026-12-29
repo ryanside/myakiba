@@ -23,9 +23,9 @@ interface InlineTextCellProps {
   onTyping?: (text: string | null) => void;
 }
 
-const FIT = "-ms-1.5 me-0 max-w-[calc(100%+0.375rem)] px-1.5";
-const FIT_PREVIEW = `${FIT} w-fit`;
-const FIT_INPUT = `${FIT} field-sizing-content w-auto min-w-40`;
+const FIT = "-ms-1.5 me-0 max-w-[calc(100%+0.375rem)]";
+const FIT_PREVIEW = `${FIT} w-fit px-[calc(--spacing(1.5)-1px)]`;
+const FIT_INPUT = `${FIT} field-sizing-content w-auto min-w-40 px-1.5`;
 
 const TITLE =
   "display h-10 text-2xl leading-tight font-medium md:text-2xl md:pointer-fine:text-2xl";

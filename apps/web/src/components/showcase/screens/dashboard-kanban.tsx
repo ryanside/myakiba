@@ -168,7 +168,7 @@ function DateRows({ paid, dates }: { readonly paid: boolean; readonly dates: Ord
         const date = dates[field];
         return (
           <div key={field}>
-            <span className="inline-flex h-auto w-full shrink-0 items-center justify-between gap-2 rounded border border-transparent px-1.5 py-1 text-left text-sm font-normal whitespace-nowrap text-foreground">
+            <span className="inline-flex h-auto w-full shrink-0 items-center justify-between gap-2 rounded border border-transparent px-[calc(--spacing(1.5)-1px)] py-1 text-left text-sm font-normal whitespace-nowrap text-foreground">
               <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
               <span
                 className={cn(
