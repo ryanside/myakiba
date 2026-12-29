@@ -206,7 +206,8 @@ function OrderBarsChart({
           tickMargin={10}
           axisLine={{ stroke: "var(--border)" }}
           tickFormatter={(value: string) => value.slice(0, 3)}
-          interval={0}
+          interval="equidistantPreserveStart"
+          minTickGap={1}
           tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
           allowDataOverflow={true}
         />
