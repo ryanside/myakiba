@@ -1,5 +1,4 @@
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { DATE_FORMATS } from "@myakiba/contracts/shared/constants";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { parseLocalDateOnly } from "@myakiba/utils/date-only";
@@ -146,11 +145,7 @@ function FormatPreview({ currency, dateFormat }: Formats) {
       >
         <div className="flex items-center gap-2.5">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-inner border border-border">
-            <HugeiconsIcon
-              icon={PackageIcon}
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
+            <PackageIcon className="size-4 text-muted-foreground" aria-hidden="true" />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="truncate text-sm leading-tight font-medium">Example preorder</span>

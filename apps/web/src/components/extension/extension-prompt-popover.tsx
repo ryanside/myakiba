@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
-import Clock02Icon from "@hugeicons/core-free-icons/Clock02Icon";
+import { AlertTriangleIcon } from "@/components/icons/alert-triangle-icon";
+import { ClockIcon } from "@/components/icons/clock-icon";
 import { ExtensionPromptNotice } from "@/components/extension/extension-prompt-notice";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -16,6 +15,7 @@ export function ExtensionPromptPopover() {
 function PromptPopover({ prompt }: { readonly prompt: ExtensionPrompt }) {
   const [open, setOpen] = useState(false);
   const [closedOnPrompt, setClosedOnPrompt] = useState<ExtensionPrompt | null>(null);
+  const PromptIcon = prompt.kind === "needs_user" ? AlertTriangleIcon : ClockIcon;
   const opensForPrompt = prompt.kind === "needs_user" && prompt !== closedOnPrompt;
 
   const handleOpenChange = (next: boolean) => {
@@ -28,10 +28,7 @@ function PromptPopover({ prompt }: { readonly prompt: ExtensionPrompt }) {
       <PopoverTrigger
         render={
           <Button size="sm" variant="outline" className="mx-2 text-xs text-muted-foreground">
-            <HugeiconsIcon
-              icon={prompt.kind === "needs_user" ? Alert02Icon : Clock02Icon}
-              data-icon="inline-start"
-            />
+            <PromptIcon data-icon="inline-start" />
             Item refresh
           </Button>
         }

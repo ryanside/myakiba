@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { Row } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,10 +20,7 @@ export function RowExpandButton<TData>({ row }: { readonly row: Row<TData> }): R
       aria-label={isExpanded ? "Collapse row" : "Expand row"}
       aria-expanded={isExpanded}
     >
-      <HugeiconsIcon
-        icon={ExpandIcon}
-        className={cn("text-muted-foreground move-motion", isExpanded && "rotate-90")}
-      />
+      <ExpandIcon className={cn("text-muted-foreground move-motion", isExpanded && "rotate-90")} />
     </Button>
   );
 }

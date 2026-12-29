@@ -1,6 +1,5 @@
 import { Slider } from "@/components/ui/slider";
-import { HugeiconsIcon } from "@hugeicons/react";
-import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
+import { LayoutGridIcon } from "@/components/icons/layout-grid-icon";
 
 interface GridSizeSliderProps {
   readonly value: number;
@@ -10,7 +9,7 @@ interface GridSizeSliderProps {
 export function GridSizeSlider({ value, onValueChange }: GridSizeSliderProps): React.JSX.Element {
   return (
     <div className="flex w-full max-w-48 items-center justify-center gap-1.5">
-      <HugeiconsIcon icon={GridViewIcon} className="size-3 shrink-0 text-muted-foreground" />
+      <LayoutGridIcon className="size-3 shrink-0 text-muted-foreground" />
       <Slider
         aria-label="Grid size"
         value={[value]}
@@ -21,7 +20,7 @@ export function GridSizeSlider({ value, onValueChange }: GridSizeSliderProps): R
         max={300}
         step={10}
       />
-      <HugeiconsIcon icon={GridViewIcon} className="size-4 shrink-0 text-muted-foreground" />
+      <LayoutGridIcon className="size-4 shrink-0 text-muted-foreground" />
     </div>
   );
 }

@@ -1,5 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import { TrashIcon } from "@/components/icons/trash-icon";
 import { authClient, endSession } from "@/lib/auth-client";
 import { toast } from "@/components/ui/toast";
 import { useForm } from "@tanstack/react-form";
@@ -87,7 +86,7 @@ export function DeleteAccount() {
           disabled={isTriggerDisabled}
           render={
             <Button variant="destructive" disabled={isTriggerDisabled}>
-              <HugeiconsIcon icon={Delete02Icon} data-icon="inline-start" />
+              <TrashIcon data-icon="inline-start" />
               Delete Account
             </Button>
           }

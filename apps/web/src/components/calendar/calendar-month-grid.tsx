@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { useToday } from "@/hooks/use-today";
 import { useMemo } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import { StarIcon } from "@/components/icons/star-icon";
 import { cn } from "@/lib/utils";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { calendarReleases, NO_WISHLIST_RELEASES } from "./calendar-releases";
@@ -218,12 +217,7 @@ function CalendarDayThumbStack({
             />
             {thumb.wishlisted && (
               <span className="absolute bottom-0.5 left-0.5 rounded-full bg-background p-px">
-                <HugeiconsIcon
-                  icon={StarIcon}
-                  fill="currentColor"
-                  className="size-2.5 text-yellow-400"
-                  aria-hidden="true"
-                />
+                <StarIcon className="size-2.5 text-yellow-400" aria-hidden="true" />
               </span>
             )}
           </div>

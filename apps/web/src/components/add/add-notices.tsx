@@ -1,5 +1,4 @@
-import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertTriangleIcon } from "@/components/icons/alert-triangle-icon";
 import { mfcItemUrl } from "@myakiba/contracts/add/constants";
 import type { ReactNode } from "react";
 import { formatCount } from "@/lib/list-text";
@@ -102,8 +101,7 @@ function ErrorNotice({
 }) {
   return (
     <Alert variant={variant}>
-      <HugeiconsIcon
-        icon={Alert02Icon}
+      <AlertTriangleIcon
         className={cn(variant === "default" && "text-warning-foreground")}
         aria-hidden="true"
       />
@@ -116,7 +114,7 @@ function ErrorNotice({
 function MfcHint({ mfcItemId }: { readonly mfcItemId: number }) {
   return (
     <Alert role="note" className="color-motion hover:bg-muted">
-      <HugeiconsIcon icon={ExternalIcon} className="text-muted-foreground" aria-hidden="true" />
+      <ExternalIcon className="text-muted-foreground" aria-hidden="true" />
       <AlertDescription className="text-foreground [&_a]:no-underline">
         <a
           href={mfcItemUrl(mfcItemId)}

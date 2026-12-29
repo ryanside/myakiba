@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { ComponentProps } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
-import ViewOffSlashIcon from "@hugeicons/core-free-icons/ViewOffSlashIcon";
+import { EyeIcon } from "@/components/icons/eye-icon";
+import { EyeOffIcon } from "@/components/icons/eye-off-icon";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
 
@@ -20,7 +19,7 @@ export function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
           onClick={() => setVisible((current) => !current)}
           className="text-muted-foreground"
         >
-          <HugeiconsIcon icon={visible ? ViewOffSlashIcon : ViewIcon} className="size-4" />
+          {visible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
         </Button>
       </InputGroupAddon>
     </InputGroup>

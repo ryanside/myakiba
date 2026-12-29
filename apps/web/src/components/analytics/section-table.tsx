@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import { ICON_SWAP } from "@/lib/motion";
 import {
@@ -179,7 +178,7 @@ function SortableHeader({
   readonly title: string;
 }): ReactNode {
   const sorted = column.getIsSorted();
-  const { icon, nextDirection } = getSortPresentation(sorted);
+  const { icon: SortIcon, nextDirection } = getSortPresentation(sorted);
 
   return (
     <button
@@ -191,7 +190,7 @@ function SortableHeader({
       <span>{title}</span>
       <AnimatePresence initial={false} mode="popLayout">
         <m.span key={sorted || "none"} {...ICON_SWAP} className="inline-flex">
-          <HugeiconsIcon icon={icon} strokeWidth={2} className="size-3.5" />
+          <SortIcon className="size-3.5" />
         </m.span>
       </AnimatePresence>
     </button>

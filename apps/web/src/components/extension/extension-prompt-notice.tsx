@@ -1,11 +1,9 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
-import Clock02Icon from "@hugeicons/core-free-icons/Clock02Icon";
+import { AlertTriangleIcon } from "@/components/icons/alert-triangle-icon";
+import { ClockIcon } from "@/components/icons/clock-icon";
 import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useExtensionPrompt } from "@/lib/extension-prompt";
 import type { ExtensionPrompt } from "@/lib/extension-prompt";
-import { cn } from "@/lib/utils";
 
 function describe(prompt: ExtensionPrompt) {
   switch (prompt.kind) {
@@ -40,10 +38,11 @@ export function ExtensionPromptNotice() {
 
   return (
     <Alert role="status">
-      <HugeiconsIcon
-        icon={prompt.kind === "needs_user" ? Alert02Icon : Clock02Icon}
-        className={cn(prompt.kind === "needs_user" && "text-warning-foreground")}
-      />
+      {prompt.kind === "needs_user" ? (
+        <AlertTriangleIcon className="text-warning-foreground" />
+      ) : (
+        <ClockIcon />
+      )}
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>{detail}</AlertDescription>
     </Alert>

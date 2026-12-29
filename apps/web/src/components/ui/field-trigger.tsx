@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -13,7 +12,7 @@ function FieldTrigger({ className, children, ...props }: ComponentProps<typeof B
       {...props}
     >
       {children}
-      <HugeiconsIcon icon={DisclosureIcon} data-icon="inline-end" />
+      <DisclosureIcon data-icon="inline-end" />
     </Button>
   );
 }

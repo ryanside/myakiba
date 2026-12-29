@@ -1,10 +1,9 @@
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import GitMergeIcon from "@hugeicons/core-free-icons/GitMergeIcon";
-import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
-import PaintBucketIcon from "@hugeicons/core-free-icons/PaintBucketIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { BranchMergeIcon } from "@/components/icons/branch-merge-icon";
+import { ArrowMoveIcon } from "@/components/icons/arrow-move-icon";
+import { PaintPotIcon } from "@/components/icons/paint-pot-icon";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
@@ -108,7 +107,7 @@ export function OrdersActionBar({
               disabled={selectedOrderIds.size < 2 || writeCap !== "" || isMerging}
               variant="default"
             >
-              <HugeiconsIcon icon={GitMergeIcon} />
+              <BranchMergeIcon />
               <span className={cn(writeCap === "" && "hidden md:block")}>
                 {isMerging ? "Merging..." : `Merge${writeCap}`}
               </span>
@@ -127,7 +126,7 @@ export function OrdersActionBar({
               disabled={selectedItemCount === 0 || isMovingItems || isSplitting}
               variant="default"
             >
-              <HugeiconsIcon icon={MoveIcon} />
+              <ArrowMoveIcon />
               <span className="hidden md:block">
                 {isMovingItems || isSplitting ? "Moving..." : "Move Item"}
               </span>
@@ -150,7 +149,7 @@ export function OrdersActionBar({
               disabled={(selectedOrderIds.size === 0 && selectedItemCount === 0) || isFilling}
               variant="default"
             >
-              <HugeiconsIcon icon={PaintBucketIcon} />
+              <PaintPotIcon />
               <span>Fill</span>
             </ActionBarItem>
           }
@@ -169,7 +168,7 @@ export function OrdersActionBar({
               disabled={selectedOrderIds.size === 0 || listCap !== ""}
               variant="default"
             >
-              <HugeiconsIcon icon={FolderAddIcon} />
+              <FolderPlusIcon />
               <span className={cn(listCap === "" && "hidden md:block")}>
                 Add Orders to List{listCap}
               </span>
@@ -181,7 +180,7 @@ export function OrdersActionBar({
           onClick={() => onDeleteOrders(selectedOrderIds)}
           variant="destructive"
         >
-          <HugeiconsIcon icon={Delete01Icon} />
+          <TrashIcon />
           <span>{isDeletingOrders ? "Deleting Orders" : `Delete Orders${writeCap}`}</span>
         </ActionBarItem>
         <ActionBarItem
@@ -189,13 +188,13 @@ export function OrdersActionBar({
           onClick={() => onDeleteItems(selectedItems.collectionIds)}
           variant="destructive"
         >
-          <HugeiconsIcon icon={Delete01Icon} />
+          <TrashIcon />
           <span>{isDeletingItems ? "Removing Items" : "Remove Items"}</span>
         </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">
-        <HugeiconsIcon icon={Cancel01Icon} />
+        <XIcon />
       </ActionBarClose>
     </ActionBar>
   );

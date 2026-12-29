@@ -1,11 +1,11 @@
-import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon";
-import LayoutGridIcon from "@hugeicons/core-free-icons/LayoutGridIcon";
-import PaintBoardIcon from "@hugeicons/core-free-icons/PaintBoardIcon";
-import PreferenceHorizontalIcon from "@hugeicons/core-free-icons/PreferenceHorizontalIcon";
-import SquareLockPasswordIcon from "@hugeicons/core-free-icons/SquareLockPasswordIcon";
-import Store01Icon from "@hugeicons/core-free-icons/Store01Icon";
-import UserIcon from "@hugeicons/core-free-icons/UserIcon";
-import type { IconSvgElement } from "@hugeicons/react";
+import { InfoIcon } from "@/components/icons/info-icon";
+import { LayoutGrid2Icon } from "@/components/icons/layout-grid-2-icon";
+import { PaletteIcon } from "@/components/icons/palette-icon";
+import { SlidersIcon } from "@/components/icons/sliders-icon";
+import { LockPasswordIcon } from "@/components/icons/lock-password-icon";
+import { StoreIcon } from "@/components/icons/store-icon";
+import { UserIcon } from "@/components/icons/user-icon";
+import type { IconComponent } from "@/lib/icons";
 
 export const SETTINGS_NAV_GROUPS = [
   { label: "General", sections: ["preferences", "appearance", "layout", "shops"] },
@@ -25,30 +25,30 @@ export const SETTINGS_SECTION_IDS: readonly SettingsSectionId[] = SETTINGS_NAV_G
 type SettingsSection = {
   readonly label: string;
   readonly description: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconComponent;
 };
 
 export const SETTINGS_SECTIONS = {
   preferences: {
     label: "Preferences",
     description: "The currency and date format myakiba shows everywhere.",
-    icon: PreferenceHorizontalIcon,
+    icon: SlidersIcon,
   },
   appearance: {
     label: "Appearance",
     description: "Theme, page backgrounds and motion on this device.",
-    icon: PaintBoardIcon,
+    icon: PaletteIcon,
   },
   layout: {
     label: "Layout",
     description: "How your pages open and how their tables are arranged on this device.",
-    icon: LayoutGridIcon,
+    icon: LayoutGrid2Icon,
   },
   shops: {
     label: "Shops",
     description:
       "The shops on your Orders and Collection Items, and spellings of one shop to merge.",
-    icon: Store01Icon,
+    icon: StoreIcon,
   },
   profile: {
     label: "Profile",
@@ -58,12 +58,12 @@ export const SETTINGS_SECTIONS = {
   account: {
     label: "Account",
     description: "Your email, how you sign in, and the devices signed in to your account.",
-    icon: SquareLockPasswordIcon,
+    icon: LockPasswordIcon,
   },
   about: {
     label: "About",
     description: "The version you are using, what changed, and where to find help.",
-    icon: InformationCircleIcon,
+    icon: InfoIcon,
   },
 } as const satisfies Record<SettingsSectionId, SettingsSection>;
 

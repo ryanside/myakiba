@@ -1,7 +1,6 @@
 import type { InferOk } from "better-result";
 import { useId, useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { listInputSchema } from "@myakiba/contracts/lists/schema";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
 import { useForm } from "@tanstack/react-form";
@@ -216,7 +215,7 @@ function ListOptionRow({
               list.memberCount > 0 ? "after:-bottom-0.5" : "after:-bottom-1.5",
             )}
           >
-            <HugeiconsIcon icon={ExternalIcon} className="size-3" aria-hidden="true" />
+            <ExternalIcon className="size-3" aria-hidden="true" />
           </RecordLink>
         </div>
         {list.memberCount > 0 ? (

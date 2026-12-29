@@ -1,5 +1,4 @@
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PackageIcon } from "@/components/icons/package-icon";
 import type { ItemDatabaseItem } from "@myakiba/contracts/search/schema";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { ComponentProps } from "react";
@@ -57,9 +56,7 @@ export function ReleaseItemTile({
         <ImageThumbnail
           images={item.image ? [item.image] : []}
           title={item.title}
-          fallbackIcon={
-            <HugeiconsIcon icon={PackageIcon} className="size-8 text-muted-foreground/40" />
-          }
+          fallbackIcon={<PackageIcon className="size-8 text-muted-foreground/40" />}
           className="size-full"
           decorative
           loading="lazy"

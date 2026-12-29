@@ -1,6 +1,5 @@
-import GitMergeIcon from "@hugeicons/core-free-icons/GitMergeIcon";
-import Store01Icon from "@hugeicons/core-free-icons/Store01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { BranchMergeIcon } from "@/components/icons/branch-merge-icon";
+import { StoreIcon } from "@/components/icons/store-icon";
 import type { ShopTerm } from "@myakiba/contracts/vocabulary/schema";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { Fragment, useId, useState } from "react";
@@ -112,7 +111,7 @@ export function Shops() {
       <Empty className="border border-dashed">
         <EmptyHeader>
           <EmptyMedia>
-            <HugeiconsIcon icon={Store01Icon} />
+            <StoreIcon />
           </EmptyMedia>
           <EmptyTitle>No shops yet</EmptyTitle>
           <EmptyDescription>
@@ -205,7 +204,7 @@ function MergeGroup({ spellings }: { readonly spellings: readonly ShopTerm[] }) 
             title={`Merge into “${savedName}”`}
             className="max-w-full min-w-0 shrink self-start sm:max-w-1/2 sm:self-auto"
           >
-            <HugeiconsIcon icon={GitMergeIcon} data-icon="inline-start" />
+            <BranchMergeIcon data-icon="inline-start" />
             <span className="truncate">
               Merge into <QuotedShop shop={savedName} />
             </span>
@@ -223,7 +222,7 @@ function MergeGroup({ spellings }: { readonly spellings: readonly ShopTerm[] }) 
         }
         confirmLabel="Merge"
         variant="default"
-        icon={GitMergeIcon}
+        icon={BranchMergeIcon}
         onConfirm={() => rename.run({ from, to: savedName })}
       />
     </div>

@@ -20,10 +20,9 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
-import PinOffIcon from "@hugeicons/core-free-icons/PinOffIcon";
+import { CheckIcon } from "@/components/icons/check-icon";
+import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
+import { PinOffIcon } from "@/components/icons/pin-off-icon";
 import {
   MoveLeftIcon,
   MoveRightIcon,
@@ -73,6 +72,7 @@ function DataGridColumnHeaderInner<TData, TValue>({
   const headerButtonClassName =
     "text-secondary-foreground/80 hover:bg-secondary data-open:bg-secondary hover:text-foreground data-open:text-foreground -ms-2 gap-1.5 px-[calc(--spacing(2)-1px)] text-sm font-normal rounded-lg focus-visible:ring-inset has-data-[icon=inline-end]:pr-[calc(--spacing(2)-1px)]";
 
+  const SortIcon = isSorted ? SORT_ICONS[isSorted] : UnsortedIcon;
   const sortIcon = canSort ? (
     <AnimatePresence initial={false} mode="popLayout">
       <motion.span
@@ -81,11 +81,7 @@ function DataGridColumnHeaderInner<TData, TValue>({
         data-icon="inline-end"
         className={cn("inline-flex", !isSorted && "mt-px")}
       >
-        <HugeiconsIcon
-          icon={isSorted ? SORT_ICONS[isSorted] : UnsortedIcon}
-          strokeWidth={2}
-          className="size-3.25"
-        />
+        <SortIcon className="size-3.25" />
       </motion.span>
     </AnimatePresence>
   ) : null;
@@ -111,15 +107,9 @@ function DataGridColumnHeaderInner<TData, TValue>({
             }
           }}
         >
-          <HugeiconsIcon icon={SortAscendingIcon} strokeWidth={2} className="size-3.5!" />
+          <SortAscendingIcon className="size-3.5!" />
           <span className="grow">Asc</span>
-          {isSorted === "asc" && (
-            <HugeiconsIcon
-              icon={Tick02Icon}
-              strokeWidth={2}
-              className="text-primary size-4 opacity-100!"
-            />
-          )}
+          {isSorted === "asc" && <CheckIcon className="text-primary size-4 opacity-100!" />}
         </DropdownMenuItem>,
         <DropdownMenuItem
           key="sort-desc"
@@ -131,15 +121,9 @@ function DataGridColumnHeaderInner<TData, TValue>({
             }
           }}
         >
-          <HugeiconsIcon icon={SortDescendingIcon} strokeWidth={2} className="size-3.5!" />
+          <SortDescendingIcon className="size-3.5!" />
           <span className="grow">Desc</span>
-          {isSorted === "desc" && (
-            <HugeiconsIcon
-              icon={Tick02Icon}
-              strokeWidth={2}
-              className="text-primary size-4 opacity-100!"
-            />
-          )}
+          {isSorted === "desc" && <CheckIcon className="text-primary size-4 opacity-100!" />}
         </DropdownMenuItem>,
       );
       hasPreviousSection = true;
@@ -154,39 +138,17 @@ function DataGridColumnHeaderInner<TData, TValue>({
           key="pin-left"
           onClick={() => column.pin(isPinned === "left" ? false : "left")}
         >
-          <HugeiconsIcon
-            icon={PinLeftIcon}
-            strokeWidth={2}
-            className="size-3.5!"
-            aria-hidden="true"
-          />
+          <PinLeftIcon className="size-3.5!" aria-hidden="true" />
           <span className="grow">Pin to left</span>
-          {isPinned === "left" && (
-            <HugeiconsIcon
-              icon={Tick02Icon}
-              strokeWidth={2}
-              className="text-primary size-4 opacity-100!"
-            />
-          )}
+          {isPinned === "left" && <CheckIcon className="text-primary size-4 opacity-100!" />}
         </DropdownMenuItem>,
         <DropdownMenuItem
           key="pin-right"
           onClick={() => column.pin(isPinned === "right" ? false : "right")}
         >
-          <HugeiconsIcon
-            icon={PinRightIcon}
-            strokeWidth={2}
-            className="size-3.5!"
-            aria-hidden="true"
-          />
+          <PinRightIcon className="size-3.5!" aria-hidden="true" />
           <span className="grow">Pin to right</span>
-          {isPinned === "right" && (
-            <HugeiconsIcon
-              icon={Tick02Icon}
-              strokeWidth={2}
-              className="text-primary size-4 opacity-100!"
-            />
-          )}
+          {isPinned === "right" && <CheckIcon className="text-primary size-4 opacity-100!" />}
         </DropdownMenuItem>,
       );
       hasPreviousSection = true;
@@ -210,12 +172,7 @@ function DataGridColumnHeaderInner<TData, TValue>({
           }}
           disabled={!canMoveLeft || isPinned !== false}
         >
-          <HugeiconsIcon
-            icon={MoveLeftIcon}
-            strokeWidth={2}
-            className="size-3.5!"
-            aria-hidden="true"
-          />
+          <MoveLeftIcon className="size-3.5!" aria-hidden="true" />
           <span>Move to Left</span>
         </DropdownMenuItem>,
         <DropdownMenuItem
@@ -231,12 +188,7 @@ function DataGridColumnHeaderInner<TData, TValue>({
           }}
           disabled={!canMoveRight || isPinned !== false}
         >
-          <HugeiconsIcon
-            icon={MoveRightIcon}
-            strokeWidth={2}
-            className="size-3.5!"
-            aria-hidden="true"
-          />
+          <MoveRightIcon className="size-3.5!" aria-hidden="true" />
           <span>Move to Right</span>
         </DropdownMenuItem>,
       );
@@ -250,7 +202,7 @@ function DataGridColumnHeaderInner<TData, TValue>({
       items.push(
         <DropdownMenuSub key="visibility">
           <DropdownMenuSubTrigger>
-            <HugeiconsIcon icon={DragDropVerticalIcon} strokeWidth={2} className="size-3.5!" />
+            <GripVerticalIcon className="size-3.5!" />
             <span>Columns</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent side="right">
@@ -321,12 +273,7 @@ function DataGridColumnHeaderInner<TData, TValue>({
             aria-label={`Unpin ${title} column`}
             title={`Unpin ${title} column`}
           >
-            <HugeiconsIcon
-              icon={PinOffIcon}
-              strokeWidth={2}
-              className="size-3.5! opacity-50!"
-              aria-hidden="true"
-            />
+            <PinOffIcon className="size-3.5! opacity-50!" aria-hidden="true" />
           </Button>
         )}
       </div>

@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,20 +61,20 @@ export function SortCombobox({
     if (currentSort?.columnId !== columnId) return null;
 
     return currentSort.direction === "desc" ? (
-      <HugeiconsIcon icon={SortDescendingIcon} className="ml-auto size-4 text-primary" />
+      <SortDescendingIcon className="ml-auto size-4 text-primary" />
     ) : (
-      <HugeiconsIcon icon={SortAscendingIcon} className="ml-auto size-4 text-primary" />
+      <SortAscendingIcon className="ml-auto size-4 text-primary" />
     );
   };
 
   const getSortButtonIcon = (): React.ReactElement => {
     if (!currentSort) {
-      return <HugeiconsIcon icon={UnsortedIcon} data-icon="inline-start" />;
+      return <UnsortedIcon data-icon="inline-start" />;
     }
     return currentSort.direction === "desc" ? (
-      <HugeiconsIcon icon={SortDescendingIcon} data-icon="inline-start" />
+      <SortDescendingIcon data-icon="inline-start" />
     ) : (
-      <HugeiconsIcon icon={SortAscendingIcon} data-icon="inline-start" />
+      <SortAscendingIcon data-icon="inline-start" />
     );
   };
 

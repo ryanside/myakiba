@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
 import type { Row } from "@tanstack/react-table";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { OrderActions } from "./order-controls";
 import type { OrderHandlers } from "./order-controls";
 
@@ -48,17 +46,14 @@ export function OrderActionsCell({
             disabled={isPending}
             className="text-muted-foreground"
           >
-            <HugeiconsIcon icon={Edit03Icon} />
+            <PencilIcon />
             <span className="sr-only">Edit order</span>
           </Button>
         }
         menuTrigger={
           <Button variant="ghost" size="icon-sm" disabled={isPending}>
             <span className="sr-only">Open menu</span>
-            <HugeiconsIcon
-              icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-              className={cn(isPending && "animate-spin")}
-            />
+            {isPending ? <Loader3Icon className="animate-spin" /> : <MoreHorizontalIcon />}
           </Button>
         }
       />

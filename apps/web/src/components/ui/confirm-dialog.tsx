@@ -1,7 +1,6 @@
 import * as React from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
-import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon";
+import type { IconComponent } from "@/lib/icons";
+import { AlertCircleIcon } from "@/components/icons/alert-circle-icon";
 import {
   Dialog,
   DialogClose,
@@ -25,7 +24,7 @@ interface ConfirmDialogProps {
   readonly description?: React.ReactNode;
   readonly confirmLabel?: string;
   readonly variant?: keyof typeof ACCENT_BY_VARIANT;
-  readonly icon?: IconSvgElement;
+  readonly icon?: IconComponent;
   readonly onConfirm: () => Promise<Result<unknown, unknown>>;
   readonly finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
 }
@@ -43,7 +42,7 @@ export function ConfirmDialog({
   description,
   confirmLabel = "Delete",
   variant = "destructive",
-  icon = AlertCircleIcon,
+  icon: Icon = AlertCircleIcon,
   onConfirm,
   finalFocus,
 }: ConfirmDialogProps): React.ReactElement {
@@ -87,7 +86,7 @@ export function ConfirmDialog({
                 accent.bg,
               )}
             >
-              <HugeiconsIcon icon={icon} strokeWidth={2} className={cn("size-5", accent.fg)} />
+              <Icon className={cn("size-5", accent.fg)} />
             </div>
             <div className="flex flex-col justify-center gap-1 wrap-anywhere">
               <DialogTitle className="text-sm font-medium">{title}</DialogTitle>

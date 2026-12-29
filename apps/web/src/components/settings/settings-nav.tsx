@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef } from "react";
 import { ActiveDot } from "@/components/active-dot";
@@ -86,7 +85,7 @@ function NavItem({
         )}
       >
         <span className="flex size-8 shrink-0 items-center justify-center md:hidden">
-          <HugeiconsIcon icon={section.icon} className="size-4" aria-hidden="true" />
+          <section.icon className="size-4" aria-hidden="true" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col md:flex-none">
           <span className="truncate text-[15px] md:text-sm">{section.label}</span>
@@ -95,8 +94,7 @@ function NavItem({
           </span>
         </span>
         {isCurrent ? <ActiveDot className="hidden md:block" /> : null}
-        <HugeiconsIcon
-          icon={NavigateIcon}
+        <NavigateIcon
           className="size-4 shrink-0 text-muted-foreground md:hidden"
           aria-hidden="true"
         />

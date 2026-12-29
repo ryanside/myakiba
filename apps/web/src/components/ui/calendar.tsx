@@ -8,7 +8,6 @@ import { addYears, endOfYear, max, min, startOfYear, subYears } from "date-fns";
 import { cn } from "@/lib/utils";
 import { YEARS_AHEAD } from "@/lib/date-display";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { DisclosureIcon, NextIcon, PreviousIcon } from "@/lib/icons";
 
 function CalendarRoot({
@@ -22,15 +21,14 @@ function CalendarRoot({
 function CalendarChevron({
   className,
   orientation,
+  size = 24,
   ...props
 }: React.ComponentProps<CustomComponents["Chevron"]>) {
-  let icon = DisclosureIcon;
-  if (orientation === "left") icon = PreviousIcon;
-  else if (orientation === "right") icon = NextIcon;
+  let Icon = DisclosureIcon;
+  if (orientation === "left") Icon = PreviousIcon;
+  else if (orientation === "right") Icon = NextIcon;
 
-  return (
-    <HugeiconsIcon icon={icon} strokeWidth={2} className={cn("size-4", className)} {...props} />
-  );
+  return <Icon width={size} height={size} className={cn("size-4", className)} {...props} />;
 }
 
 const YEARS_BACK = 100;

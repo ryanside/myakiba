@@ -1,6 +1,5 @@
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
@@ -124,9 +123,7 @@ function SectionHeading({
   );
 }
 
-const OrderIcon = () => (
-  <HugeiconsIcon icon={PackageIcon} className="size-5 text-muted-foreground" aria-hidden="true" />
-);
+const OrderIcon = () => <PackageIcon className="size-5 text-muted-foreground" aria-hidden="true" />;
 
 const SECTION = "flex flex-col gap-3";
 const TOTAL = "text-sm font-medium tabular-nums";
@@ -201,8 +198,7 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
               fitContent
               previewIcon={
                 c.pending && !fields.title?.trim() ? null : (
-                  <HugeiconsIcon
-                    icon={Edit03Icon}
+                  <PencilIcon
                     className="size-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />

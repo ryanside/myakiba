@@ -1,5 +1,4 @@
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { mfcItemUrl } from "@myakiba/contracts/add/constants";
 import type { ReactNode } from "react";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
@@ -41,13 +40,7 @@ export function ItemTitleCell({
           title={title}
           decorative={walkedByKeys}
           className="size-8 shrink-0 rounded-md"
-          fallbackIcon={
-            <HugeiconsIcon
-              icon={PackageIcon}
-              className="size-4"
-              aria-hidden={walkedByKeys || undefined}
-            />
-          }
+          fallbackIcon={<PackageIcon className="size-4" aria-hidden={walkedByKeys || undefined} />}
         />
       </RecordLink>
       <div className={cn("min-w-0 space-y-px", walkedByKeys && "flex-1")}>

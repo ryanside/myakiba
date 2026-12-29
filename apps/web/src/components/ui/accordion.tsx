@@ -1,7 +1,6 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 
 import { cn } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ExpandIcon } from "@/lib/icons";
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
@@ -36,9 +35,7 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
         {...props}
       >
         {children}
-        <HugeiconsIcon
-          icon={ExpandIcon}
-          strokeWidth={2}
+        <ExpandIcon
           data-slot="accordion-trigger-icon"
           className="pointer-events-none shrink-0 collapse-chevron group-aria-expanded/accordion-trigger:rotate-90"
         />

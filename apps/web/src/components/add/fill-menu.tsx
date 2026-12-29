@@ -1,5 +1,4 @@
-import PaintBucketIcon from "@hugeicons/core-free-icons/PaintBucketIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PaintPotIcon } from "@/components/icons/paint-pot-icon";
 import { Result } from "better-result";
 import { FillMenu } from "@/components/fill/fill-menu";
 import type { FillDraft, FillGroup } from "@/components/fill/fill-menu";
@@ -163,7 +162,7 @@ export function AddFillMenu({
       currency={c.currency}
       trigger={
         <Button type="button" variant="ghost" size="xs" disabled={c.rows.length === 0}>
-          <HugeiconsIcon icon={PaintBucketIcon} data-icon="inline-start" aria-hidden="true" />
+          <PaintPotIcon data-icon="inline-start" aria-hidden="true" />
           Fill all
         </Button>
       }

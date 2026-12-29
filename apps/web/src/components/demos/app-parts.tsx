@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { Bar } from "@/components/stageshow/kit";
 import { ExpandIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
@@ -61,7 +60,7 @@ export function Paid({ paid }: { readonly paid: boolean }) {
   return (
     <span className="mk-app-cell mk-app-paid">
       <span className="mk-app-check" data-checked={paid || undefined}>
-        {paid ? <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} /> : null}
+        {paid ? <CheckIcon width={14} height={14} /> : null}
       </span>
     </span>
   );
@@ -70,7 +69,7 @@ export function Paid({ paid }: { readonly paid: boolean }) {
 export function Expand({ open }: { readonly open?: boolean }) {
   return (
     <span className="mk-app-expand" data-open={open || undefined}>
-      <HugeiconsIcon icon={ExpandIcon} size={16} strokeWidth={1.5} />
+      <ExpandIcon width={16} height={16} />
     </span>
   );
 }

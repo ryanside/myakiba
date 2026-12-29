@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
+import { EyeIcon } from "@/components/icons/eye-icon";
 import { ItemTitleCell } from "@/components/cells/item-title-cell";
 import { MoveToEndItems } from "@/components/arranged-rows";
 import { dragColumn } from "@/components/data-table/drag-column";
@@ -19,7 +18,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
-import { cn } from "@/lib/utils";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import type { CollectionItemChange } from "@/queries/collection";
@@ -80,7 +78,7 @@ function OrderItemActionsCell({
             disabled={isPending}
             className="text-muted-foreground"
           >
-            <HugeiconsIcon icon={Edit03Icon} />
+            <PencilIcon />
             <span className="sr-only">Edit item</span>
           </Button>
         }
@@ -94,10 +92,7 @@ function OrderItemActionsCell({
           render={
             <Button variant="ghost" size="icon-sm" disabled={isPending}>
               <span className="sr-only">Open menu</span>
-              <HugeiconsIcon
-                icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-                className={cn(isPending && "animate-spin")}
-              />
+              {isPending ? <Loader3Icon className="animate-spin" /> : <MoreHorizontalIcon />}
             </Button>
           }
         />
@@ -110,7 +105,7 @@ function OrderItemActionsCell({
                 />
               }
             >
-              <HugeiconsIcon icon={ViewIcon} />
+              <EyeIcon />
               View details
             </DropdownMenuLinkItem>
             <OpenOnMfcMenuItem externalId={item.itemExternalId} />
@@ -123,7 +118,7 @@ function OrderItemActionsCell({
                 return onDeleteItem(orderId, item.id);
               }}
             >
-              <HugeiconsIcon icon={Delete02Icon} />
+              <TrashIcon />
               Remove item
             </DropdownMenuItem>
           </DropdownMenuContent>

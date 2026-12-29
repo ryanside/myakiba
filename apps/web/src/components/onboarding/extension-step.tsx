@@ -1,9 +1,8 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
-import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon";
-import CancelCircleIcon from "@hugeicons/core-free-icons/CancelCircleIcon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import type { IconComponent } from "@/lib/icons";
+import { AlertCircleIcon } from "@/components/icons/alert-circle-icon";
+import { XCircleIcon } from "@/components/icons/x-circle-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { Button } from "@/components/ui/button";
 import {
   ExtensionLink,
@@ -19,13 +18,13 @@ import type { ExtensionStatus } from "@/lib/extension-bridge";
 import { cn } from "@/lib/utils";
 
 const STATUS_LINE = {
-  checking: { icon: Loading03Icon, label: "Looking for the extension…", tone: "" },
-  absent: { icon: CancelCircleIcon, label: "Not installed", tone: "text-muted-foreground" },
+  checking: { icon: Loader3Icon, label: "Looking for the extension…", tone: "" },
+  absent: { icon: XCircleIcon, label: "Not installed", tone: "text-muted-foreground" },
   outdated: { icon: AlertCircleIcon, label: "Update needed", tone: "text-warning-foreground" },
-  ready: { icon: Tick02Icon, label: "Extension connected", tone: "text-success-foreground" },
+  ready: { icon: CheckIcon, label: "Extension connected", tone: "text-success-foreground" },
 } as const satisfies Record<
   ExtensionStatus["kind"],
-  { readonly icon: IconSvgElement; readonly label: string; readonly tone: string }
+  { readonly icon: IconComponent; readonly label: string; readonly tone: string }
 >;
 
 export function ExtensionStep() {
@@ -54,9 +53,7 @@ function InstallStatus({
   return (
     <div className="flex flex-col gap-4 rounded-xl border p-4">
       <p className={cn("flex items-center gap-2 text-sm font-medium", line.tone)} role="status">
-        <HugeiconsIcon
-          icon={spinning ? Loading03Icon : line.icon}
-          strokeWidth={2}
+        <line.icon
           className={cn("size-4", spinning && "animate-spin motion-reduce:animate-none")}
         />
         {line.label}

@@ -1,8 +1,7 @@
-import BookmarkAdd01Icon from "@hugeicons/core-free-icons/BookmarkAdd01Icon";
-import PackageAddIcon from "@hugeicons/core-free-icons/PackageAddIcon";
-import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
+import { BookmarkPlusIcon } from "@/components/icons/bookmark-plus-icon";
+import { ShoppingBagPlusIcon } from "@/components/icons/shopping-bag-plus-icon";
+import { PuzzleIcon } from "@/components/icons/puzzle-icon";
+import type { IconComponent } from "@/lib/icons";
 import { DemoStage } from "@/components/homepage/demos";
 import { Booth, Section } from "@/components/homepage/kit";
 import { extensionAvailability, needsOwnBuild } from "@/lib/extension-availability";
@@ -11,7 +10,7 @@ import type { ExtensionStore } from "@/lib/extension-listings";
 import { EXTENSION_BUILD_GUIDE } from "@/lib/extension-names";
 
 type Step = {
-  readonly icon: IconSvgElement;
+  readonly icon: IconComponent;
   readonly lead: string;
   readonly rest: string;
   readonly href: string | null;
@@ -38,13 +37,13 @@ function installWhere(): string {
 
 const PICK_AND_ADD: readonly Step[] = [
   {
-    icon: BookmarkAdd01Icon,
+    icon: BookmarkPlusIcon,
     lead: "Pick an item",
     rest: "on its MFC page.",
     href: null,
   },
   {
-    icon: PackageAddIcon,
+    icon: ShoppingBagPlusIcon,
     lead: "Add it",
     rest: "to your collection, an order, your wishlist or a list.",
     href: null,
@@ -85,7 +84,7 @@ export function HowItWorks() {
             key={step.lead}
             className="text-base tracking-[-0.01em] text-pretty text-foreground/65"
           >
-            <HugeiconsIcon icon={step.icon} className="mb-2.5 size-5 text-foreground" />
+            <step.icon className="mb-2.5 size-5 text-foreground" />
             <span className="font-medium text-foreground">
               {step.href === null ? (
                 step.lead

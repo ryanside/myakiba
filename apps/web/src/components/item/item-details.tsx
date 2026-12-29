@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
+import { CalendarIcon } from "@/components/icons/calendar-icon";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { Badge } from "@/components/reui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -94,11 +93,7 @@ export function ItemDetails({
           {entry.inCollection ? (
             <>
               <span className="sr-only"> in Collection</span>
-              <HugeiconsIcon
-                icon={NavigateIcon}
-                strokeWidth={2}
-                className="text-muted-foreground"
-              />
+              <NavigateIcon className="text-muted-foreground" />
             </>
           ) : null}
         </Badge>
@@ -135,10 +130,7 @@ export function ItemDetails({
                 key={key}
                 className="flex flex-wrap items-center gap-3 py-2.5 text-sm first:pt-0"
               >
-                <HugeiconsIcon
-                  icon={Calendar01Icon}
-                  className="size-3.5 shrink-0 text-muted-foreground/70"
-                />
+                <CalendarIcon className="size-3.5 shrink-0 text-muted-foreground/70" />
                 {release ? (
                   <span className="animate-data-in font-medium tabular-nums">
                     {formatReleaseDate(release.date, dateFormat)}

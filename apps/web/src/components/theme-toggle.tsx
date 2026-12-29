@@ -1,6 +1,5 @@
-import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
-import Sun01Icon from "@hugeicons/core-free-icons/Sun01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { MoonIcon } from "@/components/icons/moon-icon";
+import { SunIcon } from "@/components/icons/sun-icon";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 
@@ -15,7 +14,7 @@ export function ThemeToggle({ size = "icon-sm" }: { readonly size?: "icon-sm" | 
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={`Switch to ${isDark ? "light" : "dark"} theme`}
     >
-      <HugeiconsIcon icon={isDark ? Sun01Icon : Moon02Icon} />
+      {isDark ? <SunIcon /> : <MoonIcon />}
     </Button>
   );
 }

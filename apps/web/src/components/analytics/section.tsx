@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ARROW_ICON_CLASS_NAME, ARROW_LINK_CLASS_NAME } from "@/components/ui/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -66,8 +65,7 @@ export function Section({
       {link ? (
         <Link to={link.to} className={cn(ARROW_LINK_CLASS_NAME, "font-orbitron lowercase ml-auto")}>
           {link.label}
-          <HugeiconsIcon
-            icon={NavigateIcon}
+          <NavigateIcon
             className={cn(ARROW_ICON_CLASS_NAME, "group-hover/link:translate-x-(--nudge)")}
           />
         </Link>

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point } from "@/components/stageshow/kit";
 import { Panel, usd } from "@/components/showcase/screens/expenses-panel";
@@ -227,7 +226,7 @@ export function ExpensesPresetsDemo({ theme }: DemoProps) {
                           )}
                         >
                           Shops
-                          <HugeiconsIcon icon={DisclosureIcon} data-icon="inline-end" />
+                          <DisclosureIcon data-icon="inline-end" />
                         </span>
                       </div>
                     </>

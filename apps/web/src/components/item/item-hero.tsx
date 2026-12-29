@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelativeTimeToNow } from "@/lib/date-display";
@@ -20,7 +19,7 @@ function ItemPicture({ item }: { readonly item: ItemDetail | undefined }): React
       aria-hidden="true"
       className="animate-data-in flex aspect-11/15 w-48 shrink-0 items-center justify-center rounded-xl bg-muted/30 text-muted-foreground ring-1 ring-foreground/6"
     >
-      <HugeiconsIcon icon={PackageIcon} className="size-8" />
+      <PackageIcon className="size-8" />
     </div>
   );
 }
@@ -92,7 +91,7 @@ export function ItemHero({
             targetTitle={item?.title ?? ""}
             renderTrigger={
               <Button variant="outline" disabled={isLoading}>
-                <HugeiconsIcon icon={FolderAddIcon} data-icon="inline-start" />
+                <FolderPlusIcon data-icon="inline-start" />
                 Add Item to List
               </Button>
             }

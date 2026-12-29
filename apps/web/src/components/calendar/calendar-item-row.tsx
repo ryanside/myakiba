@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import { ImageIcon } from "@/components/icons/image-icon";
+import { StarIcon } from "@/components/icons/star-icon";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { CategoryLabel, MediaImage, ROW_LINK_CLASS_NAME } from "@/components/media-tile";
@@ -38,9 +37,7 @@ export function CalendarItemRow({
         <ImageThumbnail
           images={item.image ? [item.image] : []}
           title={item.title}
-          fallbackIcon={
-            <HugeiconsIcon icon={Image01Icon} className="size-4 text-muted-foreground" />
-          }
+          fallbackIcon={<ImageIcon className="size-4 text-muted-foreground" />}
           className="size-full"
           loading="lazy"
         />
@@ -54,12 +51,7 @@ export function CalendarItemRow({
           {price && <span className="shrink-0 tabular-nums">{price}</span>}
           {wishlisted && (
             <span className="inline-flex shrink-0 items-center gap-1">
-              <HugeiconsIcon
-                icon={StarIcon}
-                fill="currentColor"
-                className="size-3 text-yellow-400"
-                aria-hidden="true"
-              />
+              <StarIcon className="size-3 text-yellow-400" aria-hidden="true" />
               Wishlist
             </span>
           )}

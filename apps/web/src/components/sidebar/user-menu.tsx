@@ -1,11 +1,10 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
-import ComputerIcon from "@hugeicons/core-free-icons/ComputerIcon";
-import LogoutSquare01Icon from "@hugeicons/core-free-icons/LogoutSquare01Icon";
-import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
-import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
-import Sun01Icon from "@hugeicons/core-free-icons/Sun01Icon";
-import UserIcon from "@hugeicons/core-free-icons/UserIcon";
+import type { IconComponent } from "@/lib/icons";
+import { MonitorIcon } from "@/components/icons/monitor-icon";
+import { LogOutIcon } from "@/components/icons/log-out-icon";
+import { MoonIcon } from "@/components/icons/moon-icon";
+import { SettingsIcon } from "@/components/icons/settings-icon";
+import { SunIcon } from "@/components/icons/sun-icon";
+import { UserIcon } from "@/components/icons/user-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,10 +25,10 @@ import type { ThemeValue } from "@/lib/theme-options";
 import { Button } from "../ui/button";
 
 const THEME_ICONS = {
-  light: Sun01Icon,
-  dark: Moon02Icon,
-  system: ComputerIcon,
-} satisfies Record<ThemeValue, IconSvgElement>;
+  light: SunIcon,
+  dark: MoonIcon,
+  system: MonitorIcon,
+} satisfies Record<ThemeValue, IconComponent>;
 
 export default function UserMenu({ session }: { session: NonNullable<Session> }) {
   const navigate = useNavigate();
@@ -56,7 +55,7 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
         <Avatar className="size-7">
           {session.user.image && <AvatarImage src={session.user.image} />}
           <AvatarFallback className="bg-linear-to-br from-background via-muted to-background">
-            <HugeiconsIcon icon={UserIcon} className="size-4" />
+            <UserIcon className="size-4" />
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
@@ -67,11 +66,14 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
         <div className="py-2.5">
           <Tabs value={theme ?? "system"} onValueChange={(v) => setTheme(v)}>
             <TabsList className="w-full" aria-label="Theme">
-              {THEME_OPTIONS.map(({ value, label }) => (
-                <TabsTrigger key={value} value={value} aria-label={label} className="flex-1">
-                  <HugeiconsIcon icon={THEME_ICONS[value]} className="size-4" aria-hidden="true" />
-                </TabsTrigger>
-              ))}
+              {THEME_OPTIONS.map(({ value, label }) => {
+                const ThemeIcon = THEME_ICONS[value];
+                return (
+                  <TabsTrigger key={value} value={value} aria-label={label} className="flex-1">
+                    <ThemeIcon className="size-4" aria-hidden="true" />
+                  </TabsTrigger>
+                );
+              })}
             </TabsList>
           </Tabs>
         </div>
@@ -81,13 +83,13 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
               navigate({ to: "/settings" });
             }}
           >
-            <HugeiconsIcon icon={Settings01Icon} aria-hidden="true" />
+            <SettingsIcon aria-hidden="true" />
             Settings
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
-          <HugeiconsIcon icon={LogoutSquare01Icon} aria-hidden="true" />
+          <LogOutIcon aria-hidden="true" />
           Sign Out
         </DropdownMenuItem>
       </DropdownMenuContent>

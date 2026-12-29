@@ -1,5 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import { XIcon } from "@/components/icons/x-icon";
 import type { ComponentProps, ReactNode } from "react";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
@@ -185,7 +184,7 @@ export function VocabularyFilterField({
                 onClick={() => toggle(term, false)}
                 className="-my-2 hover:text-red-500 hover:bg-transparent!"
               >
-                <HugeiconsIcon icon={Cancel01Icon} />
+                <XIcon />
               </Button>
             </Badge>
           ))}

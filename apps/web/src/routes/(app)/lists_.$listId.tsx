@@ -1,7 +1,6 @@
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import FolderOpenIcon from "@hugeicons/core-free-icons/FolderOpenIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { FolderOpenIcon } from "@/components/icons/folder-open-icon";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
 import { InfiniteListStatus } from "@/components/lists/infinite-list-status";
@@ -147,11 +146,11 @@ function RouteComponent(): React.JSX.Element {
               {isPending ? (
                 <>
                   <Button variant="outline" disabled>
-                    <HugeiconsIcon icon={Edit03Icon} data-icon="inline-start" />
+                    <PencilIcon data-icon="inline-start" />
                     Edit
                   </Button>
                   <Button variant="outline" size="icon" disabled aria-label="Delete List">
-                    <HugeiconsIcon icon={Delete02Icon} />
+                    <TrashIcon />
                   </Button>
                 </>
               ) : null}
@@ -160,7 +159,7 @@ function RouteComponent(): React.JSX.Element {
                   <ListFormDialog
                     renderTrigger={
                       <Button variant="outline">
-                        <HugeiconsIcon icon={Edit03Icon} data-icon="inline-start" />
+                        <PencilIcon data-icon="inline-start" />
                         Edit
                       </Button>
                     }
@@ -179,7 +178,7 @@ function RouteComponent(): React.JSX.Element {
                       disabled={isDeleting}
                       onClick={() => deleteList(listId)}
                     >
-                      <HugeiconsIcon icon={Delete02Icon} />
+                      <TrashIcon />
                     </Button>
                   </ControlTooltip>
                 </>
@@ -212,7 +211,7 @@ function RouteComponent(): React.JSX.Element {
         <Empty className={STATE_PANEL_CLASS_NAME}>
           <EmptyHeader>
             <EmptyMedia className={STATE_ICON_CLASS_NAME}>
-              <HugeiconsIcon icon={FolderOpenIcon} className="size-5" aria-hidden="true" />
+              <FolderOpenIcon className="size-5" aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>This List is empty</EmptyTitle>
             <EmptyDescription>

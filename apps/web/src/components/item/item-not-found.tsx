@@ -1,5 +1,4 @@
-import PackageSearchIcon from "@hugeicons/core-free-icons/PackageSearchIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { ArchiveSearchIcon } from "@/components/icons/archive-search-icon";
 import { mfcItemUrl } from "@myakiba/contracts/add/constants";
 import type { ReactNode } from "react";
 import { AddLink } from "@/components/add/add-link";
@@ -21,7 +20,7 @@ export function ItemNotFound({ externalId }: { readonly externalId: number }): R
       <Empty className={STATE_PANEL_CLASS_NAME}>
         <EmptyHeader>
           <EmptyMedia className={STATE_ICON_CLASS_NAME}>
-            <HugeiconsIcon icon={PackageSearchIcon} className="size-5" aria-hidden="true" />
+            <ArchiveSearchIcon className="size-5" aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>Item not in the Item Database yet</EmptyTitle>
           <EmptyDescription>

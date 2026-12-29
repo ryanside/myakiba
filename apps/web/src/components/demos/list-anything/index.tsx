@@ -1,19 +1,17 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
-import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import GitMergeIcon from "@hugeicons/core-free-icons/GitMergeIcon";
-import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
-import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
-import LeftToRightListDashIcon from "@hugeicons/core-free-icons/LeftToRightListDashIcon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { XIcon } from "@/components/icons/x-icon";
+import { CheckCircleIcon } from "@/components/icons/check-circle-icon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { BranchMergeIcon } from "@/components/icons/branch-merge-icon";
+import { LayoutGridIcon } from "@/components/icons/layout-grid-icon";
+import { ImageIcon } from "@/components/icons/image-icon";
+import { ListIcon } from "@/components/icons/list-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
+import { ArrowMoveIcon } from "@/components/icons/arrow-move-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { ExternalIcon } from "@/lib/icons";
@@ -193,7 +191,7 @@ async function script(a: Act<S>) {
 function Check({ on, target }: { readonly on?: boolean; readonly target?: string }) {
   return (
     <span className={cls("check")} data-on={on || undefined} data-target={target}>
-      <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} />
+      <CheckIcon width={14} height={14} />
     </span>
   );
 }
@@ -218,7 +216,7 @@ function OrderRow({ order, picked }: { readonly order: Order; readonly picked?: 
         <Check on={order.paid} />
       </span>
       <span className={cls("cell-more")}>
-        <HugeiconsIcon icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+        <MoreHorizontalIcon width={16} height={16} />
       </span>
     </div>
   );
@@ -233,26 +231,26 @@ function ActionBar({ open, compact }: { readonly open: boolean; readonly compact
         {compact ? null : (
           <>
             <span className={cls("bar-item")} data-off>
-              <HugeiconsIcon icon={GitMergeIcon} size={14} strokeWidth={1.5} />
+              <BranchMergeIcon width={14} height={14} />
             </span>
             <span className={cls("bar-item")} data-off>
-              <HugeiconsIcon icon={MoveIcon} size={14} strokeWidth={1.5} />
+              <ArrowMoveIcon width={14} height={14} />
             </span>
           </>
         )}
         <span className={cls("bar-item")} data-target="bar-add">
-          <HugeiconsIcon icon={FolderAddIcon} size={14} strokeWidth={1.5} />
+          <FolderPlusIcon width={14} height={14} />
           {compact ? null : "Add Orders to List"}
         </span>
         {compact ? null : (
           <span className={cls("bar-item")} data-tone="destructive">
-            <HugeiconsIcon icon={Delete01Icon} size={14} strokeWidth={1.5} />
+            <TrashIcon width={14} height={14} />
           </span>
         )}
       </span>
       <span className={cls("bar-sep")} />
       <span className={cls("bar-close")}>
-        <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={1.5} />
+        <XIcon width={14} height={14} />
       </span>
     </div>
   );
@@ -302,13 +300,13 @@ function ViewToggle() {
   return (
     <span className={cls("segmented")}>
       <span className={cls("segment")} data-on>
-        <HugeiconsIcon icon={GridViewIcon} size={14} strokeWidth={2} />
+        <LayoutGridIcon width={14} height={14} />
       </span>
       <span className={cls("segment")}>
-        <HugeiconsIcon icon={LeftToRightListDashIcon} size={14} strokeWidth={2} />
+        <ListIcon width={14} height={14} />
       </span>
       <span className={cls("segment")}>
-        <HugeiconsIcon icon={Image01Icon} size={14} strokeWidth={2} />
+        <ImageIcon width={14} height={14} />
       </span>
     </span>
   );
@@ -321,10 +319,10 @@ function CardControls() {
         <span className={cls("control-box")} />
       </span>
       <span className={cls("control")}>
-        <HugeiconsIcon icon={DragDropVerticalIcon} size={16} strokeWidth={1.5} />
+        <GripVerticalIcon width={16} height={16} />
       </span>
       <span className={cls("control")}>
-        <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
+        <TrashIcon width={16} height={16} />
       </span>
     </span>
   );
@@ -360,10 +358,10 @@ function MemberRow({ member }: { readonly member: Member }) {
           <span className={cls("control-box")} />
         </span>
         <span className={cls("control")}>
-          <HugeiconsIcon icon={DragDropVerticalIcon} size={16} strokeWidth={1.5} />
+          <GripVerticalIcon width={16} height={16} />
         </span>
         <span className={cls("control")}>
-          <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
+          <TrashIcon width={16} height={16} />
         </span>
       </span>
     </div>
@@ -397,11 +395,11 @@ function ListPage({ s, compact }: { readonly s: S; readonly compact: boolean }) 
               <ViewToggle />
               <span className={cls("tool-group")}>
                 <span className={cls("button")} data-tone="outline">
-                  <HugeiconsIcon icon={Edit03Icon} size={16} strokeWidth={1.5} />
+                  <PencilIcon width={16} height={16} />
                   Edit
                 </span>
                 <span className={cls("button")} data-tone="outline" data-icon>
-                  <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
+                  <TrashIcon width={16} height={16} />
                 </span>
               </span>
             </span>
@@ -432,7 +430,7 @@ function ListOption({
       <span className={cls("option-title")}>
         {title}
         <span className={cls("option-open")}>
-          <HugeiconsIcon icon={ExternalIcon} size={12} strokeWidth={1.75} />
+          <ExternalIcon width={12} height={12} />
         </span>
       </span>
     </div>
@@ -443,7 +441,7 @@ function AddDialog({ s, compact }: { readonly s: S; readonly compact: boolean })
   return (
     <div className={cls("dialog")} data-open={s.dialog || undefined} data-target="dialog">
       <span className={cls("dialog-close")}>
-        <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={2} />
+        <XIcon width={16} height={16} />
       </span>
       <div className={cls("dialog-head")}>
         <div className={cls("dialog-title")}>Add to List</div>
@@ -479,7 +477,7 @@ function AddDialog({ s, compact }: { readonly s: S; readonly compact: boolean })
           >
             <span className={cls("button-label")}>Save</span>
             <span className={cls("button-spin")} data-snap>
-              <HugeiconsIcon icon={Loading03Icon} size={16} strokeWidth={2} />
+              <Loader3Icon width={16} height={16} />
             </span>
           </span>
         </div>
@@ -492,14 +490,14 @@ function Toast({ open }: { readonly open: boolean }) {
   return (
     <div className={cls("toast")} data-open={open || undefined}>
       <span className={cls("toast-icon")}>
-        <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} strokeWidth={2} />
+        <CheckCircleIcon width={16} height={16} />
       </span>
       <span className={cls("toast-title")}>1 Order added to 1 List</span>
       <span className={cls("button")} data-tone="outline" data-size="sm" data-target="toast-open">
         Open List
       </span>
       <span className={cls("toast-close")}>
-        <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={2} />
+        <XIcon width={16} height={16} />
       </span>
     </div>
   );

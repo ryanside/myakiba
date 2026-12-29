@@ -1,6 +1,5 @@
 import { Fragment } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { OrderControls } from "@/components/orders/order-controls";
 import type { OrderHandlers } from "@/components/orders/order-controls";
 import { useOrderPending } from "@/components/orders/order-pending-context";
@@ -142,7 +141,7 @@ function OrderCard({
           if (displayImages.length === 0) {
             return (
               <div className="flex size-full items-center justify-center">
-                <HugeiconsIcon icon={PackageIcon} className="size-10 text-muted-foreground/40" />
+                <PackageIcon className="size-10 text-muted-foreground/40" />
               </div>
             );
           }

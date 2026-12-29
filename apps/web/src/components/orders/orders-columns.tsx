@@ -1,7 +1,6 @@
 import { createContext } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { FixedRows } from "@/components/arranged-rows";
 import { dragColumn } from "@/components/data-table/drag-column";
 import { selectColumn } from "@/components/data-table/select-column";
@@ -166,7 +165,7 @@ export function createOrdersColumns({
             <ImageThumbnail
               images={order.images}
               title={order.title}
-              fallbackIcon={<HugeiconsIcon icon={PackageIcon} className="size-4" />}
+              fallbackIcon={<PackageIcon className="size-4" />}
               className="size-8 shrink-0 rounded-md"
               showRemainingCount
             />
@@ -186,7 +185,7 @@ export function createOrdersColumns({
             aria-label={`View ${order.title}`}
             onClick={(e) => e.stopPropagation()}
           >
-            <HugeiconsIcon icon={NavigateIcon} className="size-3.5" strokeWidth={2} />
+            <NavigateIcon className="size-3.5" />
           </RecordLink>
         </div>
       )),

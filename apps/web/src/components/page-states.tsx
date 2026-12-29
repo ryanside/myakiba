@@ -1,6 +1,5 @@
 import { shownMessageOf } from "@/data/api";
-import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertTriangleIcon } from "@/components/icons/alert-triangle-icon";
 import {
   Empty,
   EmptyDescription,
@@ -27,7 +26,7 @@ export function LoadError({
     <Empty className={STATE_PANEL_CLASS_NAME}>
       <EmptyHeader>
         <EmptyMedia className={cn(STATE_ICON_CLASS_NAME, "text-destructive")}>
-          <HugeiconsIcon icon={Alert02Icon} className="size-5" aria-hidden="true" />
+          <AlertTriangleIcon className="size-5" aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>

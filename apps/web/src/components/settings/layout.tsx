@@ -1,5 +1,4 @@
-import ArrowTurnBackwardIcon from "@hugeicons/core-free-icons/ArrowTurnBackwardIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { UndoIcon } from "@/components/icons/undo-icon";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -64,17 +63,15 @@ function ViewRow({ setting, page }: (typeof VIEW_ROWS)[number]) {
         }}
         className="w-full sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none"
       >
-        {modes.map((mode) => (
-          <ToggleGroupItem key={mode} value={mode} className="gap-1.5 px-2.5">
-            <HugeiconsIcon
-              icon={VIEW_OPTIONS[mode].icon}
-              strokeWidth={2}
-              className="max-sm:hidden"
-              aria-hidden="true"
-            />
-            {VIEW_OPTIONS[mode].name}
-          </ToggleGroupItem>
-        ))}
+        {modes.map((mode) => {
+          const { icon: ViewIcon, name } = VIEW_OPTIONS[mode];
+          return (
+            <ToggleGroupItem key={mode} value={mode} className="gap-1.5 px-2.5">
+              <ViewIcon className="max-sm:hidden" aria-hidden="true" />
+              {name}
+            </ToggleGroupItem>
+          );
+        })}
       </ToggleGroup>
     </SettingsRow>
   );
@@ -112,7 +109,7 @@ function TableRow({ setting, keys }: (typeof TABLE_ROWS)[number]) {
           });
         }}
       >
-        <HugeiconsIcon icon={ArrowTurnBackwardIcon} data-icon="inline-start" aria-hidden="true" />
+        <UndoIcon data-icon="inline-start" aria-hidden="true" />
         Reset
       </Button>
     </SettingsRow>

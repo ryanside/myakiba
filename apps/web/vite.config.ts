@@ -133,6 +133,10 @@ export default defineConfig({
   build: {
     outDir: "../server/dist",
     rolldownOptions: {
+      treeshake: {
+        // Without this, `lib/icons.ts` puts every direction icon in the homepage's code.
+        moduleSideEffects: [{ test: /\/src\/components\/icons\//u, sideEffects: false }],
+      },
       output: {
         codeSplitting: {
           groups: [

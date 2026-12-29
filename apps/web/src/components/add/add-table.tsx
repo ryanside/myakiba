@@ -1,5 +1,4 @@
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
 import { ExpandIcon } from "@/lib/icons";
 import { getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
 import type {
@@ -238,8 +237,7 @@ function RowActions({ row: { id, item } }: { readonly row: ItemRow }) {
           aria-controls={open ? detailsPanelId(id) : undefined}
           onClick={() => toggleDetails(id)}
         >
-          <HugeiconsIcon
-            icon={ExpandIcon}
+          <ExpandIcon
             data-icon="inline-start"
             className={cn("text-muted-foreground move-motion", open && "rotate-90")}
             aria-hidden="true"
@@ -256,7 +254,7 @@ function RowActions({ row: { id, item } }: { readonly row: ItemRow }) {
         className="text-muted-foreground"
         onClick={() => removeRow(id)}
       >
-        <HugeiconsIcon icon={Cancel01Icon} aria-hidden="true" />
+        <XIcon aria-hidden="true" />
       </Button>
     </div>
   );
@@ -337,7 +335,7 @@ function MissingRow({
         aria-label="Remove this row"
         onClick={() => removeRow(id)}
       >
-        <HugeiconsIcon icon={Cancel01Icon} aria-hidden="true" />
+        <XIcon aria-hidden="true" />
       </Button>
     </div>
   );

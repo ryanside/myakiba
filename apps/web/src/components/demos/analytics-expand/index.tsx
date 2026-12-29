@@ -1,8 +1,7 @@
 import { Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ANALYTICS_SECTIONS } from "@myakiba/contracts/shared/constants";
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { SearchIcon } from "@/components/icons/search-icon";
 import { sectionLabel } from "@/components/analytics/section-utils";
 import { Bar, Collapse, Row, Stage, Text, Window } from "@/components/stageshow/kit";
 import type { Act, Layout } from "@/components/stageshow/kit";
@@ -130,7 +129,7 @@ function Chevron({ open }: { readonly open: boolean }): ReactNode {
   return (
     <span className="mk-analytics-expand-toggle" data-target="expand">
       <span className="mk-analytics-expand-chevron" data-open={open || undefined}>
-        <HugeiconsIcon icon={ExpandIcon} size={16} />
+        <ExpandIcon width={16} height={16} />
       </span>
     </span>
   );
@@ -143,16 +142,16 @@ function Header({ spent }: { readonly spent: boolean }): ReactNode {
       <span>#</span>
       <span className="mk-analytics-expand-sort">
         name
-        <HugeiconsIcon icon={UnsortedIcon} size={14} strokeWidth={2} />
+        <UnsortedIcon width={14} height={14} />
       </span>
       <span className="mk-analytics-expand-sort" data-on="">
         count
-        <HugeiconsIcon icon={SortDescendingIcon} size={14} strokeWidth={2} />
+        <SortDescendingIcon width={14} height={14} />
       </span>
       {spent ? (
         <span className="mk-analytics-expand-sort">
           spent
-          <HugeiconsIcon icon={UnsortedIcon} size={14} strokeWidth={2} />
+          <UnsortedIcon width={14} height={14} />
         </span>
       ) : null}
     </div>
@@ -320,7 +319,7 @@ function ChevronQuiet(): ReactNode {
   return (
     <span className="mk-analytics-expand-toggle" aria-hidden>
       <span className="mk-analytics-expand-chevron">
-        <HugeiconsIcon icon={ExpandIcon} size={16} />
+        <ExpandIcon width={16} height={16} />
       </span>
     </span>
   );
@@ -353,7 +352,7 @@ export function AnalyticsExpandDemo({ theme }: DemoProps): ReactNode {
                 <div className="mk-analytics-expand-title">
                   <span>All characters</span>
                   <span className="mk-analytics-expand-search">
-                    <HugeiconsIcon icon={Search01Icon} size={14} />
+                    <SearchIcon width={14} height={14} />
                     Search
                   </span>
                 </div>

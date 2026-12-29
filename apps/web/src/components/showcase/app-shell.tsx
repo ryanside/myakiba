@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
-import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
-import UserIcon from "@hugeicons/core-free-icons/UserIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PlusIcon } from "@/components/icons/plus-icon";
+import { SidebarIcon } from "@/components/icons/sidebar-icon";
+import { SearchIcon } from "@/components/icons/search-icon";
+import { UserIcon } from "@/components/icons/user-icon";
 import { ActiveDot } from "@/components/active-dot";
 import { MyAkibaLogo } from "@/components/myakiba-logo";
 import { buttonVariants } from "@/components/ui/button";
@@ -79,20 +78,20 @@ function Header() {
     <div className="flex h-14 shrink-0 items-center justify-between gap-3 px-8">
       <div className="flex min-w-0 items-center gap-2">
         <span className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "-ml-1 size-7")}>
-          <HugeiconsIcon icon={PanelLeftIcon} />
+          <SidebarIcon />
         </span>
         <span className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-7")}>
-          <HugeiconsIcon icon={SearchIcon} />
+          <SearchIcon />
         </span>
       </div>
       <div className="flex items-center gap-2">
         <span className={buttonVariants({ variant: "default", size: "icon" })}>
-          <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
+          <PlusIcon />
         </span>
         <span className={buttonVariants({ variant: "ghost", size: "icon-lg" })}>
           <span className="relative flex size-7 shrink-0 rounded-full after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten">
             <span className="flex size-full items-center justify-center rounded-full bg-muted bg-linear-to-br from-background via-muted to-background text-sm text-muted-foreground">
-              <HugeiconsIcon icon={UserIcon} className="size-4" />
+              <UserIcon className="size-4" />
             </span>
           </span>
         </span>

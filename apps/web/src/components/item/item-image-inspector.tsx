@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -72,7 +71,7 @@ export function ItemImageInspector({
               />
             }
           >
-            <HugeiconsIcon icon={Cancel01Icon} data-icon="inline-start" strokeWidth={2} />
+            <XIcon data-icon="inline-start" />
           </DialogClose>
         </header>
 

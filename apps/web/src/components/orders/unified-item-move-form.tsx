@@ -1,7 +1,6 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { feeDrafts, orderOf } from "@/lib/order-form-values";
 import { MoneyField } from "@/components/money-field";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
 import { useForm } from "@tanstack/react-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -216,8 +215,7 @@ function UnifiedItemMoveFormContent({
                               type="button"
                             >
                               {field.state.value.title || "Select target order"}
-                              <HugeiconsIcon
-                                icon={DisclosureIcon}
+                              <DisclosureIcon
                                 data-icon="inline-end"
                                 className="shrink-0 opacity-50"
                               />
@@ -247,10 +245,7 @@ function UnifiedItemMoveFormContent({
                                 isOrdersPending &&
                                 !orderSearchError && (
                                   <div className="flex items-center justify-center gap-2 px-2 py-6 text-sm text-muted-foreground">
-                                    <HugeiconsIcon
-                                      icon={Loading03Icon}
-                                      className="size-4 animate-spin"
-                                    />
+                                    <Loader3Icon className="size-4 animate-spin" />
                                     Searching...
                                   </div>
                                 )}
@@ -289,8 +284,7 @@ function UnifiedItemMoveFormContent({
                                       >
                                         {isFetchingMoreOrders ? (
                                           <>
-                                            <HugeiconsIcon
-                                              icon={Loading03Icon}
+                                            <Loader3Icon
                                               data-icon="inline-start"
                                               className="animate-spin"
                                             />

@@ -1,5 +1,4 @@
 import { useId, useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -53,11 +52,7 @@ export function CurrencySelect({
               <span className="font-medium">{value}</span>
               <span className="text-muted-foreground">{` — ${CURRENCY_LABELS[value]}`}</span>
             </span>
-            <HugeiconsIcon
-              icon={DisclosureIcon}
-              data-icon="inline-end"
-              className="shrink-0 text-muted-foreground"
-            />
+            <DisclosureIcon data-icon="inline-end" className="shrink-0 text-muted-foreground" />
           </Button>
         }
       />

@@ -1,8 +1,7 @@
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Delete01Icon from "@hugeicons/core-free-icons/Delete01Icon";
-import MoveIcon from "@hugeicons/core-free-icons/MoveIcon";
-import PaintBucketIcon from "@hugeicons/core-free-icons/PaintBucketIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { XIcon } from "@/components/icons/x-icon";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { ArrowMoveIcon } from "@/components/icons/arrow-move-icon";
+import { PaintPotIcon } from "@/components/icons/paint-pot-icon";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
@@ -76,7 +75,7 @@ export function OrderItemsActionBar({
               disabled={selectedItemCount === 0 || writeCap !== "" || isMovingItems || isSplitting}
               variant="default"
             >
-              <HugeiconsIcon icon={MoveIcon} />
+              <ArrowMoveIcon />
               <span className={cn(writeCap === "" && "hidden md:block")}>
                 {isMovingItems || isSplitting ? "Moving..." : `Move Item${writeCap}`}
               </span>
@@ -93,7 +92,7 @@ export function OrderItemsActionBar({
           currency={currency}
           trigger={
             <ActionBarItem disabled={selectedItemCount === 0 || isFillingItems} variant="default">
-              <HugeiconsIcon icon={PaintBucketIcon} />
+              <PaintPotIcon />
               <span>Fill</span>
             </ActionBarItem>
           }
@@ -105,13 +104,13 @@ export function OrderItemsActionBar({
           onClick={() => onDeleteItems(selectedItems.collectionIds)}
           variant="destructive"
         >
-          <HugeiconsIcon icon={Delete01Icon} />
+          <TrashIcon />
           <span>{isDeletingItems ? "Removing Items" : `Remove Items${writeCap}`}</span>
         </ActionBarItem>
       </ActionBarGroup>
       <ActionBarSeparator />
       <ActionBarClose aria-label="Clear selection">
-        <HugeiconsIcon icon={Cancel01Icon} />
+        <XIcon />
       </ActionBarClose>
     </ActionBar>
   );

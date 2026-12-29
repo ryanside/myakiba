@@ -1,6 +1,5 @@
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { SearchIcon } from "@/components/icons/search-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { mfcSearchUrl } from "@myakiba/contracts/add/constants";
 import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";
 import { useRef, useState } from "react";
@@ -157,7 +156,7 @@ export function AddSearch({
                         </span>
                         {added ? (
                           <Badge variant="secondary" size="sm" className="self-center">
-                            <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} aria-hidden="true" />
+                            <CheckIcon aria-hidden="true" />
                             Added
                           </Badge>
                         ) : null}
@@ -182,11 +181,7 @@ export function AddSearch({
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 border-t border-foreground/10 px-3.5 py-2.5 text-sm outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
-                <HugeiconsIcon
-                  icon={Search01Icon}
-                  className="size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
+                <SearchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   {showResults ? `Not here? Search MFC for ‘${query}’` : "Not here? Search MFC"}
                 </span>

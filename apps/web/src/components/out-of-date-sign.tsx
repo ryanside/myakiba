@@ -1,5 +1,4 @@
-import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertTriangleIcon } from "@/components/icons/alert-triangle-icon";
 import { StatusButton } from "@/components/ui/status-button";
 import { useOutOfDateReads } from "@/data/out-of-date";
 
@@ -9,8 +8,7 @@ export function OutOfDateSign(): React.JSX.Element {
   return (
     <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
       {isShown ? (
-        <HugeiconsIcon
-          icon={Alert02Icon}
+        <AlertTriangleIcon
           className="size-4 shrink-0 text-warning-foreground min-[22.5rem]:max-sm:hidden"
           aria-hidden="true"
         />

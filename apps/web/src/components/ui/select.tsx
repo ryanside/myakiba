@@ -2,8 +2,7 @@ import * as React from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 
 import { cn } from "@/lib/utils";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { DisclosureIcon, ScrollDownIcon, ScrollUpIcon } from "@/lib/icons";
 
 const Select = SelectPrimitive.Root;
@@ -48,13 +47,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon
-        render={
-          <HugeiconsIcon
-            icon={DisclosureIcon}
-            strokeWidth={2}
-            className="pointer-events-none size-4 text-muted-foreground"
-          />
-        }
+        render={<DisclosureIcon className="pointer-events-none size-4 text-muted-foreground" />}
       />
     </SelectPrimitive.Trigger>
   );
@@ -120,7 +113,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
           <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
         }
       >
-        <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="pointer-events-none" />
+        <CheckIcon className="pointer-events-none" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   );
@@ -149,7 +142,7 @@ function SelectScrollUpButton({
       )}
       {...props}
     >
-      <HugeiconsIcon icon={ScrollUpIcon} strokeWidth={2} />
+      <ScrollUpIcon />
     </SelectPrimitive.ScrollUpArrow>
   );
 }
@@ -167,7 +160,7 @@ function SelectScrollDownButton({
       )}
       {...props}
     >
-      <HugeiconsIcon icon={ScrollDownIcon} strokeWidth={2} />
+      <ScrollDownIcon />
     </SelectPrimitive.ScrollDownArrow>
   );
 }

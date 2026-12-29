@@ -1,5 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
+import { SearchIcon } from "@/components/icons/search-icon";
 import { usd } from "@/components/showcase/screens/expenses-panel";
 import { Count, Popover, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Rect } from "@/components/stageshow/kit";
@@ -348,7 +347,7 @@ export function CustomsFeesDemo({ theme }: DemoProps) {
                   {compact ? null : <div className={cls("title")}>Orders</div>}
                   <div className={cls("toolbar")}>
                     <span className={cls("search")}>
-                      <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} />
+                      <SearchIcon width={16} height={16} />
                       Search
                     </span>
                     <span className={cls("filter")}>Filters</span>

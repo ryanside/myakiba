@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { StarIcon } from "@/components/icons/star-icon";
 import { Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Point } from "@/components/stageshow/kit";
 import { getCategoryColor } from "@/lib/category-colors";
@@ -169,9 +168,9 @@ function Stars({ shown }: { readonly shown: number }): ReactNode {
     <span className={cls("stars")}>
       {STARS.map((n) => (
         <span key={n} className={cls("star")} data-target={`star-${n}`} data-cursor="hand">
-          <HugeiconsIcon icon={StarIcon} size={20} className={cls("star-empty")} />
+          <StarIcon width={20} height={20} className={cls("star-empty")} />
           <span className={cls("star-fill")} data-on={shown >= n || undefined}>
-            <HugeiconsIcon icon={StarIcon} size={20} />
+            <StarIcon width={20} height={20} />
           </span>
         </span>
       ))}

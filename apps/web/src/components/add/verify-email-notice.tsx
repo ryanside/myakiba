@@ -1,5 +1,4 @@
-import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { MailIcon } from "@/components/icons/mail-icon";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Captcha } from "@/components/auth/captcha";
@@ -14,7 +13,7 @@ export function VerifyEmailNotice({ email }: { readonly email: string }) {
       role="note"
       className="sm:[--action-room:--spacing(54)] max-sm:[--action-room:--spacing(2.5)]"
     >
-      <HugeiconsIcon icon={Mail01Icon} className="text-muted-foreground" aria-hidden="true" />
+      <MailIcon className="text-muted-foreground" aria-hidden="true" />
       <AlertDescription className="text-foreground">
         Verify your email to add these. Check the email sent to{" "}
         <span className="[overflow-wrap:anywhere]">{email}</span>.

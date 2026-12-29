@@ -1,10 +1,9 @@
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Edit03Icon from "@hugeicons/core-free-icons/Edit03Icon";
-import FolderAddIcon from "@hugeicons/core-free-icons/FolderAddIcon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { PencilIcon } from "@/components/icons/pencil-icon";
+import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
+import { EyeIcon } from "@/components/icons/eye-icon";
 import type { CascadeOptions } from "@myakiba/contracts/orders/schema";
 import type { Order } from "@myakiba/contracts/orders/types";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
@@ -24,7 +23,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ItemControl, ItemControls, ItemControlsSelection } from "@/components/ui/item-controls";
-import { cn } from "@/lib/utils";
 import type { Saving } from "@/data/client";
 import type { OrderChange } from "@/queries/orders";
 
@@ -72,16 +70,13 @@ export function OrderControls({
         onMenuOpenChange={setMenuOpen}
         editTrigger={
           <ItemControl disabled={isPending} title="Edit order">
-            <HugeiconsIcon icon={Edit03Icon} />
+            <PencilIcon />
             <span className="sr-only">Edit order</span>
           </ItemControl>
         }
         menuTrigger={
           <ItemControl disabled={isPending} title="More actions">
-            <HugeiconsIcon
-              icon={isPending ? Loading03Icon : MoreHorizontalIcon}
-              className={cn(isPending && "animate-spin")}
-            />
+            {isPending ? <Loader3Icon className="animate-spin" /> : <MoreHorizontalIcon />}
             <span className="sr-only">Open menu</span>
           </ItemControl>
         }
@@ -127,7 +122,7 @@ export function OrderActions({
               <DropdownMenuLinkItem
                 render={<RecordLink record={{ kind: "order", id: order.orderId }} />}
               >
-                <HugeiconsIcon icon={ViewIcon} />
+                <EyeIcon />
                 View details
               </DropdownMenuLinkItem>
               <DropdownMenuItem
@@ -136,7 +131,7 @@ export function OrderActions({
                   setAddToListsOpen(true);
                 }}
               >
-                <HugeiconsIcon icon={FolderAddIcon} />
+                <FolderPlusIcon />
                 Add to List
               </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -150,7 +145,7 @@ export function OrderActions({
                   return onDeleteOrders(new Set([order.orderId]));
                 }}
               >
-                <HugeiconsIcon icon={Delete02Icon} />
+                <TrashIcon />
                 Delete order
               </DropdownMenuItem>
             </DropdownMenuGroup>

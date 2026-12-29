@@ -1,26 +1,25 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
-import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import DatabaseIcon from "@hugeicons/core-free-icons/DatabaseIcon";
-import FilterIcon from "@hugeicons/core-free-icons/FilterIcon";
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
-import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
-import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
-import LeftToRightListDashIcon from "@hugeicons/core-free-icons/LeftToRightListDashIcon";
-import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import Menu01Icon from "@hugeicons/core-free-icons/Menu01Icon";
-import PackageAddIcon from "@hugeicons/core-free-icons/PackageAddIcon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
-import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
-import StarIcon from "@hugeicons/core-free-icons/StarIcon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import { PlusIcon } from "@/components/icons/plus-icon";
+import { XIcon } from "@/components/icons/x-icon";
+import { DatabaseIcon } from "@/components/icons/database-icon";
+import { FilterIcon } from "@/components/icons/filter-icon";
+import { FolderIcon } from "@/components/icons/folder-icon";
+import { LayoutGridIcon } from "@/components/icons/layout-grid-icon";
+import { ImageIcon } from "@/components/icons/image-icon";
+import { ListIcon } from "@/components/icons/list-icon";
+import { LibraryIcon } from "@/components/icons/library-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { MenuIcon } from "@/components/icons/menu-icon";
+import { ShoppingBagPlusIcon } from "@/components/icons/shopping-bag-plus-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
+import { SidebarIcon } from "@/components/icons/sidebar-icon";
+import { SearchIcon } from "@/components/icons/search-icon";
+import { StarIcon } from "@/components/icons/star-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { Bar, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, ExternalIcon } from "@/lib/icons";
+import type { IconComponent } from "@/lib/icons";
 import type { DemoProps } from "../demo-props";
 import { MADOKA, MIKU_SHAOHUA, MIKU_V3, TETO, priceOf } from "../items";
 import "./pick-to-add.css";
@@ -130,15 +129,13 @@ async function script(a: Act<S>): Promise<void> {
 }
 
 function Icon({
-  icon,
+  icon: Glyph,
   size = 16,
-  stroke = 1.5,
 }: {
-  readonly icon: IconSvgElement;
+  readonly icon: IconComponent;
   readonly size?: number;
-  readonly stroke?: number;
 }) {
-  return <HugeiconsIcon icon={icon} size={size} strokeWidth={stroke} />;
+  return <Glyph width={size} height={size} />;
 }
 
 const SITE_NAV = ["Databases", "Pictures", "Community"] as const;
@@ -257,7 +254,7 @@ function AppHeader() {
     <div className={cls("app-head")}>
       <span className={cls("head-group")}>
         <span className={cls("iconbtn")}>
-          <Icon icon={PanelLeftIcon} />
+          <Icon icon={SidebarIcon} />
         </span>
         <span className={cls("iconbtn")} data-wide>
           <Icon icon={SearchIcon} />
@@ -265,7 +262,7 @@ function AppHeader() {
       </span>
       <span className={cls("head-group")}>
         <span className={cls("plus")}>
-          <Icon icon={Add01Icon} stroke={2} />
+          <Icon icon={PlusIcon} />
         </span>
         <Bar w={32} h={32} r={16} tone={2} />
       </span>
@@ -276,17 +273,17 @@ function AppHeader() {
 function Check({ on, dim }: { readonly on: boolean; readonly dim?: boolean }) {
   return (
     <span className={cls("check")} data-on={on || undefined} data-dim={dim || undefined}>
-      <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} />
+      <CheckIcon width={14} height={14} />
     </span>
   );
 }
 
-type Choice = { readonly label: string; readonly icon: IconSvgElement; readonly target?: string };
+type Choice = { readonly label: string; readonly icon: IconComponent; readonly target?: string };
 
 const CHOICES: readonly (Choice | "sep")[] = [
   { label: "Collection", icon: LibraryIcon, target: "collection" },
   "sep",
-  { label: "New Order", icon: PackageAddIcon },
+  { label: "New Order", icon: ShoppingBagPlusIcon },
   { label: "Existing Order", icon: PackageIcon },
   "sep",
   { label: "Item Database", icon: DatabaseIcon },
@@ -334,11 +331,11 @@ function CommitButton({ s, compact }: { readonly s: S; readonly compact: boolean
       </span>
       <span className={cls("commit-icon")} data-on={s.commit === "loading" || undefined}>
         <span className={cls("spin")}>
-          <Icon icon={Loading03Icon} />
+          <Icon icon={Loader3Icon} />
         </span>
       </span>
       <span className={cls("commit-icon")} data-on={s.commit === "success" || undefined}>
-        <Icon icon={Tick02Icon} stroke={2} />
+        <Icon icon={CheckIcon} />
       </span>
     </span>
   );
@@ -373,13 +370,13 @@ function Sentence({ s, compact }: { readonly s: S; readonly compact: boolean }) 
           <Roll variant="fade">{chosen ? "Collection" : "choose where"}</Roll>
         </span>
         <span className={cls("chevron")}>
-          <Icon icon={DisclosureIcon} stroke={2} />
+          <Icon icon={DisclosureIcon} />
         </span>
       </span>
       {compact ? (
         <span className={cls("folded")}>
-          <Icon icon={StarIcon} stroke={2} />
-          <Icon icon={Folder01Icon} stroke={2} />
+          <Icon icon={StarIcon} />
+          <Icon icon={FolderIcon} />
         </span>
       ) : (
         <>
@@ -387,7 +384,7 @@ function Sentence({ s, compact }: { readonly s: S; readonly compact: boolean }) 
           <span className={cls("wishlist")}>
             <Check on={false} />
             <span className={cls("star")}>
-              <Icon icon={StarIcon} stroke={2} />
+              <Icon icon={StarIcon} />
             </span>
             Wishlist
           </span>
@@ -395,7 +392,7 @@ function Sentence({ s, compact }: { readonly s: S; readonly compact: boolean }) 
           <span className={cls("lists")}>
             Lists
             <span className={cls("chevron")}>
-              <Icon icon={DisclosureIcon} stroke={2} />
+              <Icon icon={DisclosureIcon} />
             </span>
           </span>
         </>
@@ -417,7 +414,7 @@ function ItemRow({ s, compact }: { readonly s: S; readonly compact: boolean }) {
         <span className={cls("thumb")}>
           <span className={cls("thumb-spin")} data-on={!saved || undefined}>
             <span className={cls("spin")}>
-              <Icon icon={Loading03Icon} />
+              <Icon icon={Loader3Icon} />
             </span>
           </span>
           <img src={FIGURE} alt="" draggable={false} data-on={saved || undefined} />
@@ -444,11 +441,11 @@ function ItemRow({ s, compact }: { readonly s: S; readonly compact: boolean }) {
       )}
       <span className={cls("row-actions")} data-on={saved || undefined}>
         <span className={cls("details")} data-enabled={s.collection || undefined}>
-          <Icon icon={ExpandIcon} size={16} stroke={1.5} />
+          <Icon icon={ExpandIcon} size={16} />
           Details
         </span>
         <span className={cls("remove")}>
-          <Icon icon={Cancel01Icon} />
+          <Icon icon={XIcon} />
         </span>
       </span>
     </div>
@@ -492,9 +489,9 @@ function Table({ s, compact }: { readonly s: S; readonly compact: boolean }) {
       </div>
       <div className={cls("foot")}>
         <span className={cls("foot-mfc")}>
-          <Icon icon={SearchIcon} size={14} stroke={2} />
+          <Icon icon={SearchIcon} size={14} />
           {compact ? "MyFigureCollection" : "Search MyFigureCollection"}
-          <Icon icon={ExternalIcon} size={14} stroke={2} />
+          <Icon icon={ExternalIcon} size={14} />
         </span>
         <span className={cls("foot-search")}>{compact ? "myakiba" : "Search myakiba"}</span>
       </div>
@@ -518,7 +515,7 @@ function Toast({ s }: { readonly s: S }) {
         View
       </span>
       <span className={cls("toast-close")}>
-        <Icon icon={Cancel01Icon} stroke={2} />
+        <Icon icon={XIcon} />
       </span>
     </div>
   );
@@ -582,7 +579,7 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
           </span>
           {compact ? null : (
             <span className={cls("views")}>
-              {[LeftToRightListDashIcon, Menu01Icon, GridViewIcon, Image01Icon].map((icon, i) => (
+              {[ListIcon, MenuIcon, LayoutGridIcon, ImageIcon].map((icon, i) => (
                 <span key={i} className={cls("view")} data-on={i === 0 || undefined}>
                   <Icon icon={icon} />
                 </span>
@@ -590,13 +587,13 @@ function CollectionPage({ s, compact }: { readonly s: S; readonly compact: boole
             </span>
           )}
           <span className={cls("toolbar-add")}>
-            <Icon icon={Add01Icon} stroke={2} />
+            <Icon icon={PlusIcon} />
             {compact ? null : "Add"}
           </span>
         </div>
         <p className={cls("chip")}>
           Just added: 1 item
-          <Icon icon={Cancel01Icon} size={14} />
+          <Icon icon={XIcon} size={14} />
         </p>
         <div className={cls("table")} data-collection>
           <div className={cls("thead")}>

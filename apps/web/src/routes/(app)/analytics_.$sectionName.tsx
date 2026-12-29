@@ -13,8 +13,7 @@ import type {
   AnalyticsSectionSort,
   AnalyticsSectionSortOrder,
 } from "@myakiba/contracts/analytics/schema";
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { SearchIcon } from "@/components/icons/search-icon";
 import { SectionTable } from "@/components/analytics/section-table";
 import { SectionShell } from "@/components/analytics/section";
 import { sectionGradientColor, sectionLabel } from "@/components/analytics/section-utils";
@@ -158,10 +157,7 @@ function RouteComponent(): ReactNode {
             <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <h3 className="text-sm font-medium font-orbitron lowercase">All {label}</h3>
               <div className="relative w-full sm:w-64">
-                <HugeiconsIcon
-                  icon={Search01Icon}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none"
-                />
+                <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                 <DebouncedInput
                   value={search}
                   onChange={handleSearchChange}

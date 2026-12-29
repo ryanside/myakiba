@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { addMonths, format, setDate, startOfMonth, subMonths } from "date-fns";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
+import type { IconComponent } from "@/lib/icons";
 
 type CategoryShare = {
   readonly name: string;
@@ -269,10 +269,10 @@ function ReleaseRow({ release }: { readonly release: Release }) {
   );
 }
 
-function MonthButton({ icon }: { readonly icon: typeof NextIcon }) {
+function MonthButton({ icon: Icon }: { readonly icon: IconComponent }) {
   return (
     <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-transparent text-foreground">
-      <HugeiconsIcon icon={icon} className="size-3.5" />
+      <Icon className="size-3.5" />
     </span>
   );
 }

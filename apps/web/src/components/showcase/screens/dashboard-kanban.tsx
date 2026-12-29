@@ -1,6 +1,5 @@
 import { addMonths, format, max, setDate, startOfMonth, subDays } from "date-fns";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { CheckIcon } from "@/components/icons/check-icon";
 import {
   KURISU,
   MADOKA,
@@ -152,7 +151,7 @@ function PaidBox({ paid }: { readonly paid: boolean }) {
           : "border-input dark:bg-input/30",
       )}
     >
-      {paid ? <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5" /> : null}
+      {paid ? <CheckIcon className="size-3.5" /> : null}
     </span>
   );
 }

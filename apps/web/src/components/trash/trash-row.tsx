@@ -1,8 +1,7 @@
-import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
-import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
-import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { TrashIcon } from "@/components/icons/trash-icon";
+import { FolderIcon } from "@/components/icons/folder-icon";
+import { LibraryIcon } from "@/components/icons/library-icon";
+import { PackageIcon } from "@/components/icons/package-icon";
 import { TRASH_DAYS } from "@myakiba/contracts/trash/schema";
 import { formatCount } from "@/lib/list-text";
 import { Button } from "@/components/ui/button";
@@ -15,7 +14,7 @@ const DAY_MS = 86_400_000;
 const KINDS = {
   order: { icon: PackageIcon, label: "Order" },
   collectionItem: { icon: LibraryIcon, label: "Collection item" },
-  list: { icon: Folder01Icon, label: "List" },
+  list: { icon: FolderIcon, label: "List" },
 };
 
 function daysLeft(deletedAt: string): number {
@@ -32,14 +31,10 @@ export function TrashListRow({
   readonly onRestore: () => void;
   readonly onDeleteForever: () => void;
 }): React.JSX.Element {
-  const { icon, label } = KINDS[row.kind];
+  const { icon: Icon, label } = KINDS[row.kind];
   return (
     <li className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
-      <HugeiconsIcon
-        icon={icon}
-        className="size-4 shrink-0 text-muted-foreground"
-        aria-hidden="true"
-      />
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium" title={row.title}>
           {row.title}
@@ -73,7 +68,7 @@ export function TrashListRow({
         title="Delete forever"
         onClick={onDeleteForever}
       >
-        <HugeiconsIcon icon={Delete02Icon} />
+        <TrashIcon />
       </Button>
     </li>
   );

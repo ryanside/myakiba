@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { randomKaomoji } from "@/lib/kaomoji";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { NextIcon, PreviousIcon } from "@/lib/icons";
 import { readSearch } from "@/lib/read-search";
 
@@ -132,7 +131,7 @@ function RouteComponent(): ReactElement {
               onClick={() => shiftMonth(-1)}
               aria-label="Previous month"
             >
-              <HugeiconsIcon icon={PreviousIcon} strokeWidth={2} className="size-3.5" />
+              <PreviousIcon className="size-3.5" />
             </Button>
             <Button
               type="button"
@@ -141,7 +140,7 @@ function RouteComponent(): ReactElement {
               onClick={() => shiftMonth(1)}
               aria-label="Next month"
             >
-              <HugeiconsIcon icon={NextIcon} strokeWidth={2} className="size-3.5" />
+              <NextIcon className="size-3.5" />
             </Button>
           </div>
         )}

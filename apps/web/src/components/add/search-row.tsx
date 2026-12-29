@@ -1,5 +1,4 @@
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { SearchIcon } from "@/components/icons/search-icon";
 import { mfcSearchUrl } from "@myakiba/contracts/add/constants";
 import { buttonVariants } from "@/components/ui/button";
 import { ExternalIcon } from "@/lib/icons";
@@ -15,20 +14,16 @@ export function SearchRow({ controller: c }: { readonly controller: AddControlle
         rel="noopener noreferrer"
         className={buttonVariants({ variant: "ghost", size: "sm" })}
       >
-        <HugeiconsIcon
-          icon={Search01Icon}
+        <SearchIcon
           data-icon="inline-start"
-          strokeWidth={2}
           className="@max-[21rem]/grid:hidden"
           aria-hidden="true"
         />
         <span>
           <span className={NARROW_HIDDEN}>Search </span>MyFigureCollection
         </span>
-        <HugeiconsIcon
-          icon={ExternalIcon}
+        <ExternalIcon
           data-icon="inline-end"
-          strokeWidth={2}
           className="text-muted-foreground group-hover/button:text-foreground"
           aria-hidden="true"
         />

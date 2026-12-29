@@ -1,7 +1,6 @@
-import Alert02Icon from "@hugeicons/core-free-icons/Alert02Icon";
-import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertTriangleIcon } from "@/components/icons/alert-triangle-icon";
+import { Loader3Icon } from "@/components/icons/loader-3-icon";
+import { CheckIcon } from "@/components/icons/check-icon";
 import { useRouter } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { USERNAME_LENGTH } from "@/components/auth/username-length";
@@ -48,9 +47,9 @@ function useDraftCheck(draft: string, saved: string): UsernameCheck {
 }
 
 const CHECK_TEXT = {
-  checking: { icon: Loading03Icon, text: "Checking…", tone: "text-muted-foreground" },
-  available: { icon: Tick02Icon, text: "Available", tone: "text-success-foreground" },
-  taken: { icon: Alert02Icon, text: "Taken", tone: "text-destructive" },
+  checking: { icon: Loader3Icon, text: "Checking…", tone: "text-muted-foreground" },
+  available: { icon: CheckIcon, text: "Available", tone: "text-success-foreground" },
+  taken: { icon: AlertTriangleIcon, text: "Taken", tone: "text-destructive" },
 } as const;
 
 function CheckMessage({ check }: { readonly check: UsernameCheck }) {
@@ -58,13 +57,11 @@ function CheckMessage({ check }: { readonly check: UsernameCheck }) {
   if (check.kind === "invalid" || check.kind === "failed") {
     return <span className="text-muted-foreground">{check.message}</span>;
   }
-  const { icon, text, tone } = CHECK_TEXT[check.kind];
+  const { icon: Icon, text, tone } = CHECK_TEXT[check.kind];
   return (
     <span className={cn("inline-flex items-center gap-1", tone)}>
-      <HugeiconsIcon
-        icon={icon}
+      <Icon
         className={cn("size-3.5", check.kind === "checking" && "animate-spin")}
-        strokeWidth={2}
         aria-hidden="true"
       />
       {text}

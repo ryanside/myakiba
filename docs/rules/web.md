@@ -71,6 +71,16 @@ Enforced by: `apps/web/src/components/opening-view.test.tsx`.
 
 Enforced by: `apps/web/src/lib/masonry.test.ts`, and `apps/web/e2e/ordered-list.e2e.test.ts`, which neither `bun run test` nor CI runs.
 
+## Icons
+
+- The icons are solid Lunicons. The Lunicons CLI copies each one into `apps/web/src/components/icons/` as a component that fills with the text color, so color it with a text class. An icon has no stroke, and `fill="none"` makes it invisible, so an on and an off state differ by color.
+- Take every chevron and direction arrow, and every other icon that `apps/web/src/lib/icons.ts` names, from that file by its meaning. Add a new meaning there.
+- Import every other icon from its own file, such as `@/components/icons/package-icon`. Never import from an index of the folder: it pulls every icon into the homepage's chunk.
+- To add an icon, run `bunx lunicons-cli@0.1.0 add <name>` in `apps/web`. It takes the solid style from `apps/web/lunicons.json`, and most icons need the owner's key in `LUNICONS_KEY`. Then delete the `index.ts` it writes, rename the new file to kebab case, as in `package-icon.tsx`, because the lint rejects the CLI's `PackageIcon.tsx`, and run `bunx oxfmt` on it.
+- Add only icons the app uses, and never edit their paths. The root `NOTICE` covers the folder, as the Lunicons license asks, so keep every Lunicons icon in it. The one copy outside it is the loading sign in `apps/web/index.html`, which shows before any script loads and matches `loader-3-icon.tsx`, so change the two together.
+
+Enforced by: `apps/web/src/lib/icons.test.ts` checks the imports, and `bun run knip` fails on an icon nothing uses. An on and an off state that look the same are judgment, except the Wishlist button's in `apps/web/src/components/wishlist/wishlist-toggle-button.test.tsx`.
+
 ## Lazy pictures
 
 The Calendar's rows and day cells and the Dashboard board's cards pass `loading="lazy"` to `ImageThumbnail`, because those pages put every row and card on the page at once, on screen or not.

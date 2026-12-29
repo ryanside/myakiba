@@ -1,6 +1,5 @@
 import { format } from "date-fns";
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Collapse, Row, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { getCategoryColor } from "@/lib/category-colors";
@@ -253,18 +252,18 @@ function Header({ month }: { readonly month: Month }): ReactNode {
       <span className="mk-release-calendar-toolbar">
         <span className="mk-release-calendar-nav">
           <span className="mk-release-calendar-iconbtn" data-target="previous">
-            <HugeiconsIcon icon={PreviousIcon} size={16} strokeWidth={2} />
+            <PreviousIcon width={16} height={16} />
           </span>
           <span className="mk-release-calendar-select">
             {month === 11 ? "November" : "December"}
-            <HugeiconsIcon icon={DisclosureIcon} size={16} />
+            <DisclosureIcon width={16} height={16} />
           </span>
           <span className="mk-release-calendar-select">
             2026
-            <HugeiconsIcon icon={DisclosureIcon} size={16} />
+            <DisclosureIcon width={16} height={16} />
           </span>
           <span className="mk-release-calendar-iconbtn" data-target="next">
-            <HugeiconsIcon icon={NextIcon} size={16} strokeWidth={2} />
+            <NextIcon width={16} height={16} />
           </span>
         </span>
         <span className="mk-release-calendar-tabs">

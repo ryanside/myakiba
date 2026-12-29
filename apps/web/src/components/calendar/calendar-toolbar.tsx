@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { CalendarView } from "@myakiba/contracts/calendar/schema";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -38,7 +37,7 @@ export function CalendarToolbar({
           onClick={() => onShiftMonth(-1)}
           aria-label="Previous month"
         >
-          <HugeiconsIcon icon={PreviousIcon} strokeWidth={2} className="size-4" />
+          <PreviousIcon className="size-4" />
         </Button>
         <NativeSelect
           size="sm"
@@ -71,7 +70,7 @@ export function CalendarToolbar({
           onClick={() => onShiftMonth(1)}
           aria-label="Next month"
         >
-          <HugeiconsIcon icon={NextIcon} strokeWidth={2} className="size-4" />
+          <NextIcon className="size-4" />
         </Button>
       </div>
 

@@ -1,5 +1,4 @@
-import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { PlusIcon } from "@/components/icons/plus-icon";
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
@@ -32,7 +31,7 @@ export function AddLink({
       search={{ ...search, returnTo }}
       className={buttonVariants({ variant, size, className })}
     >
-      <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" strokeWidth={2} aria-hidden="true" />
+      <PlusIcon data-icon="inline-start" aria-hidden="true" />
       {children ?? (
         <ControlLabel className={`sr-only sm:not-sr-only ${TOOLBAR_LABEL_CLASS}`}>Add</ControlLabel>
       )}

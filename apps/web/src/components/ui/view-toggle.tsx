@@ -1,10 +1,9 @@
 import { ControlTooltip } from "@/components/ui/control-tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { HugeiconsIcon } from "@hugeicons/react";
-import GridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
-import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
-import LeftToRightListDashIcon from "@hugeicons/core-free-icons/LeftToRightListDashIcon";
-import Menu01Icon from "@hugeicons/core-free-icons/Menu01Icon";
+import { LayoutGridIcon } from "@/components/icons/layout-grid-icon";
+import { ImageIcon } from "@/components/icons/image-icon";
+import { ListIcon } from "@/components/icons/list-icon";
+import { MenuIcon } from "@/components/icons/menu-icon";
 
 export type DataViewMode = "compact" | "table" | "grid" | "gallery";
 export type GridListViewMode = "grid" | "list";
@@ -12,11 +11,11 @@ export type MediaViewMode = GridListViewMode | "gallery";
 export type ViewMode = DataViewMode | GridListViewMode;
 
 export const VIEW_OPTIONS = {
-  compact: { icon: LeftToRightListDashIcon, label: "Compact table view", name: "Compact" },
-  table: { icon: Menu01Icon, label: "Table view", name: "Table" },
-  grid: { icon: GridViewIcon, label: "Grid view", name: "Grid" },
-  gallery: { icon: Image01Icon, label: "Gallery view", name: "Gallery" },
-  list: { icon: LeftToRightListDashIcon, label: "List view", name: "List" },
+  compact: { icon: ListIcon, label: "Compact table view", name: "Compact" },
+  table: { icon: MenuIcon, label: "Table view", name: "Table" },
+  grid: { icon: LayoutGridIcon, label: "Grid view", name: "Grid" },
+  gallery: { icon: ImageIcon, label: "Gallery view", name: "Gallery" },
+  list: { icon: ListIcon, label: "List view", name: "List" },
 } as const;
 
 interface ViewToggleProps<TModes extends readonly ViewMode[]> {
@@ -47,7 +46,7 @@ export function ViewToggle<const TModes extends readonly ViewMode[]>({
         return (
           <ControlTooltip key={mode} label={option.label}>
             <ToggleGroupItem value={mode} aria-label={option.label}>
-              <HugeiconsIcon icon={option.icon} strokeWidth={2} />
+              <option.icon />
             </ToggleGroupItem>
           </ControlTooltip>
         );

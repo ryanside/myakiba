@@ -5,8 +5,7 @@ import {
   rectSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import DragDropVerticalIcon from "@hugeicons/core-free-icons/DragDropVerticalIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
 import type { ComponentProps, ReactNode } from "react";
 import { ItemControl } from "@/components/ui/item-controls";
 import type { SortableItems } from "@/hooks/use-sortable-items";
@@ -71,7 +70,7 @@ export function DragHandle({
       aria-label={label}
       title="Drag to reorder"
     >
-      <HugeiconsIcon icon={DragDropVerticalIcon} aria-hidden="true" />
+      <GripVerticalIcon aria-hidden="true" />
     </ItemControl>
   );
 }
