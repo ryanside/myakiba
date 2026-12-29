@@ -681,7 +681,10 @@ export const Orders = {
         eq(collection.userId, userId),
         inArray(collection.id, input.collectionIds),
         input.orderIds && input.orderIds.length > 0
-          ? or(inArray(collection.orderId, input.orderIds), isNull(collection.orderId))
+          ? or(
+              inArray(collection.orderId, [...input.orderIds, input.targetOrderId]),
+              isNull(collection.orderId),
+            )
           : undefined,
       );
       const locked = await lockItems(scope.tx, movable);
