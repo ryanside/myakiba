@@ -181,7 +181,11 @@ void (true satisfies Equal<
       | "404 One or more orders not found"
       | "500 Failed to merge orders"
       | "Orders merged successfully";
-    split: "404 Order items not found" | "500 Failed to split orders" | "Items split successfully";
+    split:
+      | "404 Order items not found"
+      | "409 This was already saved with different choices"
+      | "500 Failed to split orders"
+      | "Items split successfully";
     moveItems:
       | "404 Order items not found"
       | "404 Order not found"

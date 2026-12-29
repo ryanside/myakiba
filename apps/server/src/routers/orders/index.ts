@@ -60,6 +60,7 @@ const ordersRouter = privateApi("/orders")
   })
   .post("/split", (ctx) => serve(ctx, Orders.split, ctx.body), {
     body: z.object({
+      commitId: z.uuid().optional(),
       collectionIds: idListSchema,
       newOrder: newOrderSchema,
     }),

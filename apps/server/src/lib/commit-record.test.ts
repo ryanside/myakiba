@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { newOrder, trashApp } from "../../test/trash";
 
 const { db, send, seed } = await trashApp();
@@ -23,13 +24,14 @@ const CREATES = {
 
 const REUSED = { status: 409, body: "This was already saved with different choices" };
 
+async function count(made: SQL) {
+  const [row] = await db.execute<{ made: number }>(made);
+  return row?.made;
+}
+
 describe.each(Object.entries(CREATES))("%s", (_name, { path, body, otherBody, made }) => {
   const create = (sent: typeof body | typeof otherBody, commitId?: string) =>
     send("POST", path, { ...sent, ...(commitId !== undefined && { commitId }) });
-  const count = async () => {
-    const [row] = await db.execute<{ made: number }>(made);
-    return row?.made;
-  };
 
   test("is made again by the same choices under another commit id, or under none", async () => {
     const sent = [
@@ -40,22 +42,22 @@ describe.each(Object.entries(CREATES))("%s", (_name, { path, body, otherBody, ma
     ];
 
     expect(sent.map(({ status }) => status)).toEqual([200, 200, 200, 200]);
-    expect(await count()).toBe(4);
+    expect(await count(made)).toBe(4);
   });
 
   test("is not made by a commit id that saved other choices", async () => {
     const commitId = crypto.randomUUID();
     expect(await create(otherBody, commitId)).toMatchObject({ status: 200 });
-    const before = await count();
+    const before = await count(made);
 
     expect(await create(body, commitId)).toEqual(REUSED);
 
-    expect(await count()).toBe(before);
+    expect(await count(made)).toBe(before);
   });
 
   test("refuses a commit id that is not a UUID", async () => {
     expect(await create(body, "again")).toMatchObject({ status: 422 });
-    expect(await count()).toBe(0);
+    expect(await count(made)).toBe(0);
   });
 });
 
@@ -66,5 +68,5 @@ test("a commit id that made a List makes no Order", async () => {
 
   expect(await send("POST", split.path, { ...split.body, commitId })).toEqual(REUSED);
 
-  expect(await db.execute(split.made)).toMatchObject([{ made: 0 }]);
+  expect(await count(split.made)).toBe(0);
 });

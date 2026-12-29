@@ -31,6 +31,7 @@ import type { Page } from "@myakiba/contracts/shared/pagination";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { findBoardGap, placeOnBoard } from "@/lib/board-order";
+import { commitOnce } from "@/lib/commit-record";
 import { fillColumns } from "@/lib/fill-columns";
 import type { CascadeColumns } from "@/lib/fill-columns";
 import { foundAll } from "@/lib/found-all";
@@ -292,6 +293,30 @@ async function removeItems(
         .where(and(selected, eq(collection.status, "Owned"))),
     ],
   });
+}
+
+type SplitInput = { readonly collectionIds: string[]; readonly newOrder: NewOrder };
+
+async function splitOrder(
+  tx: Tx,
+  userId: string,
+  { collectionIds, newOrder }: SplitInput,
+): Promise<Result<"Items split successfully", OrderItemsNotFound>> {
+  const items = and(eq(collection.userId, userId), inArray(collection.id, collectionIds));
+  const locked = await lockItems(tx, items);
+  if (!foundAll(collectionIds, locked.length)) return Result.err(new OrderItemsNotFound());
+  const [inserted] = await tx
+    .insert(order)
+    .values({ userId, ...withOrderReleaseColumns(newOrder) })
+    .returning();
+  if (!inserted)
+    panic(
+      "Inserting the split order returned no row, so orders.split has no order to move items into",
+    );
+
+  await tx.update(collection).set({ orderId: inserted.id, orderRank: null }).where(items);
+  await advanceReleaseDatesOfLockedOrders(tx, collectionIds);
+  return Result.ok("Items split successfully");
 }
 
 type OrderEditInput = {
@@ -613,33 +638,17 @@ export const Orders = {
 
   split: command(
     { action: "orders.split", internalErrorMessage: "Failed to split orders" },
-    async (
-      scope,
-      input: {
-        readonly collectionIds: string[];
-        readonly newOrder: NewOrder;
-      },
-    ) => {
+    async (scope, { commitId, ...choices }: SplitInput & { readonly commitId?: string }) => {
       const userId = scope.viewer.userId;
-      scope.log.set({ split: { itemCount: input.collectionIds.length } });
-      const items = and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds));
-      const locked = await lockItems(scope.tx, items);
-      if (!foundAll(input.collectionIds, locked.length)) {
-        return Result.err(new OrderItemsNotFound());
-      }
-      const [inserted] = await scope.tx
-        .insert(order)
-        .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
-        .returning();
-      if (!inserted)
-        panic(
-          "Inserting the split order returned no row, so orders.split has no order to move items into",
-        );
-
-      await scope.tx.update(collection).set({ orderId: inserted.id, orderRank: null }).where(items);
-      await advanceReleaseDatesOfLockedOrders(scope.tx, input.collectionIds);
-
-      return Result.ok("Items split successfully" as const);
+      scope.log.set({ split: { itemCount: choices.collectionIds.length } });
+      const once = await commitOnce(
+        scope.tx,
+        { userId, commitId, operation: "orders.split", choices },
+        () => splitOrder(scope.tx, userId, choices),
+      );
+      if (once.isErr()) return once;
+      scope.log.set({ split: { repeated: once.value.repeated } });
+      return Result.ok(once.value.answer);
     },
   ),
 
