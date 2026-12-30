@@ -542,8 +542,11 @@ export type Rule = keyof typeof RULES;
 
 const errors: string[] = [];
 const POSTPONED_RESIZE = "ResizeObserver loop completed with undelivered notifications.";
+const OPEN_POPUP = ":is([role=listbox], [role=menu], [role=dialog]):not([data-closed])";
 window.addEventListener("error", ({ message }) => {
-  if (message !== POSTPONED_RESIZE) errors.push(message);
+  // Base UI places a popup again in the frame in which its content grows.
+  const placesPopup = message === POSTPONED_RESIZE && document.querySelector(OPEN_POPUP) !== null;
+  if (!placesPopup) errors.push(message);
 });
 window.addEventListener("unhandledrejection", ({ reason }) => errors.push(String(reason)));
 

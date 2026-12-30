@@ -6536,6 +6536,15 @@
         "a column that cannot be resized has room for its padding and its controls > in the Collection compact view",
         "a column that cannot be resized has room for its padding and its controls > on an Order's own page"
       ]
+    },
+    {
+      "fix": "dec08ac7221cef18b731d8771ff3e8aa596716b7",
+      "bug": "An address with a value given twice joined both into one, so a repeated redirect sent the collector to a page that does not exist after signing in.",
+      "test": "apps/web/src/lib/read-search.test.tsx",
+      "fixed": [
+        "/login?redirect=/orders&redirect=/items opens with the values it can read",
+        "/orders?search=miku&search=rin opens with the values it can read"
+      ]
     }
   ]
 }
