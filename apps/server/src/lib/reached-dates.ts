@@ -12,7 +12,8 @@ export const todayQuerySchema = z.object({
   today: z.iso.date().refine((day) => !day.startsWith("0000")),
 });
 
-type DateField = "paymentDate" | "shippingDate" | "collectionDate";
+const DATED_STATUS = { shippingDate: "Shipped", collectionDate: "Owned" } as const;
+type DateField = keyof typeof DATED_STATUS | "paymentDate";
 
 type Written = { readonly [Field in DateField]?: string | null } & {
   readonly status?: OrderStatus;
@@ -29,16 +30,24 @@ export function reachedDates(
   const dated = (field: DateField, reaches: SQL) => {
     const sent = written[field];
     if (sent !== undefined && sent !== null) return {};
-    const kept = sent === null ? sql`NULL::date` : sql`${table[field]}`;
-    return {
-      [field]: sql<
-        string | null
-      >`CASE WHEN ${reaches} THEN COALESCE(${kept}, ${today}::date) ELSE ${kept} END`,
-    };
+    const kept = sql`${table[field]}`;
+    const reached = sent === null ? sql`${today}::date` : sql`COALESCE(${kept}, ${today}::date)`;
+    return { [field]: sql<string | null>`CASE WHEN ${reaches} THEN ${reached} ELSE ${kept} END` };
   };
   return {
     ...(written.status === "Shipped" && dated("shippingDate", sql`${table.status} <> 'Shipped'`)),
     ...(written.status === "Owned" && dated("collectionDate", sql`${table.status} <> 'Owned'`)),
     ...(written.paid === true && "paid" in table && dated("paymentDate", sql`NOT ${table.paid}`)),
   };
+}
+
+/** A blank date sent with the status the row already has is a repeat, which keeps the date. */
+export function repeatsBlankDate(
+  field: string,
+  written: Written,
+  before: { readonly status: OrderStatus },
+): boolean {
+  if (field !== "shippingDate" && field !== "collectionDate") return false;
+  const status = DATED_STATUS[field];
+  return written[field] === null && written.status === status && before.status === status;
 }

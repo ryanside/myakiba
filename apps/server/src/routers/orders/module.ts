@@ -39,7 +39,7 @@ import { lockListMembers } from "@/lib/list-members";
 import { lockItems } from "@/lib/lock-items";
 import { directionOf, lockInManualOrder, planRankMove, writeRanks } from "@/lib/manual-rank";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
-import { reachedDates } from "@/lib/reached-dates";
+import { reachedDates, repeatsBlankDate } from "@/lib/reached-dates";
 import { Result, panic } from "better-result";
 import { command, paginate, query } from "@/domain/kernel";
 import type { Viewer } from "@/domain/viewer";
@@ -365,6 +365,7 @@ async function editOrder(
 
   const changed = [...new Set(input.cascadeOptions)]
     .filter((field) => input.order[field] !== undefined && input.order[field] !== before[field])
+    .filter((field) => !repeatsBlankDate(field, input.order, before))
     .toSorted(statusLast);
   if (changed.length > 0) await cascadeToMatchingItems(tx, userId, input, before, changed);
   return Result.ok();
