@@ -37,6 +37,7 @@ export async function wholeApp() {
         return value;
       },
       eval: countingEval(redis),
+      ping: async () => "PONG",
     },
   }));
   initLogger({ enabled: false });
