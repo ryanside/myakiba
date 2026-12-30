@@ -144,7 +144,9 @@ function ownTextBox(element: Element): DOMRect | null {
   return range.getBoundingClientRect();
 }
 
-const READABLE = 4.4;
+const WCAG_CONTRAST = 4.5;
+const ROUNDING = 0.1;
+const READABLE = WCAG_CONTRAST - ROUNDING;
 const INVISIBLE = 1.3;
 const KEPT_CONTRAST = 0.75;
 

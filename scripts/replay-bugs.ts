@@ -324,12 +324,17 @@ async function score(checkout: string, installs: boolean): Promise<Verdict> {
 }
 
 const recordedChecks = (caughtBy: CaughtBy): readonly string[] =>
-  "files" in caughtBy ? caughtBy.files : [caughtBy.check];
+  "files" in caughtBy && caughtBy.files.length > 0 ? caughtBy.files : [caughtBy.check];
 
 const isStatic = (check: string): check is StaticCheck => Object.hasOwn(STATIC, check);
 
-const runRecorded = (checkout: string, check: string) =>
-  isStatic(check) ? run(STATIC[check], checkout) : runTestFile(checkout, check);
+const isSuite = (check: string): check is Suite => SUITES.some((suite) => suite === check);
+
+function runRecorded(checkout: string, check: string) {
+  if (isStatic(check)) return run(STATIC[check], checkout);
+  if (isSuite(check)) return run(["bun", "run", "test", check], checkout);
+  return runTestFile(checkout, check);
+}
 
 async function checkRecorded(checkout: string, { caughtBy }: Bug): Promise<Verdict> {
   if (!caughtBy) throw new Error("a bug with no caughtBy has no check to run");
@@ -337,7 +342,7 @@ async function checkRecorded(checkout: string, { caughtBy }: Bug): Promise<Verdi
   if (checks.some((check) => redWithoutBug.has(check)))
     return { id: "", verdict: "unproven", caughtBy };
   for (const check of checks) {
-    if (!isStatic(check) && !existsSync(path.join(checkout, check))) continue;
+    if (!isStatic(check) && !isSuite(check) && !existsSync(path.join(checkout, check))) continue;
     const { green } = await runTwiceIfRed(() => runRecorded(checkout, check));
     if (!green) return { id: "", verdict: "caught", caughtBy };
   }

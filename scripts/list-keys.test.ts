@@ -68,6 +68,11 @@ function positionKeys(file: string, text: string): string[] {
   const hits: string[] = [];
   const rows: Row[] = [];
   const at = (offset: number) => `${file}:${text.slice(0, offset).split("\n").length}`;
+  const readsPosition = ({ params, start, end }: Callback) => {
+    const position = nameOf(params[1]);
+    const reads = readsOf(text.slice(start, end)).filter((name) => name === position);
+    return position !== undefined && reads.length > 1;
+  };
   new Visitor({
     CallExpression(call) {
       const callback = callbackOf(call);
@@ -88,7 +93,7 @@ function positionKeys(file: string, text: string): string[] {
       const rowId = getRowId?.type === "Property" ? getRowId.value : undefined;
       if (rowId === undefined)
         hits.push(`${at(call.start)} has no getRowId, so each row's id is its position`);
-      else if (isCallback(rowId) && rowId.params.length > 1)
+      else if (isCallback(rowId) && readsPosition(rowId))
         hits.push(`${at(rowId.start)} makes a row's id from its position`);
     },
     "CallExpression:exit"(call) {
@@ -145,6 +150,9 @@ describe("a key made from a position", () => {
     expect(keyed("useReactTable({ data, columns })")).toBe(1);
     expect(keyed("useReactTable({ data, getRowId: (_row, i) => String(i) })")).toBe(1);
     expect(keyed("useReactTable({ data, getRowId: (row) => row.id })")).toBe(0);
+    expect(
+      keyed("useReactTable({ data, getRowId: (row, _i, parent) => parent.id + row.id })"),
+    ).toBe(0);
   });
 });
 

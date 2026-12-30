@@ -7,6 +7,7 @@ import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";
 import { Route as AnalyticsRoute } from "@/routes/(app)/analytics_.$sectionName";
 import { Route as CalendarRoute } from "@/routes/(app)/calendar";
 import { Route as DashboardRoute } from "@/routes/(app)/dashboard";
+import { Route as LoginRoute } from "@/routes/(auth)/login";
 import { Route as ExpensesRoute } from "@/routes/(app)/expenses";
 import { Route as ItemsRoute } from "@/routes/(app)/items";
 import { Route as OrdersRoute } from "@/routes/(app)/orders";
@@ -33,6 +34,7 @@ const PAGES = [
   page("/dashboard", DashboardRoute),
   page("/expenses", ExpensesRoute),
   page("/items", ItemsRoute),
+  page("/login", LoginRoute),
   page("/orders", OrdersRoute),
   page("/wishlist", WishlistRoute),
 ];
@@ -45,6 +47,8 @@ test.each([
   ["/expenses?tab=bogus&range=2020&shop=AmiAmi", { range: 2020, shop: ["AmiAmi"] }],
   ["/wishlist?releaseStatus=soon", { releaseStatus: "all" }],
   ["/dashboard?tab=bogus", {}],
+  ["/login?redirect=/orders&redirect=/items", { redirect: "/orders" }],
+  ["/orders?search=miku&search=rin", { search: "miku" }],
   ["/analytics/shops?sort=name&limit=abc", { sort: "name" }],
 ])("%s opens with the values it can read", async (url, read) => {
   const { container } = await renderAppRoute(url, PAGES, new QueryClient());

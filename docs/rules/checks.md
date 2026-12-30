@@ -46,7 +46,7 @@ Enforced by: `apps/web/test/browser-lanes.test.ts` for the places, the browsers 
 
 CI runs one browser check, `bun run test browser`: `apps/web/e2e/page-audit.e2e.test.ts`. It loads every page of the built app on made-up data, once, and looks at it as a dark phone and as a light desktop. The others take too long for CI.
 
-At each width it holds the answers back and lets them go, selects a row, drags a tile, and opens one of each kind of menu, dialog and tooltip. It goes red when:
+At each width it holds the answers back and lets them go, selects a row, drags a tile, and opens one of each kind of menu and dialog. On the desktop it opens the tooltips too. It goes red when:
 
 - something that was on the page while it loaded moves,
 - text is hard to read on the surface it lies on but not on the page, or has a hue its own tint does not have,

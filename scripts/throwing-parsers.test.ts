@@ -13,19 +13,41 @@ const isProduction = (file: string) =>
   !TEST_FILE.test(file) &&
   !IS_DECLARATION.test(file);
 
-const NEVER_THROW = new Set(["Date", "URL", "path", "JSON"]);
+const NEVER_THROW = new Set(["Date", "URL", "path"]);
+const REFUSED_BY_LINT = "JSON";
 const THROWING_METHODS = new Set(["parse", "parseAsync"]);
 const THROWING_FUNCTIONS = new Set(["decodeURIComponent", "decodeURI", "atob", "BigInt"]);
 
 const TRUSTED = new Map([
-  ["apps/extension/lib/collect.ts", 1],
-  ["apps/extension/lib/manifest-policy.ts", 1],
-  ["apps/extension/lib/origins.ts", 1],
-  ["apps/server/src/boundary/private-api.ts", 1],
-  ["apps/server/src/lib/item-details.ts", 1],
-  ["apps/web/src/lib/auth-redirect-url.ts", 2],
-  ["apps/web/src/lib/read-search.ts", 1],
-  ["apps/web/src/routes/(app)/analytics_.$sectionName.tsx", 1],
+  [
+    "apps/extension/lib/collect.ts",
+    { parses: 1, because: "the extension sets this request just before the script that reads it" },
+  ],
+  [
+    "apps/extension/lib/manifest-policy.ts",
+    { parses: 1, because: "a build step reads the manifest that the same build wrote" },
+  ],
+  [
+    "apps/extension/lib/origins.ts",
+    { parses: 1, because: "the path comes from an address already read" },
+  ],
+  [
+    "apps/server/src/boundary/private-api.ts",
+    { parses: 1, because: "it is the address of the request the server is answering" },
+  ],
+  ["apps/server/src/lib/item-details.ts", { parses: 1, because: "it reads a number's digits" }],
+  [
+    "apps/web/src/lib/auth-redirect-url.ts",
+    { parses: 2, because: "callers pass a path that isInternalPath let through" },
+  ],
+  [
+    "apps/web/src/lib/read-search.ts",
+    { parses: 1, because: "every value left has already parsed on its own" },
+  ],
+  [
+    "apps/web/src/routes/(app)/analytics_.$sectionName.tsx",
+    { parses: 1, because: "the route has answered not found for every other name" },
+  ],
 ]);
 
 const nameOf = (node: Node): string | undefined => {
@@ -77,7 +99,8 @@ function unhandledParses(file: string, source: string): string[] {
     },
     MemberExpression(node) {
       if (!THROWING_METHODS.has(nameOf(node) ?? "")) return;
-      if (!NEVER_THROW.has(nameOf(node.object) ?? "")) parses.push(node);
+      const parser = nameOf(node.object) ?? "";
+      if (parser !== REFUSED_BY_LINT && !NEVER_THROW.has(parser)) parses.push(node);
     },
     NewExpression(node) {
       if (nameOf(node.callee) === "URL" && !isKnownAddress(node.arguments[0])) parses.push(node);
@@ -128,11 +151,12 @@ test("a value from outside is never parsed by something that throws, or it ends 
     if (!(await source.exists())) continue;
     const found = unhandledParses(file, await source.text());
     if (TRUSTED.has(file)) trusted.set(file, found.length);
-    if (found.length > (TRUSTED.get(file) ?? 0)) unhandled.push(...found);
+    if (found.length > (TRUSTED.get(file)?.parses ?? 0)) unhandled.push(...found);
   }
   if (unhandled.length > 0)
     throw new Error(
       `These parses throw on a value they cannot read, and nothing handles the throw. Use safeParse, URL.parse or parseJson and answer the failure, or do it inside Result.try. If the code made or checked the value itself, add the file to TRUSTED in this test with the reason:\n${unhandled.join("\n")}`,
     );
-  expect(Object.fromEntries(trusted)).toEqual(Object.fromEntries(TRUSTED));
+  const expected = [...TRUSTED].map(([file, { parses }]) => [file, parses]);
+  expect(Object.fromEntries(trusted)).toEqual(Object.fromEntries(expected));
 });
