@@ -1,17 +1,13 @@
 diff --git a/apps/web/src/components/sidebar/user-menu.tsx b/apps/web/src/components/sidebar/user-menu.tsx
-index 5a114927a134560761ce90d86a8625e8936c316a..9ad811a7c35493a5e364ffa1cd70b436bd7c1345 100644
+index 1de1550adcd0b277f5cdb66714b9dacff6f97430..9e5b87888e56b1aad1383b50eed749416d253b92 100644
 --- a/apps/web/src/components/sidebar/user-menu.tsx
 +++ b/apps/web/src/components/sidebar/user-menu.tsx
-@@ -66,10 +66,10 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
-         <div className="py-2.5">
-           <Tabs value={theme ?? "system"} onValueChange={(v) => setTheme(v)}>
-             <TabsList className="w-full" aria-label="Theme">
--              {THEME_OPTIONS.map(({ value, label }) => {
-+              {THEME_OPTIONS.map(({ value }) => {
-                 const ThemeIcon = THEME_ICONS[value];
-                 return (
--                  <TabsTrigger key={value} value={value} aria-label={label} className="flex-1">
-+                  <TabsTrigger key={value} value={value} className="flex-1">
-                     <ThemeIcon className="size-4" aria-hidden="true" />
-                   </TabsTrigger>
-                 );
+@@ -94,7 +94,7 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
+             {THEME_OPTIONS.map(({ value, label }) => {
+               const ThemeIcon = THEME_ICONS[value];
+               return (
+-                <DropdownMenuRadioItem key={value} value={value} label={label} aria-label={label}>
++                <DropdownMenuRadioItem key={value} value={value} label={label}>
+                   <ThemeIcon aria-hidden="true" />
+                 </DropdownMenuRadioItem>
+               );

@@ -1,13 +1,13 @@
 diff --git a/apps/web/src/components/collection/collection-columns.tsx b/apps/web/src/components/collection/collection-columns.tsx
-index 0bfc04f088d464337183f6b51cb100b7b7737dec..fc6aefca1230111ea29966a44b751fbd0b76fad1 100644
+index e01993b07c06cccb255073a04c2d7b94d7923f7f..cce872db4d73f4a90de397422d8f4eda0c3a90bc 100644
 --- a/apps/web/src/components/collection/collection-columns.tsx
 +++ b/apps/web/src/components/collection/collection-columns.tsx
 @@ -156,7 +156,7 @@ export function createCollectionColumns({
        cell: editItem("shop", (item, edit) => (
          <InlineShopCell value={item.shop} {...edit} previewClassName="text-sm" />
        )),
--      size: 144,
-+      size: 148,
+-      size: 136,
++      size: 140,
        meta: {
          headerTitle: "Shop",
          skeleton: <Skeleton className="h-6" />,
