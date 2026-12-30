@@ -63,6 +63,7 @@ const only = rest.filter((argument) => !argument.startsWith("--"));
 const bugsDir = path.resolve(option("bugs") ?? path.join(root, "bugs"));
 const out = option("out");
 const lanes = Number(option("lanes") ?? Math.max(1, Math.floor(availableParallelism() / 4)));
+if (!Number.isInteger(lanes) || lanes < 1) throw new Error("--lanes takes a number above 0");
 const countsOnly = rest.includes("--counts");
 
 // bun test prints passing tests only when AGENT, CLAUDECODE and REPL_ID are unset.

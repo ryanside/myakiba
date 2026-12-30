@@ -6,7 +6,7 @@ import type { CallExpression, JSXElement, JSXOpeningElement, Node } from "oxc-pa
 import { CODE_FILE, TEST_FILE } from "./code-files";
 
 // Pictures of the app and of a chart, which hold nothing a person can type in or open.
-const PICTURES = /^apps\/web\/src\/components\/(?:demos|evilcharts|showcase|stageshow)\//u;
+const PICTURES = /^apps\/web\/src\/components\/(?:demos|evilcharts|homepage|showcase|stageshow)\//u;
 
 type Callback = Extract<Node, { type: "ArrowFunctionExpression" | "FunctionExpression" }>;
 
@@ -38,7 +38,7 @@ function keyOf({ attributes }: JSXOpeningElement) {
 /** What `row.index` is read as. */
 const OWN_POSITION = "ownPosition";
 
-/** Every name a key reads: `row`, `id` and `i` in `${row.id}-${i}`. */
+/** Every name some code reads: `row`, `id` and `i` in `${row.id}-${i}`. */
 function readsOf(text: string): readonly string[] {
   const reads: string[] = [];
   new Visitor({
@@ -55,14 +55,37 @@ const keepsState = (text: string) =>
     text.replace(/^<(?:React\.)?Fragment\b/u, ""),
   );
 
+/** A list's callback: what it calls the row and its position, and the constants it makes of them. */
+type Row = {
+  readonly position: string | undefined;
+  readonly names: ReadonlySet<string>;
+  readonly made: Map<string, string>;
+};
+
+/** What a key comes from, once each constant is read as what it was made of. */
+function sourcesOf(source: string, made: ReadonlyMap<string, string>): readonly string[] {
+  return readsOf(source.replaceAll(/\b\w+\.index\b/gu, OWN_POSITION)).flatMap((name) => {
+    const from = made.get(name);
+    if (from === undefined) return [name];
+    return sourcesOf(from, new Map([...made].filter(([known]) => known !== name)));
+  });
+}
+
 function positionKeys(file: string, text: string): string[] {
   const hits: string[] = [];
-  const positions: (string | undefined)[] = [];
+  const rows: Row[] = [];
   const at = (offset: number) => `${file}:${text.slice(0, offset).split("\n").length}`;
   new Visitor({
     CallExpression(call) {
       const callback = callbackOf(call);
-      if (callback) positions.push(positionIn(call, callback));
+      if (callback) {
+        const [item] = callback.params;
+        rows.push({
+          position: positionIn(call, callback),
+          names: new Set(item ? readsOf(`(${text.slice(item.start, item.end)}) => 0`) : []),
+          made: new Map(),
+        });
+      }
       if (!/^use(?:React|Data)?Table$/u.test(nameOf(call.callee) ?? "")) return;
       const [options] = call.arguments;
       if (options?.type !== "ObjectExpression") return;
@@ -76,15 +99,19 @@ function positionKeys(file: string, text: string): string[] {
         hits.push(`${at(rowId.start)} makes a row's id from its position`);
     },
     "CallExpression:exit"(call) {
-      if (callbackOf(call)) positions.pop();
+      if (callbackOf(call)) rows.pop();
+    },
+    VariableDeclarator({ id, init }) {
+      const name = nameOf(id);
+      if (name && init) rows.at(-1)?.made.set(name, text.slice(init.start, init.end));
     },
     JSXElement(element: JSXElement) {
       const key = keyOf(element.openingElement);
       if (!key || !keepsState(text.slice(element.start, element.end))) return;
-      const position = positions.at(-1);
-      const source = text.slice(key.start, key.end).replaceAll(/\b\w+\.index\b/gu, OWN_POSITION);
-      const reads = readsOf(source).filter((name) => !/^(?:String|toString)$/u.test(name));
-      if (reads.length > 0 && reads.every((name) => name === OWN_POSITION || name === position))
+      const { position, names, made } = rows.at(-1) ?? { names: new Set(), made: new Map() };
+      const sources = sourcesOf(text.slice(key.start, key.end), made);
+      const isPlace = (name: string) => name === OWN_POSITION || name === position;
+      if (sources.some(isPlace) && !sources.some((name) => names.has(name)))
         hits.push(`${at(key.start)} keys a row on its position`);
     },
   }).visit(parseSync(file, text).program);
@@ -99,12 +126,23 @@ describe("a key made from a position", () => {
     expect(keyed(`rows.map((row, i) => { return <Row key={"row-" + i} row={row} />; })`)).toBe(1);
     expect(keyed("rows.map((row, i) => <li key={String(i)}><Row row={row} /></li>)")).toBe(1);
     expect(keyed("rows.map((row) => <Row key={row.index} row={row} />)")).toBe(1);
+    expect(keyed(`rows.map((row, i) => <Row key={\`\${listId}-\${i}\`} row={row} />)`)).toBe(1);
+    expect(
+      keyed(
+        `rows.map((row, i) => { const key = \`n-\${i}\`; return <Row key={key} row={row} />; })`,
+      ),
+    ).toBe(1);
+    expect(keyed("rows.map((row, i) => <li key={i}><input value={row} /></li>)")).toBe(1);
     expect(keyed("rows.map((row, i) => <input key={i} defaultValue={row} />)")).toBe(1);
     expect(keyed("rows.map(({ id }, i) => <Fragment key={i}><Row id={id} /></Fragment>)")).toBe(1);
   });
 
   test("is fine where rows cannot move or hold nothing", () => {
     expect(keyed("rows.map((row, i) => <Row key={row.id} at={i} />)")).toBe(0);
+    expect(keyed(`rows.map((row, i) => <Row key={\`\${row.id}-\${i}\`} />)`)).toBe(0);
+    expect(
+      keyed(`rows.map((row, i) => { const id = row.id; return <Row key={\`\${id}-\${i}\`} />; })`),
+    ).toBe(0);
     expect(keyed("Array.from({ length: 3 }, (_, i) => <Skeleton key={i} />)")).toBe(0);
     expect(keyed("CARD_LINES.map((line, i) => <Line key={i} line={line} />)")).toBe(0);
     expect(keyed("urls.map((url, i) => <img key={i} src={url} />)")).toBe(0);

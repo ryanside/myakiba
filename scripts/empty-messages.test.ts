@@ -2,9 +2,12 @@ import { expect, test } from "bun:test";
 import path from "node:path";
 import { parseSync, Visitor } from "oxc-parser";
 import type { Node } from "oxc-parser";
+import { IS_CODE, IS_DECLARATION, TEST_FILE } from "./code-files";
 
 const root = path.resolve(import.meta.dir, "..");
-const NOT_PRODUCTION = /\.(?:type-)?test\.tsx?$|\.d\.ts$|\/(?:test|e2e)\//u;
+const NOT_OURS = /\/(?:test|e2e)\//u;
+const isProduction = (file: string) =>
+  IS_CODE.test(file) && !TEST_FILE.test(file) && !IS_DECLARATION.test(file) && !NOT_OURS.test(file);
 
 /** Fields that hold what a person or a log reads, whatever the object around them is for. */
 const MESSAGE_FIELDS = new Set(["message", "msg", "fallback", "empty", "successTitle"]);
@@ -166,6 +169,13 @@ function emptyMessages(
 ): string[] {
   const found = new Set<string>();
   const { program } = parseSync(file, source);
+  /** What a form starts with. Its message is what a person has yet to write. */
+  const forms: Node[] = [];
+  new Visitor({
+    Property({ key, value }) {
+      if (nameOf(key) === "defaultValues") forms.push(value);
+    },
+  }).visit(program);
   const constants = valuesOf(program, elsewhere);
   const check = (node: Node | undefined) => {
     if (node && outcomes(node, constants).some(isEmptyText))
@@ -197,7 +207,8 @@ function emptyMessages(
     CallExpression: raised,
     Property({ key, value }) {
       const name = nameOf(key) ?? "";
-      if (MESSAGE_FIELDS.has(name)) check(value);
+      const isInForm = forms.some((form) => form.start <= value.start && value.end <= form.end);
+      if (MESSAGE_FIELDS.has(name) && !isInForm) check(value);
       if (TOAST.test(name)) toastTexts(value);
     },
   }).visit(program);
@@ -231,7 +242,7 @@ test.each([
   `throw new Error(String(cause));`,
   `new ApiRejected({ status, message });`,
   `const TEXT = { gone: "It is gone", full: "" } as const; super({ message: TEXT.gone });`,
-  `useForm({ defaultValues: { title: "", description: "" } });`,
+  `useForm({ defaultValues: { title: "", description: "", message: "" } });`,
   `if (isTaggedError()) return;`,
   `function fail() { const text = "Not saved"; panic(text); } function draft() { const text = ""; }`,
   `const text = ""; function fail(text: string) { panic(text); }`,
@@ -248,7 +259,7 @@ test("no error, log line or toast can have an empty message, so each says what w
   );
   const sources = new Map<string, string>();
   for (const file of listed.stdout.toString().split("\n")) {
-    if (!/\.tsx?$/u.test(file) || NOT_PRODUCTION.test(file)) continue;
+    if (!isProduction(file)) continue;
     const source = Bun.file(path.join(root, file));
     if (await source.exists()) sources.set(file, await source.text());
   }
@@ -260,5 +271,8 @@ test("no error, log line or toast can have an empty message, so each says what w
       if (outcomes(value, NONE_KNOWN).some(isEmptyText)) elsewhere.set(name, value);
   }
   const found = [...sources].flatMap(([file, source]) => emptyMessages(file, source, elsewhere));
-  expect(found).toEqual([]);
+  if (found.length > 0)
+    throw new Error(
+      `A person or a log would read an empty message here. Say what failed, or leave the message out so that its fallback shows:\n${found.join("\n")}`,
+    );
 });

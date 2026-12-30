@@ -2,12 +2,17 @@ import { expect, test } from "bun:test";
 import path from "node:path";
 import { parseSync, Visitor } from "oxc-parser";
 import type { Node } from "oxc-parser";
+import { IS_CODE, IS_DECLARATION, TEST_FILE } from "./code-files";
 
 const root = path.resolve(import.meta.dir, "..");
 /** packages/env stops the server when a setting does not parse, which is what it is for. */
 const PRODUCTION =
-  /^(?:apps\/(?:web|server)\/src|apps\/extension\/(?:lib|entrypoints)|packages\/(?!env\/)[^/]+\/src)\/.+\.tsx?$/u;
-const NOT_PRODUCTION = /\.(?:type-)?test\.tsx?$|\.d\.ts$/u;
+  /^(?:apps\/(?:web|server)\/src|apps\/extension\/(?:lib|entrypoints)|packages\/(?!env\/)[^/]+\/src)\//u;
+const isProduction = (file: string) =>
+  PRODUCTION.test(file) &&
+  IS_CODE.test(file) &&
+  !TEST_FILE.test(file) &&
+  !IS_DECLARATION.test(file);
 
 /** Parsers that answer null or NaN for text they cannot read. JSON.parse throws, and the lint refuses it. */
 const NEVER_THROW = new Set(["Date", "URL", "path", "JSON"]);
@@ -130,10 +135,7 @@ test("a value from outside is never parsed by something that throws, or it ends 
     ["git", "ls-files", "-co", "--exclude-standard", "apps", "packages"],
     { cwd: root },
   );
-  const files = listed.stdout
-    .toString()
-    .split("\n")
-    .filter((file) => PRODUCTION.test(file) && !NOT_PRODUCTION.test(file));
+  const files = listed.stdout.toString().split("\n").filter(isProduction);
   expect(files.length).toBeGreaterThan(500);
   const unhandled: string[] = [];
   const trusted = new Map<string, number>();

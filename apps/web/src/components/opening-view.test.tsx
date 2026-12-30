@@ -108,7 +108,10 @@ describe.each([
     expect(chosen()).toBe("Compact");
 
     resizeTo(PHONE);
-    expect(chosen()).toBe("Grid");
+    expect(
+      chosen(),
+      "Settings shows the view a page would open in now, so read it with useNextView of layout-preferences.ts, not with the page's own hook.",
+    ).toBe("Grid");
     resizeTo(DESKTOP);
     expect(chosen()).toBe("Compact");
 

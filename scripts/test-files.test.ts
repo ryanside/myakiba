@@ -118,9 +118,17 @@ test("the suites CI runs run every test file Bun finds, and the web shards every
   expect([...new Set(extensions)].toSorted()).toEqual([...CODE_EXTENSIONS].toSorted());
 });
 
-/** The globs a file names that read some kinds of code file and miss others. */
+/** The globs and patterns a file names that read some kinds of code file and miss others. */
 function partialGlobs(file: string, text: string): string[] {
   const hits: string[] = [];
+  const report = (start: number, reads: (kind: string) => boolean) => {
+    const missed = CODE_EXTENSIONS.filter((extension) => !reads(extension));
+    if (missed.length === 0 || missed.length === CODE_EXTENSIONS.length) return;
+    const line = text.slice(0, start).split("\n").length;
+    hits.push(
+      `${file}:${line} misses .${missed.join(", .")}. Use CODE_FILE or IS_CODE of code-files.ts.`,
+    );
+  };
   new Visitor({
     NewExpression({ callee, arguments: [pattern], start }) {
       const name = callee.type === "MemberExpression" ? callee.property : callee;
@@ -136,15 +144,19 @@ function partialGlobs(file: string, text: string): string[] {
           .join("");
       }
       const last = new Glob(written.slice(written.lastIndexOf("/") + 1));
-      const read = new Set(
-        CODE_EXTENSIONS.filter((extension) =>
-          [`x.${extension}`, `x.test.${extension}`].some((kind) => last.match(kind)),
-        ),
+      report(start, (extension) =>
+        [`x.${extension}`, `x.test.${extension}`].some((kind) => last.match(kind)),
       );
-      const missed = CODE_EXTENSIONS.filter((extension) => !read.has(extension));
-      if (missed.length === 0 || missed.length === CODE_EXTENSIONS.length) return;
-      const line = text.slice(0, start).split("\n").length;
-      hits.push(`${file}:${line} misses .${missed.join(", .")}. Use CODE_FILE of code-files.ts.`);
+    },
+    // `/\.tsx?$/` picks files as a glob does. Only its end is read, since a folder
+    // may come first, and not `/schema\.ts$/`, which names one file.
+    Literal(node) {
+      if (!("regex" in node)) return;
+      const [, ending] =
+        /(?:^|[+*?|(])\\\.((?:\[\w+\]\??|\w\??)+)\$$/u.exec(node.regex.pattern) ?? [];
+      if (ending === undefined) return;
+      const pattern = new RegExp(`^${ending}$`, "u");
+      report(node.start, (extension) => pattern.test(extension));
     },
   }).visit(parseSync(file, text).program);
   return hits;
@@ -154,6 +166,10 @@ test("a script that reads our code by a glob reads every kind of code file", asy
   expect(partialGlobs("a.ts", 'new Glob("src/**/*.{ts,tsx}");')).toHaveLength(1);
   expect(partialGlobs("a.ts", `new Bun.Glob(\`src/\${folder}/*.ts\`);`)).toHaveLength(1);
   expect(partialGlobs("a.ts", `new Glob(\`src/**/\${CODE_FILE}\`);`)).toEqual([]);
+  expect(partialGlobs("a.ts", "files.filter((file) => /src.+\\.tsx?$/u.test(file));")).toHaveLength(
+    1,
+  );
+  expect(partialGlobs("a.ts", "/\\.[cm]?[jt]sx?$/u; /\\.d\\.ts$/u; /\\.svg$/u;")).toEqual([]);
   expect(partialGlobs("a.ts", 'new Glob("docs/**/*.md"); new Glob("**");')).toEqual([]);
   const hits: string[] = [];
   const code = new Glob(`**/${CODE_FILE}`);
