@@ -6,8 +6,10 @@
 - No page, count or total reads `trash` but the Trash routes, which show Orders, Collection Items and Lists, and not a detached Order Item or List Members, which only Undo restores.
 - `deleted_at` is `clock_timestamp()`, read after the delete holds its locks, so the later time is the delete that took effect later.
 - A row leaves after 30 days: no route finds an older one, and its user's next delete sweeps it.
+- What the Trash page does not show can leave sooner, because the same Order Items and List Members can be removed again and again and Empty Trash does not take them. Once an account holds more than 50,000 detached Order Items and List Members in Trash (`MAX_UNDO_ONLY_ROWS` in `apps/server/src/lib/trash/trash.ts`), each delete drops its oldest removals past that number. The delete that is running does not count and is never dropped.
+- A removal is dropped whole, so no Undo restores half of a delete. When it also deleted Ordered or Shipped items, those stay on the Trash page until their 30 days are over, and only its Undo is gone. A removal another write holds a row of waits for a later delete.
 
-Enforced by: `apps/server/src/routers/trash/restore.test.ts`, whose first tests delete through every route, `apps/server/src/routers/trash/locks.test.ts` for two deletes that wait for each other, and `apps/server/src/routers/owner-isolation.test.ts` for another user's ids. A new delete route, and a new reader of the table, are judgment.
+Enforced by: `apps/server/src/routers/trash/restore.test.ts`, whose first tests delete through every route and whose last ones pass the cap, `apps/server/src/routers/trash/locks.test.ts` for two deletes that wait for each other and a capped removal another write holds, and `apps/server/src/routers/owner-isolation.test.ts` for another user's ids. A new delete route, and a new reader of the table, are judgment.
 
 ## Snapshots
 
