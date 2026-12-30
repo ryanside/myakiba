@@ -227,7 +227,10 @@ main() {
   fi
 
   work=$(mktemp -d)
-  trap 'cleanup; rm -rf "$work"' EXIT
+  trap 'trap "" HUP INT TERM; cleanup; rm -rf "$work"' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   docker network create --label "$label" "$network" >/dev/null
   docker run -d --label "$label" --name "$postgres" --network "$network" \
     -e POSTGRES_USER=smoke -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=smoke postgres:18.6 >/dev/null
