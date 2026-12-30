@@ -28,8 +28,12 @@ const nameOf = (node: Node): string | undefined => {
   return node.type === "MemberExpression" && !node.computed ? nameOf(node.property) : undefined;
 };
 
+/** The value behind each name that is read, where that name is a constant. */
+type Values = ReadonlyMap<Node, Node>;
+const NONE_KNOWN: Values = new Map();
+
 /** What an expression can come to, as far as the file and the constants of others show. */
-function outcomes(node: Node, constants: ReadonlyMap<string, Node>): Node[] {
+function outcomes(node: Node, constants: Values): Node[] {
   const all = (...nodes: (Node | null | undefined)[]) =>
     nodes.flatMap((each) => (each ? outcomes(each, constants) : []));
   switch (node.type) {
@@ -55,14 +59,14 @@ function outcomes(node: Node, constants: ReadonlyMap<string, Node>): Node[] {
       return all(...returned);
     }
     case "Identifier": {
-      const value = constants.get(node.name);
+      const value = constants.get(node);
       if (!value) return [node];
-      return outcomes(value, new Map([...constants].filter(([name]) => name !== node.name)));
+      return outcomes(value, new Map([...constants].filter(([, known]) => known !== value)));
     }
     case "MemberExpression": {
-      const texts = node.object.type === "Identifier" && constants.get(node.object.name);
+      const texts = constants.get(node.object);
       if (!texts) return [node];
-      const [table] = outcomes(texts, new Map());
+      const [table] = outcomes(texts, NONE_KNOWN);
       if (table?.type !== "ObjectExpression") return [node];
       const key = node.computed ? undefined : nameOf(node.property);
       return table.properties.flatMap((property) =>
@@ -82,17 +86,78 @@ const isEmptyText = (node: Node) =>
     node.expressions.length === 0 &&
     node.quasis.every((part) => part.value.raw.trim() === ""));
 
-const constantsOf = (file: string, source: string) => {
+/** The constants a file has outside every function, which others can import. */
+const exportsOf = (file: string, source: string) => {
   const found = new Map<string, Node>();
-  new Visitor({
-    VariableDeclaration(node) {
-      if (node.kind !== "const") return;
-      for (const { id, init } of node.declarations)
-        if (id.type === "Identifier" && init) found.set(id.name, init);
-    },
-  }).visit(parseSync(file, source).program);
+  for (const statement of parseSync(file, source).program.body) {
+    if (statement.type !== "ExportNamedDeclaration") continue;
+    if (statement.declaration?.type !== "VariableDeclaration") continue;
+    for (const { id, init } of statement.declaration.declarations)
+      if (id.type === "Identifier" && init) found.set(id.name, init);
+  }
   return found;
 };
+
+type Program = ReturnType<typeof parseSync>["program"];
+type Declared = { readonly scope: Node; readonly value: Node | undefined };
+
+/** Reads each name as the declaration nearest around it, so one function's `text` is not another's. */
+function valuesOf(program: Program, elsewhere: ReadonlyMap<string, Node>): Values {
+  const declared = new Map<string, Declared[]>();
+  const names: Extract<Node, { type: "Identifier" }>[] = [];
+  const scopes: Node[] = [program];
+  const declare = (name: string, value?: Node, scope: Node = scopes.at(-1) ?? program) => {
+    declared.set(name, [...(declared.get(name) ?? []), { scope, value }]);
+  };
+  const enter = (node: Node) => {
+    scopes.push(node);
+  };
+  const leave = () => {
+    scopes.pop();
+  };
+  const enterFunction = (node: Node & { readonly params: readonly Node[] }) => {
+    enter(node);
+    for (const param of node.params) if (param.type === "Identifier") declare(param.name);
+  };
+  new Visitor({
+    BlockStatement: enter,
+    "BlockStatement:exit": leave,
+    ForOfStatement: enter,
+    "ForOfStatement:exit": leave,
+    ArrowFunctionExpression: enterFunction,
+    "ArrowFunctionExpression:exit": leave,
+    FunctionExpression: enterFunction,
+    "FunctionExpression:exit": leave,
+    FunctionDeclaration: enterFunction,
+    "FunctionDeclaration:exit": leave,
+    // A name taken out of an object, such as `({ text }) =>`, is no constant.
+    ObjectPattern({ properties }) {
+      for (const property of properties)
+        if (property.type === "Property" && property.value.type === "Identifier")
+          declare(property.value.name);
+    },
+    ImportSpecifier({ imported, local }) {
+      declare(local.name, elsewhere.get(nameOf(imported) ?? ""), program);
+    },
+    VariableDeclaration({ kind, declarations }) {
+      for (const { id, init } of declarations)
+        if (id.type === "Identifier")
+          declare(id.name, kind === "const" ? (init ?? undefined) : undefined);
+    },
+    Identifier(node) {
+      names.push(node);
+    },
+  }).visit(program);
+  const values = new Map<Node, Node>();
+  for (const node of names) {
+    const nearest = declared
+      .get(node.name)
+      ?.filter(({ scope }) => scope.start <= node.start && node.end <= scope.end)
+      .toSorted((a, b) => b.scope.start - a.scope.start)[0];
+    if (nearest?.value) values.set(node, nearest.value);
+  }
+  return values;
+}
 
 function emptyMessages(
   file: string,
@@ -101,7 +166,7 @@ function emptyMessages(
 ): string[] {
   const found = new Set<string>();
   const { program } = parseSync(file, source);
-  const constants = new Map(constantsOf(file, source));
+  const constants = valuesOf(program, elsewhere);
   const check = (node: Node | undefined) => {
     if (node && outcomes(node, constants).some(isEmptyText))
       found.add(`${file}:${source.slice(0, node.start).split("\n").length}`);
@@ -128,12 +193,6 @@ function emptyMessages(
       for (const argument of node.arguments) toastTexts(argument);
   };
   new Visitor({
-    ImportSpecifier({ imported, local }) {
-      const value = elsewhere.get(nameOf(imported) ?? "");
-      if (value) constants.set(local.name, value);
-    },
-  }).visit(program);
-  new Visitor({
     NewExpression: raised,
     CallExpression: raised,
     Property({ key, value }) {
@@ -154,6 +213,7 @@ test.each([
   `call(request, { fallback: "Failed to load", empty: " " });`,
   `dataOf(request, "");`,
   `const NONE = ""; dataOf(request, NONE);`,
+  `function fail() { const text = ""; panic(text); } function draft() { const text = "a"; }`,
   `import { NONE as text } from "./texts"; dataOf(request, text);`,
   `class Gone extends Failure("Gone", "not_found", ({ id }) => (id ? "It is gone" : "")) {}`,
   `const TEXT = { gone: "It is gone", full: "" } as const; super({ message: TEXT[code] });`,
@@ -162,7 +222,7 @@ test.each([
   `defineCommand({ failureToast: () => { return { title: "" }; } });`,
   `defineCommand({ successTitle: ({ count }) => (count > 1 ? "Saved" : "") });`,
 ])("an empty message is found in %s", (source) => {
-  const elsewhere = constantsOf("texts.ts", `export const NONE = "";`);
+  const elsewhere = exportsOf("texts.ts", `export const NONE = "";`);
   expect(emptyMessages("fixture.ts", source, elsewhere)).toHaveLength(1);
 });
 
@@ -173,6 +233,9 @@ test.each([
   `const TEXT = { gone: "It is gone", full: "" } as const; super({ message: TEXT.gone });`,
   `useForm({ defaultValues: { title: "", description: "" } });`,
   `if (isTaggedError()) return;`,
+  `function fail() { const text = "Not saved"; panic(text); } function draft() { const text = ""; }`,
+  `const text = ""; function fail(text: string) { panic(text); }`,
+  `const text = ""; const fail = ({ text }: Failed) => panic(text);`,
   `defineCommand({ successTitle: ({ count }) => (count > 1 ? "Saved" : undefined) });`,
 ])("no empty message is found in %s", (source) => {
   expect(emptyMessages("fixture.ts", source)).toEqual([]);
@@ -193,8 +256,8 @@ test("no error, log line or toast can have an empty message, so each says what w
   const elsewhere = new Map<string, Node>();
   for (const [file, source] of sources) {
     if (!source.includes("export const")) continue;
-    for (const [name, value] of constantsOf(file, source))
-      if (outcomes(value, new Map()).some(isEmptyText)) elsewhere.set(name, value);
+    for (const [name, value] of exportsOf(file, source))
+      if (outcomes(value, NONE_KNOWN).some(isEmptyText)) elsewhere.set(name, value);
   }
   const found = [...sources].flatMap(([file, source]) => emptyMessages(file, source, elsewhere));
   expect(found).toEqual([]);

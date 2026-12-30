@@ -86,14 +86,18 @@ function isNamelessStandIn({ _debugOwner: owner }: ElementFiber): boolean {
   return owner.memoizedProps?.["aria-label"] !== undefined;
 }
 
+const isNamed = (element: Element) =>
+  ["aria-label", "aria-labelledby", "title", "alt"].some((name) =>
+    element.getAttribute(name)?.trim(),
+  );
+
 function isUnnamed({ stateNode: element }: ElementFiber): boolean {
   return (
     element.matches("button, a[href]") &&
     !element.textContent.trim() &&
-    !element.matches(
-      "[aria-label], [aria-labelledby], [title], [aria-hidden=true], [aria-hidden=true] *",
-    ) &&
-    !element.querySelector("[aria-label], svg title, img[alt]:not([alt=''])") &&
+    !isNamed(element) &&
+    !element.closest("[aria-hidden=true]") &&
+    ![...element.querySelectorAll("[aria-label], img[alt]")].some(isNamed) &&
     !(element instanceof HTMLButtonElement && element.labels.length > 0)
   );
 }

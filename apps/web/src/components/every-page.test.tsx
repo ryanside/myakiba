@@ -209,9 +209,13 @@ describe("the same answers read the same, whatever month it is where the browser
 });
 
 describe("a page with nothing on it yet offers the same ways to add as a full one", () => {
+  const isShown = (element: Element) => !element.closest("[hidden], .hidden, .invisible");
+
   function waysToAdd() {
-    const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/add"]')];
-    const buttons = [...document.querySelectorAll("button")];
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/add"]')].filter(
+      isShown,
+    );
+    const buttons = [...document.querySelectorAll("button")].filter(isShown);
     return [
       ...links.map((link) => {
         const search = new URL(link.href, "http://myakiba.test").searchParams;

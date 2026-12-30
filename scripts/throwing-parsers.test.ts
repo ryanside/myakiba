@@ -71,7 +71,12 @@ function unhandledParses(file: string, source: string): string[] {
             : work;
         if (tried) handled.push(tried);
       }
-      if (node.callee.type === "Identifier" && THROWING_FUNCTIONS.has(node.callee.name))
+      const isWrittenOut = node.arguments[0]?.type === "Literal";
+      if (
+        node.callee.type === "Identifier" &&
+        THROWING_FUNCTIONS.has(node.callee.name) &&
+        !isWrittenOut
+      )
         parses.push(node);
     },
     // `validateSearch: schema` throws just as `schema.parse` does, and any-address.test.tsx opens

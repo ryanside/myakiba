@@ -49,8 +49,11 @@ function readsOf(text: string): readonly string[] {
   return reads;
 }
 
-const holdsComponent = (text: string) =>
-  /<[A-Z]/u.test(text.replace(/^<(?:React\.)?Fragment\b/u, ""));
+/** A component may hold anything. Of the elements, these keep what a person typed, chose or opened. */
+const keepsState = (text: string) =>
+  /<(?:[A-Z]|(?:input|textarea|select|details|dialog)\b)/u.test(
+    text.replace(/^<(?:React\.)?Fragment\b/u, ""),
+  );
 
 function positionKeys(file: string, text: string): string[] {
   const hits: string[] = [];
@@ -77,7 +80,7 @@ function positionKeys(file: string, text: string): string[] {
     },
     JSXElement(element: JSXElement) {
       const key = keyOf(element.openingElement);
-      if (!key || !holdsComponent(text.slice(element.start, element.end))) return;
+      if (!key || !keepsState(text.slice(element.start, element.end))) return;
       const position = positions.at(-1);
       const source = text.slice(key.start, key.end).replaceAll(/\b\w+\.index\b/gu, OWN_POSITION);
       const reads = readsOf(source).filter((name) => !/^(?:String|toString)$/u.test(name));
@@ -96,6 +99,7 @@ describe("a key made from a position", () => {
     expect(keyed(`rows.map((row, i) => { return <Row key={"row-" + i} row={row} />; })`)).toBe(1);
     expect(keyed("rows.map((row, i) => <li key={String(i)}><Row row={row} /></li>)")).toBe(1);
     expect(keyed("rows.map((row) => <Row key={row.index} row={row} />)")).toBe(1);
+    expect(keyed("rows.map((row, i) => <input key={i} defaultValue={row} />)")).toBe(1);
     expect(keyed("rows.map(({ id }, i) => <Fragment key={i}><Row id={id} /></Fragment>)")).toBe(1);
   });
 

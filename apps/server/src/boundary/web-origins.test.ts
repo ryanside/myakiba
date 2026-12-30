@@ -74,8 +74,16 @@ test("a Google sign-in nobody remembers goes to a page of one of the web address
   expect(pathname).toBe("/login");
 });
 
-test("every mail comes from this server's sender and links to this server", () => {
-  expect(mails.length).toBeGreaterThan(3);
+test("every mail comes from this server's sender and links to this server", async () => {
+  const [origin = ""] = WEB_ORIGINS;
+  const email = "mailed@example.com";
+  await send("/api/auth/sign-up/email", { origin, body: { ...collector, email } });
+  await send(linkIn(mails.at(-1)).href, { origin });
+  await send("/api/auth/request-password-reset", {
+    origin,
+    body: { email, redirectTo: `${origin}/reset-password` },
+  });
+  expect(mails.filter(({ to }) => to === email)).toHaveLength(2);
   for (const mail of mails) {
     expect(mail.from).toBe(env.RESEND_FROM_EMAIL);
     expect(linkIn(mail).origin).toBe(new URL(env.BETTER_AUTH_URL).origin);
