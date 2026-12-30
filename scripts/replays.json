@@ -6576,6 +6576,26 @@
         "a new Order on the Orders page keeps its commit id when its items are picked in another order",
         "a new Order on the Collection page keeps its commit id when its items are picked in another order"
       ]
+    },
+    {
+      "fix": "099b7061bfeac20fd2093c0897b28ccc136370fe",
+      "bug": "A create of the next account in a tab went out under the last account's commit id.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a List > does not go out under the last account's commit id",
+        "a List from the Add to Lists dialog > does not go out under the last account's commit id",
+        "a new Order on the Orders page > does not go out under the last account's commit id",
+        "a new Order on the Collection page > does not go out under the last account's commit id"
+      ]
+    },
+    {
+      "fix": "62e225af6727d6744ddc1c2130c2864dab081f8a",
+      "bug": "A split sent again after one of its items was moved away made a second Order and pulled the item back, or answered 404 after one was deleted.",
+      "test": "apps/server/src/lib/commit-record.test.ts",
+      "fixed": [
+        "a create sent again under its commit id > stays a repeat after one of its items was moved to another Order",
+        "a create sent again under its commit id > stays a repeat after one of its items was deleted"
+      ]
     }
   ]
 }
