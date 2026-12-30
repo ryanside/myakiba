@@ -139,7 +139,7 @@ function RouteComponent(): ReactNode {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-2">
             {kpis.map((kpi) => (
-              <p
+              <div
                 key={kpi.label}
                 className="text-md text-muted-foreground font-orbitron lowercase max-sm:flex max-sm:flex-col"
               >
@@ -149,7 +149,7 @@ function RouteComponent(): ReactNode {
                 ) : (
                   <span className="animate-data-in font-medium text-foreground">{kpi.value}</span>
                 )}
-              </p>
+              </div>
             ))}
           </div>
 
