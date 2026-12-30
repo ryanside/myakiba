@@ -411,6 +411,32 @@ describe.each<[string, BrowserType]>([
     },
   );
 
+  test.each<[string, List, readonly string[]]>([
+    ["the Orders table", ordersIn("table"), ["Expand row", "Edit order"]],
+    ["the compact Orders table", ordersIn("compact"), ["Expand row", "Edit order"]],
+    ["the Collection table", collectionIn("table"), ["Edit item"]],
+    ["the compact Collection table", collectionIn("compact"), ["Edit item"]],
+    ["an Order's own page", ORDER_PAGE, ["Edit item"]],
+  ])(
+    "every pixel across the row buttons of %s answers when no column is stretched",
+    async (browser, _place, list, names) => {
+      const page = await open(browser, list, { width: 900 });
+      const row = page.locator(`tr[data-row="${list.id}"]`);
+      for (const name of [`Reorder ${list.title}`, ...names, "Open menu"]) {
+        const button = row.getByRole("button", { name, exact: true });
+        await button.scrollIntoViewIfNeeded();
+        const covered = await button.evaluate((element) => {
+          const { left, width, top, height } = element.getBoundingClientRect();
+          return Array.from({ length: width - 1 }, (_, index) => index + 1).filter(
+            (x) => !element.contains(document.elementFromPoint(left + x, top + height / 2)),
+          );
+        });
+        expect({ name, covered }).toEqual({ name, covered: [] });
+      }
+      await page.close();
+    },
+  );
+
   test("a selected row brings the whole selection, which stays selected", async (browser) => {
     const list = ordersIn("table");
     const page = await open(browser, list);
