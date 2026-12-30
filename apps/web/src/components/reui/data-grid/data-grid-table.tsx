@@ -47,8 +47,7 @@ function getPinningStyles<TData>(column: Column<TData>): CSSProperties {
 
 /**
  * A fixed table wider than its columns stretches the ones sized in pixels, unless others are sized
- * in percent. So the resizable columns split what the rest leave, each by its own size, and the
- * columns that hold only controls keep their width.
+ * in percent.
  */
 function getHeaderWidth<TData>(column: Column<TData>, table: Table<TData>): number | string {
   if (!column.getCanResize()) return column.getSize();

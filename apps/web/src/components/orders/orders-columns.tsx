@@ -52,7 +52,6 @@ export const OrderItemSelectionContext = createContext<{
 const DRAG_COLUMN = dragColumn(({ title }: Order) => title);
 const COMPACT_DRAG_COLUMN = { ...DRAG_COLUMN, size: 36 };
 
-/** Compact cells have 4 px less padding before the drag handle, so its column needs 4 px less. */
 export const compactOrdersColumns = (columns: ColumnDef<Order>[]): ColumnDef<Order>[] =>
   columns.map((column) => (column === DRAG_COLUMN ? COMPACT_DRAG_COLUMN : column));
 
