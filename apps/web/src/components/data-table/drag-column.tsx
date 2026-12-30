@@ -7,7 +7,7 @@ export function dragColumn<TData>(titleOf: (row: TData) => string): ColumnDef<TD
     id: "drag",
     header: () => null,
     cell: ({ row }) => <RowDragHandle id={row.id} title={titleOf(row.original)} surface="cell" />,
-    size: 28,
+    size: 40,
     enableSorting: false,
     enableHiding: false,
     enableResizing: false,

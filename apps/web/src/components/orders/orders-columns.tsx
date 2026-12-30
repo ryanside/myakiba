@@ -50,6 +50,10 @@ export const OrderItemSelectionContext = createContext<{
 } | null>(null);
 
 const DRAG_COLUMN = dragColumn(({ title }: Order) => title);
+const COMPACT_DRAG_COLUMN = { ...DRAG_COLUMN, size: 36 };
+
+export const compactOrdersColumns = (columns: ColumnDef<Order>[]): ColumnDef<Order>[] =>
+  columns.map((column) => (column === DRAG_COLUMN ? COMPACT_DRAG_COLUMN : column));
 
 interface OrdersColumnsParams {
   onEditOrder: (values: OrderChange, cascadeOptions: CascadeOptions) => Saving;
@@ -110,17 +114,18 @@ export function createOrdersColumns({
   });
 
   return [
-    selectColumn({ size: 28, skeleton: <Skeleton className="size-4 rounded-xs" /> }),
+    selectColumn(),
     DRAG_COLUMN,
     {
       id: "expand",
       header: () => null,
       cell: ({ row }) => <RowExpandButton row={row} />,
-      size: 32,
+      size: 28,
       enableSorting: false,
       enableHiding: false,
       enableResizing: false,
       meta: {
+        cellClassName: "px-0",
         skeleton: <Skeleton className="size-4 rounded-sm ml-1.5" />,
         expandedContent: (row) => (
           <OrderItemSelectionContext.Consumer>
@@ -200,7 +205,7 @@ export function createOrdersColumns({
       accessorKey: "shop",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shop", (order, edit) => <InlineShopCell value={order.shop} {...edit} />),
-      size: 140,
+      size: 132,
       meta: {
         headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,

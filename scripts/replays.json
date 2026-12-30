@@ -6429,6 +6429,18 @@
       "bug": "A stylesheet that failed fast ended the wait for the others, so a page could show unstyled until they came.",
       "test": "apps/web/src/lib/app-styles.test.ts",
       "fixed": ["a stylesheet that fails does not end the wait for another still on its way"]
+    },
+    {
+      "fix": "75e88f5f65f4c0893d05993258ed720ff3c2016b",
+      "bug": "The drag handle and row expand columns were narrower than their padding and button, so the next cell covered the button's right side and took its clicks.",
+      "test": "apps/web/src/components/data-table/fixed-columns.test.tsx",
+      "fixed": [
+        "a column that cannot be resized has room for its padding and its controls > in the Orders table view",
+        "a column that cannot be resized has room for its padding and its controls > in the Orders compact view",
+        "a column that cannot be resized has room for its padding and its controls > in the Collection table view",
+        "a column that cannot be resized has room for its padding and its controls > in the Collection compact view",
+        "a column that cannot be resized has room for its padding and its controls > on an Order's own page"
+      ]
     }
   ]
 }

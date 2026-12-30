@@ -22,7 +22,11 @@ import { OrdersToolbar } from "./orders-toolbar";
 import { OrdersActionBar } from "./orders-action-bar";
 import { OrdersCardGrid } from "./orders-card-grid";
 import { OrdersGalleryGrid } from "./orders-gallery-grid";
-import { createOrdersColumns, OrderItemSelectionContext } from "./orders-columns";
+import {
+  compactOrdersColumns,
+  createOrdersColumns,
+  OrderItemSelectionContext,
+} from "./orders-columns";
 import { ArrangedRows } from "@/components/arranged-rows";
 import { AddLink } from "@/components/add/add-link";
 import { OrderPendingContext } from "./order-pending-context";
@@ -208,7 +212,7 @@ export default function OrdersDataGrid() {
     [isOrderPending, isCollectionItemPending],
   );
 
-  const columns = useMemo(
+  const fullColumns = useMemo(
     () =>
       createOrdersColumns({
         onEditOrder: handleEditOrder,
@@ -230,6 +234,10 @@ export default function OrdersDataGrid() {
       locale,
       dateFormat,
     ],
+  );
+  const columns = useMemo(
+    () => (viewMode === "compact" ? compactOrdersColumns(fullColumns) : fullColumns),
+    [viewMode, fullColumns],
   );
   const columnVisibility = useMemo(
     () => ({
