@@ -63,4 +63,4 @@ Every port a compose file publishes binds `127.0.0.1`. Docker publishes a port w
 
 `docker-compose.production.yml` publishes no port, because its proxy reaches the server over the Docker network.
 
-Enforced by: `scripts/compose-ports.test.ts`.
+Enforced by: `scripts/compose-ports.test.ts` for the address. That the production file publishes no port is judgment.
