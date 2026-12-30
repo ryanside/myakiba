@@ -541,7 +541,10 @@ const RULES = {
 export type Rule = keyof typeof RULES;
 
 const errors: string[] = [];
-window.addEventListener("error", ({ message }) => errors.push(message));
+const POSTPONED_RESIZE = "ResizeObserver loop completed with undelivered notifications.";
+window.addEventListener("error", ({ message }) => {
+  if (message !== POSTPONED_RESIZE) errors.push(message);
+});
 window.addEventListener("unhandledrejection", ({ reason }) => errors.push(String(reason)));
 
 const keptAtWidth = new Map<number, Places>();

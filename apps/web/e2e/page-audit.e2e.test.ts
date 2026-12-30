@@ -153,7 +153,7 @@ const LAYER =
 const pressed = new Set<string>();
 
 async function markNew(page: Page, controls: string): Promise<readonly string[]> {
-  const width = await page.evaluate(() => window.innerWidth);
+  const at = await page.evaluate(() => `${window.innerWidth} ${window.location.pathname}`);
   const kinds = await page.evaluate((selector) => {
     const found = new Map<string, HTMLElement>();
     for (const control of document.querySelectorAll<HTMLElement>(selector)) {
@@ -167,8 +167,8 @@ async function markNew(page: Page, controls: string): Promise<readonly string[]>
     for (const [kind, control] of found) control.dataset["kind"] = kind;
     return [...found.keys()];
   }, controls);
-  const fresh = kinds.filter((kind) => !pressed.has(`${width} ${kind}`));
-  for (const kind of fresh) pressed.add(`${width} ${kind}`);
+  const fresh = kinds.filter((kind) => !pressed.has(`${at} ${kind}`));
+  for (const kind of fresh) pressed.add(`${at} ${kind}`);
   return fresh;
 }
 
