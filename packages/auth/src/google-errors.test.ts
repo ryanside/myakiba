@@ -22,10 +22,10 @@ test.each([
   "a Google sign-in Better Auth no longer knows (%s) goes to the login page",
   async (search, code) => {
     const response = await googleAuth.handler(
-      new Request(`http://localhost:3000/api/auth/callback/google?${search}`),
+      new Request(`https://server-host.test/api/auth/callback/google?${search}`),
     );
     expect(response.headers.get("location")).toBe(
-      `http://localhost:3001/login?forgotten=true&error=${code}`,
+      `https://first-site.test/login?forgotten=true&error=${code}`,
     );
   },
 );

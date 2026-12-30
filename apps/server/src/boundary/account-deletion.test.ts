@@ -40,11 +40,11 @@ const passwordHash = await password.hash(PASSWORD);
 
 const post = (path: string, cookie: string, body: Readonly<Record<string, string>>) =>
   app.handle(
-    new Request(`http://localhost:3000/api/auth${path}`, {
+    new Request(`https://server-host.test/api/auth${path}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        origin: "http://localhost:3001",
+        origin: "https://second-site.test",
         "x-captcha-response": "token",
         cookie,
       },
@@ -69,7 +69,7 @@ const deleteAccount = (cookie: string) => post("/delete-user", cookie, { passwor
 const collectionPage = z.object({ totalCount: z.number() });
 async function ownedItems(cookie: string) {
   const response = await app.handle(
-    new Request("http://localhost:3000/api/collection/ids", { headers: { cookie } }),
+    new Request("https://server-host.test/api/collection/ids", { headers: { cookie } }),
   );
   return collectionPage.parse(await response.json()).totalCount;
 }

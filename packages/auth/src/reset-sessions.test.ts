@@ -66,7 +66,7 @@ test("a password reset signs out every other session", async () => {
   expect(await instance.api.getSession({ headers: other, ...fresh })).not.toBeNull();
 
   await instance.api.requestPasswordReset({
-    body: { email: "collector@example.com", redirectTo: "http://localhost:3001/reset-password" },
+    body: { email: "collector@example.com", redirectTo: "https://second-site.test/reset-password" },
   });
   const token = /reset-password\/([^?\s]+)/u.exec(mails.at(-1) ?? "")?.[1];
   if (!token) throw new Error("no reset link was mailed");

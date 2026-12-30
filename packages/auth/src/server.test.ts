@@ -83,9 +83,9 @@ test.each(["send-verification-email", "request-password-reset"])(
   "%s succeeds and logs when the email provider refuses the send",
   async (endpoint) => {
     const response = await testAuth().handler(
-      new Request(`http://localhost:3000/api/auth/${endpoint}`, {
+      new Request(`https://server-host.test/api/auth/${endpoint}`, {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "http://localhost:3001" },
+        headers: { "content-type": "application/json", origin: "https://second-site.test" },
         body: JSON.stringify({ email: "collector@example.com" }),
       }),
     );
@@ -103,9 +103,9 @@ test.each(["send-verification-email", "request-password-reset"])(
   async (endpoint) => {
     sendFails = false;
     const response = await testAuth().handler(
-      new Request(`http://localhost:3000/api/auth/${endpoint}`, {
+      new Request(`https://server-host.test/api/auth/${endpoint}`, {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "http://localhost:3001" },
+        headers: { "content-type": "application/json", origin: "https://second-site.test" },
         body: JSON.stringify({ email: "collector@example.com" }),
       }),
     );
@@ -137,9 +137,9 @@ const invalidFields = [
 test.each(invalidFields)("sign-up rejects %s", async (_, field, value, message) => {
   sendFails = false;
   const response = await testAuth().handler(
-    new Request("http://localhost:3000/api/auth/sign-up/email", {
+    new Request("https://server-host.test/api/auth/sign-up/email", {
       method: "POST",
-      headers: { "content-type": "application/json", origin: "http://localhost:3001" },
+      headers: { "content-type": "application/json", origin: "https://second-site.test" },
       body: JSON.stringify({
         name: "New collector",
         email: "new@example.com",
@@ -170,9 +170,9 @@ test.each(invalidFields)("update-user rejects %s", async (_, field, value, messa
     .map((entry) => entry.split(";")[0])
     .join("; ");
   const response = await instance.handler(
-    new Request("http://localhost:3000/api/auth/update-user", {
+    new Request("https://server-host.test/api/auth/update-user", {
       method: "POST",
-      headers: { "content-type": "application/json", origin: "http://localhost:3001", cookie },
+      headers: { "content-type": "application/json", origin: "https://second-site.test", cookie },
       body: JSON.stringify({ [field]: value }),
     }),
   );

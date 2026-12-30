@@ -18,9 +18,9 @@ test.each(Object.keys(BODIES) as (keyof typeof BODIES)[])(
   async (path) => {
     storage.clear();
     const response = await auth.handler(
-      new Request(`http://localhost:3000/api/auth${path}`, {
+      new Request(`https://server-host.test/api/auth${path}`, {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "http://localhost:3001" },
+        headers: { "content-type": "application/json", origin: "https://second-site.test" },
         body: JSON.stringify(BODIES[path]),
       }),
     );
