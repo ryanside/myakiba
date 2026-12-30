@@ -116,11 +116,12 @@ export function createOrdersColumns({
       id: "expand",
       header: () => null,
       cell: ({ row }) => <RowExpandButton row={row} />,
-      size: 40,
+      size: 28,
       enableSorting: false,
       enableHiding: false,
       enableResizing: false,
       meta: {
+        cellClassName: "px-0",
         skeleton: <Skeleton className="size-4 rounded-sm ml-1.5" />,
         expandedContent: (row) => (
           <OrderItemSelectionContext.Consumer>
@@ -200,7 +201,7 @@ export function createOrdersColumns({
       accessorKey: "shop",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shop", (order, edit) => <InlineShopCell value={order.shop} {...edit} />),
-      size: 120,
+      size: 132,
       meta: {
         headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,
