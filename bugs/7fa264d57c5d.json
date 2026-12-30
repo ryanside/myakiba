@@ -6,5 +6,8 @@
   "area": "tooling",
   "status": "replayable",
   "visual": false,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/test-files.test.ts"]
+  }
 }

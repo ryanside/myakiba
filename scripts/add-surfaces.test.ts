@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
 import { Glob } from "bun";
+import { CODE_FILE, TEST_FILE } from "./code-files";
 
 const TABLE_TAG = "(?:table|thead|tbody|tr|th|td)";
 const RAW_TABLE = new RegExp(String.raw`<${TABLE_TAG}(?=[\s/>])`, "gu");
@@ -64,10 +65,10 @@ describe("an Add surface of its own", () => {
 test("nothing in the Add page's or Fill all's components writes a surface of its own", async () => {
   const root = path.resolve(import.meta.dir, "..");
   const hits: string[] = [];
-  for await (const file of new Glob("apps/web/src/components/{add,fill}/**/*.{ts,tsx}").scan(
+  for await (const file of new Glob(`apps/web/src/components/{add,fill}/**/${CODE_FILE}`).scan(
     root,
   )) {
-    if (/\.test\.tsx?$/u.test(file)) continue;
+    if (TEST_FILE.test(file)) continue;
     hits.push(...ownSurfaces(file, await Bun.file(path.join(root, file)).text()));
   }
   expect(hits).toEqual([]);

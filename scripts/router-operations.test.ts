@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Glob } from "bun";
+import { CODE_FILE, TEST_FILE } from "./code-files";
 import path from "node:path";
 import { parseSync, Visitor } from "oxc-parser";
 import type { CallExpression, Expression } from "oxc-parser";
@@ -141,8 +142,8 @@ test("routers return their domain operation and every Add entry point serves exa
   const root = path.resolve(import.meta.dir, "..");
   const hits: string[] = [];
   const checked: string[] = [];
-  for await (const file of new Glob("apps/server/src/routers/**/*.ts").scan(root)) {
-    if (/\.(?:type-)?test\.ts$/u.test(file)) continue;
+  for await (const file of new Glob(`apps/server/src/routers/**/${CODE_FILE}`).scan(root)) {
+    if (TEST_FILE.test(file)) continue;
     if (SERVE_ONCE.has(file)) checked.push(file);
     hits.push(
       ...violations(file, await Bun.file(path.join(root, file)).text(), SERVE_ONCE.has(file)),
