@@ -838,6 +838,35 @@ describe("the Add page after an account change", () => {
     }
   });
 
+  test("a saved pick the extension never heard of is not sent again where the browser denies storage", async () => {
+    loadExtension([fakePick(1)]);
+    const answerUpload = holdUpload();
+    const { change } = await openAdd();
+    await waitFor(() => expect(server.uploads).toHaveLength(1));
+    const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("denied", "SecurityError");
+      },
+    });
+    try {
+      extension.setInstalled(false);
+      await answerUpload(await created(1));
+      await navigator.locks.request("myakiba-picks", async () => {});
+      extension.setInstalled(true);
+
+      const { next } = await change();
+
+      await waitFor(() => expect(extension.picks()).toHaveLength(0));
+      expect(server.uploads).toHaveLength(1);
+      expect(next.draft).toEqual([]);
+    } finally {
+      if (storage) Object.defineProperty(globalThis, "localStorage", storage);
+      else Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  });
+
   test("a Discard the extension never answers leaves the pick to the next page", async () => {
     loadExtension([fakePick(1)]);
     server.uploadAnswer = async () => refused(500, "boom");
