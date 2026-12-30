@@ -1,19 +1,20 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
+import { AccountChanged } from "@/lib/errors/account-changed";
 import { ApiRejected } from "@/lib/errors/api-rejected";
 import { extensionBridge } from "@/lib/extension-bridge";
 import type { TakenPick } from "@/lib/extension-bridge";
 import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
+import type { PickFailure } from "@/lib/pick-failure";
 import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
-import { defineCommand, rootedRead, useResourceMutation } from "../client";
+import { accountOf, defineCommand, rootedRead, useResourceMutation } from "../client";
 import { createPickIntake } from "../picks";
 import type { PickContext } from "../picks";
 import { inUploadSlot } from "../upload-slots";
@@ -96,18 +97,24 @@ export function useCommitAdd(userId: string) {
   return { run, isPendingOnAnyPage } as const;
 }
 
+type PickUpload = TakenPick & { readonly account: AbortSignal; readonly onSend: () => void };
+
 const savePickCommand = defineCommand({
   invalidates: refreshResultFamilies,
   refetchBy: "background",
   refetchKeys: (_pick, saved) =>
     saved.saved === "refreshed" ? undefined : [{ queryKey: ["item-database-items"] }],
-  persist: ({ mfcItemId, page, picture }: TakenPick) =>
-    inUploadSlot(() =>
-      call(
+  persist: ({ mfcItemId, page, picture, account, onSend }: PickUpload) =>
+    inUploadSlot(async () => {
+      if (account.aborted) {
+        return Result.err<never, AccountChanged | ApiFailure>(new AccountChanged());
+      }
+      onSend();
+      return call(
         app.api["mfc-items"].post(picture ? { mfcItemId, page, picture } : { mfcItemId, page }),
         { fallback: "myakiba could not save this item." },
-      ),
-    ),
+      );
+    }),
   warningToast: ({ mfcItemId }, saved) => {
     if (saved.saved !== "created") return refreshWarning(mfcItemId, saved);
     return saved.picture === "over_quota"
@@ -147,24 +154,25 @@ function savedItems() {
 }
 
 const intakes = new WeakMap<
-  QueryClient,
+  AbortSignal,
   {
     readonly intake: ReturnType<typeof createPickIntake>;
     readonly toDraft: ReturnType<typeof savedItems>;
   }
 >();
 
-function intakeOf(queryClient: QueryClient) {
-  const kept = intakes.get(queryClient);
+function intakeOf(account: AbortSignal) {
+  const kept = intakes.get(account);
   if (kept !== undefined) return kept;
   const intake = createPickIntake({
     bridge: extensionBridge,
     // Browsers leave Web Locks out of insecure contexts.
     locks: navigator.locks ?? undefined,
     visible: () => document.visibilityState === "visible",
+    account,
   });
   const made = { intake, toDraft: savedItems() };
-  intakes.set(queryClient, made);
+  intakes.set(account, made);
   return made;
 }
 
@@ -176,13 +184,22 @@ export function usePickIntake({
   readonly onSaved: (itemIds: readonly string[]) => void;
 }) {
   const savePick = useResourceMutation(savePickCommand);
-  const { intake, toDraft } = intakeOf(useQueryClient());
+  const account = accountOf(useQueryClient());
+  const { intake, toDraft } = intakeOf(account);
   const context: PickContext = {
     emailVerified,
     onSaved: toDraft.send,
-    save: async (pick) => {
-      const saved = await savePick.run(pick);
-      return saved.mapError((failed) => pickFailureOf(failed.cause));
+    save: (pick) => {
+      // An account change drops a write that waits for the network, and its promise never settles.
+      const dropped = Promise.withResolvers<Result<never, PickFailure>>();
+      const drop = () => dropped.resolve(Result.err({ kind: "unsaved" }));
+      account.addEventListener("abort", drop, { once: true });
+      const upload = async () => {
+        const onSend = () => account.removeEventListener("abort", drop);
+        const saved = await savePick.run({ ...pick, account, onSend });
+        return saved.mapError((failed) => pickFailureOf(failed.cause));
+      };
+      return Promise.race([upload(), dropped.promise]);
     },
   };
   const addToDraft = useEffectEvent(onSaved);

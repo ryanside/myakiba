@@ -36,6 +36,7 @@ type PickIntakeDeps = {
   readonly bridge: Pick<ExtensionBridge, "takePicks" | "picksSaved" | "picksDiscarded">;
   readonly locks: PickLocks | undefined;
   readonly visible: () => boolean;
+  readonly account: AbortSignal;
 };
 
 export type PickContext = {
@@ -84,6 +85,7 @@ function settledCaptures() {
 }
 
 export function createPickIntake(deps: PickIntakeDeps) {
+  const { account } = deps;
   const held = new Map<MfcItemId, { readonly pick: TakenPick; readonly row: PickRow }>();
   const settled = settledCaptures();
   const owned = new Map<MfcItemId, () => void>();
@@ -104,7 +106,17 @@ export function createPickIntake(deps: PickIntakeDeps) {
     changed();
   };
 
+  const release = (mfcItemId: MfcItemId) => {
+    if (held.has(mfcItemId)) return;
+    owned.get(mfcItemId)?.();
+    owned.delete(mfcItemId);
+  };
+
   const fail = (pick: TakenPick, reason: PickFailure) => {
+    if (account.aborted) {
+      release(pick.mfcItemId);
+      return Result.err(reason);
+    }
     const latest = held.get(pick.mfcItemId)?.pick ?? pick;
     const { mfcItemId, title } = latest;
     show(latest, { mfcItemId, title, state: "failed", reason });
@@ -159,12 +171,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     return granted.promise;
   };
 
-  const release = (mfcItemId: MfcItemId) => {
-    if (held.has(mfcItemId)) return;
-    owned.get(mfcItemId)?.();
-    owned.delete(mfcItemId);
-  };
-
   const disown = async (mfcItemId: MfcItemId): Promise<void> => {
     try {
       await deps.locks?.request(PICKS_LOCK, async () => release(mfcItemId));
@@ -178,7 +184,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
     const row = held.get(pick.mfcItemId)?.row;
     if (row !== undefined) return row.state === "failed" && row.reason.kind === "unverified";
     if (!(await tryOwn(pick.mfcItemId))) return false;
-    if (settled.get(pick.captureId) === undefined) return true;
+    if (!account.aborted && settled.get(pick.captureId) === undefined) return true;
     release(pick.mfcItemId);
     return false;
   };
@@ -226,6 +232,14 @@ export function createPickIntake(deps: PickIntakeDeps) {
       .map((pick) => pick.captureId);
     if (first !== undefined) await deps.bridge.picksSaved([first, ...rest]);
   }
+
+  const forgetAll = () => {
+    const failed = [...held.values()].filter(({ row }) => row.state === "failed");
+    held.clear();
+    for (const { row } of failed) release(row.mfcItemId);
+    changed();
+  };
+  account.addEventListener("abort", forgetAll, { once: true });
 
   return {
     pull: async (context: PickContext): Promise<void> => {

@@ -35,6 +35,6 @@ Enforced by: `apps/web/src/data/undo.test.tsx`, `apps/web/src/components/auth/un
 
 - When another account signs in, the `(app)` layout mounts again, so no dialog or editor of the last account stays, and a normal start mounts it once.
 - A write waiting for the network is dropped when the tab hears of the new account before it is back online; otherwise it goes out as that account. A permanent delete, Empty Trash or Delete forever, is never kept for later: offline it fails at once, through its command's `networkMode: "always"`.
-- A write answered after the change shows no toast, runs no callback, rolls nothing back and refetches nothing. `apps/web/src/data/client.ts` does this for every command.
+- A write answered after the change shows no toast, runs no callback, rolls nothing back and refetches nothing. `apps/web/src/data/client.ts` does this for every command. State kept outside react-query, such as the Add page's pick rows, belongs to the signal `accountOf` returns, which aborts at the change.
 
-Enforced by: `apps/web/src/components/auth/undo-in-app.test.tsx`, `apps/web/src/data/account-change.test.tsx` and `apps/web/src/components/trash/trash-page.test.tsx`. A new permanent delete, and a write that is not a command, such as a pick's upload, are judgment.
+Enforced by: `apps/web/src/components/auth/undo-in-app.test.tsx`, `apps/web/src/data/account-change.test.tsx`, `apps/web/src/data/resources/add.test.tsx` for picks, and `apps/web/src/components/trash/trash-page.test.tsx`. A new permanent delete, and a write that is not a command, are judgment.

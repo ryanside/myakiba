@@ -653,15 +653,18 @@ describe("the Add page after an account change", () => {
     const queryClient = new QueryClient();
     const last = renderIntake({ queryClient });
     const { wrapper } = withClient(queryClient);
-    const change = async (forget: () => () => void | Promise<void> = useResetServerData) => {
+    const forgetAccount = async (forget: () => () => void | Promise<void>) => {
       const { result, unmount } = renderHook(forget, { wrapper });
       await act(async () => result.current());
       unmount();
+    };
+    const change = async (forget: Parameters<typeof forgetAccount>[0] = useResetServerData) => {
+      await forgetAccount(forget);
       const shown = last.result.current.rows;
       last.unmount();
       return { shown, next: renderIntake({ queryClient }) };
     };
-    return { last, change };
+    return { last, change, forgetAccount };
   }
 
   const failedRow = async ({ result }: Page) => {
@@ -768,6 +771,39 @@ describe("the Add page after an account change", () => {
     await Bun.sleep(50);
 
     expect(next.draft).toEqual([]);
+  });
+
+  test("a take still on its way at the change uploads nothing, and the next page sends the pick", async () => {
+    loadExtension([fakePick(1)]);
+    onlineManager.setOnline(false);
+    try {
+      const { last, change } = await openAdd();
+      expect(extension.takes()).toBe(0);
+
+      const { next } = await change();
+      await waitFor(() => expect(next.result.current.rows).toHaveLength(1));
+      await act(async () => onlineManager.setOnline(true));
+
+      await waitFor(() => expect(next.draft).toEqual(["item-1"]));
+      expect(last.draft).toEqual([]);
+      expect(server.uploads).toHaveLength(1);
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
+  test("a save that lands before the last account's page closes adds nothing to it", async () => {
+    loadExtension([fakePick(1)]);
+    const finish = holdUpload();
+    const { last, forgetAccount } = await openAdd();
+    await waitFor(() => expect(server.uploads).toHaveLength(1));
+
+    await forgetAccount(useResetServerData);
+    await finish(await created(1));
+
+    await waitFor(() => expect(extension.picks()).toEqual([]));
+    expect(last.draft).toEqual([]);
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   test("a pick still waiting for an upload slot is left to the next page, which sends it once", async () => {

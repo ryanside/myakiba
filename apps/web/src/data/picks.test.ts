@@ -76,6 +76,7 @@ function tab({
     },
     locks: tabLocks,
     visible: () => shown.visible,
+    account: new AbortController().signal,
   });
   const context = () => ({
     emailVerified: shown.verified,
