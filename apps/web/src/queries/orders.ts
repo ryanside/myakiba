@@ -101,11 +101,9 @@ export function getNewOrderDraft(
 }
 
 export function mergeOrders(values: NewOrder, orderIds: Set<string>) {
-  return splitOnce.forgetAfter(
-    call(app.api.orders.merge.post({ orderIds: [...orderIds], newOrder: values }), {
-      fallback: "Failed to merge orders",
-    }),
-  );
+  return call(app.api.orders.merge.post({ orderIds: [...orderIds], newOrder: values }), {
+    fallback: "Failed to merge orders",
+  });
 }
 
 const splitOnce = createOnce((split: Parameters<typeof app.api.orders.split.post>[0]) =>
@@ -136,13 +134,11 @@ export function arrangeOrderItems({
 }
 
 export function deleteOrders(orderIds: Set<string>) {
-  return splitOnce.forgetAfter(
-    call(
-      app.api.orders.delete({
-        orderIds: [...orderIds],
-      }),
-      { fallback: "Failed to delete orders" },
-    ),
+  return call(
+    app.api.orders.delete({
+      orderIds: [...orderIds],
+    }),
+    { fallback: "Failed to delete orders" },
   );
 }
 
@@ -153,21 +149,17 @@ export function fillOrders(orderIds: readonly string[], fill: OrderFill) {
 }
 
 export function deleteOrderItem(orderId: string, collectionId: string) {
-  return splitOnce.forgetAfter(
-    call(app.api.orders({ orderId }).items({ collectionId }).delete(), {
-      fallback: "Failed to delete order item",
-    }),
-  );
+  return call(app.api.orders({ orderId }).items({ collectionId }).delete(), {
+    fallback: "Failed to delete order item",
+  });
 }
 
 export function deleteOrderItems(collectionIds: Set<string>) {
-  return splitOnce.forgetAfter(
-    call(
-      app.api.orders.items.delete({
-        collectionIds: [...collectionIds],
-      }),
-      { fallback: "Failed to delete order items" },
-    ),
+  return call(
+    app.api.orders.items.delete({
+      collectionIds: [...collectionIds],
+    }),
+    { fallback: "Failed to delete order items" },
   );
 }
 
@@ -182,11 +174,9 @@ export function moveItem(
     orderIds: [...(orderIds ?? [])],
   };
 
-  return splitOnce.forgetAfter(
-    call(app.api.orders["move-items"].put(moveItemPayload), {
-      fallback: "Failed to move items",
-    }),
-  );
+  return call(app.api.orders["move-items"].put(moveItemPayload), {
+    fallback: "Failed to move items",
+  });
 }
 
 export const ORDER_LOAD_FAILED = "Couldn't load this order. Check your connection and try again.";

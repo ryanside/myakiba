@@ -301,7 +301,7 @@ async function splitOrder(
   tx: Tx,
   userId: string,
   { collectionIds, newOrder }: SplitInput,
-): Promise<Result<"Items split successfully", OrderItemsNotFound>> {
+): Promise<Result<{ readonly orderId: string }, OrderItemsNotFound>> {
   const items = and(eq(collection.userId, userId), inArray(collection.id, collectionIds));
   const locked = await lockItems(tx, items);
   if (!foundAll(collectionIds, locked.length)) return Result.err(new OrderItemsNotFound());
@@ -316,7 +316,7 @@ async function splitOrder(
 
   await tx.update(collection).set({ orderId: inserted.id, orderRank: null }).where(items);
   await advanceReleaseDatesOfLockedOrders(tx, collectionIds);
-  return Result.ok("Items split successfully");
+  return Result.ok({ orderId: inserted.id });
 }
 
 type OrderEditInput = {
@@ -646,10 +646,18 @@ export const Orders = {
         scope.tx,
         { userId, commitId, operation: "orders.split", choices },
         () => splitOrder(scope.tx, userId, choices),
+        async ({ orderId }) => {
+          const split = and(
+            eq(collection.userId, userId),
+            eq(collection.orderId, orderId),
+            inArray(collection.id, choices.collectionIds),
+          );
+          return foundAll(choices.collectionIds, await scope.tx.$count(collection, split));
+        },
       );
       if (once.isErr()) return once;
       scope.log.set({ split: { repeated: once.value.repeated } });
-      return Result.ok(once.value.answer);
+      return Result.ok("Items split successfully" as const);
     },
   ),
 

@@ -41,6 +41,8 @@ export async function commitOnce<T extends NonNullable<JsonValue>, E>(
   tx: Tx,
   commit: Commit,
   write: () => Promise<Result<T, E>>,
+  /** Whether what the first send made is still there. A create sent again after that is a new one. */
+  stands: (answer: T) => Promise<boolean> = async () => true,
 ): Promise<Result<{ readonly answer: T; readonly repeated: boolean }, E | CommitIdReused>> {
   const { userId, commitId } = commit;
   if (commitId === undefined) {
@@ -71,11 +73,15 @@ export async function commitOnce<T extends NonNullable<JsonValue>, E>(
         `${commit.operation} ${commitId} has a live record without an answer, but a record commits only with its answer`,
       );
     if (earlier.bodyHash !== bodyHash) return Result.err(new CommitIdReused());
-    return Result.ok({ answer: earlier.answer as T, repeated: true });
+    const answer = earlier.answer as T;
+    if (await stands(answer)) return Result.ok({ answer, repeated: true });
   }
 
   const written = await write();
   if (written.isErr()) return written;
-  await tx.update(addCommit).set({ answer: written.value }).where(keyOf(key));
+  await tx
+    .update(addCommit)
+    .set({ answer: written.value, createdAt: sql`now()` })
+    .where(keyOf(key));
   return Result.ok({ answer: written.value, repeated: false });
 }

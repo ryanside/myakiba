@@ -7,14 +7,6 @@ import { runWrite } from "./client";
 import { assignToNewOrderCommand } from "./resources/collection";
 import { createListCommand, createListQuietlyCommand } from "./resources/lists";
 import { splitOrdersCommand } from "./resources/orders";
-import { deleteLists } from "@/queries/lists";
-import {
-  deleteOrderItem,
-  deleteOrderItems,
-  deleteOrders,
-  mergeOrders,
-  moveItem,
-} from "@/queries/orders";
 
 const newOrder = {
   status: "Ordered",
@@ -127,25 +119,3 @@ describe.each(Object.entries(creates))("%s", (_name, create) => {
     expect(new Set(commitIds).size).toBe(1);
   });
 });
-
-const ids = new Set(["id-1"]);
-
-test.each([
-  ["a List", creates["a List"], () => deleteLists(["id-1"])],
-  ["a new Order", creates["a new Order on the Orders page"], () => deleteOrders(ids)],
-  ["a new Order", creates["a new Order on the Orders page"], () => deleteOrderItems(ids)],
-  ["a new Order", creates["a new Order on the Orders page"], () => deleteOrderItem("id-1", "id-2")],
-  ["a new Order", creates["a new Order on the Orders page"], () => moveItem("id-1", ids)],
-  ["a new Order", creates["a new Order on the Orders page"], () => mergeOrders(newOrder, ids)],
-])(
-  "%s whose answer was lost is a new one after what it made was taken away",
-  async (_name, create, takeAway) => {
-    const commitIds = serve(lost);
-
-    await create("found");
-    await takeAway();
-    await create("found");
-
-    expect(new Set(commitIds).size).toBe(2);
-  },
-);

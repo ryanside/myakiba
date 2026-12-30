@@ -157,6 +157,11 @@ export const Lists = {
         scope.tx,
         { userId, commitId, operation: "lists.create", choices },
         async () => Result.ok(await appendList(scope.tx, userId, choices)),
+        async ({ id }) => {
+          const owned = and(eq(list.id, id), eq(list.userId, userId));
+          const found = await scope.tx.$count(list, owned);
+          return found > 0;
+        },
       );
       if (once.isErr()) return once;
       const { answer, repeated } = once.value;
