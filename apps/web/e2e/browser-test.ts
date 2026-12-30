@@ -66,7 +66,7 @@ export function browserLanes<Kind extends Closable>(count: number) {
   };
 }
 
-const runInLane = browserLanes<Browser>(LANES);
+const runInFourLanes = browserLanes<Browser>(LANES);
 
 type Body<Args extends readonly unknown[]> = (browser: Browser, ...args: Args) => Promise<void>;
 
@@ -77,8 +77,13 @@ type EachRow = {
   <Value>(values: readonly Value[]): (name: string, body: Body<[Value]>) => void;
 };
 
-export function testIn(type: BrowserType, limitMs: number, { alone = false } = {}) {
+export function testIn(
+  type: BrowserType,
+  limitMs: number,
+  { alone = false, lanes = LANES }: { readonly alone?: boolean; readonly lanes?: number } = {},
+) {
   const start = alone ? test.serial : test.concurrent;
+  const runInLane = lanes === LANES ? runInFourLanes : browserLanes<Browser>(lanes);
   const bunLimitWithLaneWait = 10 * limitMs;
   const options = { timeout: bunLimitWithLaneWait };
   const each: EachRow =

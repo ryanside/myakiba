@@ -1,13 +1,20 @@
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
-export const suites = ["web", "server", "db", "packages", "tooling"] as const;
+/** What `bun run test` runs. */
+export const defaultSuites = ["web", "server", "db", "packages", "tooling"] as const;
+/** The browser suite needs Playwright's Chromium, so it runs only when it is named. */
+export const suites = [...defaultSuites, "browser"] as const;
 export type Suite = (typeof suites)[number];
 export interface TestRun {
   readonly reportFile: string;
   readonly suites: readonly Suite[];
   readonly reports: ReadonlyMap<string, string>;
 }
+
+/** The browser checks CI has time for. `bun run e2e` in `apps/web` runs them all. */
+export const BROWSER_DIR = "apps/web/e2e";
+export const BROWSER_FILES = ["page-audit.e2e.test.ts"] as const;
 
 export const packageSuites = { web: "web", server: "server", db: "@myakiba/db" } as const;
 
@@ -21,7 +28,7 @@ export async function suiteOf(root: string, directory: string): Promise<Suite> {
 
 export async function beginTestRun(
   root: string,
-  selected: readonly Suite[] = suites,
+  selected: readonly Suite[] = defaultSuites,
 ): Promise<TestRun> {
   const { workspaces }: { workspaces: { packages: string[] } } = await Bun.file(
     path.join(root, "package.json"),

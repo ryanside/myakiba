@@ -108,4 +108,4 @@ Enforced by: `apps/web/e2e/fill-menu.e2e.test.ts`, which neither `bun run test` 
 - A control that is only sometimes useful, such as Reset Filters, is disabled rather than absent.
 - Opening a row, sorting and adding a filter from the Filters dialog move what they change. So does a quick filter that replaces a filter with a chip of its own, because that chip goes.
 
-Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at seven widths. Other pages are judgment.
+Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at seven widths, and `apps/web/e2e/page-audit.e2e.test.ts` compares every page before and after its answers arrive, at two widths. The rest is judgment.
