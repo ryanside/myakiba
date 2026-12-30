@@ -501,7 +501,12 @@ function unseenFocus(root: Element): string[] {
 // --- Standing still
 
 type Place = { readonly left: number; readonly top: number };
-type Places = { readonly texts: Map<string, Place>; readonly elements: Map<Element, Place> };
+/** An element with nothing of its own to see shows its move only by the text it still holds. */
+type ElementPlace = Place & { readonly unpainted: string | null };
+type Places = {
+  readonly texts: ReadonlyMap<string, Place>;
+  readonly elements: ReadonlyMap<Element, ElementPlace>;
+};
 
 /**
  * Where each element in the window and each text that is on the page once stands, to compare two
@@ -521,7 +526,9 @@ function placesIn(root: Element): Places {
     drawnIn(root).flatMap((element) => {
       const { top } = element.getBoundingClientRect();
       const isInSight = top >= 0 && top < window.innerHeight;
-      return isInSight && !element.closest("svg") ? [[element, { left: 0, top }] as const] : [];
+      if (!isInSight || element.closest("svg")) return [];
+      const unpainted = readOutline(element) ? null : (element.textContent?.trim() ?? "");
+      return [[element, { left: 0, top, unpainted }] as const];
     }),
   );
   return { texts, elements };
@@ -541,9 +548,22 @@ function movesOf<Key>(
   });
 }
 
+/** React may keep a bare box and fill it with other content, which then only looks swapped. */
+const isRefilled = (from: ElementPlace, to: ElementPlace | undefined) =>
+  from.unpainted !== null &&
+  to !== undefined &&
+  to.unpainted !== null &&
+  from.unpainted !== to.unpainted;
+
 const moved = (before: Places, after: Places): string[] => [
   ...movesOf(before.texts, after.texts, (text) => `"${text.slice(0, 40)}"`),
-  ...movesOf(before.elements, after.elements, nameOf),
+  ...movesOf(
+    new Map(
+      [...before.elements].filter(([box, from]) => !isRefilled(from, after.elements.get(box))),
+    ),
+    after.elements,
+    nameOf,
+  ),
 ];
 
 const RULES = {
