@@ -1,153 +1,25 @@
 diff --git a/scripts/run-tests.ts b/scripts/run-tests.ts
-index 4156b07bd1948cbe600df61a8e1bf25e9514a8df..eb4e3beb4b9bfa8f55845422c028eba0253aacee 100644
+index bb2f792c..897250a5 100644
 --- a/scripts/run-tests.ts
 +++ b/scripts/run-tests.ts
-@@ -1,13 +1,6 @@
- import path from "node:path";
--import type { Suite, TestRun } from "./test-run";
--import {
--  beginTestRun,
+@@ -4,7 +4,6 @@ import {
+   BROWSER_DIR,
+   BROWSER_FILES,
+   beginTestRun,
 -  cleanupTestRun,
--  packageSuites,
--  SLOW_FILE_TIMINGS,
--  suites,
--  webShard,
--} from "./test-run";
-+import type { Suite } from "./test-run";
-+import { beginTestRun, packageSuites, SLOW_FILE_TIMINGS, suites, webShard } from "./test-run";
- import { checkReplayCoverage } from "./replay-reports";
- 
- const [suite, ...options] = process.argv.slice(2);
-@@ -35,63 +28,53 @@ function interrupt(signal: "SIGINT" | "SIGTERM") {
- }
- process.on("SIGINT", () => interrupt("SIGINT"));
- process.on("SIGTERM", () => interrupt("SIGTERM"));
--let run: TestRun | undefined;
- let code = 0;
--try {
--  run = await beginTestRun(root, suite === undefined ? suites : [suite]);
--  const reporter = ["--reporter=junit", `--reporter-outfile=${run.reportFile}`];
--  const workers = process.env.TEST_WORKERS;
--  const parallel = workers ? [`--parallel=${workers}`] : [];
--  const packageTests = (...filters: string[]) => ({
--    name: "Turbo package tests",
--    command: [
--      path.join(root, "node_modules/.bin/turbo"),
--      "run",
--      "test",
--      ...filters,
--      "--",
--      ...parallel,
--      ...reporter,
--    ],
-+const run = await beginTestRun(root, suite === undefined ? suites : [suite]);
-+const reporter = ["--reporter=junit", `--reporter-outfile=${run.reportFile}`];
-+const workers = process.env.TEST_WORKERS;
-+const parallel = workers ? [`--parallel=${workers}`] : [];
-+const packageTests = (...filters: string[]) => ({
-+  name: "Turbo package tests",
-+  command: [
-+    path.join(root, "node_modules/.bin/turbo"),
-+    "run",
-+    "test",
-+    ...filters,
-+    "--",
-+    ...parallel,
-+    ...reporter,
-+  ],
-+});
-+const tooling = {
-+  name: "Tooling tests",
-+  command: [process.execPath, "run", "test:tooling", ...reporter],
-+};
-+const bySuite = {
-+  web: packageTests(`--filter=${packageSuites.web}`),
-+  server: packageTests(`--filter=${packageSuites.server}`),
-+  db: packageTests(`--filter=${packageSuites.db}`),
-+  packages: packageTests(...Object.values(packageSuites).map((name) => `--filter=!${name}`)),
-+  tooling,
-+};
-+const steps = suite === undefined ? [packageTests(), tooling] : [bySuite[suite]];
-+const shard = shardOption && (await webShard(root, Number(shardOption[1]), Number(shardOption[2])));
-+if (shard) steps[0]?.command.push(`--timings=${SLOW_FILE_TIMINGS}`, ...shard.arguments);
-+for (const step of steps) {
-+  if (interrupted) break;
-+  child = Bun.spawn(step.command, {
-+    cwd: root,
-+    detached: true,
-+    stdin: "inherit",
-+    stdout: "inherit",
-+    stderr: "inherit",
-   });
--  const tooling = {
--    name: "Tooling tests",
--    command: [process.execPath, "run", "test:tooling", ...reporter],
--  };
--  const bySuite = {
--    web: packageTests(`--filter=${packageSuites.web}`),
--    server: packageTests(`--filter=${packageSuites.server}`),
--    db: packageTests(`--filter=${packageSuites.db}`),
--    packages: packageTests(...Object.values(packageSuites).map((name) => `--filter=!${name}`)),
--    tooling,
--  };
--  const steps = suite === undefined ? [packageTests(), tooling] : [bySuite[suite]];
--  const shard =
--    shardOption && (await webShard(root, Number(shardOption[1]), Number(shardOption[2])));
--  if (shard) steps[0]?.command.push(`--timings=${SLOW_FILE_TIMINGS}`, ...shard.arguments);
--  for (const step of steps) {
--    if (interrupted) break;
--    child = Bun.spawn(step.command, {
--      cwd: root,
--      detached: true,
--      stdin: "inherit",
--      stdout: "inherit",
--      stderr: "inherit",
--    });
--    code = await child.exited;
--    child = undefined;
--    if (code !== 0) {
--      console.error(`${step.name} failed with exit code ${code}.`);
--      break;
--    }
--  }
--  if (!interrupted && code === 0) await checkReplayCoverage(root, run, shard ?? undefined);
--} finally {
+   defaultSuites,
+   packageSuites,
+   SLOW_FILE_TIMINGS,
+@@ -99,11 +98,7 @@ try {
+   if (!interrupted && code === 0 && suite !== "browser")
+     await checkReplayCoverage(root, run, shard ?? undefined);
+ } finally {
 -  try {
 -    if (run) await cleanupTestRun(run);
 -  } catch (error) {
 -    console.error("Failed to remove the test reports:", error);
-+  code = await child.exited;
+-  }
 +  child = undefined;
-+  if (code !== 0) {
-+    console.error(`${step.name} failed with exit code ${code}.`);
-+    break;
-   }
  }
-+if (!interrupted && code === 0) await checkReplayCoverage(root, run, shard ?? undefined);
  if (interrupted) process.exitCode = interrupted === "SIGINT" ? 130 : 143;
  else process.exitCode = code;
-diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 3a97dc37194fdf2187f456a22053014ffdc329f1..225669c1c90d179a8706a268f4ce26c6fea9bae4 100644
---- a/scripts/test-run.ts
-+++ b/scripts/test-run.ts
-@@ -1,4 +1,4 @@
--import { mkdir, rm } from "node:fs/promises";
-+import { mkdir } from "node:fs/promises";
- import path from "node:path";
- 
- export const suites = ["web", "server", "db", "packages", "tooling"] as const;
-@@ -53,14 +53,6 @@ export async function readReport(report: string) {
-   return await file.text();
- }
- 
--export async function cleanupTestRun({ reports }: TestRun) {
--  await Promise.all(
--    [...reports.values()].map((report) =>
--      rm(path.dirname(report), { recursive: true, force: true }),
--    ),
--  );
--}
--
- export const SLOW_FILE_TIMINGS = "test/slow-files.json";
- const OTHER_FILE_MS = 1000;
- 
