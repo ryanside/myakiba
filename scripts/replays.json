@@ -6463,25 +6463,21 @@
         "a List > keeps its commit id for a retry when the answer was a 502 of the proxy",
         "a List > made again after it was saved is a new one",
         "a List > with other choices is a new one while the first waits",
-        "a List > sent again once the server may have forgotten its answer is a new one",
         "a List from the Add to Lists dialog > sent by two clicks in one tick goes out under one commit id",
         "a List from the Add to Lists dialog > keeps its commit id for a retry when the answer was lost",
         "a List from the Add to Lists dialog > keeps its commit id for a retry when the answer was a 502 of the proxy",
         "a List from the Add to Lists dialog > made again after it was saved is a new one",
         "a List from the Add to Lists dialog > with other choices is a new one while the first waits",
-        "a List from the Add to Lists dialog > sent again once the server may have forgotten its answer is a new one",
         "a new Order on the Orders page > sent by two clicks in one tick goes out under one commit id",
         "a new Order on the Orders page > keeps its commit id for a retry when the answer was lost",
         "a new Order on the Orders page > keeps its commit id for a retry when the answer was a 502 of the proxy",
         "a new Order on the Orders page > made again after it was saved is a new one",
         "a new Order on the Orders page > with other choices is a new one while the first waits",
-        "a new Order on the Orders page > sent again once the server may have forgotten its answer is a new one",
         "a new Order on the Collection page > sent by two clicks in one tick goes out under one commit id",
         "a new Order on the Collection page > keeps its commit id for a retry when the answer was lost",
         "a new Order on the Collection page > keeps its commit id for a retry when the answer was a 502 of the proxy",
         "a new Order on the Collection page > made again after it was saved is a new one",
-        "a new Order on the Collection page > with other choices is a new one while the first waits",
-        "a new Order on the Collection page > sent again once the server may have forgotten its answer is a new one"
+        "a new Order on the Collection page > with other choices is a new one while the first waits"
       ]
     },
     {
@@ -6533,6 +6529,28 @@
         "a write keeps the later expiry of a session, drops expired ones and lasts as long as the last",
         "a deleted session leaves its user's list and the others stay",
         "deleting a list that was read as empty keeps a session created since"
+      ]
+    },
+    {
+      "fix": "c077ff1ba660e417b8b608e603d709fb8476ccb2",
+      "bug": "An edit that set a status or Paid with its date blank, sent twice, erased the date the first send had filled in.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": [
+        "two of the same write at once leave what one leaves > PUT /api/collection/:id with a blank date beside its status",
+        "two of the same write at once leave what one leaves > PUT /api/orders/:orderId with blank dates beside their status and Paid"
+      ]
+    },
+    {
+      "fix": "c4e9a92cc8d7eae1c75394f16dfa0e5b60ed6b02",
+      "bug": "A retry of a create after 9 minutes made a second record, and a List or Order made again after it was deleted answered with the deleted one.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a List > keeps its commit id however late the retry is, so the server decides",
+        "a List from the Add to Lists dialog > keeps its commit id however late the retry is, so the server decides",
+        "a new Order on the Orders page > keeps its commit id however late the retry is, so the server decides",
+        "a new Order on the Collection page > keeps its commit id however late the retry is, so the server decides",
+        "a List whose answer was lost is a new one after what it made was taken away",
+        "a new Order whose answer was lost is a new one after what it made was taken away"
       ]
     }
   ]
