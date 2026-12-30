@@ -99,7 +99,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
   let answered = false;
 
   const changed = () => {
-    rows = [...held.values()].map(({ row }) => row);
+    rows = account.aborted ? [] : [...held.values()].map(({ row }) => row);
     for (const listener of listeners) listener();
   };
 
@@ -116,6 +116,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
 
   const fail = (pick: TakenPick, reason: PickFailure) => {
     if (account.aborted) {
+      held.delete(pick.mfcItemId);
       release(pick.mfcItemId);
       return Result.err(reason);
     }
@@ -236,9 +237,11 @@ export function createPickIntake(deps: PickIntakeDeps) {
   }
 
   const forgetAll = () => {
-    const failed = [...held.values()].filter(({ row }) => row.state === "failed");
-    held.clear();
-    for (const { row } of failed) release(row.mfcItemId);
+    for (const [mfcItemId, { row }] of held) {
+      if (row.state !== "failed") continue;
+      held.delete(mfcItemId);
+      release(mfcItemId);
+    }
     changed();
   };
   account.addEventListener("abort", forgetAll, { once: true });
