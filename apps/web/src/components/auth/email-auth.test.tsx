@@ -261,10 +261,11 @@ test("a taken username says so while signing up", async () => {
   expect(await screen.findByText("Username is already taken")).toBeTruthy();
 });
 
-test("a username the check refuses says why and Register sends nothing", async () => {
-  const requests = serve(() =>
-    refuse(422, "Unprocessable Entity", { message: "Username is invalid" }),
-  );
+test.each([
+  ["with its reason", { message: "Username is invalid" }],
+  ["without a reason", undefined],
+])("a username the check refuses %s says so and Register sends nothing", async (_, reason) => {
+  const requests = serve(() => refuse(422, "Unprocessable Entity", reason));
   const person = await fillSignUp({ Username: "bad name" });
   expect(await screen.findByText("Username is invalid")).toBeTruthy();
 

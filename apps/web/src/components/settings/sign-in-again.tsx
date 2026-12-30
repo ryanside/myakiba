@@ -13,7 +13,7 @@ export async function signInAgain(): Promise<void> {
   if (signedOut.isErr()) {
     toast.add({
       type: "error",
-      title: signedOut.error.message || "Couldn't sign out. Try again.",
+      title: signedOut.error.shown || "Couldn't sign out. Try again.",
     });
     return;
   }

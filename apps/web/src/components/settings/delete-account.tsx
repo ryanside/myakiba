@@ -57,7 +57,7 @@ export function DeleteAccount() {
         }
         toast.add({
           type: "error",
-          title: deleted.error.message || "Couldn't delete account. Try again.",
+          title: deleted.error.shown || "Couldn't delete account. Try again.",
         });
         return;
       }
