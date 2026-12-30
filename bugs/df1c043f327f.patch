@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/lists/list-heading.tsx b/apps/web/src/components/lists/list-heading.tsx
+index 460b8932fc72f24e246677c7253b83445eb83529..30360f6a80195818ff98ae44d621e92703fc6617 100644
+--- a/apps/web/src/components/lists/list-heading.tsx
++++ b/apps/web/src/components/lists/list-heading.tsx
+@@ -36,7 +36,7 @@ export function ListHeading({
+   }, [expanded]);
+ 
+   const toggle =
+-    truncated || expanded || /\n/.test(description) ? (
++    truncated || expanded || /[\r\n]/.test(description) ? (
+       <button
+         type="button"
+         aria-expanded={expanded}

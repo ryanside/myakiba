@@ -1,0 +1,13 @@
+{
+  "fix": "ba9a20ec601fccc563ac54f2f540d783756dc90f",
+  "date": "2026-10-22",
+  "broke": "After the user solved MFC's challenge, one failed read of the page made the extension wait out the whole window and fail every waiting item as unsolved.",
+  "mistake": "A read that can fail for a moment is tried once per triggering event, and no further event comes, so one failure is final.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/fetcher.test.ts"]
+  }
+}

@@ -1,0 +1,66 @@
+diff --git a/apps/web/package.json b/apps/web/package.json
+index d22136a3c0b8a90e4df5ac381699b674a36fb574..19995582fe203acb6075e24f966efc3f5c6cc17d 100644
+--- a/apps/web/package.json
++++ b/apps/web/package.json
+@@ -77,7 +77,7 @@
+     "elysia": "catalog:",
+     "playwright": "1.64.1",
+     "remark-frontmatter": "^5.0.0",
+-    "remark-mdx-frontmatter": "^6.0.0",
++    "remark-mdx-frontmatter": "^5.2.0",
+     "tailwindcss": "^4.3.3",
+     "typescript": "catalog:",
+     "vite": "^8.2.2"
+diff --git a/bun.lock b/bun.lock
+index 64e9f2e9aff4aa8814a0e0e06342d9ec97b70e2e..84534c5727cb5eff3530ce80fbc2767206746cc2 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -126,7 +126,7 @@
+         "elysia": "catalog:",
+         "playwright": "1.64.1",
+         "remark-frontmatter": "^5.0.0",
+-        "remark-mdx-frontmatter": "^6.0.0",
++        "remark-mdx-frontmatter": "^5.2.0",
+         "tailwindcss": "^4.3.3",
+         "typescript": "catalog:",
+         "vite": "^8.2.2",
+@@ -270,6 +270,7 @@
+   },
+   "overrides": {
+     "@better-auth/core": "1.7.16",
++    "toml": "4.2.0",
+     "@esbuild-kit/core-utils": {
+       "esbuild": "0.25.12",
+     },
+@@ -1875,7 +1876,7 @@
+ 
+     "remark-mdx": ["remark-mdx@3.1.1", "", { "dependencies": { "mdast-util-mdx": "^3.0.0", "micromark-extension-mdxjs": "^3.0.0" } }, "sha512-Pjj2IYlUY3+D8x00UJsIOg5BEvfMyeI+2uLPn9VO9Wg4MEtN/VTIq2NEJQfde9PnX15KgtHyl9S0BcTnWrIuWg=="],
+ 
+-    "remark-mdx-frontmatter": ["remark-mdx-frontmatter@6.0.0", "", { "dependencies": { "@types/mdast": "^4.0.0", "estree-util-value-to-estree": "^3.0.0", "smol-toml": "^1.0.0", "unified": "^11.0.0", "unist-util-mdx-define": "^1.0.0", "yaml": "^2.0.0" } }, "sha512-Rz7oaxWwaKpWn/c+iqWOq5wQWPt8TdPyfUIZWBCGqwSqNZ7X8heHkPviy7/UHUXjtd8QTnEV6LXb+CKn9A+ZFA=="],
++    "remark-mdx-frontmatter": ["remark-mdx-frontmatter@5.2.0", "", { "dependencies": { "@types/mdast": "^4.0.0", "estree-util-value-to-estree": "^3.0.0", "toml": "^3.0.0", "unified": "^11.0.0", "unist-util-mdx-define": "^1.0.0", "yaml": "^2.0.0" } }, "sha512-U/hjUYTkQqNjjMRYyilJgLXSPF65qbLPdoESOkXyrwz2tVyhAnm4GUKhfXqOOS9W34M3545xEMq+aMpHgVjEeQ=="],
+ 
+     "remark-parse": ["remark-parse@11.0.0", "", { "dependencies": { "@types/mdast": "^4.0.0", "mdast-util-from-markdown": "^2.0.0", "micromark-util-types": "^2.0.0", "unified": "^11.0.0" } }, "sha512-FCxlKLNGknS5ba/1lmpYijMUzX2esxW5xQqjWxw2eHFfS2MSdaHVINFmhjo+qN1WhZhNimq0dZATN9pH0IDrpA=="],
+ 
+@@ -2003,6 +2004,8 @@
+ 
+     "token-types": ["token-types@6.1.2", "", { "dependencies": { "@borewit/text-codec": "^0.2.1", "@tokenizer/token": "^0.3.0", "ieee754": "^1.2.1" } }, "sha512-dRXchy+C0IgK8WPC6xvCHFRIWYUbqqdEIKPaKo/AcTUNzwLTK6AH7RjdLWsEZcAN/TBdtfUw3PYEgPr5VPr6ww=="],
+ 
++    "toml": ["toml@4.2.0", "", {}, "sha512-TvAJjbHZlYmI323+srtqHQFyJsoWy6mI09ppkuj9+iRsqsVKG9fvTcOP7FHF2UCb0QSYtjEavffrKzdd0XgClg=="],
++
+     "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
+ 
+     "trough": ["trough@2.2.0", "", {}, "sha512-tmMpK00BjZiUyVyvrBK7knerNgmgvcV/KLVyuma/SC+TQN167GrMRciANTz09+k3zW8L8t60jWO1GpfkZdjTaw=="],
+diff --git a/package.json b/package.json
+index c29d2bc165bffcda8034732916657237a8969952..faf0c27cbbe93b60612b23bce1329858fc2fedc3 100644
+--- a/package.json
++++ b/package.json
+@@ -69,7 +69,8 @@
+     },
+     "css-what": "8.1.0",
+     "domutils": "4.1.0",
+-    "parse5": "8.1.1"
++    "parse5": "8.1.1",
++    "toml": "4.2.0"
+   },
+   "lint-staged": {
+     "*.{js,jsx,ts,tsx}": [

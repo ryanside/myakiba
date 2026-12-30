@@ -1,0 +1,10 @@
+{
+  "fix": "7f51cae39c841250ae77e2c1a9d265532d45f4e8",
+  "date": "2026-10-23",
+  "broke": "The dependency tree held packages with published security advisories, and the audit failed.",
+  "mistake": "A dependency is held at a version with known vulnerabilities.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

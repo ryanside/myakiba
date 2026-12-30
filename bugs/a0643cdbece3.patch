@@ -1,0 +1,19 @@
+diff --git a/apps/web/src/components/ui/back-link.tsx b/apps/web/src/components/ui/back-link.tsx
+index 10167f9afe1ee2ea4903f1cc98f66a6d8724414c..0cade4dc6ad93a9f6d9b79a730b7651a6f38a4c7 100644
+--- a/apps/web/src/components/ui/back-link.tsx
++++ b/apps/web/src/components/ui/back-link.tsx
+@@ -46,9 +46,11 @@ export function BackLink({ text, font, className, ...navigationProps }: BackLink
+ 
+   if (navigationProps.to !== undefined) {
+     return (
+-      <Link {...navigationProps} className={styles}>
+-        {content}
+-      </Link>
++      <button type="button" className={styles}>
++        <Link {...navigationProps} className="flex items-center gap-1.5">
++          {content}
++        </Link>
++      </button>
+     );
+   }
+ 

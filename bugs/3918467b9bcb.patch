@@ -1,0 +1,221 @@
+diff --git a/packages/mfc/src/page.ts b/packages/mfc/src/page.ts
+index 12f1a7dbf32b6ee8b699a1f33757b0050c5bf290..5ed1213d1585aa3d7ea7efbb92c3280a977bcdfc 100644
+--- a/packages/mfc/src/page.ts
++++ b/packages/mfc/src/page.ts
+@@ -1,4 +1,3 @@
+-import { Parser } from "htmlparser2";
+ import { MAX_POSTGRES_INTEGER } from "@myakiba/contracts/shared/constants";
+ import { isSignInLink } from "./guest";
+ import { MFC_PAGE_READS as READS } from "./reads";
+@@ -46,7 +45,8 @@ export function isItemPicturePath(pathname: string): boolean {
+   return pathname.startsWith("/upload/items/");
+ }
+ 
+-const CHALLENGE_TITLE = /^\s*Just a moment/i;
++const CHALLENGE_TITLE = /<title>\s*Just a moment/i;
++const USER_MENU = /class="[^"]*\buser-menu\b/;
+ const CANONICAL_ITEM_URL = /^https:\/\/myfigurecollection\.net\/item\/(\d+)$/;
+ 
+ export function readMfcEnvelope(response: {
+@@ -55,21 +55,48 @@ export function readMfcEnvelope(response: {
+   readonly html: string;
+ }): MfcEnvelope {
+   const { status, cfMitigated, html } = response;
+-  const page = scanPage(html);
+-  if (isCloudflareChallenge(cfMitigated) || CHALLENGE_TITLE.test(page.title)) {
++  if (isCloudflareChallenge(cfMitigated) || CHALLENGE_TITLE.test(html)) {
+     return { kind: "challenge" };
+   }
+-  const { signedIn } = page;
++  const signedIn = hasUserMenu(html);
+   if (status === 404) return { kind: "not_found", signedIn };
+-  if (status !== 200) return { kind: "unexpected", status };
+-  const id = canonicalItemId(page.canonicalHref);
+-  if (id !== null) {
+-    return { kind: "item", mfcItemId: id, signedIn, ogImage: readOgImage(page.ogImage, id) };
++  const id = canonicalItemId(findCanonicalHref(html));
++  if (status === 200 && id !== null) {
++    return {
++      kind: "item",
++      mfcItemId: id,
++      signedIn,
++      ogImage: readOgImage(metaContent(html, "og:image"), id),
++    };
+   }
+-  if (page.notFoundSentence) return { kind: "not_found", signedIn };
++  if (html.includes(READS.notFoundSentence)) return { kind: "not_found", signedIn };
+   return { kind: "unexpected", status };
+ }
+ 
++function hasUserMenu(html: string): boolean {
++  const menuAt = html.search(USER_MENU);
++  if (menuAt === -1) return false;
++  const [handle] = tagsNamed(html.slice(menuAt), "a");
++  const guestHandle =
++    handle?.get("class")?.split(ASCII_WHITESPACE).includes(READS.handleClass) &&
++    isSignInLink(handle.get("href") ?? "");
++  return !guestHandle;
++}
++
++function findCanonicalHref(html: string): string | null {
++  for (const attributes of tagsNamed(html, "link")) {
++    if (attributes.get("rel") === "canonical") return attributes.get("href") ?? null;
++  }
++  return null;
++}
++
++function metaContent(html: string, property: string): string | null {
++  for (const attributes of tagsNamed(html, "meta")) {
++    if (attributes.get("property") === property) return attributes.get("content") ?? null;
++  }
++  return null;
++}
++
+ function canonicalItemId(href: string | null): MfcItemId | null {
+   const match = CANONICAL_ITEM_URL.exec(href ?? "");
+   return match?.[1] ? mfcItemId(Number(match[1])) : null;
+@@ -85,63 +112,8 @@ export function ogImageToKeep(raw: string, canonicalHref: string | null): string
+   return readOgImage(bare, id).kind === "rejected" ? bare : "";
+ }
+ 
+-type PageMarkers = {
+-  canonicalHref: string | null;
+-  ogImage: string | null;
+-  title: string;
+-  signedIn: boolean;
+-  notFoundSentence: boolean;
+-};
+-
+ const ASCII_WHITESPACE = /[\t\n\f\r ]+/;
+ 
+-function scanPage(html: string): PageMarkers {
+-  const page: PageMarkers = {
+-    canonicalHref: null,
+-    ogImage: null,
+-    title: "",
+-    signedIn: false,
+-    notFoundSentence: false,
+-  };
+-  let hiddenDepth = 0;
+-  let titleState: "before" | "inside" | "after" = "before";
+-  let awaitingUserMenuHandle = false;
+-  const parser = new Parser({
+-    onopentag(name, attributes) {
+-      if (READS.hiddenElements.has(name)) hiddenDepth += 1;
+-      if (hiddenDepth > 0) return;
+-      if (name === "title" && titleState === "before") titleState = "inside";
+-      if (name === "link" && attributes.rel === "canonical") {
+-        page.canonicalHref ??= attributes.href ?? "";
+-      }
+-      if (name === "meta" && attributes.property === "og:image") {
+-        page.ogImage ??= attributes.content ?? "";
+-      }
+-      if (attributes.class?.split(ASCII_WHITESPACE).includes(READS.userMenuClass)) {
+-        page.signedIn = true;
+-        awaitingUserMenuHandle = true;
+-      } else if (name === "a" && awaitingUserMenuHandle) {
+-        awaitingUserMenuHandle = false;
+-        const guestHandle =
+-          attributes.class?.split(ASCII_WHITESPACE).includes(READS.handleClass) &&
+-          isSignInLink(attributes.href ?? "");
+-        if (guestHandle) page.signedIn = false;
+-      }
+-    },
+-    onclosetag(name) {
+-      if (READS.hiddenElements.has(name)) hiddenDepth -= 1;
+-      else if (name === "title" && titleState === "inside") titleState = "after";
+-    },
+-    ontext(text) {
+-      if (hiddenDepth > 0) return;
+-      if (titleState === "inside") page.title += text;
+-      if (text.includes(READS.notFoundSentence)) page.notFoundSentence = true;
+-    },
+-  });
+-  parser.end(html);
+-  return page;
+-}
+-
+ function readOgImage(raw: string | null, id: MfcItemId): MfcOgImage {
+   if (raw === null) return { kind: "absent" };
+   if (raw === SFW_PLACEHOLDER) return { kind: "sfw_hidden" };
+@@ -152,36 +124,56 @@ function readOgImage(raw: string | null, id: MfcItemId): MfcOgImage {
+ function allowPicture(raw: string, id: MfcItemId): MfcPicture | null {
+   const url = URL.parse(raw);
+   if (!url || url.protocol !== "https:" || url.username || url.password || url.port) return null;
+-  if (url.origin === MFC_ORIGIN && url.pathname === "/") {
+-    const size = gatedPictureSize(url.searchParams, id);
+-    return size === null
+-      ? null
+-      : {
+-          access: "gated",
+-          url: `${MFC_ORIGIN}/?_tb=commit&commit=nsp&objectType=item&objectId=${id}&size=${size}`,
+-        };
++  const query = url.searchParams;
++  if (
++    url.origin === MFC_ORIGIN &&
++    url.pathname === "/" &&
++    query.get("_tb") === "commit" &&
++    query.get("commit") === "nsp" &&
++    query.get("objectType") === "item" &&
++    query.get("objectId") === String(id)
++  ) {
++    return { access: "gated", url: url.href };
+   }
+   if (url.origin === MFC_STATIC_ORIGIN && isItemPicturePath(url.pathname)) {
+-    return { access: "public", url: url.origin + url.pathname };
++    return { access: "public", url: url.href };
+   }
+   return null;
+ }
+ 
+-const GATED_PARAMETERS = new Set(["_tb", "commit", "objectType", "objectId", "size"]);
+-const PICTURE_SIZE = /^(?:0|[1-9]\d?)$/;
++const ATTRIBUTE = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+ 
+-function gatedPictureSize(query: URLSearchParams, id: MfcItemId): string | null {
+-  const values = new Map<string, string>();
+-  for (const [name, value] of query) {
+-    if (!GATED_PARAMETERS.has(name) || values.has(name)) return null;
+-    values.set(name, value);
++function* tagsNamed(html: string, name: string): Generator<ReadonlyMap<string, string>> {
++  for (const [tag] of html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))) {
++    const attributes = new Map<string, string>();
++    for (const [, key = "", double, single, bare] of tag.matchAll(ATTRIBUTE)) {
++      attributes.set(key.toLowerCase(), decodeEntities(double ?? single ?? bare ?? ""));
++    }
++    yield attributes;
+   }
+-  const size = values.get("size") ?? "";
+-  return values.get("_tb") === "commit" &&
+-    values.get("commit") === "nsp" &&
+-    values.get("objectType") === "item" &&
+-    values.get("objectId") === String(id) &&
+-    PICTURE_SIZE.test(size)
+-    ? size
+-    : null;
++}
++
++const MAX_CODE_POINT = 0x10_ff_ff;
++const NAMED_ENTITIES = new Map([
++  ["amp", "&"],
++  ["apos", "'"],
++  ["gt", ">"],
++  ["lt", "<"],
++  ["quot", '"'],
++]);
++
++function decodeEntities(value: string): string {
++  return value.replaceAll(
++    /&(?:#x([\da-f]+)|#(\d+)|([a-z]+));/gi,
++    (
++      entity: string,
++      hex: string | undefined,
++      decimal: string | undefined,
++      name: string | undefined,
++    ) => {
++      if (name !== undefined) return NAMED_ENTITIES.get(name) ?? entity;
++      const codePoint = hex === undefined ? Number(decimal) : Number.parseInt(hex, 16);
++      return codePoint <= MAX_CODE_POINT ? String.fromCodePoint(codePoint) : entity;
++    },
++  );
+ }

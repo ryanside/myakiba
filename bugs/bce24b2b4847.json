@@ -1,0 +1,13 @@
+{
+  "fix": "bce24b2b4847df55bfd097f2afb3ac0891218528",
+  "date": "2026-10-23",
+  "broke": "When an MFC page redirected to another site or turned into a download, the refresh hung for 45 seconds and then failed as a timeout, instead of failing at once as an unexpected page.",
+  "mistake": "A wait knows only what success looks like, so an end that is not a success is waited on until the timeout.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/fetcher.test.ts"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "d5ed21c8e5fa3216fd4e2d7729290c0054c6e542",
+  "date": "2026-10-23",
+  "broke": "After an item was refreshed, other pages kept showing its old title, release or picture.",
+  "mistake": "A write refreshes only the cache of the record it names, not the other reads that show the same data.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/resources/item.test.tsx"]
+  }
+}

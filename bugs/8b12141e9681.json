@@ -1,0 +1,13 @@
+{
+  "fix": "8b12141e96812cfd7e86b865c5e28a356ab15a65",
+  "date": "2026-12-23",
+  "broke": "After a date, cost, score or release-date popover in a table cell was opened and closed, Tab no longer moved on from that cell.",
+  "mistake": "A popup's content is unmounted the instant it closes instead of by the popup library, which then never finishes closing and keeps its focus guards in the page.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/cells/popover-cell-focus.test.tsx"]
+  }
+}

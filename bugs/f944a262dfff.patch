@@ -1,0 +1,26 @@
+diff --git a/apps/server/src/index.ts b/apps/server/src/index.ts
+index 741b8ce3eb624d73b02b8110815e8a97b71335e7..97c1eaf8442f9e6cbdfbfb646b34f165ad0c2620 100644
+--- a/apps/server/src/index.ts
++++ b/apps/server/src/index.ts
+@@ -54,7 +54,7 @@ log.info({
+   },
+ });
+ 
+-const includeAuthDocs = env.OPENAPI_AUTH_DOCS && env.NODE_ENV !== "production";
++const includeAuthDocs = env.OPENAPI_AUTH_DOCS ?? env.NODE_ENV !== "production";
+ const authDocs: OpenAPIDocumentation | undefined = includeAuthDocs
+   ? ({
+       components: await OpenAPI.components(),
+diff --git a/packages/env/src/server.ts b/packages/env/src/server.ts
+index ffc8720a9ef82f15f0e2746d90bbe2de6e24e8f1..1dc374568b12e27f1d287d68daa86071c6c48d89 100644
+--- a/packages/env/src/server.ts
++++ b/packages/env/src/server.ts
+@@ -36,7 +36,7 @@ export const env = createEnv({
+       .default("cf-connecting-ip"),
+     BUILD_ID: z.string().optional().default("dev"),
+     NODE_ENV: z.enum(["development", "test", "production"]).optional().default("development"),
+-    OPENAPI_AUTH_DOCS: z.stringbool().optional().default(false),
++    OPENAPI_AUTH_DOCS: z.stringbool().optional(),
+     STATIC_ASSETS_DIR: z.string().min(1).optional(),
+     POSTHOG_API_KEY: z.string().min(1).optional(),
+   },

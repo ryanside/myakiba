@@ -1,0 +1,10 @@
+{
+  "fix": "aa694df299d412c90252d20e49406f98f2a626ef",
+  "date": "2026-07-09",
+  "broke": "The production server binary ran in development mode, whatever NODE_ENV was set when it started.",
+  "mistake": "A build inlines the environment mode at bundle time, but the mode is set only for the runtime stage.",
+  "area": "deploy",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

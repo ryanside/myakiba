@@ -1,0 +1,13 @@
+{
+  "fix": "0489694134d296145cb5ffc5c27aecac2df3d7a9",
+  "date": "2026-10-23",
+  "broke": "An item could be saved with the wrong picture, when the picture tab had been redirected or the user had opened another picture in it.",
+  "mistake": "What a tab shows is taken as the thing that was asked for without comparing the two.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/picture.test.ts"]
+  }
+}

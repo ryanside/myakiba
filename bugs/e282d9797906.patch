@@ -1,0 +1,208 @@
+diff --git a/apps/web/src/components/add/destination-sentence.tsx b/apps/web/src/components/add/destination-sentence.tsx
+index b00ee65856f147959c6c6e02f69c00e7d32a5059..9a4420d06f120477c56e81c5236baca8d90a125f 100644
+--- a/apps/web/src/components/add/destination-sentence.tsx
++++ b/apps/web/src/components/add/destination-sentence.tsx
+@@ -32,6 +32,7 @@ import {
+   ICON_WORDS,
+   LEAD,
+   ICONS,
++  ONE_CONTROL,
+   TWO_CONTROLS,
+ } from "./sentence-fit";
+ import { useWordsTip, WordsTip } from "./words-tip";
+@@ -188,7 +189,10 @@ export function DestinationSentence({
+         }
+       />
+       <span className={cn("shrink-0 text-muted-foreground", AND)}>and</span>
+-      <span inert={held} className="flex min-w-0">
++      <span inert={held} className={cn("flex min-w-0", TWO_CONTROLS)}>
++        <ListsPicker chosen={form.lists} disabled={disabled} onChange={setLists} />
++      </span>
++      <span inert={held} className={cn("shrink-0", ONE_CONTROL)}>
+         <ListsPicker
+           chosen={form.lists}
+           disabled={disabled}
+diff --git a/apps/web/src/components/add/lists-picker.tsx b/apps/web/src/components/add/lists-picker.tsx
+index 51cb71125e51166688c109d8f40ed8f94f6fedaa..bf1316e4329ae851ac1fa3a3175d4b5ea306eae7 100644
+--- a/apps/web/src/components/add/lists-picker.tsx
++++ b/apps/web/src/components/add/lists-picker.tsx
+@@ -2,7 +2,7 @@ import { PlusIcon } from "@/components/icons/plus-icon";
+ import { FolderIcon } from "@/components/icons/folder-icon";
+ import { StarIcon } from "@/components/icons/star-icon";
+ import { MAX_COMMIT_LISTS } from "@myakiba/contracts/add/constants";
+-import { useEffect, useId, useState } from "react";
++import { useId, useState } from "react";
+ import { ListFormDialog } from "@/components/lists/list-form-dialog";
+ import { Button } from "@/components/ui/button";
+ import { Checkbox } from "@/components/ui/checkbox";
+@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
+ import type { ListInput } from "@myakiba/contracts/lists/schema";
+ import { namedTargets } from "./commit-input";
+ import type { ChosenList } from "./commit-input";
+-import { ICONS, ICON_WORDS, ONE_CONTROL, TWO_CONTROLS, WORDS_ONLY } from "./sentence-fit";
++import { ICONS, ICON_WORDS, WORDS_ONLY } from "./sentence-fit";
+ import { useWordsTip, WordsTip } from "./words-tip";
+ 
+ type WishlistChoice = {
+@@ -30,14 +30,12 @@ export function ListsPicker({
+ }: {
+   readonly chosen: readonly ChosenList[];
+   readonly disabled?: boolean;
+-  readonly wishlist: WishlistChoice;
++  readonly wishlist?: WishlistChoice;
+   readonly onChange: (lists: readonly ChosenList[]) => void;
+ }) {
+   const baseId = useId();
+   const [open, setOpen] = useState(false);
+   const [creating, setCreating] = useState(false);
+-  const [foldedFace, setFoldedFace] = useState<HTMLElement | null>(null);
+-  const folded = useShownByContainerQuery(foldedFace);
+   const { setWords, open: tipOpen, handleOpenChange: handleTip } = useWordsTip();
+   const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+     useListsQuery();
+@@ -45,14 +43,9 @@ export function ListsPicker({
+   const lists = data?.pages.flatMap((page) => page.items) ?? [];
+   const chosenIds = new Set(chosen.map((list) => list.id));
+   const atLimit = chosen.length >= MAX_COMMIT_LISTS;
+-  const name = triggerLabel(chosen);
+-  const held = namedTargets(wishlist.checked ? "Wishlist" : null, chosen);
+-  const heldName = held === null ? "Wishlist and Lists" : `Also on ${held}`;
++  const name = wishlist ? heldName(wishlist.checked, chosen) : triggerLabel(chosen);
+   const rowClass =
+     "flex cursor-pointer items-center gap-2.5 rounded-inner px-2 py-1 text-sm hover:bg-muted has-disabled:cursor-not-allowed has-disabled:opacity-50";
+-  let tip = `Lists: ${titlesOf(chosen)}`;
+-  if (folded) tip = heldName;
+-  else if (chosen.length === 0) tip = name;
+ 
+   const handleCreate = async (input: ListInput) => {
+     const created = await createList(input);
+@@ -68,7 +61,7 @@ export function ListsPicker({
+         <WordsTip
+           open={tipOpen}
+           onOpenChange={handleTip}
+-          content={tip}
++          content={wishlist || chosen.length === 0 ? name : `Lists: ${titlesOf(chosen)}`}
+           trigger={
+             <PopoverTrigger
+               render={
+@@ -76,50 +69,46 @@ export function ListsPicker({
+                   type="button"
+                   variant="outline"
+                   disabled={disabled}
+-                  className="max-w-56 min-w-0 shrink justify-between press-none pr-2"
++                  className="max-w-56 min-w-0 shrink justify-between press-none"
+                 >
+-                  <span className={cn("contents", TWO_CONTROLS)}>
+-                    <span
+-                      ref={setWords}
+-                      aria-hidden={folded || undefined}
+-                      className={cn("min-w-0 truncate", ICON_WORDS)}
+-                    >
+-                      {name}
+-                    </span>
+-                    <DisclosureIcon
+-                      className={cn("shrink-0 text-muted-foreground", WORDS_ONLY)}
+-                      aria-hidden="true"
+-                    />
+-                    <span aria-hidden="true" className={cn("items-center gap-1", ICONS)}>
+-                      <ListsCount chosen={chosen} />
+-                    </span>
+-                  </span>
+-                  <span className={ONE_CONTROL}>
+-                    <span ref={setWords} aria-hidden={!folded || undefined} className="sr-only">
+-                      {heldName}
+-                    </span>
+-                    <span
+-                      ref={setFoldedFace}
+-                      aria-hidden="true"
+-                      className="me-0.5 flex items-center gap-1"
+-                    >
+-                      <StarIcon
+-                        className={wishlist.checked ? undefined : "text-muted-foreground"}
++                  {wishlist ? (
++                    <>
++                      <span ref={setWords} className="sr-only">
++                        {name}
++                      </span>
++                      <span aria-hidden="true" className="flex items-center gap-1">
++                        <StarIcon
++                          className={wishlist.checked ? undefined : "text-muted-foreground"}
++                        />
++                        <ListsCount chosen={chosen} />
++                      </span>
++                    </>
++                  ) : (
++                    <>
++                      <span ref={setWords} className={cn("min-w-0 truncate", ICON_WORDS)}>
++                        {name}
++                      </span>
++                      <DisclosureIcon
++                        data-icon="inline-end"
++                        className={cn("shrink-0 text-muted-foreground", WORDS_ONLY)}
++                        aria-hidden="true"
+                       />
+-                      <ListsCount chosen={chosen} />
+-                    </span>
+-                  </span>
++                      <span aria-hidden="true" className={cn("items-center gap-1", ICONS)}>
++                        <ListsCount chosen={chosen} />
++                      </span>
++                    </>
++                  )}
+                 </Button>
+               }
+             />
+           }
+         />
+         <PopoverContent
+-          aria-label={folded ? "Wishlist and Lists" : "Lists"}
++          aria-label={wishlist ? "Wishlist and Lists" : "Lists"}
+           className="w-72 max-w-[calc(100vw-2rem)] gap-0 rounded-(--radius-outer) p-(--inset) [--inset:--spacing(1)] [--radius-outer:var(--radius-lg)]"
+           align="end"
+         >
+-          {folded ? (
++          {wishlist ? (
+             <>
+               <label htmlFor={`${baseId}-wishlist`} className={rowClass}>
+                 <Checkbox
+@@ -214,23 +203,17 @@ function titlesOf(chosen: readonly ChosenList[]): string {
+   return chosen.map((list) => list.title).join(", ");
+ }
+ 
++function heldName(wishlist: boolean, chosen: readonly ChosenList[]): string {
++  const held = namedTargets(wishlist ? "Wishlist" : null, chosen);
++  return held === null ? "Wishlist and Lists" : `Also on ${held}`;
++}
++
+ function triggerLabel(chosen: readonly ChosenList[]): string {
+   const [first] = chosen;
+   if (first === undefined) return "Lists";
+   return chosen.length === 1 ? first.title : `${chosen.length} Lists`;
+ }
+ 
+-function useShownByContainerQuery(element: HTMLElement | null): boolean {
+-  const [shown, setShown] = useState(false);
+-  useEffect(() => {
+-    if (!element) return;
+-    const observer = new ResizeObserver(([entry]) => setShown((entry?.contentRect.width ?? 0) > 0));
+-    observer.observe(element);
+-    return () => observer.disconnect();
+-  }, [element]);
+-  return shown;
+-}
+-
+ function listsStatus({
+   isPending,
+   isError,
+diff --git a/apps/web/src/components/add/sentence-fit.ts b/apps/web/src/components/add/sentence-fit.ts
+index afb5dfb957c376a0020a0aa8e1618e25c1707f6f..7a7fe71e02ccc547b6f8cfd4db5ce2697490f4fa 100644
+--- a/apps/web/src/components/add/sentence-fit.ts
++++ b/apps/web/src/components/add/sentence-fit.ts
+@@ -10,6 +10,6 @@ export const ALSO_ON = "@max-[36rem]/sentence:sr-only @max-[21rem]/sentence:hidd
+ export const LEAD = "@max-[31rem]/sentence:sr-only";
+ 
+ export const TWO_CONTROLS = "@max-[21rem]/sentence:hidden";
+-export const ONE_CONTROL = "hidden @max-[21rem]/sentence:contents";
++export const ONE_CONTROL = "hidden @max-[21rem]/sentence:flex";
+ export const CHOICE_ICON = "@max-[21rem]/sentence:hidden";
+ export const GAP = "gap-2 @max-[21rem]/sentence:gap-1.5";

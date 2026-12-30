@@ -1,0 +1,67 @@
+diff --git a/apps/web/src/data/resources/wishlist.ts b/apps/web/src/data/resources/wishlist.ts
+index bbcf4a8840880d326748ef81ebb81b750e15cf79..cc5ee1dfebf2e79e33a9bae7840e9f527ad1c6f7 100644
+--- a/apps/web/src/data/resources/wishlist.ts
++++ b/apps/web/src/data/resources/wishlist.ts
+@@ -23,11 +23,7 @@ type Membership = {
+ export const wishlist = {
+   items: rootedInfiniteRead("wishlist", {
+     key: ({ releaseStatus, today }: ItemsInput) =>
+-      [
+-        "wishlist",
+-        "items",
+-        releaseStatus === "all" ? { releaseStatus } : { releaseStatus, today },
+-      ] as const,
++      ["wishlist", "items", { releaseStatus, today }] as const,
+     loadPage: ({ releaseStatus, today }, offset) =>
+       call(
+         app.api.wishlist.get({
+@@ -68,16 +64,17 @@ export const setWishlistMembership = defineCommand({
+   },
+ });
+ 
+-export const moveWishlistItemsCommand = positionOrderCommand({
+-  family: "wishlist",
+-  queryKey: ["wishlist", "items", { releaseStatus: "all" }],
+-  additionalInvalidations: [
+-    { queryKey: ["wishlist", "items", { releaseStatus: "upcoming" }] },
+-    { queryKey: ["wishlist", "items", { releaseStatus: "released" }] },
+-  ],
+-  persist: (intent: PositionOrderInput) =>
+-    call(app.api.wishlist.order.patch({ ...intent, movedIds: [...intent.movedIds] }), {
+-      fallback: "Failed to save Wishlist order",
+-    }),
+-  failureTitle: "Failed to save Wishlist order",
+-});
++export const moveWishlistItemsCommand = (today: string) =>
++  positionOrderCommand({
++    family: "wishlist",
++    queryKey: ["wishlist", "items", { releaseStatus: "all", today }],
++    additionalInvalidations: [
++      { queryKey: ["wishlist", "items", { releaseStatus: "upcoming" }] },
++      { queryKey: ["wishlist", "items", { releaseStatus: "released" }] },
++    ],
++    persist: (intent: PositionOrderInput) =>
++      call(app.api.wishlist.order.patch({ ...intent, movedIds: [...intent.movedIds] }), {
++        fallback: "Failed to save Wishlist order",
++      }),
++    failureTitle: "Failed to save Wishlist order",
++  });
+diff --git a/apps/web/src/hooks/use-wishlist.ts b/apps/web/src/hooks/use-wishlist.ts
+index b7391bf6edeaa1b351eed4270392f33822886082..a72d08b65bcb576967e93c5407cdef6c6b2ef597 100644
+--- a/apps/web/src/hooks/use-wishlist.ts
++++ b/apps/web/src/hooks/use-wishlist.ts
+@@ -1,4 +1,5 @@
+ import type { WishlistReleaseStatus } from "@myakiba/contracts/wishlist/schema";
++import { useMemo } from "react";
+ import { useRootedInfiniteRead } from "@/data/client";
+ import { moveWishlistItemsCommand, wishlist } from "@/data/resources/wishlist";
+ import { usePositionOrderMutation } from "@/data/position-order";
+@@ -10,5 +11,7 @@ export function useWishlistItemsQuery(releaseStatus: WishlistReleaseStatus) {
+ }
+ 
+ export function useMoveWishlistItemsMutation() {
+-  return usePositionOrderMutation(moveWishlistItemsCommand);
++  const today = useToday();
++  const command = useMemo(() => moveWishlistItemsCommand(today), [today]);
++  return usePositionOrderMutation(command);
+ }

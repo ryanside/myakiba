@@ -1,0 +1,57 @@
+diff --git a/apps/server/src/routers/orders/index.ts b/apps/server/src/routers/orders/index.ts
+index cd8a20cfce557478b448f5ff3de47f4d33c4b29e..3a9a3a5b106a349c6acb508f5c2125020d50b00f 100644
+--- a/apps/server/src/routers/orders/index.ts
++++ b/apps/server/src/routers/orders/index.ts
+@@ -3,7 +3,6 @@ import { fillOrdersBodySchema } from "@myakiba/contracts/orders/fill";
+ import {
+   cascadeOptionsSchema,
+   newOrderSchema,
+-  orderEditSchema,
+   boardMoveSchema,
+   orderItemIdsQuerySchema,
+   orderItemsQuerySchema,
+@@ -19,6 +18,7 @@ import {
+   newOrderDraftBodySchema,
+   ordersQuerySchema,
+   orderIdParamSchema,
++  orderUpdateSchema,
+ } from "./model";
+ import { Orders } from "./module";
+ 
+@@ -92,8 +92,8 @@ const ordersRouter = privateApi("/orders")
+     {
+       params: orderIdParamSchema,
+       query: todayQuerySchema,
+-      body: z.strictObject({
+-        order: orderEditSchema,
++      body: z.object({
++        order: orderUpdateSchema,
+         cascadeOptions: cascadeOptionsSchema,
+       }),
+     },
+diff --git a/apps/server/src/routers/orders/model.ts b/apps/server/src/routers/orders/model.ts
+index c7bd40ef23a21e6fbe54be20b54f277a9e367915..788e327cea4b039258a45a42a33d67764b2e6c5b 100644
+--- a/apps/server/src/routers/orders/model.ts
++++ b/apps/server/src/routers/orders/model.ts
+@@ -4,7 +4,7 @@ import {
+   createCommaSeparatedEnumArraySchema,
+   stringArraySchema,
+ } from "@myakiba/contracts/search/query-params";
+-import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
++import { orderEditSchema, orderFiltersSchema } from "@myakiba/contracts/orders/schema";
+ import { orderSearchSortSchema } from "@myakiba/contracts/search/schema";
+ import { sortDirectionSchema } from "@myakiba/contracts/shared/pagination";
+ import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+@@ -29,6 +29,12 @@ export const ordersQuerySchema = orderFiltersSchema
+     path: ["today"],
+   });
+ 
++export const orderUpdateSchema = orderEditSchema.strip().extend({
++  manualRank: z.number().int().nullable().optional(),
++  boardPlace: z.string().nullable().optional(),
++  boardDatePlace: z.string().nullable().optional(),
++});
++
+ export const orderIdParamSchema = z.object({ orderId: z.string().max(WRITE_LIMITS.id) });
+ 
+ export const mergeDraftBodySchema = z.strictObject({ orderIds: idListSchema });

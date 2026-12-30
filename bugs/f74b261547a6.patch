@@ -1,0 +1,25 @@
+diff --git a/packages/utils/src/date-only.ts b/packages/utils/src/date-only.ts
+index 821576819eb5a057f0245cfc040351c5d10775e8..143578982dd16b46a1a874ad31188c26e7ae05c9 100644
+--- a/packages/utils/src/date-only.ts
++++ b/packages/utils/src/date-only.ts
+@@ -17,7 +17,6 @@ const DATE_ONLY_SCHEMA = z.iso.date().transform((value): DateOnlyParts => {
+ });
+ const YEAR_ONLY_PATTERN = /^\d{4}$/;
+ const MONTH_YEAR_PATTERN = /^(\d{1,2})\/(\d{4})$/;
+-const MONTH_DAY_YEAR_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+ 
+ export function getValidDateOnlyParts(value: string): DateOnlyParts | null {
+   return DATE_ONLY_SCHEMA.safeParse(value.trim().split("T")[0]).data ?? null;
+@@ -55,12 +54,6 @@ export function normalizeMfcDate(dateStr: string): MfcDate | null {
+     return mfcDate(Number(monthYearMatch[2]), Number(monthYearMatch[1]), 1, "month");
+   }
+ 
+-  const monthDayYearMatch = trimmed.match(MONTH_DAY_YEAR_PATTERN);
+-  if (monthDayYearMatch) {
+-    const [, month, day, year] = monthDayYearMatch.map(Number);
+-    return mfcDate(year ?? 0, month ?? 0, day ?? 0, "day");
+-  }
+-
+   const datePart = trimmed.split("T")[0] ?? trimmed;
+   const result = DATE_ONLY_SCHEMA.safeParse(datePart);
+   return result.success

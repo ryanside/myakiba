@@ -1,0 +1,28 @@
+diff --git a/apps/web/src/components/media-tile.tsx b/apps/web/src/components/media-tile.tsx
+index 6a1575c4413b3e603156539b079bb4baf40c05e6..b2ad33dea0ebd726af89a4f790a5950519504641 100644
+--- a/apps/web/src/components/media-tile.tsx
++++ b/apps/web/src/components/media-tile.tsx
+@@ -37,7 +37,7 @@ export type DropGeometry = { readonly before: string; readonly after: string };
+ export type DropLines = { readonly beside: DropGeometry; readonly stacked: DropGeometry };
+ 
+ export const CARD_DROP = {
+-  beside: { before: "inset-y-2 -left-[11px] w-0.5", after: "inset-y-2 -right-[11px] w-0.5" },
++  beside: { before: "inset-y-2 -left-2.5 w-0.5", after: "inset-y-2 -right-2.5 w-0.5" },
+   stacked: { before: "inset-x-2 -top-[17px] h-0.5", after: "inset-x-2 -bottom-[17px] h-0.5" },
+ };
+ const ROW_DROP = {
+diff --git a/apps/web/src/routes/(app)/lists.tsx b/apps/web/src/routes/(app)/lists.tsx
+index 2724167a27f97309c4bf3e3646cab47dda4a640f..1f8fbe3ffbcfe7cafc5c303fbf3b83cd8b26d214 100644
+--- a/apps/web/src/routes/(app)/lists.tsx
++++ b/apps/web/src/routes/(app)/lists.tsx
+@@ -62,8 +62,8 @@ const FOLDER_GRID_CLASS_NAME =
+   "-mt-6 grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-x-6 @3xl:gap-y-0 @6xl:grid-cols-4";
+ 
+ const FOLDER_DROP = {
+-  before: "inset-y-2 -left-[7px] w-0.5 @3xl:-left-[13px]",
+-  after: "inset-y-2 -right-[7px] w-0.5 @3xl:-right-[13px]",
++  before: "inset-y-2 -left-1.5 w-0.5",
++  after: "inset-y-2 -right-1.5 w-0.5",
+ };
+ 
+ function SortableList({

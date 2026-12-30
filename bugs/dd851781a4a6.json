@@ -1,0 +1,13 @@
+{
+  "fix": "dd851781a4a657bd742133f70a4cf78064d17f37",
+  "date": "2026-10-29",
+  "broke": "A pinned regression test counted as covered though it was skipped or never ran.",
+  "mistake": "A check trusts that something is written in the source instead of the result of running it.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/replay-coverage.test.ts"]
+  }
+}

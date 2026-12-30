@@ -1,0 +1,13 @@
+{
+  "fix": "cd4459a425a4c22731febaa2571021b337873acf",
+  "date": "2026-11-06",
+  "broke": "A replay of uncommitted work ran its passing half in the live working tree instead of a clean checkout, so leftover or ignored files there could decide the result.",
+  "mistake": "The two halves of a before-and-after comparison ran in different environments, so a difference between the environments could pass for a difference in the code.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/replay.test.ts"]
+  }
+}

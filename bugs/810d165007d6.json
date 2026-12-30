@@ -1,0 +1,16 @@
+{
+  "fix": "810d165007d660dc6a8952ea7efa4ce03b1a8940",
+  "date": "2026-12-19",
+  "broke": "Deleting Collection Items, or splitting or merging Orders, while another write touched the same items could fail with a server error, because the two writes deadlocked.",
+  "mistake": "A bulk write takes its row locks in whatever order the table gives the rows, while other writers lock the same rows in a fixed order.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": [
+      "apps/server/src/routers/orders/shop-rename.test.ts",
+      "apps/server/src/routers/collection/fill.test.ts"
+    ]
+  }
+}

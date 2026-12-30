@@ -1,0 +1,43 @@
+diff --git a/apps/web/src/lib/add-search.ts b/apps/web/src/lib/add-search.ts
+index ae8a0fb469152be2465dff27fd645493966fdeaa..4844e63e21b109e7127581b56e6099e2c5e777bb 100644
+--- a/apps/web/src/lib/add-search.ts
++++ b/apps/web/src/lib/add-search.ts
+@@ -3,21 +3,26 @@ import { isInternalPath } from "./auth-redirect-url";
+ 
+ const MAX_RETURN_PATH = 2048;
+ 
+-const preset = <T extends z.ZodType>(schema: T) =>
+-  z.union([schema, z.unknown().transform((): z.output<T> | undefined => undefined)]).optional();
+-
+ export const addSearchSchema = z.object({
+-  to: preset(
+-    z.union([
++  to: z
++    .union([
+       z.enum(["collection", "order-new", "wishlist", "none"]),
+       z.string().regex(/^order:[a-z0-9]{8,64}$/),
+-    ]),
+-  ),
+-  item: preset(z.string().regex(/^[a-z0-9]{8,64}$/)),
+-  mfc: preset(z.coerce.number().int().positive()),
+-  q: preset(z.string().trim().max(200)),
+-  from: preset(z.literal("mfc")),
+-  returnTo: preset(z.string().max(MAX_RETURN_PATH).refine(isInternalPath)),
++    ])
++    .optional(),
++  item: z
++    .string()
++    .regex(/^[a-z0-9]{8,64}$/)
++    .optional(),
++  mfc: z.coerce.number().int().positive().optional(),
++  q: z.string().trim().max(200).optional(),
++  from: z.literal("mfc").optional(),
++  returnTo: z
++    .union([
++      z.string().max(MAX_RETURN_PATH).refine(isInternalPath),
++      z.unknown().transform((): string | undefined => undefined),
++    ])
++    .optional(),
+ });
+ 
+ export type AddSearch = z.infer<typeof addSearchSchema>;

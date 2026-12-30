@@ -1,0 +1,13 @@
+{
+  "fix": "d338a94b72fa45c5c15d8dd23659732f969bf9aa",
+  "date": "2026-11-06",
+  "broke": "A snapshot of the working tree left out files that Git tracks but .gitignore also matches, so the replay ran against a tree with those files missing.",
+  "mistake": "Rebuilding a list from scratch with the default filter drops entries that were kept on purpose despite the filter.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/worktree-snapshot.test.ts"]
+  }
+}

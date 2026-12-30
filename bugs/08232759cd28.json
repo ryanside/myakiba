@@ -1,0 +1,13 @@
+{
+  "fix": "08232759cd28453eee2dbd8a1fb6e9b0cd95aefb",
+  "date": "2026-10-26",
+  "broke": "A page the extension had already fetched failed with an unexpected-page error when the browser refused to store the bookkeeping that followed it.",
+  "mistake": "A failure to save secondary bookkeeping is returned as the failure of the main work, which had already succeeded.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/fetcher.test.ts"]
+  }
+}

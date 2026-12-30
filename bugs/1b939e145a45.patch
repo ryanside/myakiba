@@ -1,0 +1,140 @@
+diff --git a/apps/server/src/routers/analytics/module.ts b/apps/server/src/routers/analytics/module.ts
+index f91fcc4f5dfa99092bf728aea06a606cac30f1b5..e7c25f0be6164d8cd47d7ab127c23819667ae4b0 100644
+--- a/apps/server/src/routers/analytics/module.ts
++++ b/apps/server/src/routers/analytics/module.ts
+@@ -122,7 +122,7 @@ function entryRankings(tx: ReadTx) {
+     .select({
+       entryId: entry_to_item.entryId,
+       itemCount: count().as("itemCount"),
+-      totalSpent: sql<number>`SUM(${paidItemPrice})`.mapWith(Number).as("totalSpent"),
++      totalSpent: sql<number>`SUM(${paidItemPrice})`.as("totalSpent"),
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+@@ -179,7 +179,7 @@ function shopRankings(tx: ReadTx) {
+     .select({
+       shop: collection.shop,
+       itemCount: count().as("itemCount"),
+-      totalSpent: sql<number>`SUM(${paidItemPrice})`.mapWith(Number).as("totalSpent"),
++      totalSpent: sql<number>`SUM(${paidItemPrice})`.as("totalSpent"),
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+@@ -217,7 +217,7 @@ function scaleRankings(tx: ReadTx) {
+     .select({
+       scale: sql<string>`${item.scale}`.as("scale"),
+       itemCount: count().as("itemCount"),
+-      totalSpent: sql<number>`SUM(${paidItemPrice})`.mapWith(Number).as("totalSpent"),
++      totalSpent: sql<number>`SUM(${paidItemPrice})`.as("totalSpent"),
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+@@ -321,7 +321,7 @@ async function getSectionAnalytics(
+     const sums = {
+       itemCount: count().as("itemCount"),
+       paidItemCount: sql<number>`${paidItemCount}`.mapWith(Number).as("paidItemCount"),
+-      totalSpent: sql<number>`COALESCE(SUM(${paidItemPrice}), 0)`.mapWith(Number).as("totalSpent"),
++      totalSpent: sql<number>`COALESCE(SUM(${paidItemPrice}), 0)`.as("totalSpent"),
+     };
+     const id = sql<string | null>`NULL`.as("id");
+     const owned = and(eq(collection.userId, userId), eq(collection.status, "Owned"));
+@@ -406,7 +406,7 @@ async function getSectionAnalytics(
+         id: links.entryId,
+         name: links.name,
+         itemCount: count().as("itemCount"),
+-        totalSpent: sql<number>`COALESCE(SUM(${links.price}), 0)`.mapWith(Number).as("totalSpent"),
++        totalSpent: sql<number>`COALESCE(SUM(${links.price}), 0)`.as("totalSpent"),
+       })
+       .from(links)
+       .groupBy(links.entryId, links.name)
+diff --git a/apps/server/src/routers/calendar/module.ts b/apps/server/src/routers/calendar/module.ts
+index 08c12ffb065813842d8ef23aa14fc952ff4bdc49..5b8d545177d4c81d110c9ca5af32134fd38d9d3a 100644
+--- a/apps/server/src/routers/calendar/module.ts
++++ b/apps/server/src/routers/calendar/module.ts
+@@ -95,7 +95,7 @@ export const Calendar = {
+           status: order.status,
+           paid: order.paid,
+           releaseDate: releaseDateOf(order.releaseDate, order.releaseDatePrecision),
+-          itemCount: sql<number>`COUNT(${collection.id})`.mapWith(Number),
++          itemCount: sql<number>`COUNT(${collection.id})`,
+           images: orderPreviewImagesSql,
+           total: orderTotal,
+         })
+diff --git a/apps/server/src/routers/dashboard/module.ts b/apps/server/src/routers/dashboard/module.ts
+index 27160b6a9cad3f597ce4ab17cf87a718d65df0b2..eac0ddf7a4aa1e2bc298bb98b476dd9def074945 100644
+--- a/apps/server/src/routers/dashboard/module.ts
++++ b/apps/server/src/routers/dashboard/module.ts
+@@ -66,7 +66,7 @@ const collectionStatsRead = prepared("collection_stats", (tx) =>
+   tx
+     .select({
+       totalItems: count(sql`CASE WHEN ${collection.status} = 'Owned' THEN 1 END`),
+-      totalSpent: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)`.mapWith(Number),
++      totalSpent: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)`,
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+@@ -78,7 +78,7 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
+     .select({
+       name: sql<Category>`${item.category}::text`,
+       count: count(),
+-      totalValue: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)`.mapWith(Number),
++      totalValue: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)`,
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+@@ -197,27 +197,12 @@ const ordersSummaryRead = prepared("orders_summary", (tx) =>
+       totalActiveOrderCount: sql<number>`COALESCE(${sum(
+         sql`CASE WHEN ${order.status} != 'Owned'
+               THEN 1 ELSE 0 END`,
+-      )}, 0)`.mapWith(Number),
+-      totalShippingAllTime:
+-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.shippingFee} ELSE 0 END`)}, 0)`.mapWith(
+-          Number,
+-        ),
+-      totalTaxesAllTime:
+-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.taxes} ELSE 0 END`)}, 0)`.mapWith(
+-          Number,
+-        ),
+-      totalDutiesAllTime:
+-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.duties} ELSE 0 END`)}, 0)`.mapWith(
+-          Number,
+-        ),
+-      totalTariffsAllTime:
+-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.tariffs} ELSE 0 END`)}, 0)`.mapWith(
+-          Number,
+-        ),
+-      totalMiscFeesAllTime:
+-        sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.miscFees} ELSE 0 END`)}, 0)`.mapWith(
+-          Number,
+-        ),
++      )}, 0)`,
++      totalShippingAllTime: sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.shippingFee} ELSE 0 END`)}, 0)`,
++      totalTaxesAllTime: sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.taxes} ELSE 0 END`)}, 0)`,
++      totalDutiesAllTime: sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.duties} ELSE 0 END`)}, 0)`,
++      totalTariffsAllTime: sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.tariffs} ELSE 0 END`)}, 0)`,
++      totalMiscFeesAllTime: sql<number>`COALESCE(${sum(sql`CASE WHEN ${orderIsPaid} THEN ${order.miscFees} ELSE 0 END`)}, 0)`,
+     })
+     .from(order)
+     .where(eq(order.userId, sql.placeholder("userId"))),
+@@ -231,7 +216,7 @@ const monthlyOrdersRead = prepared("monthly_orders", (tx) =>
+   tx
+     .select({
+       year: sql<number>`EXTRACT(YEAR FROM ${order.releaseDate})`.mapWith(Number),
+-      month: sql<number>`EXTRACT(MONTH FROM ${order.releaseDate})`.mapWith(Number),
++      month: sql<number>`EXTRACT(MONTH FROM ${order.releaseDate})`,
+       orderCount: count(),
+     })
+     .from(order)
+diff --git a/apps/server/src/routers/orders/module.ts b/apps/server/src/routers/orders/module.ts
+index c8e95cdc50999c9188b0a37553c7c21be3b7075e..166a4b05cb919504585741e8f5a07f474b8684f6 100644
+--- a/apps/server/src/routers/orders/module.ts
++++ b/apps/server/src/routers/orders/module.ts
+@@ -88,7 +88,7 @@ import {
+ } from "@/lib/trash/trash";
+ import { ownItem } from "@/lib/owned-item";
+ 
+-const itemCount = sql<number>`COUNT(${collection.id})`.mapWith(Number);
++const itemCount = sql<number>`COUNT(${collection.id})`;
+ 
+ function listFilters(userId: string, filters: OrdersQuery): SQL | undefined {
+   return and(

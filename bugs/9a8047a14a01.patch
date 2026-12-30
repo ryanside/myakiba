@@ -1,0 +1,100 @@
+diff --git a/apps/web/src/components/dashboard/orders-bar-chart.tsx b/apps/web/src/components/dashboard/orders-bar-chart.tsx
+index 214a01c9c7645c3a9a3607ac0d0b7142a963c889..dc994d7bc4ee9c6bde88b7ad6b9f070e67fb2e26 100644
+--- a/apps/web/src/components/dashboard/orders-bar-chart.tsx
++++ b/apps/web/src/components/dashboard/orders-bar-chart.tsx
+@@ -121,6 +121,17 @@ export function OrdersBarChart({ data, isLoading }: OrdersBarChartProps): React.
+     return { index, value: chartData[index]?.desktop ?? 0 };
+   }, [activeIndex, focusedIndex, currentMonthIndex, chartData]);
+ 
++  const valueSpring = useSpring(maxValueIndex.value, { stiffness: 150, damping: 18 });
++  const [springyValue, setSpringyValue] = useState(() => valueSpring.get());
++
++  useMotionValueEvent(valueSpring, "change", (latest) => {
++    setSpringyValue(Number(latest));
++  });
++
++  useEffect(() => {
++    valueSpring.set(maxValueIndex.value);
++  }, [maxValueIndex.value, valueSpring]);
++
+   const orderChart = useMemo(
+     () => ({
+       months: chartData,
+@@ -152,6 +163,8 @@ export function OrdersBarChart({ data, isLoading }: OrdersBarChartProps): React.
+               <OrderBars
+                 chartData={chartData}
+                 isLoading={isLoading}
++                activeValue={maxValueIndex.value}
++                springyValue={springyValue}
+                 onBarEnter={setActiveIndex}
+                 onBarClick={handleBarClick}
+                 onChartLeave={resetActiveIndex}
+@@ -167,6 +180,8 @@ export function OrdersBarChart({ data, isLoading }: OrdersBarChartProps): React.
+ interface OrderBarsProps {
+   readonly chartData: readonly MonthlyChartRow[];
+   readonly isLoading?: boolean;
++  readonly activeValue: number;
++  readonly springyValue: number;
+   readonly onBarEnter: (monthIndex: number) => void;
+   readonly onBarClick: (monthIndex: number) => void;
+   readonly onChartLeave: () => void;
+@@ -177,6 +192,8 @@ const OrderBars = memo(OrderBarsChart);
+ function OrderBarsChart({
+   chartData,
+   isLoading,
++  activeValue,
++  springyValue,
+   onBarEnter,
+   onBarClick,
+   onChartLeave,
+@@ -225,7 +242,17 @@ function OrderBarsChart({
+           onClick={(_, index) => onBarClick(index)}
+         />
+       )}
+-      {isLoading ? null : <OrderReferenceLine />}
++      {isLoading ? null : (
++        <ReferenceLine
++          ifOverflow="visible"
++          opacity={0.4}
++          y={reduceMotion ? activeValue : springyValue}
++          stroke="var(--foreground)"
++          strokeWidth={1}
++          strokeDasharray="3 3"
++          label={<CustomReferenceLabel value={activeValue} />}
++        />
++      )}
+     </EvilBarChart>
+   );
+ }
+@@ -367,31 +394,3 @@ function CustomReferenceLabel(props: CustomReferenceLabelProps): React.ReactNode
+     </>
+   );
+ }
+-
+-function OrderReferenceLine(): React.ReactNode {
+-  const { value } = use(OrderChartContext).active;
+-  const reduceMotion = useMotionPreference().reduce;
+-  const valueSpring = useSpring(value, { stiffness: 150, damping: 18 });
+-  const [springyValue, setSpringyValue] = useState(() => valueSpring.get());
+-
+-  useMotionValueEvent(valueSpring, "change", (latest) => {
+-    setSpringyValue(Number(latest));
+-  });
+-
+-  useEffect(() => {
+-    valueSpring.set(value);
+-  }, [value, valueSpring]);
+-
+-  return (
+-    <ReferenceLine
+-      pointerEvents="none"
+-      ifOverflow="visible"
+-      opacity={0.4}
+-      y={reduceMotion ? value : springyValue}
+-      stroke="var(--foreground)"
+-      strokeWidth={1}
+-      strokeDasharray="3 3"
+-      label={<CustomReferenceLabel value={value} />}
+-    />
+-  );
+-}

@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/sidebar/app-sidebar.tsx b/apps/web/src/components/sidebar/app-sidebar.tsx
+index ee001da616e2420197bc88e3290f44c3402eb158..9241f775a49ba5f5fcdda2ea66915178666bbb0c 100644
+--- a/apps/web/src/components/sidebar/app-sidebar.tsx
++++ b/apps/web/src/components/sidebar/app-sidebar.tsx
+@@ -120,7 +120,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+                     <SidebarMenuItem key={item.url}>
+                       <SidebarMenuButton
+                         isActive={isActive}
+-                        className="h-8 gap-2 px-2 text-sm text-muted-foreground hover:bg-transparent hover:text-foreground active:bg-transparent data-active:bg-transparent data-active:font-medium data-active:text-foreground"
++                        className="h-8 gap-2 px-2 text-sm text-muted-foreground hover:bg-transparent hover:text-foreground active:bg-transparent data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-foreground"
+                         render={<Link to={item.url} />}
+                       >
+                         <span>{item.title}</span>

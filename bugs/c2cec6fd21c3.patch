@@ -1,0 +1,61 @@
+diff --git a/apps/server/src/lib/latest-release.ts b/apps/server/src/lib/latest-release.ts
+index 4892e53dbeecc522a5bfbf77260d5f54ce20788d..8b72233e3f1e9ea50af3446d929f3fd69993712f 100644
+--- a/apps/server/src/lib/latest-release.ts
++++ b/apps/server/src/lib/latest-release.ts
+@@ -1,16 +1,14 @@
+-import { desc, eq } from "drizzle-orm";
++import { desc, eq, sql } from "drizzle-orm";
+ import { item, item_release } from "@myakiba/db/schema/figure";
+ import type { ReadTx } from "@myakiba/db/tx";
+-import { releaseDateOf, releasedFromOf } from "@/lib/release-date";
++import { releaseDateOf } from "@/lib/release-date";
+ 
+ export function latestRelease(tx: ReadTx) {
+   return tx
+     .select({
+       id: item_release.id,
+       date: releaseDateOf(item_release.date, item_release.datePrecision).as("date"),
+-      releasedFrom: releasedFromOf(item_release.date, item_release.datePrecision).as(
+-        "released_from",
+-      ),
++      releasedFrom: sql<string>`${item_release.date}`.as("released_from"),
+       type: item_release.type,
+       barcode: item_release.barcode,
+       price: item_release.price,
+diff --git a/apps/server/src/lib/release-date.ts b/apps/server/src/lib/release-date.ts
+index 823a918a0be8a21333a052c81ff44e518814e363..8b4f743f2fc21a13bf01ccd808ba8548ccc4c290 100644
+--- a/apps/server/src/lib/release-date.ts
++++ b/apps/server/src/lib/release-date.ts
+@@ -9,10 +9,6 @@ export function releaseDateOf(start: AnyPgColumn, precision: AnyPgColumn) {
+   return sql<ReleaseDate>`${pair(start, precision)}`;
+ }
+ 
+-export function releasedFromOf(start: AnyPgColumn, precision: AnyPgColumn) {
+-  return sql<string>`(${start} + CASE ${precision} WHEN 'month' THEN interval '1 month' WHEN 'year' THEN interval '1 year' ELSE interval '0' END)::date`;
+-}
+-
+ export function overdueFromOf(start: AnyPgColumn, precision: AnyPgColumn) {
+   return sql<string>`(date_trunc(CASE ${precision} WHEN 'year' THEN 'year' ELSE 'month' END, ${start}) + CASE ${precision} WHEN 'year' THEN interval '1 year' ELSE interval '1 month' END)::date`;
+ }
+diff --git a/apps/web/src/components/release-item-tile.tsx b/apps/web/src/components/release-item-tile.tsx
+index 5827bb574ba5cc1f59f1de508552b86629b9dd02..740a854019e42b7299f212ea767653fe896e093b 100644
+--- a/apps/web/src/components/release-item-tile.tsx
++++ b/apps/web/src/components/release-item-tile.tsx
+@@ -11,7 +11,7 @@ import {
+ import type { RecordRef } from "@/components/record-link";
+ import { ImageThumbnail } from "@/components/ui/image-thumbnail";
+ import { useToday } from "@/hooks/use-today";
+-import { formatReleaseDate, releasePeriodEnd } from "@/lib/date-display";
++import { formatReleaseDate } from "@/lib/date-display";
+ import { formatReleasePrice } from "@/lib/locale";
+ import { cn } from "@/lib/utils";
+ 
+@@ -42,7 +42,7 @@ export function ReleaseItemTile({
+     : "No release";
+   let releaseLabel = date;
+   if (item.latestRelease) {
+-    const upcoming = releasePeriodEnd(item.latestRelease.date) >= today;
++    const upcoming = item.latestRelease.date.start >= today;
+     releaseLabel = `${upcoming ? "Releases" : "Released"} ${date}`;
+   }
+   const priceTone = priced ? "font-medium text-foreground" : "text-muted-foreground";

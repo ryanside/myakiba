@@ -1,0 +1,18 @@
+diff --git a/apps/web/src/components/ordered-tiles.tsx b/apps/web/src/components/ordered-tiles.tsx
+index 34db4737d3bb77d1e5484d24a4c3643c3b8988d0..a8cba627025af71a27472f1e38fe49933181f1ec 100644
+--- a/apps/web/src/components/ordered-tiles.tsx
++++ b/apps/web/src/components/ordered-tiles.tsx
+@@ -126,12 +126,7 @@ export function OrderedTiles<F extends WritableFamily, Row>({
+     >
+       {rows.flatMap(({ key: line, index }, position) => [
+         ...ids.slice(index * columns, (index + 1) * columns).map((id) => (
+-          <TileFrame
+-            key={id}
+-            id={id}
+-            dropLine={columns === 1 ? dropLines.stacked : dropLines.beside}
+-            hold={hold}
+-          >
++          <TileFrame key={id} id={id} dropLine={dropLines.beside} hold={hold}>
+             <OrderedTile
+               id={id}
+               read={read}

@@ -1,0 +1,16 @@
+{
+  "fix": "50e97069be9e2f696b4994da9146b64b7043c64e",
+  "date": "2026-08-11",
+  "broke": "A search field that had focus while its filter changed elsewhere kept its old text after it lost focus.",
+  "mistake": "An update that arrives while a field has focus is skipped and never applied later, so the field stays out of date.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/debounced-input.test.tsx",
+      "apps/web/src/components/toolbar-search-reset.test.tsx"
+    ]
+  }
+}

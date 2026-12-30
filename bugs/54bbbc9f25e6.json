@@ -1,0 +1,10 @@
+{
+  "fix": "54bbbc9f25e6fff9d23c59f1e98dde692685924e",
+  "date": "2026-08-13",
+  "broke": "The deploy job called the Coolify deployment webhook with GET, so the hosting platform did not take the request as a deployment and the release never went out.",
+  "mistake": "A request to an external service uses the wrong HTTP method for the endpoint.",
+  "area": "deploy",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

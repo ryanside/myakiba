@@ -1,0 +1,27 @@
+diff --git a/apps/web/src/hooks/use-today.ts b/apps/web/src/hooks/use-today.ts
+index 852d508a03d529e5ea8ead9611497c557619a534..7a98825b0d99173fe09fbecd3160f4a2cb77c541 100644
+--- a/apps/web/src/hooks/use-today.ts
++++ b/apps/web/src/hooks/use-today.ts
+@@ -9,9 +9,8 @@ export function readToday(): string {
+ export const onToday = () => ({ query: { today: readToday() } });
+ 
+ function subscribeToDayChange(onChange: () => void): () => void {
+-  let midnightTimer: ReturnType<typeof setTimeout> | undefined;
++  let midnightTimer: ReturnType<typeof setTimeout>;
+   const scheduleNextMidnight = () => {
+-    clearTimeout(midnightTimer);
+     const now = new Date();
+     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+     midnightTimer = setTimeout(() => {
+@@ -20,10 +19,7 @@ function subscribeToDayChange(onChange: () => void): () => void {
+     }, nextMidnight.getTime() - now.getTime());
+   };
+   scheduleNextMidnight();
+-  const unsubscribeFocus = focusManager.subscribe(() => {
+-    scheduleNextMidnight();
+-    onChange();
+-  });
++  const unsubscribeFocus = focusManager.subscribe(onChange);
+   return () => {
+     clearTimeout(midnightTimer);
+     unsubscribeFocus();

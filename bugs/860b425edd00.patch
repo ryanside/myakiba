@@ -1,0 +1,18 @@
+diff --git a/packages/auth/src/send-auth-email.ts b/packages/auth/src/send-auth-email.ts
+index 7fad69b128a98c6b9a08605881df31edbc7e4458..bada7572db4b412f001df113aed1ab7cbdd3d3ac 100644
+--- a/packages/auth/src/send-auth-email.ts
++++ b/packages/auth/src/send-auth-email.ts
+@@ -12,11 +12,8 @@ export async function sendAuthEmail(
+     try: () => resend.emails.send(input),
+     catch: (cause) => new SendAuthEmailFailed({ purpose, cause }),
+   });
+-  const checked = sent.andThen(({ error }) =>
+-    error ? Result.err(new SendAuthEmailFailed({ purpose, cause: error })) : Result.ok(),
+-  );
+-  if (checked.isOk()) return;
++  if (sent.isOk()) return;
+   const emailLog = createLogger({ action: "auth.sendEmail", outcome: "error", purpose });
+-  emailLog.error(checked.error);
++  emailLog.error(sent.error);
+   emailLog.emit();
+ }

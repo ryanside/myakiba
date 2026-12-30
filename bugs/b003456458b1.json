@@ -1,0 +1,13 @@
+{
+  "fix": "b003456458b110c6ca614156e9c10e9a6d1e7347",
+  "date": "2026-12-23",
+  "broke": "Moving a Dashboard card to another column with the keyboard lost the focus, because the card jumped back to its old column for a moment and mounted again.",
+  "mistake": "An optimistic value is dropped at the moment the write succeeds, one task before the screen hears of the saved cache, so the old value shows for a moment and the element is mounted again.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/dashboard/order-kanban.test.tsx"]
+  }
+}

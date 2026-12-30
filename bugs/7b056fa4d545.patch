@@ -1,0 +1,22 @@
+diff --git a/apps/web/src/components/demos/order-cascade/order-cascade.css b/apps/web/src/components/demos/order-cascade/order-cascade.css
+index d488fed894b13f72ad47f1ce52255322d5dc14cd..7c2071d6b6725169380c7e405701e50846d25403 100644
+--- a/apps/web/src/components/demos/order-cascade/order-cascade.css
++++ b/apps/web/src/components/demos/order-cascade/order-cascade.css
+@@ -180,16 +180,12 @@
+ 
+ .mk-order-cascade .mk-order-cascade-sub-row {
+   display: grid;
+-  grid-template-columns: 32px minmax(0, 1fr) 95px 110px 50px 24px;
++  grid-template-columns: 32px minmax(0, 1fr) 95px 110px 24px;
+   align-items: center;
+   padding: 6px 0;
+   white-space: nowrap;
+ }
+ 
+-.mk-order-cascade .mk-order-cascade-sub-row > .mk-order-cascade-cell-more {
+-  grid-column: -2;
+-}
+-
+ .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-sub-row {
+   grid-template-columns: minmax(0, 1fr) 84px 48px;
+ }

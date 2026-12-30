@@ -1,0 +1,13 @@
+{
+  "fix": "45daa95edd5c59636187c34cdf8529b2f806fe4f",
+  "date": "2026-10-22",
+  "broke": "After MFC rate-limited the extension twice in a row and the browser restarted its background worker, a new refresh sat waiting for minutes instead of failing at once with the rate limit message.",
+  "mistake": "A state that must outlive a restart is kept only in memory.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/fetcher.test.ts"]
+  }
+}

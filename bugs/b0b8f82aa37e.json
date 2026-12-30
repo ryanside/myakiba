@@ -1,0 +1,10 @@
+{
+  "fix": "b0b8f82aa37e260f41f76bf178e3ae4f1b932c5f",
+  "date": "2026-10-26",
+  "broke": "When the browser's storage refused a write, the extension's fetch run never ended, and its MFC tab stayed open.",
+  "mistake": "A work queue stops on a bookkeeping error before it answers the current job, so whoever waits for that job waits forever.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

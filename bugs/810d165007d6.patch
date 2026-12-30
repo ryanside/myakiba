@@ -1,0 +1,51 @@
+diff --git a/apps/server/src/lib/trash/trash.ts b/apps/server/src/lib/trash/trash.ts
+index c874ac755b964793902498a4f14327539a5cbc95..1c4c29a6062d741dc7251563cde0d833388cbfc7 100644
+--- a/apps/server/src/lib/trash/trash.ts
++++ b/apps/server/src/lib/trash/trash.ts
+@@ -53,7 +53,6 @@ export function lockItemsForTrash(tx: Tx, selected: SQL | undefined) {
+     .from(collection)
+     .innerJoin(item, eq(item.id, collection.itemId))
+     .where(selected)
+-    .orderBy(asc(collection.id))
+     .for("update", { of: collection });
+ }
+ 
+diff --git a/apps/server/src/routers/orders/module.ts b/apps/server/src/routers/orders/module.ts
+index c8e95cdc50999c9188b0a37553c7c21be3b7075e..052e896dfbe68508bc42eada4136a97916c928f4 100644
+--- a/apps/server/src/routers/orders/module.ts
++++ b/apps/server/src/routers/orders/module.ts
+@@ -575,7 +575,6 @@ export const Orders = {
+       const locked = await lockTrashOfOrders(scope.tx, userId, input.orderIds, async () => {
+         const orders = await lockOrdersToDelete(scope.tx, userId, input.orderIds);
+         if (!foundAll(input.orderIds, orders.length)) return false;
+-        await lockItems(scope.tx, items);
+         return true;
+       });
+       if (!locked) return Result.err(new SomeOrdersNotFound());
+@@ -623,10 +622,6 @@ export const Orders = {
+       const userId = scope.viewer.userId;
+       scope.log.set({ split: { itemCount: input.collectionIds.length } });
+       const items = and(eq(collection.userId, userId), inArray(collection.id, input.collectionIds));
+-      const locked = await lockItems(scope.tx, items);
+-      if (!foundAll(input.collectionIds, locked.length)) {
+-        return Result.err(new OrderItemsNotFound());
+-      }
+       const [inserted] = await scope.tx
+         .insert(order)
+         .values({ userId, ...withOrderReleaseColumns(input.newOrder) })
+@@ -636,7 +631,14 @@ export const Orders = {
+           "Inserting the split order returned no row, so orders.split has no order to move items into",
+         );
+ 
+-      await scope.tx.update(collection).set({ orderId: inserted.id, orderRank: null }).where(items);
++      const moved = await scope.tx
++        .update(collection)
++        .set({ orderId: inserted.id, orderRank: null })
++        .where(items)
++        .returning({ id: collection.id });
++      if (!foundAll(input.collectionIds, moved.length)) {
++        return Result.err(new OrderItemsNotFound());
++      }
+       await advanceReleaseDatesOfLockedOrders(scope.tx, input.collectionIds);
+ 
+       return Result.ok("Items split successfully" as const);

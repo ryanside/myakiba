@@ -1,0 +1,13 @@
+{
+  "fix": "70b753ed3900b350fa79d9ec686aaddd2a12cd2c",
+  "date": "2026-12-23",
+  "broke": "Right after a saved drag, the moved list counted as the newest read, so a row that a truly newer read had brought was treated as gone, for example dropped from the selection.",
+  "mistake": "Writing a local change into a cached server answer stamps it as freshly read, so code that compares read times trusts data the server never sent.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/manual-order.test.tsx"]
+  }
+}

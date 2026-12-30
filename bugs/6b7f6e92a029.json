@@ -1,0 +1,13 @@
+{
+  "fix": "6b7f6e92a029a333bb5be3a474f6dda2b48825f5",
+  "date": "2026-10-31",
+  "broke": "On a 1280px screen with the sidebar open and a visible scrollbar, the Add page's table was a few pixels wider than its frame, so it scrolled sideways.",
+  "mistake": "A fixed width is chosen for a window without a scrollbar and is a few pixels too wide once the scrollbar takes its space.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/add/add-table.test.tsx"]
+  }
+}

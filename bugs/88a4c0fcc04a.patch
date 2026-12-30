@@ -1,0 +1,13 @@
+diff --git a/apps/extension/lib/throttle.ts b/apps/extension/lib/throttle.ts
+index 02b3e7c27d3593f978011a5c121ad57512c3995d..1844c86bfc0903bcbac57fd7dfc2fc1d1f593071 100644
+--- a/apps/extension/lib/throttle.ts
++++ b/apps/extension/lib/throttle.ts
+@@ -102,7 +102,7 @@ export function createThrottle(deps: {
+         await bookTurn(
+           books,
+           (latest, at) => {
+-            const latestPossibleEnd = at + timeoutMs + THROTTLE.heldLoadMs;
++            const latestPossibleEnd = at + timeoutMs + THROTTLE.graceMs;
+             return { ...latest, nextPageAt: gapAfter(latestPossibleEnd) };
+           },
+           "the start of an MFC page load",

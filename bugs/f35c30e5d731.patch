@@ -1,0 +1,35 @@
+diff --git a/.agents/skills/verify-myakiba/scripts/verify.sh b/.agents/skills/verify-myakiba/scripts/verify.sh
+index 30c216c8f31b11a11d1499474bfd9db123734b38..374e50e4d80d3a7c56019c4603413013f9c280ba 100755
+--- a/.agents/skills/verify-myakiba/scripts/verify.sh
++++ b/.agents/skills/verify-myakiba/scripts/verify.sh
+@@ -62,12 +62,6 @@ port_for_build() {
+     process.stdout.write(String(s.port)); s.stop(true);' "$1" "$ports_in_use"
+ }
+ 
+-claim_port() {
+-  port=${VERIFY_PORT:-$(port_for_build "$1")}
+-  echo "port=$port" >"$dir/state.env"
+-  [ -n "${VERIFY_PORT:-}" ] || [ "$(cat "$home"/*/state.env | grep -cx "port=$port")" = 1 ] || port=$(free_port)
+-}
+-
+ mc() {
+   docker run --rm --label "$label" --network "$prefix-net" -e MC_HOST_s3="http://verify:verify-password@$prefix-s3:9000" \
+     cgr.dev/chainguard/minio-client:latest "$@" >/dev/null || die "the S3 bucket was not set up. Run: verify.sh down $run"
+@@ -82,15 +76,14 @@ up() {
+   dir=$home/$run
+   mkdir -p "$dir/evidence"
+   build=$(build_id)
++  port=${VERIFY_PORT:-$(port_for_build "$build")}
+   s3_port=$(free_port)
+-  claim_port "$build"
+   prefix=verify-$run
+   # Cookies ignore ports, so each run needs a host of its own to stay signed in beside the others.
+   url=http://$(host_for_port "$port"):$port
+   [ "$port" = 80 ] && url=http://$(host_for_port 80)
+   printf '%s=%q\n' run "$run" prefix "$prefix" label "verify-myakiba.run=$run" port "$port" url "$url" \
+-    s3_url "http://localhost:$s3_port" build "$build" repo "$repo" >"$dir/state.env.new"
+-  mv "$dir/state.env.new" "$dir/state.env"
++    s3_url "http://localhost:$s3_port" build "$build" repo "$repo" >"$dir/state.env"
+   # shellcheck disable=SC1091
+   . "$dir/state.env"
+   echo "run $run: building images for build $build (logs in $dir/build-*.log)"

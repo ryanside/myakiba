@@ -1,0 +1,10 @@
+{
+  "fix": "a1824f139b7c88f47f6ca65a2b751f51d2986e92",
+  "date": "2026-11-05",
+  "broke": "When the server answered a Collection or Orders list with success but no data, the error that was thrown had no message, so nothing said which read had failed.",
+  "mistake": "An error is raised with an empty message, so whoever reads it cannot tell what went wrong.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

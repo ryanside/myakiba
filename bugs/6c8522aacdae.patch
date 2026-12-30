@@ -1,0 +1,74 @@
+diff --git a/apps/web/src/components/orders/order-form.tsx b/apps/web/src/components/orders/order-form.tsx
+index 14dcf95fede3d0ab5159a9c9e2f348670995de29..3d3b3cae1569452a8f12b3a14262f40503faba20 100644
+--- a/apps/web/src/components/orders/order-form.tsx
++++ b/apps/web/src/components/orders/order-form.tsx
+@@ -35,7 +35,7 @@ import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema"
+ import type { Order } from "@myakiba/contracts/orders/types";
+ import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+ import { useRead } from "@/data/client";
+-import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
++import { orders } from "@/data/resources/orders";
+ import { Spinner } from "@/components/ui/spinner";
+ import { Textarea } from "../ui/textarea";
+ import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
+@@ -121,11 +121,7 @@ function MergeOrderFormContent(
+ ) {
+   const dialogOpening = useMemo(() => crypto.randomUUID(), []);
+   const orderIds = [...props.orderIds].toSorted();
+-  const draft = useRead(
+-    orders.mergeDraft,
+-    { dialogOpening, orderIds },
+-    { enabled: !useOrderEditsUnsaved() },
+-  );
++  const draft = useRead(orders.mergeDraft, { dialogOpening, orderIds });
+   if (draft.isSuccess) {
+     return (
+       <OrderFormContent
+diff --git a/apps/web/src/components/orders/unified-item-move-form.tsx b/apps/web/src/components/orders/unified-item-move-form.tsx
+index db5a6745518b9deef72ca20bed9e715d3335e982..9740820982bce2c33c988ace04af95f939eebd3f 100644
+--- a/apps/web/src/components/orders/unified-item-move-form.tsx
++++ b/apps/web/src/components/orders/unified-item-move-form.tsx
+@@ -30,7 +30,7 @@ import * as z from "zod";
+ import type { OrderDraft, NewOrder } from "@myakiba/contracts/orders/schema";
+ import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+ import { Spinner } from "@/components/ui/spinner";
+-import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
++import { orders } from "@/data/resources/orders";
+ import { Textarea } from "../ui/textarea";
+ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+ import { useRead, useRootedInfiniteRead } from "@/data/client";
+@@ -362,11 +362,7 @@ type NewOrderDestinationProps = {
+ function NewOrderDestination(props: NewOrderDestinationProps) {
+   const dialogOpening = useMemo(() => crypto.randomUUID(), []);
+   const collectionIds = [...props.collectionIds].toSorted();
+-  const draft = useRead(
+-    orders.newOrderDraft,
+-    { dialogOpening, collectionIds },
+-    { enabled: !useOrderEditsUnsaved() },
+-  );
++  const draft = useRead(orders.newOrderDraft, { dialogOpening, collectionIds });
+   if (draft.isSuccess) {
+     return (
+       <NewOrderForm
+diff --git a/apps/web/src/data/resources/orders.ts b/apps/web/src/data/resources/orders.ts
+index affe1fa724f9c673e7eb885a9737e99025b02054..be5cc4773ef0a9515449e50e1eab074f236c492e 100644
+--- a/apps/web/src/data/resources/orders.ts
++++ b/apps/web/src/data/resources/orders.ts
+@@ -1,5 +1,4 @@
+-import { useIsMutating } from "@tanstack/react-query";
+-import type { Mutation, QueryClient } from "@tanstack/react-query";
++import type { QueryClient } from "@tanstack/react-query";
+ import type {
+   CascadeOptions,
+   NewOrder,
+@@ -246,10 +245,6 @@ const adding =
+     itemCount: order.itemCount + itemCount,
+   });
+ 
+-const isOrderEdit = ({ options }: Mutation) => options.scope?.id === ORDER_EDITS;
+-
+-export const useOrderEditsUnsaved = () => useIsMutating({ predicate: isOrderEdit }) > 0;
+-
+ export const editOrderCommand = defineCommand({
+   queue: ORDER_EDITS,
+   invalidates: collectionWriteFamilies,

@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/orders/order-detail-items.tsx b/apps/web/src/components/orders/order-detail-items.tsx
+index 666e9c28e5e354fedbe086522aa3e251a5033271..659041dabe22bdb709ba0a56374663c351927aca 100644
+--- a/apps/web/src/components/orders/order-detail-items.tsx
++++ b/apps/web/src/components/orders/order-detail-items.tsx
+@@ -103,7 +103,7 @@ export function OrderDetailItems({
+   const table = useOrderItemTable({
+     ...props,
+     data: NO_ROWS,
+-    itemIds: isLoading ? undefined : ids,
++    itemIds: ids,
+     isArranged: true,
+     state: { sorting },
+     onSortingChange: setSorting,

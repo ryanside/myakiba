@@ -1,0 +1,26 @@
+diff --git a/apps/web/src/components/collection/collection-item-form.tsx b/apps/web/src/components/collection/collection-item-form.tsx
+index c4e36f18bd00ca9400b4c9746bb76272c5c05703..f691aafd6808d9add11ade80895b751e452bb681 100644
+--- a/apps/web/src/components/collection/collection-item-form.tsx
++++ b/apps/web/src/components/collection/collection-item-form.tsx
+@@ -479,7 +479,7 @@ function CollectionItemFormContent({
+             children={([isSubmitting]) => (
+               <SheetClose
+                 disabled={isSubmitting}
+-                render={<Button type="button" variant="outline" />}
++                render={<Button type="button" variant="outline" className="w-full flex-1" />}
+               >
+                 Cancel
+               </SheetClose>
+diff --git a/apps/web/src/components/orders/order-form.tsx b/apps/web/src/components/orders/order-form.tsx
+index 14dcf95fede3d0ab5159a9c9e2f348670995de29..4a0bcccb4abe2d10d0ff17e5f64064e008d9dc36 100644
+--- a/apps/web/src/components/orders/order-form.tsx
++++ b/apps/web/src/components/orders/order-form.tsx
+@@ -418,7 +418,7 @@ function OrderFormContent(
+               children={([isSubmitting]) => (
+                 <SheetClose
+                   disabled={isSubmitting}
+-                  render={<Button type="button" variant="outline" />}
++                  render={<Button type="button" variant="outline" className="w-full flex-1" />}
+                 >
+                   Cancel
+                 </SheetClose>

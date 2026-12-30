@@ -1,0 +1,13 @@
+{
+  "fix": "93a1638891398e08ace35d43c17deba9f9a27fc0",
+  "date": "2026-12-23",
+  "broke": "Following an Add link to an Item that was already on the kept Add page but unselected left it unselected, so Add left it out.",
+  "mistake": "A request to include something is dropped as a duplicate because it is already present, although its current state excludes it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/add/add-wishlist.test.tsx"]
+  }
+}

@@ -1,0 +1,43 @@
+diff --git a/apps/server/src/index.ts b/apps/server/src/index.ts
+index 741b8ce3eb624d73b02b8110815e8a97b71335e7..1909538905bdb96c307c064a0eef2b85f1cedbd1 100644
+--- a/apps/server/src/index.ts
++++ b/apps/server/src/index.ts
+@@ -1,4 +1,4 @@
+-import { createLogger, initLogger, log } from "evlog";
++import { initLogger, log } from "evlog";
+ import type { DrainContext } from "evlog";
+ import { createPostHogDrain } from "evlog/posthog";
+ import { createDrainPipeline } from "evlog/pipeline";
+@@ -18,31 +18,7 @@ const drain = env.POSTHOG_API_KEY
+       }),
+     )
+   : undefined;
+-initLogger({ env: { service: "api" }, drain });
+-
+-let exitingAfterFatal = false;
+-function handleFatal(kind: "uncaughtException" | "unhandledRejection", cause: unknown): void {
+-  if (exitingAfterFatal) return;
+-  exitingAfterFatal = true;
+-  const fatalLog = createLogger({ action: `server.${kind}`, outcome: "error" });
+-  fatalLog.error(cause instanceof Error ? cause : new Error(String(cause)));
+-  fatalLog.emit();
+-  const deadline = setTimeout(() => process.exit(1), 5000);
+-  void (async () => {
+-    try {
+-      await drain?.flush();
+-    } catch (error) {
+-      const flushLog = createLogger({ action: "server.fatalFlush", outcome: "error" });
+-      flushLog.error(error instanceof Error ? error : new Error(String(error)));
+-      flushLog.emit();
+-    } finally {
+-      clearTimeout(deadline);
+-      process.exit(1);
+-    }
+-  })();
+-}
+-process.on("uncaughtException", (cause: Error) => handleFatal("uncaughtException", cause));
+-process.on("unhandledRejection", (cause: unknown) => handleFatal("unhandledRejection", cause));
++initLogger({ env: { service: "api" } });
+ 
+ log.info({
+   msg: "server booting",

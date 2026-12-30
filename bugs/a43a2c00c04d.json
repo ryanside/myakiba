@@ -1,0 +1,13 @@
+{
+  "fix": "a43a2c00c04d59098a7526030c8832d289f3661b",
+  "date": "2026-12-23",
+  "broke": "A list opened for the first time while a drag was still saving kept showing the order from before the drag.",
+  "mistake": "Marking a query stale after a write leaves its first load running, so an answer the server read before the write is accepted as fresh.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/manual-order.test.tsx"]
+  }
+}

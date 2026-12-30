@@ -1,0 +1,45 @@
+diff --git a/apps/web/src/components/ui/folder.css b/apps/web/src/components/ui/folder.css
+index f5089a41480fed455686cd79ab841dbbbd201984..0a9d50d286ab8f764163c3d8abcf644573f0831c 100644
+--- a/apps/web/src/components/ui/folder.css
++++ b/apps/web/src/components/ui/folder.css
+@@ -115,10 +115,8 @@
+   translate: calc((var(--across) / var(--paper-span) - 0.5) * 100%)
+     calc(var(--down) / var(--paper-span) * var(--width-over-height) * 100%);
+   rotate: calc(var(--r) * (1 + var(--peek) * 0.55) * 1deg);
+-  --paper-radius: calc(var(--paper-w) * 0.07);
+-  --paper-inset: calc(var(--paper-w) * 0.045);
+-  padding: var(--paper-inset);
+-  border-radius: var(--paper-radius);
++  padding: calc(var(--paper-w) * 0.045);
++  border-radius: calc(var(--paper-w) * 0.07);
+   background: var(--card);
+   box-shadow: var(--tile-shadow);
+   transition:
+@@ -130,7 +128,7 @@
+   display: block;
+   width: 100%;
+   height: 100%;
+-  border-radius: calc(var(--paper-radius) - var(--paper-inset));
++  border-radius: calc(var(--paper-w) * 0.035);
+   outline: 1px solid var(--image-edge);
+   outline-offset: -1px;
+   object-fit: cover;
+diff --git a/apps/web/src/routes/(app)/lists.tsx b/apps/web/src/routes/(app)/lists.tsx
+index 2724167a27f97309c4bf3e3646cab47dda4a640f..cf0760793a2c17e70a26204a24641361aba6b06e 100644
+--- a/apps/web/src/routes/(app)/lists.tsx
++++ b/apps/web/src/routes/(app)/lists.tsx
+@@ -148,12 +148,12 @@ function SortableList({
+   }
+ 
+   return (
+-    <div ref={setNodeRef} className="@container relative">
++    <div ref={setNodeRef} className="relative">
+       <DropIndicator placement={dropIndicator} geometry={FOLDER_DROP} />
+       <div
+         data-folder-host
+         className={cn(
+-          "[--inset:--spacing(1.5)] [--radius-outer:calc(0.06*(100cqw-2*var(--inset))+var(--inset))]",
++          "[--inset:--spacing(1.5)] [--radius-outer:1.75rem]",
+           "group/item relative rounded-(--radius-outer) px-(--inset) pt-[15%] pb-(--inset) outline-offset-2 outline-ring has-[a:focus-visible]:outline-2",
+           selected && "bg-foreground/[0.045] ring-2 ring-primary",
+           entranceAnimationActive && "animate-data-in",

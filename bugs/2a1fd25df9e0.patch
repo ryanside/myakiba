@@ -1,0 +1,36 @@
+diff --git a/apps/server/src/lib/list-members.ts b/apps/server/src/lib/list-members.ts
+index f254d0f7be3cbf2025c94378943abe33e05c30ad..cad79d03a76fe34f5328418fdbba25f9e71ac56b 100644
+--- a/apps/server/src/lib/list-members.ts
++++ b/apps/server/src/lib/list-members.ts
+@@ -72,12 +72,6 @@ async function lockOwnedTargets(
+   userId: string,
+   { itemIds, collectionIds, orderIds }: ReturnType<typeof splitTargets>,
+ ) {
+-  const itemRows = await tx
+-    .select({ id: item.id })
+-    .from(item)
+-    .where(and(eq(item.ownerId, userId), inArray(item.id, itemIds)))
+-    .orderBy(asc(item.id))
+-    .for(STAYS_UNDELETED);
+   const orderRows = await tx
+     .select({ id: order.id })
+     .from(order)
+@@ -90,10 +84,16 @@ async function lockOwnedTargets(
+     .where(and(eq(collection.userId, userId), inArray(collection.id, collectionIds)))
+     .orderBy(asc(collection.id))
+     .for(STAYS_UNDELETED);
++  const itemRows = await tx
++    .select({ id: item.id })
++    .from(item)
++    .where(and(eq(item.ownerId, userId), inArray(item.id, itemIds)))
++    .orderBy(asc(item.id))
++    .for(STAYS_UNDELETED);
+   return (
+-    itemRows.length === itemIds.length &&
+     orderRows.length === orderIds.length &&
+-    collectionRows.length === collectionIds.length
++    collectionRows.length === collectionIds.length &&
++    itemRows.length === itemIds.length
+   );
+ }
+ 

@@ -1,0 +1,13 @@
+{
+  "fix": "3f11bb0a1eb997dd5bba098a6b393d8681f49b66",
+  "date": "2026-11-08",
+  "broke": "An Add link with a malformed preset, such as ?item=verify-item-1, showed the error page instead of the Add page.",
+  "mistake": "An optional value from outside is validated strictly, so one bad value fails the whole page instead of being dropped.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/lib/add-search.test.ts"]
+  }
+}

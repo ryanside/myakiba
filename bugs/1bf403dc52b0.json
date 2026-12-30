@@ -1,0 +1,13 @@
+{
+  "fix": "1bf403dc52b0e40f43e34947853565d7389d3679",
+  "date": "2026-11-05",
+  "broke": "An error that happened again stayed behind newer messages, so the person did not see that it had failed again.",
+  "mistake": "A repeated event updates its existing entry in place, so the entry keeps its old position instead of moving to the newest one.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/ui/toast.test.tsx"]
+  }
+}

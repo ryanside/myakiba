@@ -1,0 +1,10 @@
+{
+  "fix": "339e9dc68c21ec2d14dd03087bc9e4ab9861db92",
+  "date": "2026-12-23",
+  "broke": "While dragging in a single column of tiles, the drop line showed at a tile's side instead of between two tiles.",
+  "mistake": "A marker assumes one layout direction though the layout changes with the width.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

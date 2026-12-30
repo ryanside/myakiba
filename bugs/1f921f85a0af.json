@@ -1,0 +1,13 @@
+{
+  "fix": "1f921f85a0af7b99800262d1e7dd7af87f04472d",
+  "date": "2026-11-05",
+  "broke": "Tapping a table cell to edit it on an iPhone zoomed the whole page in, because the field's text was smaller than 16px.",
+  "mistake": "A text field is given text smaller than 16px on touch screens, where iOS zooms in on focus.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/cells/cell-editor-size.test.tsx"]
+  }
+}

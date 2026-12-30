@@ -1,0 +1,19 @@
+diff --git a/scripts/worktree-snapshot.ts b/scripts/worktree-snapshot.ts
+index fdaf2a46cd2ed838ddb44212f2c65ab94771dd1b..446cef102f5389af4536cab1bec181659c59f996 100644
+--- a/scripts/worktree-snapshot.ts
++++ b/scripts/worktree-snapshot.ts
+@@ -12,11 +12,9 @@ export async function commitWhatGitAddSees(repo: string) {
+     const indexEnv = { ...process.env, GIT_INDEX_FILE: index };
+     // Start from the real index so force-staged ignored files stay in the snapshot. The copy keeps
+     // the index's mtime, or Git trusts the stat of a file edited in the second it wrote the index.
+-    if (await Bun.file(realIndexPath).exists()) {
+-      const { atime, mtime } = await stat(realIndexPath);
+-      await copyFile(realIndexPath, index);
+-      await utimes(index, atime, mtime);
+-    } else await $`git read-tree HEAD`.cwd(repo).env(indexEnv).quiet();
++    const { atime, mtime } = await stat(realIndexPath);
++    await copyFile(realIndexPath, index);
++    await utimes(index, atime, mtime);
+     const tree = await $`git add -A && git write-tree`.cwd(repo).env(indexEnv).quiet().text();
+     // A fresh CI checkout has no Git identity. Identity env vars still win over these.
+     const commit =

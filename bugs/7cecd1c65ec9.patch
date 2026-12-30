@@ -1,0 +1,32 @@
+diff --git a/apps/web/src/components/cells/popover-release-date-cell.tsx b/apps/web/src/components/cells/popover-release-date-cell.tsx
+index 125f745f6400714f550ea9f3964a5c154411f023..e94602451fb803e0af389da8fe8e73f5d43f8e0f 100644
+--- a/apps/web/src/components/cells/popover-release-date-cell.tsx
++++ b/apps/web/src/components/cells/popover-release-date-cell.tsx
+@@ -1,5 +1,5 @@
+ import type { ReactElement } from "react";
+-import { useId, useMemo } from "react";
++import { useMemo } from "react";
+ import { CalendarIcon } from "@/components/icons/calendar-icon";
+ import { Calendar } from "@/components/ui/calendar";
+ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+@@ -216,8 +216,6 @@ export function PopoverReleaseDateCell({
+   offerMonths = false,
+ }: PopoverReleaseDateCellProps) {
+   const { isOpen, setIsOpen, ignoredWhileFadingOut } = useCellPopover();
+-  const valueId = useId();
+-  const isNamedByOuterLabel = Boolean(id);
+   const dateValue = value ? parseLocalDateOnly(value.start) : undefined;
+ 
+   const handleReleaseSelect = ignoredWhileFadingOut(async (picked: ReleaseDate | null) => {
+@@ -248,11 +246,9 @@ export function PopoverReleaseDateCell({
+       )}
+       disabled={disabled}
+       aria-label={label && editLabel(formattedDisplay ?? placeholder ?? "Empty", label)}
+-      aria-describedby={isNamedByOuterLabel ? valueId : undefined}
+     >
+       {triggerVariant === "outline" && <CalendarIcon data-icon="inline-start" />}
+       <span
+-        id={valueId}
+         className={triggerVariant === "outline" ? "min-w-0 flex-1 truncate" : undefined}
+         title={triggerVariant === "outline" && value ? formatReleaseDate(value, "long") : undefined}
+       >

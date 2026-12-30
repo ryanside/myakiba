@@ -1,0 +1,10 @@
+{
+  "fix": "9d19bef56ce98c5c1720179437e50aca82d9f23e",
+  "date": "2026-07-12",
+  "broke": "An open tab learned about a new deploy only minutes later, or not at all while a cached answer was served.",
+  "mistake": "An endpoint polled for freshness can be cached and is polled too rarely.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

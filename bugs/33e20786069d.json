@@ -1,0 +1,13 @@
+{
+  "fix": "33e20786069d6ecda8962d55e9ea450625428b42",
+  "date": "2026-10-26",
+  "broke": "A money amount typed with a leading or trailing decimal point was rejected as invalid.",
+  "mistake": "An input pattern demands digits on both sides of an optional separator, so usual ways of writing the same number are refused.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["packages/utils/src/currency.test.ts"]
+  }
+}

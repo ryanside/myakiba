@@ -1,0 +1,35 @@
+diff --git a/apps/web/src/queries/collection.ts b/apps/web/src/queries/collection.ts
+index 6b171df19e3993e586286181e2e5ef9ca835c061..346f620bad2b4ba884b02c8a7857357f39db7119 100644
+--- a/apps/web/src/queries/collection.ts
++++ b/apps/web/src/queries/collection.ts
+@@ -17,7 +17,10 @@ export function getCollectionIds(
+   filters: CollectionFilters,
+ ): Promise<Result<OrderedCollection, ApiFailure>> {
+   const { sort = "manual", order = "desc" } = filters;
+-  return dataOf(app.api.collection.ids.get({ query: { ...filters, sort, order } }), LOAD_FAILED);
++  return call(app.api.collection.ids.get({ query: { ...filters, sort, order } }), {
++    fallback: LOAD_FAILED,
++    empty: "",
++  });
+ }
+ 
+ export function getCollectionRows(
+diff --git a/apps/web/src/queries/orders.ts b/apps/web/src/queries/orders.ts
+index 4a967bde13c797c5359b1a4ba9bf33a7d182f6d0..44ba1cf0809639ca23a9977339f8d758f48fe14b 100644
+--- a/apps/web/src/queries/orders.ts
++++ b/apps/web/src/queries/orders.ts
+@@ -29,10 +29,10 @@ export type OrdersListInput = OrderFilters & { readonly today?: string };
+ 
+ export function getOrderIds(filters: OrdersListInput): Promise<Result<OrderedOrders, ApiFailure>> {
+   const { sort = "manual", order = "desc" } = filters;
+-  return dataOf(
+-    app.api.orders.ids.get({ query: { ...filters, sort, order } }),
+-    "Failed to get orders",
+-  );
++  return call(app.api.orders.ids.get({ query: { ...filters, sort, order } }), {
++    fallback: "Failed to get orders",
++    empty: "",
++  });
+ }
+ 
+ export function getOrderRows(

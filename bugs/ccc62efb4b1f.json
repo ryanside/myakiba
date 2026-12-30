@@ -1,0 +1,10 @@
+{
+  "fix": "ccc62efb4b1f52c2af54ba818928f5c21f1cf431",
+  "date": "2026-11-06",
+  "broke": "The Create button inside the Add to List field sat closer to the field's right edge than to its top and bottom with a corner that did not follow the field's, and the dialog footer's corners poked past the dialog's own curve.",
+  "mistake": "A nested element's corner radius and inset are picked on their own instead of being derived from the radius of the container it sits in.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

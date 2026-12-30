@@ -1,0 +1,18 @@
+diff --git a/apps/extension/lib/owned-tab.ts b/apps/extension/lib/owned-tab.ts
+index a4e7ba5ab9a6c1afa25fc003a449211f5c21a608..8717e663d1a48efa631da06800d0c02adc3cc390 100644
+--- a/apps/extension/lib/owned-tab.ts
++++ b/apps/extension/lib/owned-tab.ts
+@@ -185,12 +185,7 @@ function recordedTab(
+     if (shown.isErr()) return Result.err(new MfcTabUnavailable({ tabId, reason: "closed" }));
+     const tab = shown.value;
+     if (!ended(tab)) return Result.ok(false);
+-    if (!onOrigin(tab.url, origin)) {
+-      return Result.err(new MfcTabUnavailable({ tabId, reason: "left_origin" }));
+-    }
+-    if ((tab.url ?? null) === urlAtStart) {
+-      return Result.err(new MfcTabUnavailable({ tabId, reason: "ended_at_start" }));
+-    }
++    if (!onOrigin(tab.url, origin) || (tab.url ?? null) === urlAtStart) return Result.ok(false);
+     const saved = await record.set({ state: "landed", tabId });
+     return saved.map(() => true);
+   }

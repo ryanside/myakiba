@@ -1,0 +1,15 @@
+diff --git a/apps/web/src/data/resources/orders.ts b/apps/web/src/data/resources/orders.ts
+index affe1fa724f9c673e7eb885a9737e99025b02054..187d921ac4c823f7953fc428943fcab356aa3966 100644
+--- a/apps/web/src/data/resources/orders.ts
++++ b/apps/web/src/data/resources/orders.ts
+@@ -263,9 +263,7 @@ export const editOrderCommand = defineCommand({
+   }) => editOrder(values, cascadeOptions),
+   saved: confirmOrderWrite,
+   successTitle: () => "Order updated",
+-  failureToast: (_input, failure) => ({
+-    title: shownMessageOf(failure, "Failed to update order. Please try again."),
+-  }),
++  failureToast: () => ({ title: "Failed to update order. Please try again." }),
+ });
+ 
+ export const setOrderPaidCommand = defineCommand({

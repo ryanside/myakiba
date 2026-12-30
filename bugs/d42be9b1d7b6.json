@@ -1,0 +1,13 @@
+{
+  "fix": "d42be9b1d7b66f0abd51a671553960714da27ff3",
+  "date": "2026-12-23",
+  "broke": "While dragging a row near the edge of the screen, the label under the pointer was cut off by the window.",
+  "mistake": "A floating element placed at the pointer is not kept inside the window.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/manual-order.test.tsx"]
+  }
+}

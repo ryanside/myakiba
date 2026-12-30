@@ -1,0 +1,33 @@
+diff --git a/apps/web/src/hooks/use-window-rows.ts b/apps/web/src/hooks/use-window-rows.ts
+index dd260a94794fcf8a6d51159d36cdf8d52f2fb48b..f5c82f6d877d920d5e582e25fb62e3985ecd3fab 100644
+--- a/apps/web/src/hooks/use-window-rows.ts
++++ b/apps/web/src/hooks/use-window-rows.ts
+@@ -1,5 +1,5 @@
+ import { defaultRangeExtractor, useWindowVirtualizer, windowScroll } from "@tanstack/react-virtual";
+-import type { Range, VirtualItem } from "@tanstack/react-virtual";
++import type { Range } from "@tanstack/react-virtual";
+ import {
+   useCallback,
+   useEffect,
+@@ -217,20 +217,14 @@ export function useWindowRows({
+     if (showsRows) placeRef.current?.hold(() => goToPlace());
+   });
+ 
+-  const spaceBefore = (item: VirtualItem, before: VirtualItem | undefined): number => {
+-    if (before === undefined) return Math.max(0, item.start - scrollMargin);
+-    const isNextRow = item.index === before.index + 1;
+-    return isNextRow ? 0 : item.start - before.end;
+-  };
+   const rows = mounted.map((item, position) => ({
+     key: String(item.key),
+     index: item.index,
+-    spaceBefore: spaceBefore(item, mounted[position - 1]),
++    spaceBefore: item.start - (mounted[position - 1]?.end ?? scrollMargin),
+   }));
+   const last = mounted.at(-1);
+   const spaceAfter = (): number => {
+     if (!isPlaced) return heightOfFirst(keys.length);
+-    if (last?.index === keys.length - 1) return 0;
+     return virtualizer.getTotalSize() + scrollMargin - (last?.end ?? scrollMargin);
+   };
+   return {

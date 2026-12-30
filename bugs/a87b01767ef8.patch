@@ -1,0 +1,92 @@
+diff --git a/apps/web/src/components/collection/collection-data-grid.tsx b/apps/web/src/components/collection/collection-data-grid.tsx
+index 93f23f20ab7d7b415ccaa1efb97709ba8b37732e..d1fdf9dc0a3b607fc69d133f74f1e5eb415b13f5 100644
+--- a/apps/web/src/components/collection/collection-data-grid.tsx
++++ b/apps/web/src/components/collection/collection-data-grid.tsx
+@@ -343,7 +343,7 @@ export const CollectionDataGrid = () => {
+             {isPending ? null : (
+               <p className="text-sm text-muted-foreground tabular-nums">
+                 {listSummary({
+-                  selected: selectedCollectionIds.size,
++                  selected: ids.filter((id) => selectedCollectionIds.has(id)).length,
+                   listed: ids.length,
+                   total: totalCount,
+                   noun: "item",
+diff --git a/apps/web/src/components/orders/order-detail-items.tsx b/apps/web/src/components/orders/order-detail-items.tsx
+index 666e9c28e5e354fedbe086522aa3e251a5033271..c69bd5cf225aabe0b3b0eaaa06be079e783a251b 100644
+--- a/apps/web/src/components/orders/order-detail-items.tsx
++++ b/apps/web/src/components/orders/order-detail-items.tsx
+@@ -181,8 +181,10 @@ export function OrderDetailItems({
+             <div className="min-h-5 text-sm text-muted-foreground">
+               {isLoading ? null : (
+                 <OrderItemsSelected
+-                  orderId={orderId}
+-                  selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
++                  selected={
++                    [...selectedOrderIdByCollectionId.values()].filter((id) => id === orderId)
++                      .length
++                  }
+                   listed={ids.length}
+                   total={totalCount}
+                 />
+diff --git a/apps/web/src/components/orders/order-item-sub-data-grid.tsx b/apps/web/src/components/orders/order-item-sub-data-grid.tsx
+index ecb67f7151c4fda30546a05a310709cb7c0ff934..eeda440d10a0b9da1da9071e5a9bfaad02779cbf 100644
+--- a/apps/web/src/components/orders/order-item-sub-data-grid.tsx
++++ b/apps/web/src/components/orders/order-item-sub-data-grid.tsx
+@@ -33,7 +33,7 @@ export function OrderItemSubDataGrid({
+   readonly itemCount: number;
+   readonly views?: Map<string, OrderItemsView>;
+ }) {
+-  const { orderId, selectedOrderIdByCollectionId } = props;
++  const { orderId } = props;
+   const [sorting, setSorting] = useState<SortingState>(() => views?.get(orderId)?.sorting ?? []);
+   const [pagination, setPagination] = useState<PaginationState>(
+     () => views?.get(orderId)?.pagination ?? { pageIndex: 0, pageSize: ORDER_ITEM_PAGE_SIZE },
+@@ -91,8 +91,7 @@ export function OrderItemSubDataGrid({
+             <div className="flex items-center justify-between">
+               <div className="flex-1 text-sm text-muted-foreground">
+                 <OrderItemsSelected
+-                  orderId={orderId}
+-                  selectedOrderIdByCollectionId={selectedOrderIdByCollectionId}
++                  selected={table.getFilteredSelectedRowModel().rows.length}
+                   total={totalCount}
+                 />
+               </div>
+diff --git a/apps/web/src/components/orders/order-item-table.tsx b/apps/web/src/components/orders/order-item-table.tsx
+index fca8dfaff3807051cba3329971b48e5c5e7cc223..7861cff1b068664f23bd9eda6613b6ed3e198eda 100644
+--- a/apps/web/src/components/orders/order-item-table.tsx
++++ b/apps/web/src/components/orders/order-item-table.tsx
+@@ -164,18 +164,14 @@ export function OrderItemsFailed({ message }: { readonly message: string }): Rea
+ }
+ 
+ export function OrderItemsSelected({
+-  orderId,
+-  selectedOrderIdByCollectionId,
++  selected,
+   total,
+   listed = total,
+-}: Pick<OrderItemTableProps, "orderId" | "selectedOrderIdByCollectionId"> & {
++}: {
++  readonly selected: number;
+   readonly total: number;
+   readonly listed?: number;
+ }): React.JSX.Element {
+-  const selected = useMemo(
+-    () => [...selectedOrderIdByCollectionId.values()].filter((id) => id === orderId).length,
+-    [selectedOrderIdByCollectionId, orderId],
+-  );
+   if (listed < total) {
+     return (
+       <span className="tabular-nums">{listSummary({ selected, listed, total, noun: "item" })}</span>
+diff --git a/apps/web/src/components/orders/orders-data-grid.tsx b/apps/web/src/components/orders/orders-data-grid.tsx
+index 95cdc2e0cdc9c731584bbeb5e87d6414a301ae24..596f5889fd4411faa475f7f90f89769c3668acde 100644
+--- a/apps/web/src/components/orders/orders-data-grid.tsx
++++ b/apps/web/src/components/orders/orders-data-grid.tsx
+@@ -403,7 +403,7 @@ export default function OrdersDataGrid() {
+                 {isPending ? null : (
+                   <p className="text-sm text-muted-foreground tabular-nums">
+                     {listSummary({
+-                      selected: selectedOrderIds.size,
++                      selected: ids.filter((id) => selectedOrderIds.has(id)).length,
+                       listed: ids.length,
+                       total: totalCount,
+                       noun: "order",

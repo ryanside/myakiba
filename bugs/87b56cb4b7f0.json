@@ -1,0 +1,13 @@
+{
+  "fix": "87b56cb4b7f0ccf8091e2dabba60e212257b70bb",
+  "date": "2026-10-25",
+  "broke": "A link to a setting whose rows load late, such as the list of devices, did not move focus to it once it appeared.",
+  "mistake": "An effect acts on an element once when its inputs change, but the element is only rendered later, so the action never happens.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/settings/devices.test.tsx"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "52f6a0662a5ff08be30fb49fa0d67c0bb052f54e",
+  "date": "2026-10-25",
+  "broke": "After following a link to a setting, focus jumped back to that setting whenever its row mounted again, pulling the user out of what they were doing.",
+  "mistake": "A one-time side effect is run on every mount instead of once per activation.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/settings/devices.test.tsx"]
+  }
+}

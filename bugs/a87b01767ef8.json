@@ -1,0 +1,13 @@
+{
+  "fix": "a87b01767ef8404c30abe10618ec898e0880bd73",
+  "date": "2026-11-22",
+  "broke": "The count of selected rows under the Collection and Orders tables, and under an Order's items, left out rows selected on another page or hidden by a search, so it disagreed with the action bar.",
+  "mistake": "A count of a selection was taken from the rows on screen instead of from the whole selection.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/selection-footer.test.tsx"]
+  }
+}

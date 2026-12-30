@@ -1,0 +1,15 @@
+diff --git a/apps/web/src/components/evilcharts/charts/recharts-bar-chart.tsx b/apps/web/src/components/evilcharts/charts/recharts-bar-chart.tsx
+index a711ade7dad77d54d5a6de7bac3e4fb2bea92131..0acf1e3a2b157286e73144be98c59a9539402713 100644
+--- a/apps/web/src/components/evilcharts/charts/recharts-bar-chart.tsx
++++ b/apps/web/src/components/evilcharts/charts/recharts-bar-chart.tsx
+@@ -430,9 +430,7 @@ const LoadingBarPattern = ({
+         x="0"
+         y="0"
+       >
+-        {shouldReduceMotion ? (
+-          <rect x={startX} width={patternWidth} height="1" fill="white" />
+-        ) : (
++        {shouldReduceMotion ? null : (
+           <motion.rect
+             y="0"
+             width="1"

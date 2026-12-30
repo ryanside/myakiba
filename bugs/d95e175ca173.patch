@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/hooks/use-inline-edit.ts b/apps/web/src/hooks/use-inline-edit.ts
+index 54c6bcfb2921266dc26665cb3e60a26e1b015c29..d6f9f36346b2e846d41b4037ecf0830de902385a 100644
+--- a/apps/web/src/hooks/use-inline-edit.ts
++++ b/apps/web/src/hooks/use-inline-edit.ts
+@@ -135,7 +135,7 @@ function useInlineEdit<Value, Draft extends string | number>({
+         if (isComposingKey(event)) return;
+         if (event.key === "Enter") {
+           // Focus is on the trigger by the key's next event, which would click it open again.
+-          event.preventDefault();
++          if (!event.metaKey && !event.ctrlKey) event.preventDefault();
+           returningFocus.current = true;
+           await runSubmit(saveTyped);
+         } else if (event.key === "Escape") {

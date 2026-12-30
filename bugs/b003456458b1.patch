@@ -1,0 +1,107 @@
+diff --git a/apps/web/src/components/dashboard/order-kanban.tsx b/apps/web/src/components/dashboard/order-kanban.tsx
+index abb837e4cc0e25f2fc0ace2bdcafa37af26a200a..3e2ad23348ea6fdcb2b2290b5660e69b5abcd7ac 100644
+--- a/apps/web/src/components/dashboard/order-kanban.tsx
++++ b/apps/web/src/components/dashboard/order-kanban.tsx
+@@ -410,7 +410,6 @@ export default function OrderKanban({
+       value={columns}
+       onValueChange={(next) => setHeld({ columns: next, cutCounts })}
+       onMove={handleMove}
+-      onRelease={() => setHeld(null)}
+       getItemValue={(item) => item.orderId}
+       className="-mx-4 flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 flex-col overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:snap-none sm:px-0"
+     >
+diff --git a/apps/web/src/components/reui/kanban.tsx b/apps/web/src/components/reui/kanban.tsx
+index d9b60904d3ab3beef44b45cf73cace9495f5f169..5b99b2ecd7f9bcaadff082428990593820170fcb 100644
+--- a/apps/web/src/components/reui/kanban.tsx
++++ b/apps/web/src/components/reui/kanban.tsx
+@@ -189,11 +189,6 @@ export interface KanbanRootProps<T, TColumnId extends string = string> extends O
+   getItemValue: (item: T) => string;
+   children: ReactNode;
+   onMove?: (event: KanbanMoveEvent<T, TColumnId>) => void;
+-  /**
+-   * Runs as a drag ends or is cancelled, after `onMove`. A parent that shows an arrangement of its
+-   * own during a drag gives it up here: dnd-kit looks up the card to focus in the same render.
+-   */
+-  onRelease?: () => void;
+ }
+ 
+ function Kanban<T, TColumnId extends string = string>({
+@@ -204,7 +199,6 @@ function Kanban<T, TColumnId extends string = string>({
+   className,
+   render,
+   onMove,
+-  onRelease,
+   ...props
+ }: KanbanRootProps<T, TColumnId>) {
+   const columns = value;
+@@ -326,8 +320,7 @@ function Kanban<T, TColumnId extends string = string>({
+     stopSteps();
+     originalContainerRef.current = null;
+     originalIndexRef.current = null;
+-    onRelease?.();
+-  }, [onRelease, stopSteps]);
++  }, [stopSteps]);
+ 
+   const handleDragEnd = useCallback(
+     (event: DragEndEvent) => {
+@@ -407,10 +400,7 @@ function Kanban<T, TColumnId extends string = string>({
+         onDragStart={handleDragStart}
+         onDragMove={trackSteps}
+         onDragOver={handleDragOver}
+-        onDragEnd={(event) => {
+-          handleDragEnd(event);
+-          onRelease?.();
+-        }}
++        onDragEnd={handleDragEnd}
+         onDragCancel={handleDragCancel}
+       >
+         {useRender({
+diff --git a/apps/web/src/data/waiting-inputs.ts b/apps/web/src/data/waiting-inputs.ts
+index 6c2dda7a026d6cc01323f9b7543fe0b4349c5438..6b3ba16bc7ad7219acc73500a892bced0bfbd26f 100644
+--- a/apps/web/src/data/waiting-inputs.ts
++++ b/apps/web/src/data/waiting-inputs.ts
+@@ -1,4 +1,4 @@
+-import { notifyManager, replaceEqualDeep, useQueryClient } from "@tanstack/react-query";
++import { replaceEqualDeep, useQueryClient } from "@tanstack/react-query";
+ import type { Mutation, QueryClient } from "@tanstack/react-query";
+ import type { Result } from "better-result";
+ import { useCallback, useRef, useSyncExternalStore } from "react";
+@@ -41,35 +41,16 @@ export function savedInputs<Input>(
+   );
+ }
+ 
+-/**
+- * `useMutationState` reports a write a moment late, and react-query tells a screen of a changed
+- * cache a task later.
+- */
++/** `useMutationState` reports a write a moment late. */
+ export function useInputsSinceOldestWaiting<Input>(writes: string): readonly Input[] {
+   const queryClient = useQueryClient();
+   const waiting = useRef<readonly Input[]>([]);
+-  const justSaved = useRef(new Set<Mutation>());
+   return useSyncExternalStore(
+-    useCallback(
+-      (changed) =>
+-        queryClient.getMutationCache().subscribe((event) => {
+-          if (event.type === "updated" && event.action.type === "success") {
+-            const { mutation } = event;
+-            justSaved.current.add(mutation);
+-            notifyManager.schedule(() => {
+-              justSaved.current.delete(mutation);
+-              changed();
+-            });
+-          }
+-          changed();
+-        }),
+-      [queryClient],
+-    ),
++    useCallback((changed) => queryClient.getMutationCache().subscribe(changed), [queryClient]),
+     () => {
+-      const isShown = (write: Mutation) => isWaiting(write) || justSaved.current.has(write);
+       waiting.current = replaceEqualDeep(
+         waiting.current,
+-        inputsOf<Input>(writesFrom(queryClient, writes, isShown)),
++        inputsSinceOldestWaiting<Input>(queryClient, writes),
+       );
+       return waiting.current;
+     },

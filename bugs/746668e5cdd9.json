@@ -1,0 +1,13 @@
+{
+  "fix": "746668e5cdd95a9b41c2ef1b1aa448fd7875acc5",
+  "date": "2026-12-23",
+  "broke": "Opening an inline editor and leaving it without typing could overwrite a newer value with the old one.",
+  "mistake": "An editor saves its draft on close without checking that the user changed it from what it opened on.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/cells/inline-cell-session.test.tsx"]
+  }
+}

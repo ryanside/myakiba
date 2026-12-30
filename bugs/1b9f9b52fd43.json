@@ -1,0 +1,13 @@
+{
+  "fix": "1b9f9b52fd43ea22671f181ed6f6c9bae8ce4dfc",
+  "date": "2026-10-22",
+  "broke": "In the order chart, hovering a month moved the keyboard tab stop and Enter's target off the focused month, and a data refresh dropped keyboard focus to the page body.",
+  "mistake": "Pointer hover and keyboard focus share one piece of state, so moving one silently moves the other, and focus is not restored when the focused element is remounted.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/dashboard/orders-bar-chart.test.tsx"]
+  }
+}

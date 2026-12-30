@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/ui/action-bar.tsx b/apps/web/src/components/ui/action-bar.tsx
+index b4c182b45cb8f8f105b1b3b74460e5158f3272b2..59397c9b78b4378c6dfac31f3225840dce20d3f7 100644
+--- a/apps/web/src/components/ui/action-bar.tsx
++++ b/apps/web/src/components/ui/action-bar.tsx
+@@ -380,7 +380,7 @@ function ActionBarGroup(props: DivProps) {
+         {...groupProps}
+         ref={composedRef}
+         className={cn(
+-          "flex max-w-full min-w-0 flex-wrap items-center gap-2 outline-none in-data-stacked:order-last in-data-stacked:w-full",
++          "flex items-center gap-2 outline-none in-data-stacked:order-last in-data-stacked:w-full",
+           className,
+         )}
+         onBlur={onBlur}

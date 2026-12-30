@@ -1,0 +1,13 @@
+{
+  "fix": "67676e815603b1450f78f499dbb76d8d7cddf439",
+  "date": "2026-11-06",
+  "broke": "A new visitor got the dark theme even when their system was set to light.",
+  "mistake": "A preference's default is a fixed value instead of following the system setting.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/theme-default.test.tsx"]
+  }
+}

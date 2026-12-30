@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/data/api.ts b/apps/web/src/data/api.ts
+index a2c2ffadb3d902ddd2d2eb147a78079bfff65236..ef6578ada9770d314affbcb4ff686ad32a57e23b 100644
+--- a/apps/web/src/data/api.ts
++++ b/apps/web/src/data/api.ts
+@@ -34,7 +34,7 @@ export type Wording = {
+   readonly empty?: string;
+ };
+ 
+-const serverMessage = z.string().regex(/[^\s\p{Cf}]/u);
++const serverMessage = z.string().min(1);
+ 
+ function decode(
+   { data, error, response }: EdenAnswer,

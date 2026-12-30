@@ -1,0 +1,13 @@
+{
+  "fix": "bb923ed185e9f4f245e71595b50799cca424d4e1",
+  "date": "2026-12-19",
+  "broke": "Moving a row in a list did nothing when several rows shared the same position.",
+  "mistake": "Reordering by swapping position values assumes the values are unique, so tied rows swap equal numbers.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/lists/routes.test.ts"]
+  }
+}

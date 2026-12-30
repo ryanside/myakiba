@@ -1,0 +1,13 @@
+{
+  "fix": "6c00165135cf41eae8ad06da7ba6692202c45b25",
+  "date": "2026-10-18",
+  "broke": "A Wishlist move that finished saving after midnight left the All view showing the old order, because the refresh went to yesterday's copy of the list.",
+  "mistake": "A cache key holds a value the data does not depend on, so when that value changes during a write, the write updates and refreshes a cache entry nobody shows any more.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/client.test.ts", "apps/web/src/hooks/use-wishlist.test.tsx"]
+  }
+}

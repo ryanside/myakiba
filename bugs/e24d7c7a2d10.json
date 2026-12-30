@@ -1,0 +1,13 @@
+{
+  "fix": "e24d7c7a2d10a6471b7c5f0ecbbf259c59ad8f53",
+  "date": "2026-10-29",
+  "broke": "Every full test run left its report files behind in each package's .test-results folder, so they piled up run after run.",
+  "mistake": "Temporary files made for one run are never removed when it ends, on success, on failure or on an interrupt.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/test-run-lifecycle.test.ts"]
+  }
+}

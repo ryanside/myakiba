@@ -1,0 +1,21 @@
+diff --git a/apps/web/src/data/resources/item.ts b/apps/web/src/data/resources/item.ts
+index 92c57f1f306586c146951795a1bebbbd2aacf79f..0dcc22d1ef2590d1eaca54cf52c493fd6f19223d 100644
+--- a/apps/web/src/data/resources/item.ts
++++ b/apps/web/src/data/resources/item.ts
+@@ -8,7 +8,6 @@ import {
+   getItemRelatedOrders,
+   getItemReleases,
+ } from "@/queries/item";
+-import { refreshResultFamilies } from "../catalog";
+ import { defineCommand, rootedRead } from "../client";
+ import type { FailureToast } from "../client";
+ import { refreshItemWithExtension } from "../item-refresh";
+@@ -73,7 +72,7 @@ export function refreshWarning(
+ }
+ 
+ export const refreshItemCommand = defineCommand({
+-  invalidates: refreshResultFamilies,
++  invalidates: ["item", "releases", "collection", "orders", "calendar"],
+   persist: (externalId: number) => refreshItemWithExtension(externalId),
+   successTitle: (_externalId, refreshed) => {
+     if (refreshed.picture === "over_quota" || refreshed.selections.cleared > 0) return;

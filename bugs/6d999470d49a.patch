@@ -1,0 +1,21 @@
+diff --git a/apps/web/src/components/orders/unified-item-move-form.tsx b/apps/web/src/components/orders/unified-item-move-form.tsx
+index db5a6745518b9deef72ca20bed9e715d3335e982..60c5084e0595afa641f64b19ad2a3168c52f80be 100644
+--- a/apps/web/src/components/orders/unified-item-move-form.tsx
++++ b/apps/web/src/components/orders/unified-item-move-form.tsx
+@@ -28,7 +28,6 @@ import { FieldError } from "@/components/ui/field";
+ import { FormSection } from "@/components/ui/form-section";
+ import * as z from "zod";
+ import type { OrderDraft, NewOrder } from "@myakiba/contracts/orders/schema";
+-import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+ import { Spinner } from "@/components/ui/spinner";
+ import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
+ import { Textarea } from "../ui/textarea";
+@@ -575,7 +574,7 @@ function NewOrderForm({
+                     name={field.name}
+                     value={field.state.value ?? ""}
+                     onBlur={field.handleBlur}
+-                    maxLength={WRITE_LIMITS.notes}
++                    maxLength={1000}
+                     onChange={(e) => field.handleChange(e.target.value)}
+                     placeholder="Add any notes..."
+                     rows={3}

@@ -1,0 +1,13 @@
+{
+  "fix": "6ac518e2439fe87109506c02db78ca947b18ce1b",
+  "date": "2026-10-31",
+  "broke": "The Add table was wider than its frame on a 1280px screen, hidden columns left it stretched or sorted by something unseen, and removing a row put focus on a row elsewhere.",
+  "mistake": "Layout and focus follow the underlying data order and fixed sizes instead of what is on screen.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/add/add-table.test.tsx"]
+  }
+}

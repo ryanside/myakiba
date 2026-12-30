@@ -1,0 +1,13 @@
+{
+  "fix": "c2cec6fd21c3132390e833b6b15dc2912c920037",
+  "date": "2026-11-27",
+  "broke": "A Wishlist item due some time this month or this year was already listed and labelled as Released from the first day of that month or year.",
+  "mistake": "A date known only to its month or year was compared as if it were the exact first day of that period.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/wishlist/released.test.ts"]
+  }
+}

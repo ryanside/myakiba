@@ -1,0 +1,13 @@
+{
+  "fix": "e15a490f7c3fd4e6ffb50faddbf92f2b9b0068db",
+  "date": "2026-10-22",
+  "broke": "After a fetch was cancelled, the extension started loading the next MFC page while the first was still loading, so two ran at once.",
+  "mistake": "A turn is freed when the caller stops waiting rather than when the work really ends, and nothing is reserved when it starts.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/fetcher.test.ts"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "35103edee6555c1499db567b1c3087f5f7f86d76",
+  "date": "2026-12-19",
+  "broke": "Two changes at once to the same List places, such as deleting a List while deleting items on it, or adding the same targets in a different order, could answer with a server error.",
+  "mistake": "Two transactions lock the same rows in different orders, so they can deadlock.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/item/resync.test.ts"]
+  }
+}

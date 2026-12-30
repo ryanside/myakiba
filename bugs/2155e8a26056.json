@@ -1,0 +1,13 @@
+{
+  "fix": "2155e8a26056a3eecfed6c7138e2c325ffa699d2",
+  "date": "2026-11-06",
+  "broke": "A search containing a comma or brackets was split or read as JSON, so it failed or found the wrong things.",
+  "mistake": "A framework's automatic decoding of query values is trusted for plain text.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/boundary/query-text.test.ts"]
+  }
+}

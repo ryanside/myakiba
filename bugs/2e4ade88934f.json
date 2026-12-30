@@ -1,0 +1,17 @@
+{
+  "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
+  "date": "2026-12-19",
+  "broke": "Editing, moving or refreshing an item while its Order was being changed could fail with a server error.",
+  "mistake": "Two code paths lock the same rows in opposite orders, so they can deadlock.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": [
+      "apps/server/src/routers/orders/shop-rename.test.ts",
+      "apps/server/src/routers/orders/fill.test.ts",
+      "apps/server/src/routers/item/resync.test.ts"
+    ]
+  }
+}

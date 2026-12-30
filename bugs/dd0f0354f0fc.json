@@ -1,0 +1,13 @@
+{
+  "fix": "dd0f0354f0fc985d604cd1965e12c5fa9e3f2df5",
+  "date": "2026-12-23",
+  "broke": "A toast claimed this click removed items that another tab had already removed.",
+  "mistake": "A message reports the action asked for as done by it, though the answer only says the end state is reached.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/add/add-wishlist.test.tsx"]
+  }
+}

@@ -1,0 +1,59 @@
+diff --git a/apps/web/src/components/collection/filters-form.tsx b/apps/web/src/components/collection/filters-form.tsx
+index d62769af0ba7ecba9d2460b5551ad76b5e1450d3..99668f2338f031096f4e4e17fc79e35a2f8f1794 100644
+--- a/apps/web/src/components/collection/filters-form.tsx
++++ b/apps/web/src/components/collection/filters-form.tsx
+@@ -58,15 +58,11 @@ export default function FiltersForm({
+   onApplyFilters,
+   ...draftProps
+ }: FiltersFormProps): React.JSX.Element {
+-  const [pickedNames, setPickedNames] = useState<ReadonlyMap<string, string>>(new Map());
+-
+   return (
+     <DraftDialog trigger={renderTrigger} className="sm:max-w-lg! px-0">
+       {(close) => (
+         <FiltersDraft
+           {...draftProps}
+-          pickedNames={pickedNames}
+-          onPickEntry={({ id, name }) => setPickedNames((names) => new Map(names).set(id, name))}
+           onApplyFilters={(filters) => {
+             onApplyFilters(filters);
+             close();
+@@ -81,13 +77,9 @@ function FiltersDraft({
+   currentFilters,
+   onApplyFilters,
+   currency,
+-  pickedNames,
+-  onPickEntry,
+-}: Omit<FiltersFormProps, "renderTrigger"> & {
+-  readonly pickedNames: ReadonlyMap<string, string>;
+-  readonly onPickEntry: (entry: SearchEntryResult) => void;
+-}): React.JSX.Element {
++}: Omit<FiltersFormProps, "renderTrigger">): React.JSX.Element {
+   const appliedEntryName = useEntryNames(currentFilters?.entries);
++  const [pickedNames, setPickedNames] = useState<ReadonlyMap<string, string>>(new Map());
+   const entryNameOf = (id: string) => pickedNames.get(id) ?? appliedEntryName(id);
+   const entriesListId = useId();
+   const [entriesPopoverOpen, setEntriesPopoverOpen] = useState(false);
+@@ -178,7 +170,7 @@ function FiltersDraft({
+ 
+   const toggleEntry = (chosen: readonly string[], entry: SearchEntryResult): string[] => {
+     if (chosen.includes(entry.id)) return chosen.filter((id) => id !== entry.id);
+-    onPickEntry(entry);
++    setPickedNames((names) => new Map(names).set(entry.id, entry.name));
+     return [...chosen, entry.id];
+   };
+ 
+diff --git a/apps/web/src/hooks/use-entry-names.ts b/apps/web/src/hooks/use-entry-names.ts
+index 40162bb97e939e7d25f94bdb47cb8f567cb4d645..4f7714f5ba6dc4cde1d1cd526b250eda1b44d2fe 100644
+--- a/apps/web/src/hooks/use-entry-names.ts
++++ b/apps/web/src/hooks/use-entry-names.ts
+@@ -4,8 +4,6 @@ import { searches } from "@/data/resources/search";
+ export function useEntryNames(ids: readonly string[] | undefined): (id: string) => string {
+   const { data, isPending, isPlaceholderData } = useRead(searches.entryNames, ids);
+   const nameById = new Map(data?.entries.map(({ id, name }) => [id, name]));
+-  let unnamed = "Unknown entry";
+-  if (isPending || isPlaceholderData) unnamed = "Loading...";
+-  else if (!data) unnamed = "Name unavailable";
++  const unnamed = isPending || isPlaceholderData ? "Loading..." : "Unknown entry";
+   return (id) => nameById.get(id) ?? unnamed;
+ }

@@ -1,0 +1,10 @@
+{
+  "fix": "4d96a7c14416343bd974642fca2364a536997cb4",
+  "date": "2026-08-29",
+  "broke": "On an Item page, the button and dialog for a Collection Item already in an Order said Assign order / add to order, although it moves the item out of its current Order.",
+  "mistake": "A shared control is given a fixed mode, so it describes the wrong action for records in the other state.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "2261bfc9286d75e9178460e0b5db590d94f844ed",
+  "date": "2026-10-24",
+  "broke": "When a save failed because of a bug in the app, the error message's title was the internal error's own text instead of saying which action had failed.",
+  "mistake": "The text shown to the user was taken from whatever error arrived, including unexpected internal ones, instead of only from errors meant for people.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/command-failure-toasts.test.tsx"]
+  }
+}

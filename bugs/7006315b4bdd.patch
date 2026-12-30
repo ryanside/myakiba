@@ -1,0 +1,21 @@
+diff --git a/apps/web/src/lib/form-submit.ts b/apps/web/src/lib/form-submit.ts
+index d42b05d7265709996b6d3d0775c52efc1c6978c1..63ceb12add8bcc22788ddbd94d25588ef70242ed 100644
+--- a/apps/web/src/lib/form-submit.ts
++++ b/apps/web/src/lib/form-submit.ts
+@@ -1,14 +1,10 @@
+ import type { FormEvent } from "react";
+-import { reportDefect } from "./as-panic";
++import { Result } from "better-result";
+ 
+ type Submittable = { readonly handleSubmit: () => Promise<void> };
+ 
+ export async function runSubmit(submit: Submittable["handleSubmit"]): Promise<void> {
+-  try {
+-    await submit();
+-  } catch (submitError) {
+-    reportDefect(submitError);
+-  }
++  await Result.tryPromise(() => submit());
+ }
+ 
+ export function formSubmitHandler(form: Submittable) {

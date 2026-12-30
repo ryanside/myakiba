@@ -1,0 +1,119 @@
+diff --git a/apps/web/src/components/collection/collection-columns.tsx b/apps/web/src/components/collection/collection-columns.tsx
+index 0bfc04f088d464337183f6b51cb100b7b7737dec..1fb1080a5872d99fff10b9258c6f00e2a32038c0 100644
+--- a/apps/web/src/components/collection/collection-columns.tsx
++++ b/apps/web/src/components/collection/collection-columns.tsx
+@@ -67,8 +67,12 @@ function CollectionActionsCell({
+ 
+ export function createCollectionColumns({
+   locale,
++  isItemPending,
+   ...handlers
+-}: CollectionItemHandlers & { readonly locale: string }): ColumnDef<CollectionItem>[] {
++}: CollectionItemHandlers & {
++  readonly locale: string;
++  readonly isItemPending?: (id: string) => boolean;
++}): ColumnDef<CollectionItem>[] {
+   const { onEditCollectionItem, currency, dateFormat } = handlers;
+   const editItem = editableCell(withCollectionPending, (item, field, value) =>
+     onEditCollectionItem({ id: item.id, [field]: value }),
+@@ -234,7 +238,13 @@ export function createCollectionColumns({
+       header: () => null,
+       cell: withCollectionPending(({ row }, isPending) => {
+         const item = row.original;
+-        return <CollectionActionsCell item={item} isPending={isPending} {...handlers} />;
++        return (
++          <CollectionActionsCell
++            item={item}
++            isPending={isItemPending?.(item.id) ?? isPending}
++            {...handlers}
++          />
++        );
+       }),
+       size: 72,
+       enableSorting: false,
+diff --git a/apps/web/src/components/collection/collection-data-grid.tsx b/apps/web/src/components/collection/collection-data-grid.tsx
+index 93f23f20ab7d7b415ccaa1efb97709ba8b37732e..8934633e3ac33af8af560c2d3d5e890c45be3fa5 100644
+--- a/apps/web/src/components/collection/collection-data-grid.tsx
++++ b/apps/web/src/components/collection/collection-data-grid.tsx
+@@ -179,6 +179,7 @@ export const CollectionDataGrid = () => {
+         currency,
+         locale,
+         dateFormat,
++        isItemPending: pendingContextValue.isItemPending,
+       }),
+     [
+       currency,
+@@ -188,6 +189,7 @@ export const CollectionDataGrid = () => {
+       deleteCollectionItems,
+       handleAddCollectionItemsToOrder,
+       handleAddCollectionItemsToNewOrder,
++      pendingContextValue,
+     ],
+   );
+ 
+diff --git a/apps/web/src/components/orders/order-item-sub-columns.tsx b/apps/web/src/components/orders/order-item-sub-columns.tsx
+index 1750734715ac846c7f0bb28a5d9954a98ec4a5fb..12dda29f7f2d9c9df2020e2085b39a129857ca7d 100644
+--- a/apps/web/src/components/orders/order-item-sub-columns.tsx
++++ b/apps/web/src/components/orders/order-item-sub-columns.tsx
+@@ -49,6 +49,7 @@ interface OrderItemSubColumnsParams {
+   currency: Currency;
+   locale: string;
+   dateFormat: DateFormat;
++  isItemPending?: (id: string, orderId: string | null) => boolean;
+ }
+ 
+ function OrderItemActionsCell({
+@@ -136,6 +137,7 @@ export function createOrderItemSubColumns({
+   currency,
+   locale,
+   dateFormat,
++  isItemPending,
+ }: OrderItemSubColumnsParams): ColumnDef<OrderItem>[] {
+   const editItem = editableCell(withOrderItemPending, (item, field, value) =>
+     onEditItem(orderId, { id: item.id, [field]: value }),
+@@ -265,7 +267,7 @@ export function createOrderItemSubColumns({
+         return (
+           <OrderItemActionsCell
+             item={item}
+-            isPending={isPending}
++            isPending={isItemPending?.(item.id, item.orderId) ?? isPending}
+             orderId={orderId}
+             onEditItem={onEditItem}
+             onDeleteItem={onDeleteItem}
+diff --git a/apps/web/src/components/orders/order-item-table.tsx b/apps/web/src/components/orders/order-item-table.tsx
+index fca8dfaff3807051cba3329971b48e5c5e7cc223..ed1d2723217c696129a472d887446c4fae686608 100644
+--- a/apps/web/src/components/orders/order-item-table.tsx
++++ b/apps/web/src/components/orders/order-item-table.tsx
+@@ -1,4 +1,4 @@
+-import { useMemo } from "react";
++import { useContext, useMemo } from "react";
+ import type { Dispatch, ReactNode, SetStateAction } from "react";
+ import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
+ import { Button } from "@/components/ui/button";
+@@ -15,6 +15,7 @@ import type {
+ import type { OrderItem } from "@myakiba/contracts/orders/types";
+ import type { CollectionItemChange } from "@/queries/collection";
+ import { createOrderItemSubColumns } from "./order-item-sub-columns";
++import { OrderPendingContext } from "./order-pending-context";
+ import { AddLink } from "@/components/add/add-link";
+ import { useTableLayout } from "@/hooks/use-table-layout";
+ import { countOf, listSummary } from "@/lib/list-text";
+@@ -79,6 +80,7 @@ export function useOrderItemTable({
+     () => asRowSelection(selectedOrderIdByCollectionId),
+     [selectedOrderIdByCollectionId],
+   );
++  const isItemPending = useContext(OrderPendingContext)?.isCollectionItemPending;
+   const columns = useMemo(
+     () =>
+       createOrderItemSubColumns({
+@@ -89,8 +91,9 @@ export function useOrderItemTable({
+         currency,
+         locale,
+         dateFormat,
++        isItemPending,
+       }),
+-    [currency, locale, dateFormat, isArranged, onDeleteItem, onEditItem, orderId],
++    [currency, locale, dateFormat, isArranged, onDeleteItem, onEditItem, orderId, isItemPending],
+   );
+ 
+   return useReactTable({

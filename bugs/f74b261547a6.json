@@ -1,0 +1,13 @@
+{
+  "fix": "f74b261547a6796ae7983514763ac9932c5f5bb1",
+  "date": "2026-03-29",
+  "broke": "A release date in MM/DD/YYYY form was not understood, so the Item was saved without that release.",
+  "mistake": "A normalizer accepts fewer input formats than its source really sends.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["packages/utils/src/date-only.test.ts"]
+  }
+}

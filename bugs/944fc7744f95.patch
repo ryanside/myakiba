@@ -1,0 +1,49 @@
+diff --git a/apps/web/src/components/add/fill-menu.tsx b/apps/web/src/components/add/fill-menu.tsx
+index b7c25a8d9a23fc15704da3db210e974266df6ef1..8adbf1ac46a88d1e94c59242671508d31b0cc7c0 100644
+--- a/apps/web/src/components/add/fill-menu.tsx
++++ b/apps/web/src/components/add/fill-menu.tsx
+@@ -3,7 +3,6 @@ import { Result } from "better-result";
+ import { FillMenu } from "@/components/fill/fill-menu";
+ import type { FillDraft, FillGroup } from "@/components/fill/fill-menu";
+ import { Button } from "@/components/ui/button";
+-import { MAX_TAGS } from "@/components/vocabulary-fields";
+ import { readCount } from "@/lib/count-input";
+ import { FILL_FIELD } from "@/lib/fill-fields";
+ import { countOf } from "@/lib/list-text";
+@@ -66,7 +65,7 @@ function writeFill(c: AddController, field: FieldId, draft: FillDraft) {
+   const form = c.resolvedForm;
+   const ids = c.commitRows.map(({ row }) => row.itemId);
+   const setShared = (patch: Partial<SharedFields>) => {
+-    if (form.kind === "collection" && ids.length === c.rows.length) {
++    if (form.kind === "collection") {
+       c.setForm({ ...form, shared: { ...form.shared, ...patch } });
+     }
+   };
+@@ -136,24 +135,14 @@ export function AddFillMenu({
+       const own = c.commitRows.filter(({ row }) => hasOwnValue(row, field)).length;
+       return own === 0 ? null : `Replaces the value in ${countOf(own, "row")}.`;
+     },
+-    prepare: (field, draft) => {
+-      const overfull =
+-        field === "tags"
+-          ? c.commitRows.filter(
+-              ({ row }) => new Set([...(row.overrides.tags ?? []), ...draft.tags]).size > MAX_TAGS,
+-            ).length
+-          : 0;
+-      if (overfull > 0) {
+-        return Result.err(`${countOf(overfull, "row")} would have more than ${MAX_TAGS} tags.`);
+-      }
+-      return Result.ok({
++    prepare: (field, draft) =>
++      Result.ok({
+         run: async () => {
+           writeFill(c, field, draft);
+           onFilled(`Filled ${FILL_FIELD[field].label} on ${count} selected`);
+           return Result.ok();
+         },
+-      });
+-    },
++      }),
+     pricePlaceholder: "Blank uses the release price",
+   };
+   return (

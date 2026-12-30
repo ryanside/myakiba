@@ -1,0 +1,10 @@
+{
+  "fix": "1cdaf84ce283d08d266468fbe790087b6a879247",
+  "date": "2026-08-11",
+  "broke": "An Order without items showed only a message, with no way to add an item from there.",
+  "mistake": "An early return for the empty case also removes the controls that would end it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

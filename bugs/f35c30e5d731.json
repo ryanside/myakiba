@@ -1,0 +1,10 @@
+{
+  "fix": "f35c30e5d7312f7400b20caf1321cd50b1a528ab",
+  "date": "2026-12-24",
+  "broke": "Two verification boots started together chose the same port, and one failed or tested the other's app.",
+  "mistake": "A free resource is looked up and used later with no claim in between, so two processes take the same one.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

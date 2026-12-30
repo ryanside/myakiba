@@ -1,0 +1,35 @@
+diff --git a/apps/server/src/boundary/public-routes.ts b/apps/server/src/boundary/public-routes.ts
+index a2f2afce76c706386d42d85cebe174fb58470c83..34a4b86b7a124b4f00c848775647caf40ac5d919 100644
+--- a/apps/server/src/boundary/public-routes.ts
++++ b/apps/server/src/boundary/public-routes.ts
+@@ -21,13 +21,6 @@ export const publicRoutes = new Elysia()
+     if (unavailable.length === 0) return { status: "ok" };
+     return status(503, { status: `${unavailable.join(" and ")} unavailable` });
+   })
+-  .get(
+-    "/api/version",
+-    ({ set }) => {
+-      set.headers["cache-control"] = "no-store";
+-      return { buildId: env.BUILD_ID };
+-    },
+-    {
+-      response: z.object({ buildId: z.string() }),
+-    },
+-  );
++  .get("/api/version", () => ({ buildId: env.BUILD_ID }), {
++    response: z.object({ buildId: z.string() }),
++  });
+diff --git a/apps/web/src/data/resources/version.ts b/apps/web/src/data/resources/version.ts
+index 78211d272017cfd91b0dbfce606ee7240c71c203..45d2b1ec148b25e6f44332356c033ef9dcda4751 100644
+--- a/apps/web/src/data/resources/version.ts
++++ b/apps/web/src/data/resources/version.ts
+@@ -5,7 +5,7 @@ export const version = {
+   current: rootedRead("version", {
+     key: () => ["version"] as const,
+     load: getVersion,
+-    refetchInterval: 60 * 1000,
+-    retry: false,
++    refetchInterval: 5 * 60 * 1000,
++    staleTime: 60 * 1000,
+   }),
+ };

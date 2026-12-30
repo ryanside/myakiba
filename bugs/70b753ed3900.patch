@@ -1,0 +1,33 @@
+diff --git a/apps/web/src/data/manual-order.ts b/apps/web/src/data/manual-order.ts
+index b5cfd3cd2c9a0f93b747242a56f6124b5e6bdb94..168dd554b1f027f10f619aa3c7bdd87cfb87b24a 100644
+--- a/apps/web/src/data/manual-order.ts
++++ b/apps/web/src/data/manual-order.ts
+@@ -10,7 +10,6 @@ import { defineCommand, invalidate, messageAs } from "./client";
+ import type { RefetchKey } from "./client";
+ import { NO_IDS } from "./ordered-list";
+ import type { OrderedIds } from "./ordered-list";
+-import { patchCached } from "./row-edit";
+ import { inputsSinceOldestWaiting, useInputsSinceOldestWaiting } from "./waiting-inputs";
+ 
+ function withMove(ids: readonly string[], move: PositionOrderInput): readonly string[] {
+@@ -38,11 +37,15 @@ function confirmMove(
+   queryKey: readonly unknown[],
+   move: PositionOrderInput,
+ ): void {
+-  patchCached<OrderedIds>(queryClient, queryKey, (list) => ({
+-    ...list,
+-    ids: withMovesPastHiddenRows(list, [move]),
+-    ...(list.idsRead && { idsRead: withMove(list.idsRead, move) }),
+-  }));
++  queryClient.setQueryData<OrderedIds>(
++    queryKey,
++    (list) =>
++      list && {
++        ...list,
++        ids: withMovesPastHiddenRows(list, [move]),
++        ...(list.idsRead && { idsRead: withMove(list.idsRead, move) }),
++      },
++  );
+ }
+ 
+ export function manualOrderCommand<

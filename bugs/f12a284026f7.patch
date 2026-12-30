@@ -1,0 +1,14 @@
+diff --git a/apps/server/src/routers/orders/module.ts b/apps/server/src/routers/orders/module.ts
+index c8e95cdc50999c9188b0a37553c7c21be3b7075e..588ff7aa75a8da2e0d97e97e64ff24cc874434ac 100644
+--- a/apps/server/src/routers/orders/module.ts
++++ b/apps/server/src/routers/orders/module.ts
+@@ -235,8 +235,7 @@ function lockOrdersToDelete(tx: Tx, userId: string, orderIds: readonly string[])
+     .select(orderColumns)
+     .from(order)
+     .where(and(eq(order.userId, userId), isAnyOf(order.id, orderIds)))
+-    .orderBy(asc(order.id))
+-    .for("update");
++    .orderBy(asc(order.id));
+ }
+ 
+ function membersOfDoomedItems(tx: Tx, userId: string, selected: SQL | undefined) {

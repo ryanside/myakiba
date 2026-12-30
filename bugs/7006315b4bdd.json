@@ -1,0 +1,13 @@
+{
+  "fix": "7006315b4bddeac729691c664304d05d182c4ae7",
+  "date": "2026-04-30",
+  "broke": "When a cell's save threw, the error was swallowed and nobody was told that the edit had failed.",
+  "mistake": "A shared submit wrapper catches every error and drops it, so an unexpected failure is reported nowhere.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/lib/form-submit.test.tsx"]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "fix": "44ab9051f15e92b50a1e22a82125fd8fdd55e91b",
+  "date": "2026-10-18",
+  "broke": "The image smoke deleted containers, images and networks it had not created when their names matched its prefix, and it could report success for a server that had already died.",
+  "mistake": "Cleanup picked what to delete by name instead of by what it had created, and success was reported without checking that the thing under test was still alive.",
+  "area": "deploy",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "5119fd1b1b7e2959ac2e822edc5dddd16a912832",
+  "date": "2026-11-17",
+  "broke": "Deleting a ticked row from its own menu on Orders or Collection left it counted as selected, so the action bar kept offering bulk actions on a row that no longer exists.",
+  "mistake": "State keyed by record id is cleaned up on only one of the paths that delete the record, so the other paths leave dead ids in it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/removed-rows-leave-selection.test.tsx"]
+  }
+}

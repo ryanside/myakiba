@@ -1,0 +1,13 @@
+{
+  "fix": "05ffa1645038a37b637f7a13b024df98d18e807c",
+  "date": "2026-10-22",
+  "broke": "When a MyFigureCollection page took longer than its time limit, the extension gave up but left the page loading, and then started the next load while the old one still ran.",
+  "mistake": "A timeout stopped the waiting but not the work itself, and the lock was freed as if the work had ended.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/throttle.test.ts"]
+  }
+}

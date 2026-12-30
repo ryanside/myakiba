@@ -1,0 +1,72 @@
+diff --git a/apps/web/src/components/ordered-tiles.tsx b/apps/web/src/components/ordered-tiles.tsx
+index 34db4737d3bb77d1e5484d24a4c3643c3b8988d0..ff2c8beee34e5f30f448b64e5aa63bf428751703 100644
+--- a/apps/web/src/components/ordered-tiles.tsx
++++ b/apps/web/src/components/ordered-tiles.tsx
+@@ -225,31 +225,29 @@ export function MasonryTiles<F extends WritableFamily, Row>({
+     [estimate, skeleton],
+   );
+   return (
+-    <div style={{ height }}>
+-      <div ref={gridRef} className="relative">
+-        {tiles.map(({ id, index, column, top }) => (
+-          <div
+-            key={id}
+-            data-slot="tile"
+-            data-tile={id}
+-            data-index={index}
+-            className="absolute"
+-            style={{ top, left: column * (shownWidth + gap.x), width: shownWidth }}
+-            onFocus={() => hold(id)}
+-            onPointerDownCapture={() => hold(id)}
+-          >
+-            <OrderedTile
+-              id={id}
+-              read={read}
+-              showRow={showRow}
+-              renderTile={renderTile}
+-              skeleton={placeholder}
+-              failure={failure}
+-              painted={painted}
+-            />
+-          </div>
+-        ))}
+-      </div>
++    <div ref={gridRef} className="relative" style={{ height }}>
++      {tiles.map(({ id, index, column, top }) => (
++        <div
++          key={id}
++          data-slot="tile"
++          data-tile={id}
++          data-index={index}
++          className="absolute"
++          style={{ top, left: column * (shownWidth + gap.x), width: shownWidth }}
++          onFocus={() => hold(id)}
++          onPointerDownCapture={() => hold(id)}
++        >
++          <OrderedTile
++            id={id}
++            read={read}
++            showRow={showRow}
++            renderTile={renderTile}
++            skeleton={placeholder}
++            failure={failure}
++            painted={painted}
++          />
++        </div>
++      ))}
+     </div>
+   );
+ }
+diff --git a/apps/web/src/hooks/use-masonry-tiles.ts b/apps/web/src/hooks/use-masonry-tiles.ts
+index ca88cb6cf41c3c2b746c11a1cb85539021bc52d2..89866dd04f71c02d976d2245bc20f3f17e0821f0 100644
+--- a/apps/web/src/hooks/use-masonry-tiles.ts
++++ b/apps/web/src/hooks/use-masonry-tiles.ts
+@@ -122,6 +122,8 @@ export function useMasonryTiles({
+         entries.map(({ target }) => target).filter((target) => target instanceof HTMLElement),
+       );
+     });
++    // The page above the tiles can change its height too.
++    observer.observe(document.body);
+     for (const element of gridRef.current?.children ?? []) observer.observe(element);
+     sizes.current = observer;
+     const listening = new AbortController();

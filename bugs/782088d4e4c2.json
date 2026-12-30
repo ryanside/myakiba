@@ -1,0 +1,10 @@
+{
+  "fix": "782088d4e4c215cc38bd1c8a83a4f73da95fc2ed",
+  "date": "2025-10-18",
+  "broke": "With two web addresses in the allowed origins setting, the browser blocked every request from both, and account emails were always sent from myakiba.app's own address, which a self-hosted server may not send from.",
+  "mistake": "A setting that holds a list was used as one value, and a value that differs for each deployment was written into the code.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

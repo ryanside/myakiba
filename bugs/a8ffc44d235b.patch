@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/orders/order-detail-items.tsx b/apps/web/src/components/orders/order-detail-items.tsx
+index 666e9c28e5e354fedbe086522aa3e251a5033271..81c89e806d3d3492e0158f8eb5323858d3834eeb 100644
+--- a/apps/web/src/components/orders/order-detail-items.tsx
++++ b/apps/web/src/components/orders/order-detail-items.tsx
+@@ -178,7 +178,7 @@ export function OrderDetailItems({
+                 </ArrangedRows>
+               </ScrollArea>
+             </DataGridContainer>
+-            <div className="min-h-5 text-sm text-muted-foreground">
++            <div className="text-sm text-muted-foreground">
+               {isLoading ? null : (
+                 <OrderItemsSelected
+                   orderId={orderId}

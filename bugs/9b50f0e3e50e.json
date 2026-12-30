@@ -1,0 +1,13 @@
+{
+  "fix": "9b50f0e3e50ec554e90eda3c75c7b364fdf1b54a",
+  "date": "2026-12-19",
+  "broke": "A pick the user had just discarded could still be uploaded and saved, by the same Add tab or another one, because that tab had read the list of picks before the discard.",
+  "mistake": "Work that started from an earlier copy of a list goes on with an entry the user has removed since, because the removal is recorded nowhere it checks.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/picks.test.ts"]
+  }
+}

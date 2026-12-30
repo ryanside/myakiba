@@ -1,0 +1,10 @@
+{
+  "fix": "65f52092315c52bb1d047fbded36d563ca628514",
+  "date": "2026-12-23",
+  "broke": "On the homepage demo in dark mode, the Ordered badge had the green fill of Owned instead of its blue one.",
+  "mistake": "A theme rule with higher specificity sets the whole property and overrides the variant's own color.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

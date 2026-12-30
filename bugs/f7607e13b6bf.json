@@ -1,0 +1,13 @@
+{
+  "fix": "f7607e13b6bfb6ebb85863934b8c13a04804581f",
+  "date": "2026-10-19",
+  "broke": "A failed request whose 4xx body held only invisible characters showed a blank error message instead of the fallback text.",
+  "mistake": "A check for visible text treats invisible format characters as visible, because the whitespace class does not cover them.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/shown-message.test.ts", "apps/web/src/data/api.test.ts"]
+  }
+}

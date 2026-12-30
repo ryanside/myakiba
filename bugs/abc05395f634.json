@@ -1,0 +1,13 @@
+{
+  "fix": "abc05395f63485d3cf3852ae5b233397f1847d5c",
+  "date": "2026-10-19",
+  "broke": "Opening a list with an offset past its last row but inside the last page showed an empty table with no pager to get back, or marked page 1 as the current page.",
+  "mistake": "A position is rounded to a page number before it is compared with the end, so a position past the end but inside the last page looks valid.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/data-table/data-table-pagination.test.tsx"]
+  }
+}

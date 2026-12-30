@@ -1,0 +1,72 @@
+diff --git a/apps/web/src/components/cells/popover-tags-cell.tsx b/apps/web/src/components/cells/popover-tags-cell.tsx
+index 84af604aadadbba013a16cbe87ba20da5ca845dc..d98315a7969254abcd4c211fbf675a3162bc5499 100644
+--- a/apps/web/src/components/cells/popover-tags-cell.tsx
++++ b/apps/web/src/components/cells/popover-tags-cell.tsx
+@@ -22,16 +22,14 @@ interface PopoverTagsCellProps {
+   readonly children: ReactNode;
+ }
+ 
+-type SentTags = {
+-  readonly opening: readonly string[];
+-  readonly tags: readonly string[];
+-};
+-
+ type Session = {
+   readonly count: number;
+-  readonly stage: "open" | "closed" | "closedAfterFailedSave";
+-  readonly draft: SentTags & { readonly typed: string };
+-  readonly newestSent: SentTags | null;
++  readonly stage: "open" | "closed";
++  readonly draft: {
++    readonly opening: readonly string[];
++    readonly tags: readonly string[];
++    readonly typed: string;
++  };
+ };
+ 
+ export function PopoverTagsCell({
+@@ -44,7 +42,6 @@ export function PopoverTagsCell({
+     count: 0,
+     stage: "closed",
+     draft: { opening: value, tags: value, typed: "" },
+-    newestSent: null,
+   });
+   const liveSession = useRef(session);
+   const changeSession = (change: Partial<Session>) => {
+@@ -57,13 +54,10 @@ export function PopoverTagsCell({
+   const isBlank = value.length === 0;
+ 
+   const open = () => {
+-    const { count, stage, newestSent } = liveSession.current;
+-    const failed = stage === "closedAfterFailedSave" ? newestSent : null;
+-    const tags = failed && sameValue(failed.opening, value) ? failed.tags : value;
+     changeSession({
+-      count: count + 1,
++      count: liveSession.current.count + 1,
+       stage: "open",
+-      draft: { opening: value, tags, typed: "" },
++      draft: { opening: value, tags: value, typed: "" },
+     });
+   };
+   const takeOpenDraft = () => {
+@@ -72,19 +66,11 @@ export function PopoverTagsCell({
+     changeSession({ stage: "closed" });
+     return draft;
+   };
+-  const rebaseReopenedDraft = (opening: readonly string[]) => changeDraft({ opening });
+   const save = async () => {
+     const draft = takeOpenDraft();
+     if (draft === null) return;
+-    const { opening } = draft;
+     const tags = withChip(draft.tags, draft.typed, SAVED_TAG_LIMITS.maxValues);
+-    if (sameValue(opening, tags)) return;
+-    const sent = { opening, tags };
+-    changeSession({ newestSent: sent });
+-    const saved = await onSubmit([...tags]);
+-    if (saved.isOk() || liveSession.current.newestSent !== sent) return;
+-    if (liveSession.current.stage === "open") rebaseReopenedDraft(opening);
+-    else changeSession({ stage: "closedAfterFailedSave" });
++    if (!sameValue(draft.opening, tags)) await onSubmit([...tags]);
+   };
+ 
+   return (

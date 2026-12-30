@@ -1,0 +1,17 @@
+diff --git a/apps/web/src/components/reui/data-grid/data-grid-table.tsx b/apps/web/src/components/reui/data-grid/data-grid-table.tsx
+index 057a050a4b3472edd01187f3c0bea406aad38b25..6544c1d7bbcf907ace59b6a1e26766886935f66a 100644
+--- a/apps/web/src/components/reui/data-grid/data-grid-table.tsx
++++ b/apps/web/src/components/reui/data-grid/data-grid-table.tsx
+@@ -416,10 +416,10 @@ function DataGridTable() {
+           if (!table.getRowModel().rows.length) {
+             return <DataGridTableEmpty />;
+           }
+-          return table.getRowModel().rows.map((row) => {
++          return table.getRowModel().rows.map((row, rowIndex) => {
+             const fullWidth = props.fullWidthRow?.(row.original);
+             return (
+-              <Fragment key={row.id}>
++              <Fragment key={rowIndex}>
+                 {fullWidth ? (
+                   <DataGridTableBodyRowFullWidth row={row}>
+                     {fullWidth}

@@ -1,0 +1,108 @@
+diff --git a/apps/web/src/components/orders/orders-card-grid.tsx b/apps/web/src/components/orders/orders-card-grid.tsx
+index fa4184d98980c57ee6b587b3fbb7936b64d21d84..37c8e44c18725479bbe930bbb25e9f8eeaa12979 100644
+--- a/apps/web/src/components/orders/orders-card-grid.tsx
++++ b/apps/web/src/components/orders/orders-card-grid.tsx
+@@ -20,7 +20,6 @@ import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
+ import { cn } from "@/lib/utils";
+ import type { Order } from "@myakiba/contracts/orders/types";
+ import type { RowSelectionState } from "@tanstack/react-table";
+-import { useWaitingEdits } from "@/data/order-edits";
+ import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
+ import { OrderedTiles } from "@/components/ordered-tiles";
+ import type { RowHeights } from "@/hooks/use-window-rows";
+@@ -49,7 +48,6 @@ export function OrdersCardGrid({
+   readonly locale: string;
+   readonly isLoading: boolean;
+ }): React.JSX.Element {
+-  const withWaitingEdits = useWaitingEdits();
+   if (isLoading) {
+     return (
+       <div
+@@ -76,7 +74,6 @@ export function OrdersCardGrid({
+     <OrderedTiles
+       ids={ids}
+       read={orders.row}
+-      showRow={withWaitingEdits}
+       heights={heights}
+       tileWidth={cardWidth}
+       gap={CARD_GAP}
+diff --git a/apps/web/src/components/orders/orders-data-grid.tsx b/apps/web/src/components/orders/orders-data-grid.tsx
+index 95cdc2e0cdc9c731584bbeb5e87d6414a301ae24..bcd3a62f42b8feaa2ff365582410250e6bef1a61 100644
+--- a/apps/web/src/components/orders/orders-data-grid.tsx
++++ b/apps/web/src/components/orders/orders-data-grid.tsx
+@@ -39,7 +39,6 @@ import { dragBlockedBy, isManual } from "@/lib/filters";
+ import { countOf, listSummary } from "@/lib/list-text";
+ import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
+ import { useUserPreferences } from "@/hooks/use-user-preferences";
+-import { useWaitingEdits } from "@/data/order-edits";
+ import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
+ import { RowHeights } from "@/hooks/use-window-rows";
+ import type { OrderItemsView } from "./order-item-sub-data-grid";
+@@ -106,7 +105,6 @@ export default function OrdersDataGrid() {
+   const isTableView = viewMode === "compact" || viewMode === "table";
+   const { filters, setFilters } = useOrdersFilters();
+   const { ids, totalCount, isPending, isOfOldFilter, everyOrderId } = useOrdersQuery();
+-  const withWaitingEdits = useWaitingEdits();
+   const view = useKeptView(newOrdersView);
+   const {
+     handleEditOrder,
+@@ -357,7 +355,6 @@ export default function OrdersDataGrid() {
+                             <DataGridOrderedTable
+                               ids={ids}
+                               read={orders.row}
+-                              showRow={withWaitingEdits}
+                               heights={view.heights}
+                               rowHeight={viewMode === "compact" ? 45 : 53}
+                               failure={ORDER_ROW_FAILED}
+diff --git a/apps/web/src/components/orders/orders-gallery-grid.tsx b/apps/web/src/components/orders/orders-gallery-grid.tsx
+index 0eecca41a738b02c7e03bae25b42a550c8c24b01..042976c32e41cd840974b5d3ce25f60e42856684 100644
+--- a/apps/web/src/components/orders/orders-gallery-grid.tsx
++++ b/apps/web/src/components/orders/orders-gallery-grid.tsx
+@@ -14,7 +14,6 @@ import type { Order } from "@myakiba/contracts/orders/types";
+ import type { RowSelectionState } from "@tanstack/react-table";
+ import type { GalleryLayout } from "@/components/ui/gallery-layout-toggle";
+ import type { OrderTileHandlers } from "@/components/orders/orders-card-grid";
+-import { useWaitingEdits } from "@/data/order-edits";
+ import { ORDER_ROW_FAILED, orders } from "@/data/resources/orders";
+ import { MasonryTiles, OrderedTiles } from "@/components/ordered-tiles";
+ import type { RowHeights } from "@/hooks/use-window-rows";
+@@ -39,7 +38,6 @@ export function OrdersGalleryGrid({
+   readonly rowSelection: RowSelectionState;
+   readonly isLoading: boolean;
+ }): React.JSX.Element {
+-  const withWaitingEdits = useWaitingEdits();
+   if (isLoading) {
+     return galleryLayout === "masonry" ? (
+       <div
+@@ -80,7 +78,6 @@ export function OrdersGalleryGrid({
+     <Tiles
+       ids={ids}
+       read={orders.row}
+-      showRow={withWaitingEdits}
+       heights={heights}
+       tileWidth={tileSize}
+       gap={TILE_GAP}
+diff --git a/apps/web/src/routes/(app)/orders_.$id.tsx b/apps/web/src/routes/(app)/orders_.$id.tsx
+index a6f1d0eb2c385218d215dec96edfb7b801e9c0d0..570c522abed56f8094f0fbe4ba1032e0ce3654ca 100644
+--- a/apps/web/src/routes/(app)/orders_.$id.tsx
++++ b/apps/web/src/routes/(app)/orders_.$id.tsx
+@@ -13,7 +13,6 @@ import { RecordTitle } from "@/components/record-title";
+ import { Skeleton } from "@/components/ui/skeleton";
+ import { preload, preloadPage, useRead } from "@/data/client";
+ import { lists, orderListTargets } from "@/data/resources/lists";
+-import { useWaitingEdits } from "@/data/order-edits";
+ import { orderItemIdsInput, orders } from "@/data/resources/orders";
+ import { InLists } from "@/components/lists/in-lists";
+ import { useLeaveDeleted } from "@/hooks/use-leave-deleted";
+@@ -77,10 +76,8 @@ function RouteComponent(): ReactNode {
+     [isOrderPending, isCollectionItemPending],
+   );
+ 
+-  const { data: cached, isPending, isError, error: orderError } = useRead(orders.detail, id);
++  const { data: order, isPending, isError, error: orderError } = useRead(orders.detail, id);
+   const { isLoading: isLoadingLists } = useRead(lists.holding, orderListTargets(id));
+-  const withWaitingEdits = useWaitingEdits();
+-  const order = cached && withWaitingEdits(cached);
+ 
+   const handleEditField: EditOrderField = (field, value) =>
+     handleEditOrder(

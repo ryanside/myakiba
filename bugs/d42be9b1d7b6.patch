@@ -1,0 +1,48 @@
+diff --git a/apps/web/src/components/sortable-media-collection.tsx b/apps/web/src/components/sortable-media-collection.tsx
+index c954e245a96869ba7bcbf90245558b19a2dafd0f..dc8a8ee846a6b3bec3fec2bde95cea3af5f0be4e 100644
+--- a/apps/web/src/components/sortable-media-collection.tsx
++++ b/apps/web/src/components/sortable-media-collection.tsx
+@@ -1,5 +1,5 @@
+ import { DndContext, DragOverlay } from "@dnd-kit/core";
+-import { restrictToWindowEdges, snapCenterToCursor } from "@dnd-kit/modifiers";
++import { snapCenterToCursor } from "@dnd-kit/modifiers";
+ import {
+   SortableContext,
+   rectSortingStrategy,
+@@ -9,7 +9,6 @@ import { GripVerticalIcon } from "@/components/icons/grip-vertical-icon";
+ import type { ComponentProps, ReactNode } from "react";
+ import { ItemControl } from "@/components/ui/item-controls";
+ import type { SortableItems } from "@/hooks/use-sortable-items";
+-import { cn } from "@/lib/utils";
+ 
+ export function SortableMediaCollection({
+   sortable,
+@@ -33,8 +32,7 @@ export function SortableMediaCollection({
+   );
+ }
+ 
+-const GAP_FROM_WINDOW_EDGE = "p-2";
+-const LABEL_PLACE = [snapCenterToCursor, restrictToWindowEdges];
++const LABEL_PLACE = [snapCenterToCursor];
+ 
+ export function DragLabel({ label }: { readonly label: string | null }): React.JSX.Element {
+   return (
+@@ -45,13 +43,11 @@ export function DragLabel({ label }: { readonly label: string | null }): React.J
+       zIndex={50}
+     >
+       {label === null ? null : (
+-        <div className={cn("shrink-0", GAP_FROM_WINDOW_EDGE)}>
+-          <div
+-            aria-hidden="true"
+-            className="w-max max-w-64 truncate rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
+-          >
+-            {label}
+-          </div>
++        <div
++          aria-hidden="true"
++          className="w-max max-w-64 shrink-0 truncate rounded-lg bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
++        >
++          {label}
+         </div>
+       )}
+     </DragOverlay>

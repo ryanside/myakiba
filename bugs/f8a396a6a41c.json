@@ -1,0 +1,10 @@
+{
+  "fix": "f8a396a6a41c1039dc2a0e8bf852ca33a264d2a0",
+  "date": "2026-09-12",
+  "broke": "The percentage in the breakdown charts' tooltips was hard to read, because its grey was meant for a light page and the tooltip is dark.",
+  "mistake": "A text color made for the page background was used on an inverted surface, where it has too little contrast.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

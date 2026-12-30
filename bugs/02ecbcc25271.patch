@@ -1,0 +1,12 @@
+diff --git a/apps/server/src/domain/operations.ts b/apps/server/src/domain/operations.ts
+index a3c2771b95a397fd32368ccab562fc687535933a..2aaaa0569bdffd086b1d49beb4826a00c18b985a 100644
+--- a/apps/server/src/domain/operations.ts
++++ b/apps/server/src/domain/operations.ts
+@@ -237,7 +237,6 @@ export function command<
+   const O extends Operational = [],
+ >(
+   config: OpConfig<M, O> & {
+-    readonly before?: never;
+     readonly commitFirst?: never;
+     readonly store?: never;
+   },

@@ -1,0 +1,13 @@
+{
+  "fix": "3d6d831683f090073a66e23157398a402cafd918",
+  "date": "2026-11-06",
+  "broke": "With Reduce motion on, the switch thumb still slid, the row chevron still turned and the arrows still moved on hover.",
+  "mistake": "Movement is written with fixed values instead of the shared motion settings that a reduced-motion preference turns off.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/reduced-motion-movement.test.tsx"]
+  }
+}

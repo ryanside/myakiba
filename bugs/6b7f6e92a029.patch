@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/add/add-table.tsx b/apps/web/src/components/add/add-table.tsx
+index 16d040b9192569fb0da28a764c39cd6960a8974f..dda19cac0154977b9358a12fed9144844f1efbab 100644
+--- a/apps/web/src/components/add/add-table.tsx
++++ b/apps/web/src/components/add/add-table.tsx
+@@ -402,7 +402,7 @@ const COLUMNS: ColumnDef<AddRow>[] = [
+     header: ({ column }) => <DataGridColumnHeader column={column} />,
+     cell: itemCell(ItemName),
+     sortingFn: "text",
+-    size: 416,
++    size: 456,
+     minSize: 200,
+     meta: {
+       headerTitle: "Item",

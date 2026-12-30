@@ -1,0 +1,13 @@
+{
+  "fix": "2d40b10d4af31f3daeecee8942790b8385b16bd5",
+  "date": "2026-12-19",
+  "broke": "After dragging several rows of a list in quick succession, a row jumped back to its old place while the last move was still saving.",
+  "mistake": "A refetched server snapshot replaces the optimistic base while writes are still pending, so changes it predates are lost.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/position-order.test.ts"]
+  }
+}

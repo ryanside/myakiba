@@ -1,0 +1,16 @@
+diff --git a/apps/web/src/lib/form-submit.ts b/apps/web/src/lib/form-submit.ts
+index d42b05d7265709996b6d3d0775c52efc1c6978c1..9a42b505de5f60905509bf465a416623df22c7a3 100644
+--- a/apps/web/src/lib/form-submit.ts
++++ b/apps/web/src/lib/form-submit.ts
+@@ -12,9 +12,9 @@ export async function runSubmit(submit: Submittable["handleSubmit"]): Promise<vo
+ }
+ 
+ export function formSubmitHandler(form: Submittable) {
+-  return async (event: FormEvent): Promise<void> => {
++  return (event: FormEvent): void => {
+     event.preventDefault();
+     event.stopPropagation();
+-    await runSubmit(() => form.handleSubmit());
++    form.handleSubmit();
+   };
+ }

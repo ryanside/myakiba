@@ -1,0 +1,42 @@
+diff --git a/apps/extension/lib/fetcher.ts b/apps/extension/lib/fetcher.ts
+index 20d80347b2c7e32ff3b5152c6e2fe6316cab792f..c8217260865047a4c1f4710b5ea54960a8e172e5 100644
+--- a/apps/extension/lib/fetcher.ts
++++ b/apps/extension/lib/fetcher.ts
+@@ -447,20 +447,16 @@ export function createFetcher(deps: FetcherDeps) {
+     return Result.ok(outcome);
+   }
+ 
+-  async function bookOutcomeOrFailItem(job: Job, outcome: ItemOutcome): Promise<ItemOutcome> {
++  async function bookOutcomeOrFailItem(
++    job: Job,
++    outcome: ItemOutcome,
++  ): Promise<Result<ItemOutcome, SessionStorageUnavailable>> {
+     try {
+-      const written = await bookOutcome(outcome, job.mfcItemId);
+-      return written.match({
+-        ok: (kept) => kept,
+-        err: (failure) => {
+-          console.warn(`${failure._tag} for MFC item ${job.mfcItemId}: ${failure.message}`);
+-          return outcomeOf(failure);
+-        },
+-      });
++      return await bookOutcome(outcome, job.mfcItemId);
+     } catch (error) {
+       const { report, outcome: failed } = defect(job);
+       console.error(report, error);
+-      return failed;
++      return Result.ok(failed);
+     }
+   }
+ 
+@@ -474,7 +470,9 @@ export function createFetcher(deps: FetcherDeps) {
+       const outcome = await attempt(job, controller.signal);
+       current = null;
+       if (outcome === null) continue;
+-      dispatch({ type: "answered", job, outcome: await bookOutcomeOrFailItem(job, outcome) });
++      const booked = await bookOutcomeOrFailItem(job, outcome);
++      if (booked.isErr()) return Result.err(booked.error);
++      dispatch({ type: "answered", job, outcome: booked.value });
+     }
+     return Result.gen(async function* () {
+       yield* Result.await(mfcTabs.release());

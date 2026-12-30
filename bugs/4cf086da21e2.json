@@ -1,0 +1,10 @@
+{
+  "fix": "4cf086da21e239046dc9232c408feae92b7eb9b4",
+  "date": "2026-12-23",
+  "broke": "A fee saved on an Order while a new filter was loading did not show in the list until the new list had loaded.",
+  "mistake": "A memoised placeholder keeps the copy it first took, so later changes to its source do not reach the screen.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

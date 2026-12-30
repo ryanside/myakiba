@@ -1,0 +1,143 @@
+diff --git a/apps/web/src/components/cells/popover-date-picker-cell.tsx b/apps/web/src/components/cells/popover-date-picker-cell.tsx
+index 6a044c2b9a48031f7ea8468b42dfeb568a8a4b02..d4791ba0bc364d919fc1e7004ff2ca611e6f0000 100644
+--- a/apps/web/src/components/cells/popover-date-picker-cell.tsx
++++ b/apps/web/src/components/cells/popover-date-picker-cell.tsx
+@@ -64,13 +64,15 @@ export function PopoverDatePickerCell({
+   return (
+     <Popover open={isOpen} onOpenChange={setIsOpen}>
+       <PopoverTrigger render={trigger ?? defaultTrigger} />
+-      <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
+-        <Calendar
+-          selected={dateValue}
+-          onSelect={handleSelect}
+-          defaultMonth={dateValue ?? new Date()}
+-        />
+-      </PopoverContent>
++      {isOpen && (
++        <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
++          <Calendar
++            selected={dateValue}
++            onSelect={handleSelect}
++            defaultMonth={dateValue ?? new Date()}
++          />
++        </PopoverContent>
++      )}
+     </Popover>
+   );
+ }
+diff --git a/apps/web/src/components/cells/popover-multi-input-cell.tsx b/apps/web/src/components/cells/popover-multi-input-cell.tsx
+index fdb35139767ef54c6ebb43010f1d97b9b6c42801..43b55dd88af571458ace602d321dd68cf4509aec 100644
+--- a/apps/web/src/components/cells/popover-multi-input-cell.tsx
++++ b/apps/web/src/components/cells/popover-multi-input-cell.tsx
+@@ -69,19 +69,21 @@ export function PopoverMultiInputCell({
+           </Button>
+         }
+       />
+-      <PopoverContent className="w-72 p-0" align="start">
+-        <PopoverMultiInputForm
+-          key={opening.formKey}
+-          inputs={opening.inputs}
+-          currency={currency}
+-          locale={locale}
+-          onSubmit={onSubmit}
+-          title={title}
+-          description={description}
+-          ignoredWhileFadingOut={ignoredWhileFadingOut}
+-          close={() => setIsOpen(false)}
+-        />
+-      </PopoverContent>
++      {isOpen && (
++        <PopoverContent className="w-72 p-0" align="start">
++          <PopoverMultiInputForm
++            key={opening.formKey}
++            inputs={opening.inputs}
++            currency={currency}
++            locale={locale}
++            onSubmit={onSubmit}
++            title={title}
++            description={description}
++            ignoredWhileFadingOut={ignoredWhileFadingOut}
++            close={() => setIsOpen(false)}
++          />
++        </PopoverContent>
++      )}
+     </Popover>
+   );
+ }
+diff --git a/apps/web/src/components/cells/popover-rating-cell.tsx b/apps/web/src/components/cells/popover-rating-cell.tsx
+index a63a3d80b9602cfd535e80648b6818ce570aa00a..ac6c7e1e588e3f6694fad5883b9b19ff26b020d8 100644
+--- a/apps/web/src/components/cells/popover-rating-cell.tsx
++++ b/apps/web/src/components/cells/popover-rating-cell.tsx
+@@ -45,15 +45,17 @@ export function PopoverRatingCell({
+           </Button>
+         }
+       />
+-      <PopoverContent>
+-        <div className="grid gap-2">
+-          <Label htmlFor="score">Score</Label>
+-          <Rating
+-            rating={Number(value) || 0}
+-            onRatingChange={(nextRating) => handleSubmit(nextRating.toFixed(1))}
+-          />
+-        </div>
+-      </PopoverContent>
++      {isOpen && (
++        <PopoverContent>
++          <div className="grid gap-2">
++            <Label htmlFor="score">Score</Label>
++            <Rating
++              rating={Number(value) || 0}
++              onRatingChange={(nextRating) => handleSubmit(nextRating.toFixed(1))}
++            />
++          </div>
++        </PopoverContent>
++      )}
+     </Popover>
+   );
+ }
+diff --git a/apps/web/src/components/cells/popover-release-date-cell.tsx b/apps/web/src/components/cells/popover-release-date-cell.tsx
+index 125f745f6400714f550ea9f3964a5c154411f023..b294bcaf9961c2dcee80496b631771da9019a0b9 100644
+--- a/apps/web/src/components/cells/popover-release-date-cell.tsx
++++ b/apps/web/src/components/cells/popover-release-date-cell.tsx
+@@ -264,23 +264,25 @@ export function PopoverReleaseDateCell({
+   return (
+     <Popover open={isOpen} onOpenChange={setIsOpen}>
+       <PopoverTrigger render={trigger ?? defaultTrigger} />
+-      <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
+-        {orderId && (
+-          <ReleaseSelect
+-            orderId={orderId}
+-            value={value}
+-            dateFormat={dateFormat}
+-            onSelect={handleReleaseSelect}
++      {isOpen && (
++        <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
++          {orderId && (
++            <ReleaseSelect
++              orderId={orderId}
++              value={value}
++              dateFormat={dateFormat}
++              onSelect={handleReleaseSelect}
++            />
++          )}
++          {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
++          <Calendar
++            selected={value?.precision === "day" ? dateValue : undefined}
++            onSelect={handleSelect}
++            defaultMonth={dateValue ?? new Date()}
++            autoFocus={!orderId}
+           />
+-        )}
+-        {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
+-        <Calendar
+-          selected={value?.precision === "day" ? dateValue : undefined}
+-          onSelect={handleSelect}
+-          defaultMonth={dateValue ?? new Date()}
+-          autoFocus={!orderId}
+-        />
+-      </PopoverContent>
++        </PopoverContent>
++      )}
+     </Popover>
+   );
+ }

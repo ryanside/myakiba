@@ -1,0 +1,10 @@
+{
+  "fix": "567e36d6d87de89a1386a51fa9fc976c41dd5c04",
+  "date": "2026-11-06",
+  "broke": "The outline around a selected List folder had rounder corners than the folder inside it, so the gap between them was uneven, and the photos' corners did not follow the papers they lie on.",
+  "mistake": "A rounded box nested in another gets a corner radius picked on its own instead of the outer radius less the gap.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

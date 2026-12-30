@@ -1,0 +1,13 @@
+{
+  "fix": "9a853b048d0dad7e8d756754c41f204c3f39c2b2",
+  "date": "2026-11-06",
+  "broke": "In the Edit Order and edit Collection Item sheets, Cancel stretched to half the footer, as wide as Update, instead of fitting its text.",
+  "mistake": "While merging two nested controls into one, layout classes that had no effect on the outer one were carried over and started to apply.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/orders/order-submit.test.tsx"]
+  }
+}

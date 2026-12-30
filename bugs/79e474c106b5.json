@@ -1,0 +1,13 @@
+{
+  "fix": "79e474c106b5a5cf34ada80d1de6255e7dadc675",
+  "date": "2026-11-06",
+  "broke": "When clearing a search failed, the keyboard focus was lost.",
+  "mistake": "Clean-up runs only on the path that succeeds.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/toolbar-search-reset.test.tsx"]
+  }
+}

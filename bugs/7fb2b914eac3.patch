@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/data/resources/add.ts b/apps/web/src/data/resources/add.ts
+index 69dbebde544089d10e935495199539f7b35abfc5..91449c43c922ea221ffb5e8ab350802793b11f6c 100644
+--- a/apps/web/src/data/resources/add.ts
++++ b/apps/web/src/data/resources/add.ts
+@@ -182,7 +182,7 @@ export function usePickIntake({
+     onSaved: toDraft.send,
+     save: async (pick) => {
+       const saved = await savePick.run(pick);
+-      return saved.mapError((failed) => pickFailureOf(failed.cause));
++      return saved.mapError(() => ({ kind: "unsaved" }));
+     },
+   };
+   const addToDraft = useEffectEvent(onSaved);

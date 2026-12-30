@@ -1,0 +1,13 @@
+{
+  "fix": "c16cca6c5fa85e4a6720ada953959daa47ffc330",
+  "date": "2026-11-06",
+  "broke": "A snapshot of the working tree committed the old text of a file that was edited in the same second Git last wrote its index, so the replay tested stale code.",
+  "mistake": "Copying a cache file without its timestamp makes the reader trust entries it would otherwise have rechecked.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/worktree-snapshot.test.ts"]
+  }
+}

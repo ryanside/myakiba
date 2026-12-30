@@ -1,0 +1,43 @@
+diff --git a/packages/utils/src/currency.ts b/packages/utils/src/currency.ts
+index 966759c0e93741e049dbd06e5a42a6ca9ade3552..34ac9984d0ae4a4ac1bc70a69278a86bce2ba68c 100644
+--- a/packages/utils/src/currency.ts
++++ b/packages/utils/src/currency.ts
+@@ -1,5 +1,5 @@
+ import { Result } from "better-result";
+-import { MoneyInputInvalid } from "./errors/money-input-invalid";
++import type { MoneyInputInvalid } from "./errors/money-input-invalid";
+ 
+ const DECIMALS_STORED_IN_EVERY_CURRENCY = 2;
+ const MINOR_UNITS_PER_MAJOR_UNIT = 10 ** DECIMALS_STORED_IN_EVERY_CURRENCY;
+@@ -33,21 +33,16 @@ export function currencyFractionDigits(currency: string): number {
+ }
+ 
+ export function parseMoneyInputToMinorUnits(input: string): Result<number, MoneyInputInvalid> {
+-  const text = input.trim();
+-  if (text === "") return Result.ok(0);
+-  if (text.startsWith("-")) return Result.err(new MoneyInputInvalid(input, "negative"));
+-  if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(text)) {
+-    return Result.err(new MoneyInputInvalid(input, "format"));
+-  }
+-  const [whole = "", fraction = ""] = text.split(".");
+-  if (fraction.length > DECIMALS_STORED_IN_EVERY_CURRENCY)
+-    return Result.err(new MoneyInputInvalid(input, "precision"));
+-  const minorUnits = Number(
+-    `${whole.replaceAll(",", "")}${fraction.padEnd(DECIMALS_STORED_IN_EVERY_CURRENCY, "0")}`,
+-  );
+-  return Number.isSafeInteger(minorUnits)
+-    ? Result.ok(minorUnits)
+-    : Result.err(new MoneyInputInvalid(input, "unsafe_integer"));
++  const normalized = input.trim().replaceAll(/[^\d.-]/g, "");
++  const isNegative = normalized.startsWith("-");
++  const [rawWhole = "", rawFraction = ""] = normalized.split(".", 2);
++  const whole = rawWhole.replaceAll(/\D/g, "");
++  const fraction = rawFraction
++    .replaceAll(/\D/g, "")
++    .padEnd(DECIMALS_STORED_IN_EVERY_CURRENCY, "0")
++    .slice(0, DECIMALS_STORED_IN_EVERY_CURRENCY);
++  const minorUnits = Number(`${whole}${fraction}`);
++  return Result.ok(isNegative ? -minorUnits : minorUnits);
+ }
+ 
+ export function minorUnitsToMajorString(valueMinorUnits: number): string {

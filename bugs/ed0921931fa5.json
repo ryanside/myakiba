@@ -1,0 +1,13 @@
+{
+  "fix": "ed0921931fa55e96b6cec812bfc4cbe71c71034e",
+  "date": "2026-10-25",
+  "broke": "With reduced motion on, the loading chart was an empty box with no skeleton in it.",
+  "mistake": "The reduced-motion branch leaves out the animated element altogether, although that element also makes the content visible.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/reduced-motion.test.tsx"]
+  }
+}

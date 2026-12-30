@@ -1,0 +1,36 @@
+diff --git a/apps/web/src/components/add/add-table.tsx b/apps/web/src/components/add/add-table.tsx
+index 16d040b9192569fb0da28a764c39cd6960a8974f..8473525498040f3f8fd9bebcdfaad7e5e9cd2c4e 100644
+--- a/apps/web/src/components/add/add-table.tsx
++++ b/apps/web/src/components/add/add-table.tsx
+@@ -402,7 +402,7 @@ const COLUMNS: ColumnDef<AddRow>[] = [
+     header: ({ column }) => <DataGridColumnHeader column={column} />,
+     cell: itemCell(ItemName),
+     sortingFn: "text",
+-    size: 416,
++    size: 480,
+     minSize: 200,
+     meta: {
+       headerTitle: "Item",
+@@ -497,7 +497,7 @@ function withRowRemoval(state: AddTableStateBeforeRows, table: Table<AddRow>): A
+     ...state,
+     removeRow: (itemId) => {
+       const removable = table
+-        .getRowModel()
++        .getCoreRowModel()
+         .rows.filter(({ original }) => original.kind === "item" || original.kind === "missing");
+       const index = removable.findIndex(({ id }) => id === itemId);
+       state.c.handleRemove(itemId, (removable[index + 1] ?? removable[index - 1])?.id);
+@@ -515,13 +515,6 @@ export function AddItems({ controller: c }: { readonly controller: AddController
+   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
+ 
+   useColumnsFade(frame, fieldsHidden);
+-  const [columnsFor, setColumnsFor] = useState(fieldsHidden);
+-  if (columnsFor !== fieldsHidden) {
+-    setColumnsFor(fieldsHidden);
+-    setColumnSizing({});
+-    if (fieldsHidden)
+-      setSorting((current) => current.filter(({ id }) => !(id in HIDDEN_WITHOUT_FIELDS)));
+-  }
+   const data = tableRows(c);
+ 
+   const table = useReactTable<AddRow>({

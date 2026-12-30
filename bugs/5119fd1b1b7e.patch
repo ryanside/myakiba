@@ -1,0 +1,161 @@
+diff --git a/apps/web/src/components/collection/collection-data-grid.tsx b/apps/web/src/components/collection/collection-data-grid.tsx
+index 93f23f20ab7d7b415ccaa1efb97709ba8b37732e..56d168c6b3d29c7e3754557ee73a59f655c28e2b 100644
+--- a/apps/web/src/components/collection/collection-data-grid.tsx
++++ b/apps/web/src/components/collection/collection-data-grid.tsx
+@@ -173,7 +173,7 @@ export const CollectionDataGrid = () => {
+     () =>
+       createCollectionColumns({
+         onEditCollectionItem: handleEditCollectionItem,
+-        onDeleteCollectionItems: deleteCollectionItems,
++        onDeleteCollectionItems: handleDeleteCollectionItems,
+         onAddCollectionItemsToOrder: handleAddCollectionItemsToOrder,
+         onAddCollectionItemsToNewOrder: handleAddCollectionItemsToNewOrder,
+         currency,
+@@ -185,7 +185,7 @@ export const CollectionDataGrid = () => {
+       locale,
+       dateFormat,
+       handleEditCollectionItem,
+-      deleteCollectionItems,
++      handleDeleteCollectionItems,
+       handleAddCollectionItemsToOrder,
+       handleAddCollectionItemsToNewOrder,
+     ],
+@@ -312,7 +312,7 @@ export const CollectionDataGrid = () => {
+                       rowSelection={collectionSelection}
+                       onToggleSelection={toggleSelection}
+                       onEditCollectionItem={handleEditCollectionItem}
+-                      onDeleteCollectionItems={deleteCollectionItems}
++                      onDeleteCollectionItems={handleDeleteCollectionItems}
+                       onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
+                       onAddCollectionItemsToNewOrder={handleAddCollectionItemsToNewOrder}
+                       currency={currency}
+@@ -329,7 +329,7 @@ export const CollectionDataGrid = () => {
+                     rowSelection={collectionSelection}
+                     onToggleSelection={toggleSelection}
+                     onEditCollectionItem={handleEditCollectionItem}
+-                    onDeleteCollectionItems={deleteCollectionItems}
++                    onDeleteCollectionItems={handleDeleteCollectionItems}
+                     onAddCollectionItemsToOrder={handleAddCollectionItemsToOrder}
+                     onAddCollectionItemsToNewOrder={handleAddCollectionItemsToNewOrder}
+                     currency={currency}
+diff --git a/apps/web/src/components/orders/orders-data-grid.tsx b/apps/web/src/components/orders/orders-data-grid.tsx
+index 95cdc2e0cdc9c731584bbeb5e87d6414a301ae24..4e3470af5c8cc6475f0bd84d11f3ec1f0e00c516 100644
+--- a/apps/web/src/components/orders/orders-data-grid.tsx
++++ b/apps/web/src/components/orders/orders-data-grid.tsx
+@@ -157,9 +157,8 @@ export default function OrdersDataGrid() {
+     selectedOrderIdByCollectionId,
+     setSelectedOrderIdByCollectionId,
+     selectedItems,
+-    deleteItem,
+     deleteItems,
+-  } = useOrderItemSelection({ handleDeleteItem, handleDeleteItems });
++  } = useOrderItemSelection({ handleDeleteItems });
+   useDeselectGone(selectedOrderIds, everyOrderId, deselectOrders);
+   const filteredOutOrderCount = useFilteredOutCount(
+     selectedOrderIds,
+@@ -213,19 +212,19 @@ export default function OrdersDataGrid() {
+       createOrdersColumns({
+         onEditOrder: handleEditOrder,
+         onSetPaid: handleSetOrderPaid,
+-        onDeleteOrders: deleteOrders,
++        onDeleteOrders: handleDeleteOrders,
+         onEditItem: handleEditItem,
+-        onDeleteItem: deleteItem,
++        onDeleteItem: handleDeleteItem,
+         currency,
+         locale,
+         dateFormat,
+       }),
+     [
+       handleEditItem,
+-      deleteItem,
++      handleDeleteItem,
+       handleEditOrder,
+       handleSetOrderPaid,
+-      deleteOrders,
++      handleDeleteOrders,
+       currency,
+       locale,
+       dateFormat,
+@@ -376,7 +375,7 @@ export default function OrdersDataGrid() {
+                           rowSelection={orderSelection}
+                           onToggleSelection={toggleOrder}
+                           onEditOrder={handleEditOrder}
+-                          onDeleteOrders={deleteOrders}
++                          onDeleteOrders={handleDeleteOrders}
+                           currency={currency}
+                           dateFormat={dateFormat}
+                           isLoading={isPending}
+@@ -391,7 +390,7 @@ export default function OrdersDataGrid() {
+                         rowSelection={orderSelection}
+                         onToggleSelection={toggleOrder}
+                         onEditOrder={handleEditOrder}
+-                        onDeleteOrders={deleteOrders}
++                        onDeleteOrders={handleDeleteOrders}
+                         currency={currency}
+                         dateFormat={dateFormat}
+                         locale={locale}
+diff --git a/apps/web/src/hooks/use-selection.ts b/apps/web/src/hooks/use-selection.ts
+index 7d8069492b6a7fc75e614574ea9258e7db529768..11ee3c2b3e146f6082dd755dd2b3e0dcd590520d 100644
+--- a/apps/web/src/hooks/use-selection.ts
++++ b/apps/web/src/hooks/use-selection.ts
+@@ -67,9 +67,8 @@ export function withoutOrderItems(
+ }
+ 
+ export function useOrderItemSelection({
+-  handleDeleteItem,
+   handleDeleteItems,
+-}: Pick<ReturnType<typeof useOrdersMutations>, "handleDeleteItem" | "handleDeleteItems">) {
++}: Pick<ReturnType<typeof useOrdersMutations>, "handleDeleteItems">) {
+   const [selection, setSelection] = useState(new Map<string, string>());
+   const deleteItems = useCallback(
+     async (collectionIds: ReadonlySet<string>): Saving => {
+@@ -81,16 +80,6 @@ export function useOrderItemSelection({
+     },
+     [handleDeleteItems],
+   );
+-  const deleteItem = useCallback(
+-    async (orderId: string, itemId: string): Saving => {
+-      const deleted = await handleDeleteItem(orderId, itemId);
+-      if (deleted.isOk()) {
+-        setSelection((current) => withoutOrderItems(current, (id) => id === itemId));
+-      }
+-      return deleted;
+-    },
+-    [handleDeleteItem],
+-  );
+   const selectedItems = useMemo(
+     () => ({ collectionIds: new Set(selection.keys()), orderIds: new Set(selection.values()) }),
+     [selection],
+@@ -99,7 +88,6 @@ export function useOrderItemSelection({
+     selectedOrderIdByCollectionId: selection,
+     setSelectedOrderIdByCollectionId: setSelection,
+     selectedItems,
+-    deleteItem,
+     deleteItems,
+   } as const;
+ }
+diff --git a/apps/web/src/routes/(app)/orders_.$id.tsx b/apps/web/src/routes/(app)/orders_.$id.tsx
+index a6f1d0eb2c385218d215dec96edfb7b801e9c0d0..1180eb5690ec8179a4ab8e57dc147e94068c5850 100644
+--- a/apps/web/src/routes/(app)/orders_.$id.tsx
++++ b/apps/web/src/routes/(app)/orders_.$id.tsx
+@@ -68,9 +68,8 @@ function RouteComponent(): ReactNode {
+     selectedOrderIdByCollectionId,
+     setSelectedOrderIdByCollectionId,
+     selectedItems,
+-    deleteItem,
+     deleteItems,
+-  } = useOrderItemSelection({ handleDeleteItem, handleDeleteItems });
++  } = useOrderItemSelection({ handleDeleteItems });
+ 
+   const pendingContextValue = useMemo(
+     () => ({ isOrderPending, isCollectionItemPending }),
+@@ -167,7 +166,7 @@ function RouteComponent(): ReactNode {
+             setSelectedOrderIdByCollectionId={setSelectedOrderIdByCollectionId}
+             onEditItem={handleEditItem}
+             onArrangeItems={handleArrangeItems}
+-            onDeleteItem={deleteItem}
++            onDeleteItem={handleDeleteItem}
+           />
+         </div>
+       </OrderPendingContext>

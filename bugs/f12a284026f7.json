@@ -1,0 +1,13 @@
+{
+  "fix": "f12a284026f76aebeba82fcd8719ec4b87e48303",
+  "date": "2026-11-17",
+  "broke": "An item that joined an Order while that Order was being deleted or merged could be left Ordered or Shipped outside any Order.",
+  "mistake": "A transaction reads child rows and then deletes their parent without locking the parent first, so a child added in between slips past the cascade.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/orders/loose-items.test.ts"]
+  }
+}

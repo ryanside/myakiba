@@ -1,0 +1,10 @@
+{
+  "fix": "95a4aa80634cae1d77117e1a8f9ff141b29bc3de",
+  "date": "2026-08-14",
+  "broke": "Every sign-in session was also written to Postgres, though sessions were meant to live only in Redis.",
+  "mistake": "A setting turns on a second store for data that is meant to have one, so copies are kept where nobody expects them.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

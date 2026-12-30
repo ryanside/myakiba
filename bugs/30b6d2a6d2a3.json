@@ -1,0 +1,13 @@
+{
+  "fix": "30b6d2a6d2a31209a9fc88079c3ee7166d0da9d3",
+  "date": "2026-10-17",
+  "broke": "A commit could change the version of the type-aware linter, or its binaries in the lockfile, without the approval the lint check asks for.",
+  "mistake": "A guard lists the packages it watches by name, and a package that affects the result is missing from the list.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["tools/oxlint/lint-budget.test.ts"]
+  }
+}

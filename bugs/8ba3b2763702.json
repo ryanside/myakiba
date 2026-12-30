@@ -1,0 +1,13 @@
+{
+  "fix": "8ba3b2763702af0566bb133987fb4f1c7e4ff759",
+  "date": "2026-11-06",
+  "broke": "Replaying the working tree failed on a machine with no Git name and email set, such as a fresh CI checkout.",
+  "mistake": "A script relied on a setting from the developer's own machine configuration that a clean machine does not have.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/worktree-snapshot.test.ts"]
+  }
+}

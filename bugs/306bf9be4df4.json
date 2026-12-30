@@ -1,0 +1,10 @@
+{
+  "fix": "306bf9be4df47c07994690a75bc88ad167f5c432",
+  "date": "2026-03-19",
+  "broke": "Removing a row from a list of form rows handed what was typed or open in it to the next row.",
+  "mistake": "Rows of an editable list are keyed by their position instead of their identity.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

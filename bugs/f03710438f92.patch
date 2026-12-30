@@ -1,0 +1,25 @@
+diff --git a/apps/web/src/components/add/add-controller.ts b/apps/web/src/components/add/add-controller.ts
+index 26e8e9ab148eb9a6ba2943961f2f6d4a1652a46b..6001924382b416609f6f65bad4045eda1e2818d2 100644
+--- a/apps/web/src/components/add/add-controller.ts
++++ b/apps/web/src/components/add/add-controller.ts
+@@ -316,6 +316,7 @@ export function useAddController(search: AddSearchParams) {
+     selectedRows,
+     commitRows,
+     countedRows,
++    savingPicks,
+     rowCount,
+     selectedCount,
+     releaseOf,
+diff --git a/apps/web/src/components/add/add-page.tsx b/apps/web/src/components/add/add-page.tsx
+index 4fd0740b99dc91c32d1f5521e5dafb3db57b7584..81819d68591f939ff4b5141b1ec81f39fbe7028a 100644
+--- a/apps/web/src/components/add/add-page.tsx
++++ b/apps/web/src/components/add/add-page.tsx
+@@ -28,7 +28,7 @@ function AccountAddPage({ search }: { readonly search: AddSearchParams }) {
+       <LiveRegions controller={c} />
+       <PageHeader
+         title={search.from === "mfc" ? "Review your picks" : "Add items"}
+-        meta={formatCount(c.rowCount, "Item", "Items")}
++        meta={formatCount(c.rows.length + c.savingPicks, "Item", "Items")}
+       />
+       <div inert={c.sending} className="flex flex-col gap-2 empty:hidden">
+         <Notices controller={c} />

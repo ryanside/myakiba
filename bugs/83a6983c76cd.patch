@@ -1,0 +1,53 @@
+diff --git a/apps/web/src/components/fill/fill-menu.tsx b/apps/web/src/components/fill/fill-menu.tsx
+index 2621744c2e32bfbf100d53791fcfcd631cdd7788..122f2d67a7ff26ccbbf54f72589a8c8f011f1b97 100644
+--- a/apps/web/src/components/fill/fill-menu.tsx
++++ b/apps/web/src/components/fill/fill-menu.tsx
+@@ -14,7 +14,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
+ import { Rating } from "@/components/ui/rating";
+ import { neverShowsSuccess, StatusButton, useButtonStatus } from "@/components/ui/status-button";
+ import type { ButtonStatus } from "@/components/ui/status-button";
+-import { SuggestionsHost } from "@/components/ui/suggest-input";
+ import { Textarea } from "@/components/ui/textarea";
+ import { ShopInput } from "@/components/vocabulary-fields";
+ import type { Saving } from "@/data/client";
+@@ -284,7 +283,6 @@ export function FillMenu<Field extends FillFieldId>({
+   readonly trigger: ReactElement;
+ }) {
+   const [open, setOpen] = useState(false);
+-  const [popup, setPopup] = useState<HTMLDivElement | null>(null);
+   const { status, run } = useButtonStatus();
+   const [chosen, setChosen] = useState<{ readonly group: string; readonly field: Field } | null>(
+     null,
+@@ -300,7 +298,6 @@ export function FillMenu<Field extends FillFieldId>({
+     <Popover open={open} onOpenChange={change}>
+       <PopoverTrigger render={trigger} />
+       <PopoverContent
+-        ref={setPopup}
+         aria-label="Fill all"
+         className="max-h-(--available-height) w-76 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain"
+         align="end"
+@@ -322,16 +319,14 @@ export function FillMenu<Field extends FillFieldId>({
+               <PreviousIcon data-icon="inline-start" aria-hidden="true" />
+               All fields
+             </Button>
+-            <SuggestionsHost value={popup}>
+-              <FillForm
+-                group={group}
+-                field={chosen.field}
+-                currency={currency}
+-                status={status}
+-                run={run}
+-                onDone={() => change(false)}
+-              />
+-            </SuggestionsHost>
++            <FillForm
++              group={group}
++              field={chosen.field}
++              currency={currency}
++              status={status}
++              run={run}
++              onDone={() => change(false)}
++            />
+           </div>
+         ) : (
+           <div data-fill-list="" className="grid gap-0.5">

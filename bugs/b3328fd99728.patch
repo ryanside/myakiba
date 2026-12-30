@@ -1,0 +1,28 @@
+diff --git a/apps/web/src/components/data-table/data-table.tsx b/apps/web/src/components/data-table/data-table.tsx
+index 5e61730878a83684f75fb4368daac30006839855..f859f08420fe74231c00fa981ba6c9b4a04d63ce 100644
+--- a/apps/web/src/components/data-table/data-table.tsx
++++ b/apps/web/src/components/data-table/data-table.tsx
+@@ -58,13 +58,7 @@ export function DataTable<TData extends RowData>({
+       aria-busy={isLoading}
+       className={cn("transition-opacity duration-150", isLoading && "opacity-60", className)}
+     >
+-      <table
+-        className={cn(
+-          "w-full border-collapse text-xs",
+-          variant === "sized" && "table-fixed",
+-          tableClassName,
+-        )}
+-      >
++      <table className={cn("w-full border-collapse text-xs", tableClassName)}>
+         <TableHeader table={table} variant={variant} />
+         <TableBody
+           table={table}
+@@ -103,7 +97,7 @@ function TableHeader<TData extends RowData>({
+               style={
+                 variant === "sized"
+                   ? ({
+-                      "--column-share": `${(header.getSize() / table.getTotalSize()) * 100}%`,
++                      "--column-share": `${header.getSize()}px`,
+                     } as CSSProperties)
+                   : undefined
+               }

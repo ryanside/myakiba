@@ -1,0 +1,12 @@
+diff --git a/apps/web/src/components/media-tile.tsx b/apps/web/src/components/media-tile.tsx
+index 6a1575c4413b3e603156539b079bb4baf40c05e6..577de30c033e81906bafbdbafa78fa1b098d66c0 100644
+--- a/apps/web/src/components/media-tile.tsx
++++ b/apps/web/src/components/media-tile.tsx
+@@ -312,7 +312,6 @@ export function MediaGalleryTile({
+         className={cn(
+           "group/item relative min-w-0 overflow-hidden rounded-lg [--radius-outer:var(--radius-lg)]",
+           selected && "ring-2 ring-primary ring-offset-1 ring-offset-background",
+-          TILE_FOCUS_CLASS_NAME,
+           className,
+         )}
+         {...props}

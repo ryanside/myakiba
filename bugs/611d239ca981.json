@@ -1,0 +1,10 @@
+{
+  "fix": "611d239ca981e0841acd79e027ab3e1249d9190b",
+  "date": "2026-11-06",
+  "broke": "An item's edit sheet closed and lost what was typed when a save of a row in the same table started or finished.",
+  "mistake": "Table column definitions are rebuilt when pending state changes, and each cell renderer is a component type, so every cell is mounted again and loses its local state.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

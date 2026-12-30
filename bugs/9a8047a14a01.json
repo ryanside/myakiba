@@ -1,0 +1,13 @@
+{
+  "fix": "9a8047a14a017f29140ab0d576d327d8247bc238",
+  "date": "2026-10-21",
+  "broke": "Hovering the order chart during its intro restarted the bars' growth, and the first click after moving to another bar was lost.",
+  "mistake": "An animation's per-frame state lives in a parent component, so every frame rerenders and remounts children that do not use it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/dashboard/orders-bar-chart.test.tsx"]
+  }
+}

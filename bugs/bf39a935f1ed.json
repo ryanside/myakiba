@@ -1,0 +1,13 @@
+{
+  "fix": "bf39a935f1edcd768a3c181854fc45ffb6bb75a7",
+  "date": "2026-11-22",
+  "broke": "Merging Orders whose Notes together passed the notes limit failed on the server, with nothing in the form saying why.",
+  "mistake": "A prefilled value built by combining several records can exceed the write limit, and the form neither checks nor explains it before submitting.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/orders/order-submit.test.tsx"]
+  }
+}

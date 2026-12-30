@@ -1,0 +1,24 @@
+diff --git a/apps/web/src/components/orders/order-detail-items.tsx b/apps/web/src/components/orders/order-detail-items.tsx
+index 666e9c28e5e354fedbe086522aa3e251a5033271..da72820cbbe8cd639eb84e811ad02795a91e6d00 100644
+--- a/apps/web/src/components/orders/order-detail-items.tsx
++++ b/apps/web/src/components/orders/order-detail-items.tsx
+@@ -111,6 +111,19 @@ export function OrderDetailItems({
+   const read = useOrderItemRowRead(orderId);
+   const withWaitingEdits = useWaitingItemEdits();
+ 
++  if (order?.itemCount === 0) {
++    return (
++      <section className="flex flex-col gap-3">
++        <h2 className="text-base font-medium text-foreground">
++          Items (<span className="animate-data-in">{order.itemCount}</span>)
++        </h2>
++        <div className="flex h-64 items-center justify-center">
++          <p className="text-sm text-muted-foreground">No items in this order yet</p>
++        </div>
++      </section>
++    );
++  }
++
+   return (
+     <section className="flex flex-col gap-3" aria-busy={order === undefined}>
+       <OrderItemsHeader

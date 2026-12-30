@@ -1,0 +1,13 @@
+{
+  "fix": "fb2931ee5dd0eff96330aeb0e6364db22baac128",
+  "date": "2026-11-05",
+  "broke": "Tab moved the focus into the closed sidebar, onto links nobody could see.",
+  "mistake": "Content that is only moved off screen stays reachable by keyboard and screen reader.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/ui/sidebar.test.tsx"]
+  }
+}

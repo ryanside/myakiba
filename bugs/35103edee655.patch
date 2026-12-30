@@ -1,0 +1,64 @@
+diff --git a/apps/server/src/lib/list-members.ts b/apps/server/src/lib/list-members.ts
+index f254d0f7be3cbf2025c94378943abe33e05c30ad..a52e49073a5338e1bb137ff25294db1761b4cf07 100644
+--- a/apps/server/src/lib/list-members.ts
++++ b/apps/server/src/lib/list-members.ts
+@@ -67,36 +67,6 @@ async function lockOwnedLists(tx: Tx, userId: string, listIds: readonly string[]
+   return owned.length === listIds.length;
+ }
+ 
+-async function lockOwnedTargets(
+-  tx: Tx,
+-  userId: string,
+-  { itemIds, collectionIds, orderIds }: ReturnType<typeof splitTargets>,
+-) {
+-  const itemRows = await tx
+-    .select({ id: item.id })
+-    .from(item)
+-    .where(and(eq(item.ownerId, userId), inArray(item.id, itemIds)))
+-    .orderBy(asc(item.id))
+-    .for(STAYS_UNDELETED);
+-  const orderRows = await tx
+-    .select({ id: order.id })
+-    .from(order)
+-    .where(and(eq(order.userId, userId), inArray(order.id, orderIds)))
+-    .orderBy(asc(order.id))
+-    .for(STAYS_UNDELETED);
+-  const collectionRows = await tx
+-    .select({ id: collection.id })
+-    .from(collection)
+-    .where(and(eq(collection.userId, userId), inArray(collection.id, collectionIds)))
+-    .orderBy(asc(collection.id))
+-    .for(STAYS_UNDELETED);
+-  return (
+-    itemRows.length === itemIds.length &&
+-    orderRows.length === orderIds.length &&
+-    collectionRows.length === collectionIds.length
+-  );
+-}
+-
+ export type LockedTargets = {
+   readonly userId: string;
+   readonly listIds: readonly string[];
+@@ -111,7 +81,7 @@ export async function lockListsAndTargets(
+ ): Promise<Result<LockedTargets, ListOrSelectionNotFound>> {
+   const locked =
+     (await lockOwnedLists(tx, userId, listIds)) &&
+-    (targets.length === 0 || (await lockOwnedTargets(tx, userId, splitTargets(targets))));
++    (targets.length === 0 || (await canTarget(tx, userId, splitTargets(targets))));
+   return locked
+     ? Result.ok({ userId, listIds, targets })
+     : Result.err(new ListOrSelectionNotFound());
+@@ -119,12 +89,7 @@ export async function lockListsAndTargets(
+ 
+ /** One connection runs what it is sent in order, also the statements of one `Promise.all`. */
+ export function lockListMembers(tx: Tx, members: SQL | undefined) {
+-  return tx
+-    .select(listMemberColumns)
+-    .from(listMember)
+-    .where(members)
+-    .orderBy(asc(listMember.id))
+-    .for("update");
++  return tx.select(listMemberColumns).from(listMember).where(members).for("update");
+ }
+ 
+ export async function addListMembers(

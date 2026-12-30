@@ -1,0 +1,13 @@
+{
+  "fix": "a7cbcf5759db38f55a616dae7c9364dfc3e3a5e3",
+  "date": "2026-11-06",
+  "broke": "The replay script reported PASS for a test file at head even when the regression tests a replay pins to an older revision had been deleted or renamed there, so a lost guard went unnoticed.",
+  "mistake": "A check accepted that everything which ran had passed, without checking that the specific things it was meant to cover had run at all.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/replay.test.ts"]
+  }
+}

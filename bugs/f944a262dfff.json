@@ -1,0 +1,10 @@
+{
+  "fix": "f944a262dfff93e7abe34fa2050d3ba2e1b8f132",
+  "date": "2026-07-06",
+  "broke": "The server generated the Better Auth API docs at startup whenever NODE_ENV was not production, so a deploy that did not ask for the docs could hang on boot with no output.",
+  "mistake": "An optional, slow startup step was switched on by default from an environment guess instead of only when it was explicitly asked for.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

@@ -1,0 +1,12 @@
+{
+  "fix": "02ecbcc25271b5d4d047f937a892dda81a55cabb",
+  "date": "2026-10-22",
+  "broke": "A developer could give a command a before step that writes to the database. It compiled, ran on the pool outside the transaction, and its writes stayed when the command failed.",
+  "mistake": "An overload that does not support an option still accepts a config holding it, so the option's type rules are skipped while it runs anyway.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "types"
+  }
+}

@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/breakdown-chart.tsx b/apps/web/src/components/breakdown-chart.tsx
+index d7332c9c9fd17c053101016de1b3362d7c2a0f8e..42bca9ef927a2b51f1eeafa332942e3da08d8926 100644
+--- a/apps/web/src/components/breakdown-chart.tsx
++++ b/apps/web/src/components/breakdown-chart.tsx
+@@ -157,7 +157,7 @@ export function BreakdownChart<TData extends BreakdownChartData>({
+                     <p className="text-xs font-medium">{item.label}</p>
+                     <p className="flex items-baseline gap-3 text-xs">
+                       <span className="tabular-nums">{item.detail}</span>
+-                      <span className="text-background/70 tabular-nums">
++                      <span className="text-muted-foreground tabular-nums">
+                         {item.percentage.toFixed(1)}%
+                       </span>
+                     </p>

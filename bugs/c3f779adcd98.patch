@@ -1,0 +1,63 @@
+diff --git a/apps/web/src/components/media-tile.tsx b/apps/web/src/components/media-tile.tsx
+index 6a1575c4413b3e603156539b079bb4baf40c05e6..5f86509f3681fa32e492c9c0604bc7f01a280070 100644
+--- a/apps/web/src/components/media-tile.tsx
++++ b/apps/web/src/components/media-tile.tsx
+@@ -103,7 +103,7 @@ export function MediaCard({
+       <DropIndicator placement={dropIndicator} geometry={CARD_DROP.beside} />
+       <div
+         className={cn(
+-          "group/item relative min-w-0 flex h-full flex-col rounded-2xl [--radius-outer:var(--radius-2xl)]",
++          "group/item relative min-w-0 flex h-full flex-col rounded-2xl",
+           selected && "ring-2 ring-primary ring-offset-4 ring-offset-background",
+           TILE_FOCUS_CLASS_NAME,
+           className,
+@@ -310,7 +310,7 @@ export function MediaGalleryTile({
+       <DropIndicator placement={dropIndicator} geometry={GALLERY_DROP.beside} />
+       <div
+         className={cn(
+-          "group/item relative min-w-0 overflow-hidden rounded-lg [--radius-outer:var(--radius-lg)]",
++          "group/item relative min-w-0 overflow-hidden rounded-lg",
+           selected && "ring-2 ring-primary ring-offset-1 ring-offset-background",
+           TILE_FOCUS_CLASS_NAME,
+           className,
+diff --git a/apps/web/src/components/orders/orders-gallery-grid.tsx b/apps/web/src/components/orders/orders-gallery-grid.tsx
+index 0eecca41a738b02c7e03bae25b42a550c8c24b01..8e1986ac7233d36c184417c3a8dc14057d8cb674 100644
+--- a/apps/web/src/components/orders/orders-gallery-grid.tsx
++++ b/apps/web/src/components/orders/orders-gallery-grid.tsx
+@@ -139,7 +139,7 @@ function OrderGalleryTile({
+       />
+ 
+       {imageCount > 4 ? (
+-        <div className="absolute right-(--inset) bottom-(--inset) z-20 rounded-inner [--inset:--spacing(1.5)] bg-black/50 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
++        <div className="absolute right-1.5 bottom-1.5 z-20 rounded-sm bg-black/50 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+           +{imageCount - 4}
+         </div>
+       ) : null}
+diff --git a/apps/web/src/components/ui/item-controls.tsx b/apps/web/src/components/ui/item-controls.tsx
+index 209cb13086adbc4f5af3b330c201a095e4e4b65c..c74bc310ff4a283cccb42f2a21ae2a779d0c91fc 100644
+--- a/apps/web/src/components/ui/item-controls.tsx
++++ b/apps/web/src/components/ui/item-controls.tsx
+@@ -11,7 +11,7 @@ type ItemControlsSize = "xs" | "sm" | "md" | "lg";
+ const ItemControlsContext = createContext<ItemControlsMaterial | null>(null);
+ 
+ const FLOATING_CLASS_NAME =
+-  "absolute top-(--inset) right-(--inset) [--controls-radius:max(calc(4px+var(--controls-pad)),calc(var(--radius-outer)-var(--inset)))] bg-black/60 shadow-[0_0_0_1px_oklch(1_0_0/0.16),0_1px_2px_oklch(0_0_0/0.2),0_8px_24px_oklch(0_0_0/0.16)]";
++  "absolute top-(--inset) right-(--inset) [--controls-radius:12px] bg-black/60 shadow-[0_0_0_1px_oklch(1_0_0/0.16),0_1px_2px_oklch(0_0_0/0.2),0_8px_24px_oklch(0_0_0/0.16)]";
+ 
+ const CARD_PLACEMENT_CLASS_NAME = cn(FLOATING_CLASS_NAME, "[--inset:--spacing(3)]");
+ 
+@@ -56,11 +56,11 @@ function ItemControls({
+           "z-20 flex shrink-0 items-center gap-px rounded-(--controls-radius) p-(--controls-pad) [--controls-pad:2px]",
+           variant === "media" && cn(FLOATING_CLASS_NAME, "[--inset:--spacing(2)]"),
+           size === "md" &&
+-            "[--inset:--spacing(1.5)] [&_[data-slot=item-control]]:size-7 [&_[data-slot=item-selection]]:size-7 [&_svg]:size-3.5",
++            "[--controls-radius:11px] [--inset:--spacing(1.5)] [&_[data-slot=item-control]]:size-7 [&_[data-slot=item-selection]]:size-7 [&_svg]:size-3.5",
+           size === "sm" &&
+-            "[--controls-pad:1px] [--inset:--spacing(1)] [&_[data-slot=item-control]]:size-6 [&_[data-slot=item-selection]]:size-6 [&_svg]:size-3.5",
++            "[--controls-radius:9px] [--controls-pad:1px] [--inset:--spacing(1)] [&_[data-slot=item-control]]:size-6 [&_[data-slot=item-selection]]:size-6 [&_svg]:size-3.5",
+           size === "xs" &&
+-            "[--controls-pad:1px] [--inset:--spacing(1)] [&_[data-slot=item-control]]:size-5 [&_[data-slot=item-selection]]:size-5 [&_svg]:size-3",
++            "[--controls-radius:8px] [--controls-pad:1px] [--inset:--spacing(1)] [&_[data-slot=item-control]]:size-5 [&_[data-slot=item-selection]]:size-5 [&_svg]:size-3",
+           !active &&
+             variant !== "row" &&
+             "pointer-fine:pointer-events-none pointer-fine:opacity-0 pointer-fine:group-hover/item:pointer-events-auto pointer-fine:group-hover/item:opacity-100 pointer-fine:group-has-[:focus-visible]/item:pointer-events-auto pointer-fine:group-has-[:focus-visible]/item:opacity-100",

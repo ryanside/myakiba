@@ -1,0 +1,13 @@
+{
+  "fix": "e134d9e9e97274f04a3b76695c89a7a013ed1e32",
+  "date": "2026-10-24",
+  "broke": "A bug replay failed because a package the commit had declared was not installed, whenever another commit with the same lockfile ran first in that worktree.",
+  "mistake": "A cache key covers only one of the inputs that decide the cached result, so a change in another input reuses a stale result.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/replay-head.test.ts"]
+  }
+}

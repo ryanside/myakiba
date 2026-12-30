@@ -1,0 +1,12 @@
+diff --git a/apps/web/src/components/ui/sidebar.tsx b/apps/web/src/components/ui/sidebar.tsx
+index 21fd1e5e5040b3f2ddcceaa8a281865f8658a54e..bb60ed014405a1466a667bf9948aed6c0f0ff0ec 100644
+--- a/apps/web/src/components/ui/sidebar.tsx
++++ b/apps/web/src/components/ui/sidebar.tsx
+@@ -184,7 +184,6 @@ function Sidebar({
+       <div
+         data-slot="sidebar-container"
+         data-side={side}
+-        inert={state === "collapsed"}
+         className={cn(
+           "fixed inset-y-0 z-10 hidden h-dvh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-drawer group-data-instant/sidebar-wrapper:duration-0 motion-reduce:duration-0 data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] min-[768px]:flex",
+           className,

@@ -1,0 +1,13 @@
+{
+  "fix": "7cecd1c65ec9f456555a55d1af7caa0eb0e1023a",
+  "date": "2026-11-27",
+  "broke": "A screen reader announced the labelled Release field as just \"Release\", without the date it held or its prompt.",
+  "mistake": "A button that shows a value takes its accessible name from an outside label, which replaces the value, and nothing else exposes it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/cells/popover-release-date-cell.test.tsx"]
+  }
+}

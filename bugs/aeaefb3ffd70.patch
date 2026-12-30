@@ -1,0 +1,16 @@
+diff --git a/apps/extension/lib/owned-tab.ts b/apps/extension/lib/owned-tab.ts
+index a4e7ba5ab9a6c1afa25fc003a449211f5c21a608..af55dc4ad00be5e24774890ce5de9563ee134316 100644
+--- a/apps/extension/lib/owned-tab.ts
++++ b/apps/extension/lib/owned-tab.ts
+@@ -276,9 +276,8 @@ function recordedTab(
+         takenByUser.add(tabId);
+         return forgotten.map(() => shown.value);
+       }
+-      if (takenByUser.has(tabId)) return shown;
+-      const kept = await record.set({ state: "landed", tabId });
+-      return kept.andThen(() => shown);
++      if (!takenByUser.has(tabId)) await record.set({ state: "landed", tabId });
++      return shown;
+     },
+ 
+     forget,

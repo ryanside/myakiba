@@ -1,0 +1,18 @@
+diff --git a/apps/web/src/hooks/use-appearance.ts b/apps/web/src/hooks/use-appearance.ts
+index b65498fecbeafb904bb9764fdecfcb581b9b3977..4460aef9b423170184584e2cd8bfed9884f726ad 100644
+--- a/apps/web/src/hooks/use-appearance.ts
++++ b/apps/web/src/hooks/use-appearance.ts
+@@ -12,11 +12,11 @@ const flag: StoredSchema<boolean> = {
+ };
+ 
+ export function usePageBackgrounds() {
+-  return useLocalStorage(PAGE_BACKGROUNDS_KEY, true, flag);
++  return useLocalStorage(PAGE_BACKGROUNDS_KEY, false, flag);
+ }
+ 
+ export function pageBackgroundsEnabled(): boolean {
+-  return readLocalStorage(PAGE_BACKGROUNDS_KEY, true, flag);
++  return readLocalStorage(PAGE_BACKGROUNDS_KEY, false, flag);
+ }
+ 
+ interface MotionPreference {

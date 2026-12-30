@@ -1,0 +1,13 @@
+{
+  "fix": "4dd73722dd7d054b40a67456099cb2108678600a",
+  "date": "2026-12-19",
+  "broke": "A Retry-After from MyFigureCollection with a huge number of seconds made every later page load in the extension crash, or was forgotten when the browser restarted the extension.",
+  "mistake": "A number from outside was used in date arithmetic without an upper limit, so it went past what a date can hold.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/throttle.test.ts"]
+  }
+}

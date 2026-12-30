@@ -1,0 +1,49 @@
+diff --git a/scripts/replay.ts b/scripts/replay.ts
+index f1a88ee6bcf868ea11e102adc1b73e69a7661487..6fb2a71f107376d030c853daa864740f528ce744 100644
+--- a/scripts/replay.ts
++++ b/scripts/replay.ts
+@@ -16,7 +16,7 @@ type TestRun = {
+   output: string;
+ };
+ 
+-type Worktree = { dir: string; installedManifests: string };
++type Worktree = { dir: string; installedLock: string };
+ 
+ const root = path.resolve(import.meta.dir, "..");
+ const MAX_TEST_RUNS = 3;
+@@ -186,14 +186,10 @@ for (const [signal, exitCode] of [
+ }
+ 
+ async function install(worktree: Worktree, revision: string) {
+-  const tree = await $`git ls-tree -r ${revision}`.cwd(worktree.dir).text();
+-  const manifests = tree
+-    .split("\n")
+-    .filter((line) => /\t(?:bun\.lock|(?:.*\/)?package\.json)$/.test(line))
+-    .join("\n");
+-  if (manifests !== worktree.installedManifests) {
++  const lock = await $`git rev-parse ${`${revision}:bun.lock`}`.cwd(worktree.dir).text();
++  if (lock !== worktree.installedLock) {
+     await runOrThrow(["bun", "install", "--frozen-lockfile"], worktree.dir);
+-    worktree.installedManifests = manifests;
++    worktree.installedLock = lock;
+   }
+ }
+ 
+@@ -316,7 +312,7 @@ try {
+   const worktreeCount = Math.max(1, Math.min(MAX_TEST_RUNS, 2 * selected.length));
+   for (let count = 0; count < worktreeCount; count++) {
+     const dir = await mkdtemp(path.join(replayDir, `${process.pid}-`));
+-    worktrees.push({ dir, installedManifests: "" });
++    worktrees.push({ dir, installedLock: "" });
+     await runOrThrow(["git", "worktree", "add", "--detach", "--no-checkout", dir], root);
+   }
+   const [worktree] = worktrees;
+@@ -349,7 +345,7 @@ try {
+       after: at(replay.fix === "WORKTREE" && snapshot ? snapshot : replay.fix),
+     };
+   });
+-  const headDone = runJobs(headJobs, { dir: root, installedManifests: "" });
++  const headDone = runJobs(headJobs, { dir: root, installedLock: "" });
+   const lanes = worktrees.map(async (lane, index) => {
+     if (index === MAX_TEST_RUNS - 1) await headDone;
+     await runJobs(jobs, lane);

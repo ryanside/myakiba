@@ -1,0 +1,68 @@
+diff --git a/scripts/replay.ts b/scripts/replay.ts
+index f1a88ee6bcf868ea11e102adc1b73e69a7661487..c05527a41a8b4bdc8fdaa9d30d5eefa663ea1bca 100644
+--- a/scripts/replay.ts
++++ b/scripts/replay.ts
+@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
+ import path from "node:path";
+ import type { TestReplay } from "./replay-config";
+ import { parseReplays } from "./replay-config";
+-import { commitWhatGitAddSees } from "./worktree-snapshot";
+ 
+ type TestRun = {
+   exitCode: number;
+@@ -88,7 +87,19 @@ async function installedVersion(packageDir: string, dependency: string) {
+   throw new Error(`${dependency} is not installed in this checkout. Run bun install.`);
+ }
+ 
+-async function runTest(checkout: string, testFile: string): Promise<TestRun> {
++async function runTest(checkout: string, testFile: string, source?: string): Promise<TestRun> {
++  if (source !== undefined) {
++    const pinnedFile = path.join(
++      path.dirname(testFile),
++      `.replay-${process.pid}-${path.basename(testFile)}`,
++    );
++    try {
++      await Bun.write(path.join(checkout, pinnedFile), source);
++      return await runTest(checkout, pinnedFile);
++    } finally {
++      await rm(path.join(checkout, pinnedFile), { force: true });
++    }
++  }
+   const packageDir = await packageDirOf(testFile);
+   const { scripts } = await readPackage(path.join(root, packageDir));
+   const command = packageDir === "." ? ROOT_TEST_COMMAND : scripts.test;
+@@ -321,9 +332,6 @@ try {
+   }
+   const [worktree] = worktrees;
+ 
+-  const snapshot = selected.some((replay) => replay.fix === "WORKTREE")
+-    ? await commitWhatGitAddSees(root)
+-    : undefined;
+   const headTests = new Set(
+     selected.flatMap(
+       (replay) => replay.renamedHeadCoverage?.map(({ test }) => test) ?? [replay.test],
+@@ -336,6 +344,15 @@ try {
+   }));
+   const jobs: Job[] = [];
+   const testRuns = selected.map((replay) => {
++    const inWorkingTree = () => {
++      const start = async () => {
++        const source = replay.testAt
++          ? await $`git show ${`${replay.testAt}:${replay.test}`}`.cwd(root).text()
++          : undefined;
++        return runTest(root, replay.test, source);
++      };
++      return { start, result: queueRun(jobs, start) };
++    };
+     const at = (revision: string) => {
+       const start = async (checkout: Worktree) => {
+         await checkOut(checkout, revision, await harnessOf(replay.test, replay.testAt));
+@@ -346,7 +363,7 @@ try {
+     return {
+       replay,
+       before: at(replay.base),
+-      after: at(replay.fix === "WORKTREE" && snapshot ? snapshot : replay.fix),
++      after: replay.fix === "WORKTREE" ? inWorkingTree() : at(replay.fix),
+     };
+   });
+   const headDone = runJobs(headJobs, { dir: root, installedManifests: "" });

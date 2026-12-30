@@ -1,0 +1,13 @@
+{
+  "fix": "fd67ab102626a8d6faf3a8a5f6a5e5ef2be6f42c",
+  "date": "2026-11-06",
+  "broke": "Rows of the Analytics and Expenses tables were taller while loading than once loaded, so the table jumped when its rows arrived.",
+  "mistake": "A loading placeholder has the right size but no content, so it sits on another baseline than the real control and changes the row's height.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/analytics/table-skeleton.test.tsx"]
+  }
+}

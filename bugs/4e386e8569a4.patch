@@ -1,0 +1,39 @@
+diff --git a/apps/web/src/lib/extension-prompt.ts b/apps/web/src/lib/extension-prompt.ts
+index 2421d6948752fa32accaba239408e79507ed5514..563628388471fc742295cfbc830a6adc72df7244 100644
+--- a/apps/web/src/lib/extension-prompt.ts
++++ b/apps/web/src/lib/extension-prompt.ts
+@@ -5,19 +5,13 @@ export type ExtensionPrompt =
+   | { readonly kind: "backing_off"; readonly untilMs: number | null }
+   | { readonly kind: "queued" };
+ 
+-const URGENCY = { needs_user: 0, backing_off: 1, queued: 2 } as const satisfies Record<
+-  ExtensionPrompt["kind"],
+-  number
+->;
++type RefreshPrompt = { readonly refreshId: string; readonly prompt: ExtensionPrompt };
+ 
+-let prompts: ReadonlyMap<string, ExtensionPrompt> = new Map();
++let current: RefreshPrompt | null = null;
+ const listeners = new Set<() => void>();
+ 
+ export function setExtensionPrompt(refreshId: string, next: ExtensionPrompt | null): void {
+-  const updated = new Map(prompts);
+-  if (next === null) updated.delete(refreshId);
+-  else updated.set(refreshId, next);
+-  prompts = updated;
++  current = next === null ? null : { refreshId, prompt: next };
+   for (const listener of listeners) listener();
+ }
+ 
+@@ -27,10 +21,5 @@ function subscribe(listener: () => void): () => void {
+ }
+ 
+ export function useExtensionPrompt(): ExtensionPrompt | null {
+-  const current = useSyncExternalStore(subscribe, () => prompts);
+-  let urgent: ExtensionPrompt | null = null;
+-  for (const prompt of current.values()) {
+-    if (urgent === null || URGENCY[prompt.kind] < URGENCY[urgent.kind]) urgent = prompt;
+-  }
+-  return urgent;
++  return useSyncExternalStore(subscribe, () => current)?.prompt ?? null;
+ }

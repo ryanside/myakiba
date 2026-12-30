@@ -1,0 +1,36 @@
+diff --git a/apps/web/src/hooks/use-inline-edit.ts b/apps/web/src/hooks/use-inline-edit.ts
+index 54c6bcfb2921266dc26665cb3e60a26e1b015c29..3daaf0edb10f25047f108dbc58ffde2810e36627 100644
+--- a/apps/web/src/hooks/use-inline-edit.ts
++++ b/apps/web/src/hooks/use-inline-edit.ts
+@@ -35,7 +35,7 @@ interface InlineEdit<Draft> {
+ }
+ 
+ type OpenEditor<Draft> =
+-  | { readonly kind: "opened"; readonly on: Draft; readonly draft: Draft }
++  | { readonly kind: "opened"; readonly draft: Draft }
+   | { readonly kind: "failed"; readonly draft: Draft }
+   | { readonly kind: "retyped"; readonly draft: Draft };
+ 
+@@ -101,10 +101,6 @@ function useInlineEdit<Value, Draft extends string | number>({
+   const saveTyped = async (): Promise<void> => {
+     const current = liveEditor.current;
+     if (current === null) return;
+-    if (current.kind === "opened" && Object.is(parse(current.draft), parse(current.on))) {
+-      closeEditor();
+-      return;
+-    }
+     await save(current.draft);
+   };
+ 
+@@ -119,10 +115,7 @@ function useInlineEdit<Value, Draft extends string | number>({
+       changeEditor(current?.kind === "opened" ? { ...current, draft } : { kind: "retyped", draft });
+       onTyping?.(draft);
+     },
+-    handleOpen: () => {
+-      const on = toDraft(value);
+-      changeEditor({ kind: "opened", on, draft: on });
+-    },
++    handleOpen: () => changeEditor({ kind: "opened", draft: toDraft(value) }),
+     commit: (current) => {
+       returningFocus.current = true;
+       return runSubmit(() => save(current));

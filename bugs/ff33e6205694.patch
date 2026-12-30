@@ -1,0 +1,11 @@
+diff --git a/apps/web/src/components/homepage/kit.tsx b/apps/web/src/components/homepage/kit.tsx
+index 9b6eb22103c59bfa89b80118fe15eea4a8542f57..07ff39bad2f019f2fa01ece81410843af8bb8269 100644
+--- a/apps/web/src/components/homepage/kit.tsx
++++ b/apps/web/src/components/homepage/kit.tsx
+@@ -1,5 +1,5 @@
+ import type { CSSProperties, ReactNode } from "react";
+-import { PuzzleIcon } from "@/components/icons/puzzle-icon";
++import { Puzzle as PuzzleIcon } from "lucide-react";
+ import { Link } from "@tanstack/react-router";
+ import { colorOf } from "@/components/homepage/chapters";
+ import { DemoStage } from "@/components/homepage/demos";

@@ -1,0 +1,13 @@
+{
+  "fix": "3aad3c0e6e81ddeb6fc6f24473587326f0da7027",
+  "date": "2026-10-31",
+  "broke": "On a phone the last buttons of the selection bar, such as Remove Items on Orders, ran off the edge of the screen and could not be pressed.",
+  "mistake": "A row of controls in a container capped at the screen's width cannot wrap or shrink, so its last items overflow.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/ui/action-bar.test.tsx"]
+  }
+}

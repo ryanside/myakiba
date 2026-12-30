@@ -1,0 +1,13 @@
+{
+  "fix": "1efc55df40731143af9f3bd86de7b06349424db0",
+  "date": "2026-10-26",
+  "broke": "A malformed price such as '1.234,56' or '12abc34' was saved as a wrong amount without any warning.",
+  "mistake": "A lenient parser strips what it does not understand and returns a number, so malformed input becomes a wrong value instead of an error.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["packages/utils/src/currency.test.ts"]
+  }
+}

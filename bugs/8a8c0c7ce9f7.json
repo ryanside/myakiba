@@ -1,0 +1,13 @@
+{
+  "fix": "8a8c0c7ce9f79d8b005a3dca3de3cdf443327cee",
+  "date": "2026-11-05",
+  "broke": "When the server refused an edit of an Order's fees, the toast showed a generic failure text instead of the reason the server gave.",
+  "mistake": "A failure message shows a fixed text and drops the reason the server wrote for the user.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/resources/order-fees-toast.test.tsx"]
+  }
+}

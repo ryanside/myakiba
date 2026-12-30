@@ -1,0 +1,34 @@
+diff --git a/apps/extension/lib/fetcher.ts b/apps/extension/lib/fetcher.ts
+index 20d80347b2c7e32ff3b5152c6e2fe6316cab792f..52843a528388aab483d358ff88136e7f3b2a110f 100644
+--- a/apps/extension/lib/fetcher.ts
++++ b/apps/extension/lib/fetcher.ts
+@@ -443,8 +443,8 @@ export function createFetcher(deps: FetcherDeps) {
+         haltedUntil === null ? outcome : { kind: "halted", until: haltedUntil },
+       );
+     }
+-    await throttle.answered(`the answer for MFC item ${mfcItemId}`);
+-    return Result.ok(outcome);
++    const answered = await throttle.answered(`the answer for MFC item ${mfcItemId}`);
++    return answered.map(() => outcome);
+   }
+ 
+   async function bookOutcomeOrFailItem(job: Job, outcome: ItemOutcome): Promise<ItemOutcome> {
+diff --git a/apps/extension/lib/throttle.ts b/apps/extension/lib/throttle.ts
+index 02b3e7c27d3593f978011a5c121ad57512c3995d..274b7a09e97052bd1d1a2a25484bcc187dcd5fbd 100644
+--- a/apps/extension/lib/throttle.ts
++++ b/apps/extension/lib/throttle.ts
+@@ -222,9 +222,12 @@ export function createThrottle(deps: {
+       });
+     },
+ 
+-    async answered(what: string): Promise<void> {
++    async answered(what: string): Promise<Result<void, SessionStorageUnavailable>> {
+       const books = await stored.ready();
+-      await bookTurn(books, (current) => ({ ...current, limitedAt: null }), what);
++      const written = await books.set({ ...books.get(), limitedAt: null });
++      return written.tapError((failure) => {
++        console.error(`could not book ${what}`, failure);
++      });
+     },
+ 
+     noteLoad(): Promise<Result<void, SessionStorageUnavailable>> {

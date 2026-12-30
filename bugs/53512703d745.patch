@@ -1,0 +1,39 @@
+diff --git a/apps/web/src/components/ui/sort-combobox.tsx b/apps/web/src/components/ui/sort-combobox.tsx
+index f78e2cd9f82bfec0961bf41e642f955b87a75703..c15068325e13451cce4f02b39d3d6101258224fe 100644
+--- a/apps/web/src/components/ui/sort-combobox.tsx
++++ b/apps/web/src/components/ui/sort-combobox.tsx
+@@ -11,7 +11,9 @@ import {
+ import { ControlLabel, ControlTooltip } from "@/components/ui/control-tooltip";
+ import { TOOLBAR_LABEL_CLASS } from "@/components/ui/data-toolbar";
+ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+-import { SortAscendingIcon, SortDescendingIcon, UnsortedIcon } from "@/lib/icons";
++import { UnsortedIcon } from "@/lib/icons";
++import { ChevronDownIcon } from "@/components/icons/chevron-down-icon";
++import { ChevronUpIcon } from "@/components/icons/chevron-up-icon";
+ 
+ export type SortableColumn = {
+   id: string;
+@@ -61,9 +63,9 @@ export function SortCombobox({
+     if (currentSort?.columnId !== columnId) return null;
+ 
+     return currentSort.direction === "desc" ? (
+-      <SortDescendingIcon className="ml-auto size-4 text-primary" />
++      <ChevronDownIcon className="ml-auto size-4 text-primary" />
+     ) : (
+-      <SortAscendingIcon className="ml-auto size-4 text-primary" />
++      <ChevronUpIcon className="ml-auto size-4 text-primary" />
+     );
+   };
+ 
+@@ -72,9 +74,9 @@ export function SortCombobox({
+       return <UnsortedIcon data-icon="inline-start" />;
+     }
+     return currentSort.direction === "desc" ? (
+-      <SortDescendingIcon data-icon="inline-start" />
++      <ChevronDownIcon data-icon="inline-start" />
+     ) : (
+-      <SortAscendingIcon data-icon="inline-start" />
++      <ChevronUpIcon data-icon="inline-start" />
+     );
+   };
+ 

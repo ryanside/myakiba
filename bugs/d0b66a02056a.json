@@ -1,0 +1,13 @@
+{
+  "fix": "d0b66a02056ac80192ace6321cc66ed6b0b4ad76",
+  "date": "2026-12-23",
+  "broke": "The Collection table became 4 px wider than before when it got its drag handles, so it could overflow its page sideways.",
+  "mistake": "A new column's width is not fully taken back from the other columns, so the table outgrows its earlier width.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/collection-order-column.test.tsx"]
+  }
+}

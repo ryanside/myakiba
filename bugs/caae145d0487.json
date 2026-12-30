@@ -1,0 +1,13 @@
+{
+  "fix": "caae145d0487a662056ad5b2ccbd4d884520f36e",
+  "date": "2026-10-30",
+  "broke": "On the Add page, an Item that was only on an Order still on its way was labelled 'In your collection'.",
+  "mistake": "A count takes every row whatever its status, so things not yet owned are shown as owned.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/search/routes.test.ts"]
+  }
+}

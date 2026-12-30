@@ -1,0 +1,79 @@
+diff --git a/apps/web/src/components/orders/order-form.tsx b/apps/web/src/components/orders/order-form.tsx
+index 14dcf95fede3d0ab5159a9c9e2f348670995de29..e34dec4d60e945ec6d7338ccb39f714c69d59b74 100644
+--- a/apps/web/src/components/orders/order-form.tsx
++++ b/apps/web/src/components/orders/order-form.tsx
+@@ -39,7 +39,7 @@ import { orders, useOrderEditsUnsaved } from "@/data/resources/orders";
+ import { Spinner } from "@/components/ui/spinner";
+ import { Textarea } from "../ui/textarea";
+ import { SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
+-import { useId, useMemo, useState } from "react";
++import { useMemo, useState } from "react";
+ import { AlsoUpdateItems } from "@/components/orders/also-update-items";
+ import { PaidField } from "@/components/orders/payment";
+ import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
+@@ -113,8 +113,6 @@ function MergeOrderDialog({ renderTrigger, ...props }: MergeOrderFormProps) {
+ }
+ 
+ const MERGED_ORDER_TITLE = "New Merged Order";
+-const NOTES_PAST_LIMIT = `The merged Orders' notes together pass the ${WRITE_LIMITS.notes.toLocaleString("en-US")}-character limit. Shorten them to merge.`;
+-const notesTooLong = (notes: string) => notes.length > WRITE_LIMITS.notes;
+ 
+ function MergeOrderFormContent(
+   props: DeferredMergeOrderFormProps & { readonly close: () => void },
+@@ -155,7 +153,6 @@ function OrderFormContent(
+ ) {
+   const { currency, initial, close } = props;
+ 
+-  const notesReasonId = useId();
+   const [alsoUpdateItems, setAlsoUpdateItems] = useState(true);
+   const form = useForm({
+     defaultValues: {
+@@ -369,7 +366,7 @@ function OrderFormContent(
+         <MoneyField form={form} name="miscFees" currency={currency} label="Miscellaneous" />
+       </FormSection>
+ 
+-      <FormSection title="Notes" defaultOpen={initial.notes.length > WRITE_LIMITS.notes}>
++      <FormSection title="Notes" defaultOpen={false}>
+         <form.Field
+           name="notes"
+           children={(field) => (
+@@ -457,20 +454,6 @@ function OrderFormContent(
+         <div className="min-h-0 overflow-y-auto max-h-[70vh] py-4 scroll-fade-b">{formFields}</div>
+ 
+         <DialogFooter>
+-          <form.Subscribe
+-            selector={(state) => notesTooLong(state.values.notes)}
+-            children={(tooLong) =>
+-              tooLong ? (
+-                <p
+-                  id={notesReasonId}
+-                  role="alert"
+-                  className="text-xs text-destructive sm:mr-auto sm:self-center"
+-                >
+-                  {NOTES_PAST_LIMIT}
+-                </p>
+-              ) : null
+-            }
+-          />
+           <form.Subscribe
+             selector={(state) => [state.isSubmitting]}
+             children={([isSubmitting]) => (
+@@ -483,15 +466,12 @@ function OrderFormContent(
+             )}
+           />
+           <form.Subscribe
+-            selector={(state) =>
+-              [state.canSubmit, state.isSubmitting, notesTooLong(state.values.notes)] as const
+-            }
+-            children={([canSubmit, isSubmitting, tooLong]) => (
++            selector={(state) => [state.canSubmit, state.isSubmitting]}
++            children={([canSubmit, isSubmitting]) => (
+               <StatusButton
+                 type="submit"
+                 status={isSubmitting ? "loading" : "idle"}
+-                disabled={!canSubmit || tooLong}
+-                aria-describedby={tooLong ? notesReasonId : undefined}
++                disabled={!canSubmit}
+                 variant="default"
+               >
+                 Merge

@@ -1,0 +1,22 @@
+diff --git a/apps/web/src/components/item/collection-item-card.tsx b/apps/web/src/components/item/collection-item-card.tsx
+index c36364d4de37cbfd5b3493054c40b3ea8ab786d6..372313d9b9de8d18a8be6337e5d510354f5d719a 100644
+--- a/apps/web/src/components/item/collection-item-card.tsx
++++ b/apps/web/src/components/item/collection-item-card.tsx
+@@ -107,7 +107,7 @@ export function CollectionItemCard({
+       ) : (
+         <ArrowMoveIcon className="size-3.5" />
+       )}
+-      <span className="sr-only">{collectionItem?.orderId ? "Move item" : "Assign order"}</span>
++      <span className="sr-only">Assign order</span>
+     </Button>
+   );
+ 
+@@ -209,7 +209,7 @@ export function CollectionItemCard({
+               onMoveToExisting={onMoveToExisting}
+               onMoveToNew={onMoveToNew}
+               currency={currency}
+-              intent={collectionItem.orderId ? "move" : "add"}
++              intent="add"
+             />
+           ) : (
+             moveTrigger

@@ -1,0 +1,13 @@
+{
+  "fix": "d95e175ca17395562b30c73b4df41c5d8d764030",
+  "date": "2026-12-23",
+  "broke": "Saving Notes with Ctrl+Enter or Cmd+Enter closed the editor and opened it again at once.",
+  "mistake": "A key press that was handled is not cancelled, so the browser also applies it to the element that takes focus next.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/cells/inline-notes-cell.test.tsx"]
+  }
+}

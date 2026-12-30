@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/orders/status-timeline.tsx b/apps/web/src/components/orders/status-timeline.tsx
+index 868765be0530c2dff0ad9d3a1a5aa4abcd565316..d47d2d600b91ebf1bcc8a1f72565c4c4a302d4ff 100644
+--- a/apps/web/src/components/orders/status-timeline.tsx
++++ b/apps/web/src/components/orders/status-timeline.tsx
+@@ -59,7 +59,7 @@ export function StatusTimeline({
+               ) : (
+                 renderDate(field, {
+                   label,
+-                  placeholder: ahead ? "Pending" : "Add date",
++                  placeholder: "Pending",
+                   triggerClassName: "h-6 w-auto animate-data-in text-xs text-muted-foreground",
+                 })
+               )}

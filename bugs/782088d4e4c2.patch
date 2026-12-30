@@ -1,0 +1,59 @@
+diff --git a/apps/server/src/app.ts b/apps/server/src/app.ts
+index 6358fb97fd56cd2abaaeb56a62f8c5be64a96a17..624f308645c1a2032b849c5e9fbcd6250f81b7c5 100644
+--- a/apps/server/src/app.ts
++++ b/apps/server/src/app.ts
+@@ -120,7 +120,7 @@ export function createApp({ drain, authDocs }: AppOptions) {
+       )
+       .use(
+         cors({
+-          origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
++          origin: env.CORS_ORIGIN,
+           methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+           allowedHeaders: ["Content-Type", "Authorization", "x-captcha-response"],
+           exposeHeaders: ["Retry-After"],
+diff --git a/packages/auth/src/server.ts b/packages/auth/src/server.ts
+index 1d51071d5ec0d7972f4cfa539123737d40b20f33..9a4f6063a4c338dfdf53196dca22d6a6d2ded9dd 100644
+--- a/packages/auth/src/server.ts
++++ b/packages/auth/src/server.ts
+@@ -58,7 +58,10 @@ const USER_DELETION_PATHS: ReadonlySet<string> = new Set([
+   "/dash/delete-user",
+ ]);
+ 
+-const webOrigins = env.CORS_ORIGIN.split(",").map((origin) => origin.trim());
++const fromEmail =
++  env.NODE_ENV === "production"
++    ? "myakiba <noreply@myakiba.app>"
++    : "myakiba <onboarding@resend.dev>";
+ 
+ export const auth = betterAuth({
+   appName: "myakiba",
+@@ -120,9 +123,9 @@ export const auth = betterAuth({
+   hooks: {
+     before: capProfileText,
+   },
+-  trustedOrigins: webOrigins,
++  trustedOrigins: [env.CORS_ORIGIN],
+   // Better Auth sends a Google error here when it has forgotten the page the person started on.
+-  onAPIError: { errorURL: `${webOrigins[0]}/login?forgotten=true` },
++  onAPIError: { errorURL: `${env.CORS_ORIGIN}/login?forgotten=true` },
+   rateLimit: {
+     enabled: true,
+     storage: "secondary-storage",
+@@ -137,7 +140,7 @@ export const auth = betterAuth({
+     revokeSessionsOnPasswordReset: true,
+     sendResetPassword: async ({ user, url }) => {
+       await sendAuthEmail(resend, "reset", {
+-        from: env.RESEND_FROM_EMAIL,
++        from: fromEmail,
+         to: user.email,
+         subject: "Reset your password",
+         text: `Click the link to reset your password: ${url}`,
+@@ -150,7 +153,7 @@ export const auth = betterAuth({
+     sendOnSignIn: true,
+     sendVerificationEmail: async ({ user, url }) => {
+       await sendAuthEmail(resend, "verification", {
+-        from: env.RESEND_FROM_EMAIL,
++        from: fromEmail,
+         to: user.email,
+         subject: "Verify your email address",
+         text: `Click the link to verify your email: ${url}`,

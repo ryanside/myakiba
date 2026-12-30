@@ -1,0 +1,30 @@
+diff --git a/apps/web/src/components/demos/command-menu/command-menu.css b/apps/web/src/components/demos/command-menu/command-menu.css
+index 42f4b0f343eafdc097170a7701253e7e06c94c57..1a350ac53dbdb9006d3e7f36ca2883ca70d16690 100644
+--- a/apps/web/src/components/demos/command-menu/command-menu.css
++++ b/apps/web/src/components/demos/command-menu/command-menu.css
+@@ -344,14 +344,14 @@
+     padding: 2px 5px;
+     box-sizing: border-box;
+     border-radius: var(--radius-sm);
+-    background: color-mix(in oklab, var(--badge-tone, var(--success)) 10%, transparent);
++    background: color-mix(in oklab, var(--success) 10%, transparent);
+     font-size: 12px;
+     line-height: 16px;
+     color: var(--success-foreground);
+   }
+ 
+   & .ss-stage[data-theme="dark"] .mk-command-menu-badge {
+-    background: color-mix(in oklab, var(--badge-tone, var(--success)) 20%, transparent);
++    background: color-mix(in oklab, var(--success) 20%, transparent);
+   }
+ 
+   & .mk-command-menu-meta {
+@@ -728,7 +728,7 @@
+   }
+ 
+   & .mk-command-menu-badge[data-status="ordered"] {
+-    --badge-tone: var(--info);
++    background: color-mix(in oklab, var(--info) 10%, transparent);
+     color: var(--info-foreground);
+   }
+ 

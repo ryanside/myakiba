@@ -1,0 +1,13 @@
+{
+  "fix": "a413a96eb2f5edd0b9e1c7f57cac4cad76879037",
+  "date": "2026-10-18",
+  "broke": "The deploy check missed a required client variable whose key was quoted, spread in or hidden by a comment, so a build without it passed the check.",
+  "mistake": "A checker reads code with a text pattern instead of loading it, so valid spellings the pattern does not know slip through.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/check-deploy-config.test.ts"]
+  }
+}

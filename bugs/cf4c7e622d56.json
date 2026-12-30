@@ -1,0 +1,16 @@
+{
+  "fix": "cf4c7e622d56e3484022fe22e62d2767aaf3eb2f",
+  "date": "2026-10-30",
+  "broke": "Someone who opened a deep link while signed out landed on the page without its search and hash, or on the Dashboard when they signed up instead of signing in.",
+  "mistake": "The place a user was heading is only partly carried through a multi-step flow, so its query and hash or later steps lose it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/auth/deep-link.test.tsx",
+      "apps/web/src/components/auth/email-auth.test.tsx"
+    ]
+  }
+}

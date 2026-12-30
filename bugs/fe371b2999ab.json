@@ -1,0 +1,13 @@
+{
+  "fix": "fe371b2999ab437827920a3e7ae7f3312887d4bd",
+  "date": "2026-10-18",
+  "broke": "A client that merged or split orders could choose the new order's id and timestamps, and misspelled fields were dropped without an error.",
+  "mistake": "A request body was checked against the shape of the database row instead of the shape a client may send, so fields only the server should set came through.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/orders/merge-split.test.ts"]
+  }
+}

@@ -1,0 +1,42 @@
+diff --git a/apps/web/src/components/ui/dialog.tsx b/apps/web/src/components/ui/dialog.tsx
+index cd247672ae5e561577fe21e5e89362a3ef0874b6..8923fd6b8980226e4883ee511f68abd107e6908e 100644
+--- a/apps/web/src/components/ui/dialog.tsx
++++ b/apps/web/src/components/ui/dialog.tsx
+@@ -84,7 +84,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+     <div
+       data-slot="dialog-footer"
+       className={cn(
+-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-2xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
++        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+         className,
+       )}
+       {...props}
+diff --git a/apps/web/src/components/ui/input-group.tsx b/apps/web/src/components/ui/input-group.tsx
+index 888bbbb415f0c2f5d92c2a5067f61d3d7aac2bcd..209c4c4afea231c56e3b3aa9265d193530cb9906 100644
+--- a/apps/web/src/components/ui/input-group.tsx
++++ b/apps/web/src/components/ui/input-group.tsx
+@@ -20,12 +20,12 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
+ }
+ 
+ const inputGroupAddonVariants = cva(
+-  "flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium text-muted-foreground select-none group-data-[disabled=true]/input-group:opacity-50 [&>button]:rounded-[calc(var(--radius-xl)-6px)] [&>kbd]:rounded-[calc(var(--radius)-5px)] [&>svg:not([class*='size-'])]:size-4",
++  "flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium text-muted-foreground select-none group-data-[disabled=true]/input-group:opacity-50 [&>kbd]:rounded-[calc(var(--radius)-5px)] [&>svg:not([class*='size-'])]:size-4",
+   {
+     variants: {
+       align: {
+-        "inline-start": "order-first pl-2 has-[>button]:ml-[-3px] has-[>kbd]:ml-[-0.15rem]",
+-        "inline-end": "order-last pr-2 has-[>button]:mr-[-3px] has-[>kbd]:mr-[-0.15rem]",
++        "inline-start": "order-first pl-2 has-[>button]:ml-[-0.3rem] has-[>kbd]:ml-[-0.15rem]",
++        "inline-end": "order-last pr-2 has-[>button]:mr-[-0.3rem] has-[>kbd]:mr-[-0.15rem]",
+       },
+     },
+     defaultVariants: {
+@@ -57,7 +57,7 @@ function InputGroupAddon({
+ }
+ 
+ const INPUT_GROUP_BUTTON_CLASS_NAME =
+-  "flex h-6 items-center gap-1 px-1.5 text-sm shadow-none [&>svg:not([class*='size-'])]:size-3.5";
++  "flex h-6 items-center gap-1 rounded-[calc(var(--radius)-3px)] px-1.5 text-sm shadow-none [&>svg:not([class*='size-'])]:size-3.5";
+ 
+ function InputGroupInput({ className, ...props }: React.ComponentProps<"input">) {
+   return (

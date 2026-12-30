@@ -1,0 +1,13 @@
+{
+  "fix": "6c403ed5483c50efaf9fdf5e306823d100a356a3",
+  "date": "2026-12-23",
+  "broke": "When an older save of Notes failed after a newer one was sent, the editor opened again on the older text.",
+  "mistake": "A late failure restores its own draft without checking that a newer submission has replaced it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/cells/inline-notes-cell.test.tsx"]
+  }
+}

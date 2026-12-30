@@ -1,0 +1,13 @@
+{
+  "fix": "5285e56ead8d1de0d578db71b6e449c446f48b4a",
+  "date": "2026-12-23",
+  "broke": "When saving an item's tags failed, opening the tag editor again showed the old saved tags, so everything the user had typed was gone.",
+  "mistake": "An editor threw away the user's draft as soon as it was sent, without waiting to learn whether the save worked.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/cells/popover-tags-cell.test.tsx"]
+  }
+}

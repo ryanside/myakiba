@@ -1,0 +1,13 @@
+{
+  "fix": "b87a9ccf349e90ed6e4509b7fc93ead28392afd1",
+  "date": "2026-11-06",
+  "broke": "A replay of an old fix ran today's version of its test, so rewriting a test made the replays of earlier fixes fail or prove nothing.",
+  "mistake": "A check of an old revision mixes in a file from the current one instead of the version that belongs to that revision.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/replay.test.ts"]
+  }
+}

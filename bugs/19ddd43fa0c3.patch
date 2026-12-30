@@ -1,0 +1,27 @@
+diff --git a/apps/web/src/components/add/add-controller.ts b/apps/web/src/components/add/add-controller.ts
+index 26e8e9ab148eb9a6ba2943961f2f6d4a1652a46b..68f5adadd1cf48880473c4bfbed32633a2abf2e7 100644
+--- a/apps/web/src/components/add/add-controller.ts
++++ b/apps/web/src/components/add/add-controller.ts
+@@ -67,9 +67,8 @@ export function useAddController(search: AddSearchParams) {
+     },
+   });
+ 
+-  const [emptied, setEmptied] = useState(false);
+   const hasRows = rows.length + intake.rows.length > 0;
+-  const mayStillGetPicks = !(intake.answered || emptied);
++  const mayStillGetPicks = !intake.answered;
+   useKeptForm(session.user.id, ownForm, hasRows || mayStillGetPicks);
+ 
+   const hasPreset = search.item !== undefined || (search.to !== undefined && !presetTaken);
+@@ -184,10 +183,7 @@ export function useAddController(search: AddSearchParams) {
+   };
+ 
+   const handleRemove = (itemId: string, neighbourId: string | undefined) => {
+-    flushSync(() => {
+-      dispatch({ type: "remove", itemIds: [itemId] });
+-      setEmptied(rows.length === 1);
+-    });
++    flushSync(() => dispatch({ type: "remove", itemIds: [itemId] }));
+     const neighbour =
+       neighbourId === undefined
+         ? null

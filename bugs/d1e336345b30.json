@@ -1,0 +1,13 @@
+{
+  "fix": "d1e336345b30cf394aa430f8ea6b76e0fae47543",
+  "date": "2026-12-19",
+  "broke": "With two Add tabs open, a picked Item that one tab had just saved was uploaded a second time by the other.",
+  "mistake": "State checked before waiting for a lock is not checked again once the lock is granted.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/picks.test.ts"]
+  }
+}

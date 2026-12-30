@@ -1,0 +1,13 @@
+{
+  "fix": "deb71baf8b85d1a8034b2ad3e52352ac659501dd",
+  "date": "2026-12-19",
+  "broke": "An Add tab kept a failed pick the extension no longer had, so its row could not be retried or cleared.",
+  "mistake": "A local copy is not dropped when the owner of the record says it no longer exists.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/picks.test.ts"]
+  }
+}

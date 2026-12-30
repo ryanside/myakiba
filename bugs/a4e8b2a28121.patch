@@ -1,0 +1,33 @@
+diff --git a/packages/mfc/src/page.ts b/packages/mfc/src/page.ts
+index 12f1a7dbf32b6ee8b699a1f33757b0050c5bf290..2afe844a0ec33caaee0a6f9a4eb09a56713a36e8 100644
+--- a/packages/mfc/src/page.ts
++++ b/packages/mfc/src/page.ts
+@@ -1,6 +1,5 @@
+ import { Parser } from "htmlparser2";
+ import { MAX_POSTGRES_INTEGER } from "@myakiba/contracts/shared/constants";
+-import { isSignInLink } from "./guest";
+ import { MFC_PAGE_READS as READS } from "./reads";
+ 
+ export type MfcItemId = number & { readonly __brand: "MfcItemId" };
+@@ -105,7 +104,6 @@ function scanPage(html: string): PageMarkers {
+   };
+   let hiddenDepth = 0;
+   let titleState: "before" | "inside" | "after" = "before";
+-  let awaitingUserMenuHandle = false;
+   const parser = new Parser({
+     onopentag(name, attributes) {
+       if (READS.hiddenElements.has(name)) hiddenDepth += 1;
+@@ -119,13 +117,6 @@ function scanPage(html: string): PageMarkers {
+       }
+       if (attributes.class?.split(ASCII_WHITESPACE).includes(READS.userMenuClass)) {
+         page.signedIn = true;
+-        awaitingUserMenuHandle = true;
+-      } else if (name === "a" && awaitingUserMenuHandle) {
+-        awaitingUserMenuHandle = false;
+-        const guestHandle =
+-          attributes.class?.split(ASCII_WHITESPACE).includes(READS.handleClass) &&
+-          isSignInLink(attributes.href ?? "");
+-        if (guestHandle) page.signedIn = false;
+       }
+     },
+     onclosetag(name) {

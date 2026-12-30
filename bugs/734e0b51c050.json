@@ -1,0 +1,13 @@
+{
+  "fix": "734e0b51c0506c48277fa960f43cba9db8dace59",
+  "date": "2026-11-06",
+  "broke": "The Cancel controls of the Order, Item and move forms were two buttons, one inside the other, so the keyboard stopped twice and the outer one still closed the form while it was saving.",
+  "mistake": "A button component is nested in another button instead of being its rendered element, so there are two controls and the disabled state reaches only one.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/orders/order-submit.test.tsx"]
+  }
+}

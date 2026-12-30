@@ -1,0 +1,10 @@
+{
+  "fix": "0f9ac5009cc955d67a3e9fa77ed1a644aa805201",
+  "date": "2026-11-14",
+  "broke": "On a phone the cards of the Dashboard's order board were wider than the screen, so their right side was cut off.",
+  "mistake": "A minimum width meant for the wide layout also applies on small screens.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

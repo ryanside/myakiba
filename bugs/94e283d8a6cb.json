@@ -1,0 +1,10 @@
+{
+  "fix": "94e283d8a6cb5bc02c9c70d8134ce21e15c0383b",
+  "date": "2026-08-10",
+  "broke": "Tabbing through the small item pictures in an Analytics section showed no focus ring, so a keyboard user could not see which picture was focused.",
+  "mistake": "A focusable element inside a clipping box has no focus style of its own that stays visible.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

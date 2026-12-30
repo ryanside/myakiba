@@ -1,0 +1,13 @@
+{
+  "fix": "e9b38285c00428cb42a118ad3041b0dfd825701c",
+  "date": "2026-10-23",
+  "broke": "After an Item was refreshed, the dashboard, analytics, searches, Wishlist, Lists and expenses kept showing its old data for up to five minutes.",
+  "mistake": "A write invalidates a hand-picked list of caches and leaves out others that show the data it changed.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/resources/item.test.tsx"]
+  }
+}

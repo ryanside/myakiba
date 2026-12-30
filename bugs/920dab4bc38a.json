@@ -1,0 +1,13 @@
+{
+  "fix": "920dab4bc38add0b3147ce72d1bd5ea1ee0ea236",
+  "date": "2026-11-06",
+  "broke": "Replaying the working tree crashed in a checkout that has no Git index file yet.",
+  "mistake": "A file that may not exist was copied without checking for it first.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/worktree-snapshot.test.ts"]
+  }
+}

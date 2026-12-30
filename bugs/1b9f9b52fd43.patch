@@ -1,0 +1,120 @@
+diff --git a/apps/web/src/components/dashboard/orders-bar-chart.tsx b/apps/web/src/components/dashboard/orders-bar-chart.tsx
+index 214a01c9c7645c3a9a3607ac0d0b7142a963c889..1a82f7604fbc0c7b0fe608a2fac79c92de743d5c 100644
+--- a/apps/web/src/components/dashboard/orders-bar-chart.tsx
++++ b/apps/web/src/components/dashboard/orders-bar-chart.tsx
+@@ -1,4 +1,4 @@
+-import { createContext, memo, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
++import { createContext, memo, use, useCallback, useEffect, useMemo, useState } from "react";
+ import type { ComponentProps } from "react";
+ import { Bar, Rectangle, XAxis, ReferenceLine } from "recharts";
+ import { useMotionValueEvent, useSpring } from "motion/react";
+@@ -42,10 +42,9 @@ interface ActiveMonth {
+ interface OrderChartState {
+   readonly months: readonly MonthlyChartRow[];
+   readonly active: ActiveMonth;
+-  readonly focusedIndex: number | undefined;
+   readonly onMonthFocus: (monthIndex: number) => void;
+   readonly onMonthOpen: (monthIndex: number) => void;
+-  readonly onChartBlur: (monthIndex: number, isPointerInChart: boolean) => void;
++  readonly onChartBlur: () => void;
+ }
+ 
+ // Recharts remounts every bar whenever <Bar> re-renders, so the highlight
+@@ -53,7 +52,6 @@ interface OrderChartState {
+ const OrderChartContext = createContext<OrderChartState>({
+   months: [],
+   active: { index: 0, value: 0 },
+-  focusedIndex: undefined,
+   onMonthFocus: () => {},
+   onMonthOpen: () => {},
+   onChartBlur: () => {},
+@@ -89,20 +87,9 @@ export function OrdersBarChart({ data, isLoading }: OrdersBarChartProps): React.
+   }, [data]);
+ 
+   const [activeIndex, setActiveIndex] = useState<number>();
+-  const [focusedIndex, setFocusedIndex] = useState<number>();
+ 
+   const resetActiveIndex = useCallback(() => setActiveIndex(undefined), []);
+ 
+-  const focusMonth = useCallback((monthIndex: number) => {
+-    setFocusedIndex(monthIndex);
+-    setActiveIndex(undefined);
+-  }, []);
+-
+-  const blurChart = useCallback((monthIndex: number, isPointerInChart: boolean) => {
+-    setFocusedIndex(undefined);
+-    if (isPointerInChart) setActiveIndex((index) => index ?? monthIndex);
+-  }, []);
+-
+   const handleBarClick = useCallback(
+     (monthIndex: number) => {
+       const row = chartData[monthIndex];
+@@ -117,20 +104,19 @@ export function OrdersBarChart({ data, isLoading }: OrdersBarChartProps): React.
+   );
+ 
+   const maxValueIndex = useMemo(() => {
+-    const index = activeIndex ?? focusedIndex ?? currentMonthIndex;
++    const index = activeIndex ?? currentMonthIndex;
+     return { index, value: chartData[index]?.desktop ?? 0 };
+-  }, [activeIndex, focusedIndex, currentMonthIndex, chartData]);
++  }, [activeIndex, currentMonthIndex, chartData]);
+ 
+   const orderChart = useMemo(
+     () => ({
+       months: chartData,
+       active: maxValueIndex,
+-      focusedIndex,
+-      onMonthFocus: focusMonth,
++      onMonthFocus: setActiveIndex,
+       onMonthOpen: handleBarClick,
+-      onChartBlur: blurChart,
++      onChartBlur: resetActiveIndex,
+     }),
+-    [chartData, maxValueIndex, focusedIndex, focusMonth, handleBarClick, blurChart],
++    [chartData, maxValueIndex, handleBarClick, resetActiveIndex],
+   );
+ 
+   return (
+@@ -247,16 +233,7 @@ function OrderBar(props: OrderBarProps): React.ReactNode {
+   const monthIndex = props.originalDataIndex;
+   const month = chart.months[monthIndex];
+   const isActive = monthIndex === chart.active.index;
+-  const isFocused = monthIndex === chart.focusedIndex;
+   const column = props.background;
+-  const barRef = useRef<SVGGElement>(null);
+-
+-  // Recharts remounts a bar when its value changes, which drops focus to the body.
+-  useEffect(() => {
+-    if (isFocused && document.activeElement === document.body) {
+-      barRef.current?.focus({ preventScroll: true });
+-    }
+-  }, [isFocused]);
+ 
+   const handleKeyDown = (event: React.KeyboardEvent<SVGGElement>) => {
+     if (event.key === "Enter") {
+@@ -275,22 +252,19 @@ function OrderBar(props: OrderBarProps): React.ReactNode {
+   const handleBlur = (event: React.FocusEvent<SVGGElement>) => {
+     const next = event.relatedTarget;
+     if (next instanceof Element && next.closest("[data-month-index]")) return;
+-    chart.onChartBlur(monthIndex, Boolean(event.currentTarget.closest("svg")?.matches(":hover")));
++    chart.onChartBlur();
+   };
+ 
+   return (
+     <g
+       role="link"
+-      ref={barRef}
+-      tabIndex={monthIndex === (chart.focusedIndex ?? chart.active.index) ? 0 : -1}
++      tabIndex={isActive ? 0 : -1}
+       aria-label={
+         month && `${month.label}: ${month.desktop} ${month.desktop === 1 ? "order" : "orders"}`
+       }
+       data-month-index={monthIndex}
+       className="group/bar outline-none"
+-      onFocus={() => {
+-        if (!isFocused) chart.onMonthFocus(monthIndex);
+-      }}
++      onFocus={() => chart.onMonthFocus(monthIndex)}
+       onBlur={handleBlur}
+       onKeyDown={handleKeyDown}
+     >

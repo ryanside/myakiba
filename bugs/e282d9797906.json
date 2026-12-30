@@ -1,0 +1,13 @@
+{
+  "fix": "e282d97979060ea7b4676670c2b4ecd2b4d81a8c",
+  "date": "2026-11-02",
+  "broke": "On the Add page, when the window was resized with the Lists popup open, the popup jumped to a corner, offered the wrong choices, and Escape left focus on the page body.",
+  "mistake": "Two copies of a control are mounted and the stylesheet hides one, so a popup opened from one copy is stranded when the other shows.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/add/destination-sentence.test.tsx"]
+  }
+}

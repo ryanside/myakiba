@@ -1,0 +1,16 @@
+diff --git a/scripts/replay-reports.ts b/scripts/replay-reports.ts
+index 2ccec2b5d78127bf8f2f6a29d9b88889ae2aaf8b..70fa0753323d604c4fb29872351f8ed2cc6c4504 100644
+--- a/scripts/replay-reports.ts
++++ b/scripts/replay-reports.ts
+@@ -78,7 +78,10 @@ export async function checkReplayCoverage(root: string, run: TestRun, shard?: Sh
+     const cases = reports.get(directory);
+     if (!cases) throw new Error(`No test task report for ${test}. Run bun run test.`);
+     const names = cases.get(file);
+-    for (const name of fixed) if (!names?.has(name)) missing.push(`${test}: ${name}`);
++    const source = await Bun.file(file).text();
++    const isWritten = (name: string) => source.includes(name.split(" > ").at(-1) ?? name);
++    for (const name of fixed)
++      if (!names?.has(name) && !isWritten(name)) missing.push(`${test}: ${name}`);
+     verified += fixed.length;
+   }
+   if (missing.length > 0)

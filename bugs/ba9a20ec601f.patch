@@ -1,0 +1,29 @@
+diff --git a/apps/extension/lib/fetcher.ts b/apps/extension/lib/fetcher.ts
+index 20d80347b2c7e32ff3b5152c6e2fe6316cab792f..a60f27733dec71ecca74b5b42bc7eafcd73d7eaa 100644
+--- a/apps/extension/lib/fetcher.ts
++++ b/apps/extension/lib/fetcher.ts
+@@ -43,8 +43,6 @@ const RATE_LIMIT_STATUSES = new Set([429, 503]);
+  * so every 403 counts as the challenge. A cap on repeat reads would not catch a real MFC 403, because a localized challenge reads the same each time too.
+  */
+ const CHALLENGE_STATUS = 403;
+-const READ_TRIES = 3;
+-const READ_RETRY_MS = 1000;
+ 
+ export type FetcherDeps = {
+   readonly tabs: TabsApi;
+@@ -323,13 +321,8 @@ export function createFetcher(deps: FetcherDeps) {
+     open: AbortSignal,
+   ): Promise<CollectedPage | null> {
+     const request = { kind: "page", mode: "document", mfcItemId: job.mfcItemId } as const;
+-    for (let tries = 1; !open.aborted; tries++) {
+-      const page = await unlessAborted(open, deps.collectPage(tabId, request, open));
+-      if (page?.isOk() && page.value.status !== NO_STATUS) return page.value;
+-      if (tries === READ_TRIES) break;
+-      await clock.sleep(READ_RETRY_MS, open);
+-    }
+-    return null;
++    const page = await unlessAborted(open, deps.collectPage(tabId, request, open));
++    return page?.isOk() && page.value.status !== NO_STATUS ? page.value : null;
+   }
+ 
+   async function afterChallenge(

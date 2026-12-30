@@ -1,0 +1,10 @@
+{
+  "fix": "ba36f9e564960a0e5ab451817f2257441af474c2",
+  "date": "2026-10-18",
+  "broke": "Two image smoke runs on one machine used the same container, network and image names and broke each other, and a server that answered after the 10 second deadline still passed.",
+  "mistake": "Parallel runs shared fixed resource names, and a time limit was checked only before each attempt, so a late success still counted.",
+  "area": "deploy",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

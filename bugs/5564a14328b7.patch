@@ -1,0 +1,43 @@
+diff --git a/apps/web/src/data/api.ts b/apps/web/src/data/api.ts
+index a2c2ffadb3d902ddd2d2eb147a78079bfff65236..7e6f4478693b99d3fd8e42dcfb6a58cc9a691497 100644
+--- a/apps/web/src/data/api.ts
++++ b/apps/web/src/data/api.ts
+@@ -1,4 +1,4 @@
+-import { isTaggedError, Panic, Result, UnhandledException } from "better-result";
++import { isTaggedError, Result, UnhandledException } from "better-result";
+ import * as z from "zod";
+ import { ApiInvalid } from "@/lib/errors/api-invalid";
+ import { ApiNotFound } from "@/lib/errors/api-not-found";
+@@ -72,14 +72,7 @@ export async function call(
+   request: PromiseLike<EdenAnswer>,
+   wording: Wording,
+ ): Promise<Result<unknown, ApiFailure>> {
+-  let answered: EdenAnswer;
+-  try {
+-    answered = await request;
+-  } catch (error) {
+-    if (Panic.is(error)) throw error;
+-    return Result.err(new ApiUnreadable({ cause: error, message: wording.fallback }));
+-  }
+-  return decode(answered, wording);
++  return decode(await request, wording);
+ }
+ 
+ export function dataOf<Answer extends EdenAnswer>(request: PromiseLike<Answer>, failed: string) {
+diff --git a/apps/web/src/data/upload-slots.ts b/apps/web/src/data/upload-slots.ts
+index 613de08df0d7c300075d55376dc5c3fc7d1aaf7e..0acf792cbcfd0af1a64ee1d3e6e29148c7d92c41 100644
+--- a/apps/web/src/data/upload-slots.ts
++++ b/apps/web/src/data/upload-slots.ts
+@@ -25,9 +25,7 @@ export const tabUploadSlots = uploadSlots(MAX_UPLOADS_IN_FLIGHT);
+ 
+ export async function inUploadSlot<Value>(upload: () => Promise<Value>): Promise<Value> {
+   await tabUploadSlots.take();
+-  try {
+-    return await upload();
+-  } finally {
+-    tabUploadSlots.give();
+-  }
++  const answer = await upload();
++  tabUploadSlots.give();
++  return answer;
+ }

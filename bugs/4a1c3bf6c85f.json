@@ -1,0 +1,13 @@
+{
+  "fix": "4a1c3bf6c85fa5cba8ceb722bbafbf4d916684be",
+  "date": "2026-10-26",
+  "broke": "When loading a page's data hit a programming error, the screen showed a general error text and nothing was logged, so nobody could see what had gone wrong.",
+  "mistake": "An unexpected error is turned into a safe message for the user and its details are reported nowhere.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/read-defects.test.tsx"]
+  }
+}

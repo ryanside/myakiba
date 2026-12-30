@@ -1,0 +1,49 @@
+diff --git a/apps/extension/lib/picks.ts b/apps/extension/lib/picks.ts
+index 4c725b0f89d9af5de7bfdf63c8775a324dd603ca..2b6a8a565d3b8302e1d1575c7513b90720767580 100644
+--- a/apps/extension/lib/picks.ts
++++ b/apps/extension/lib/picks.ts
+@@ -63,24 +63,6 @@ function pickKey(key: string, mfcItemId: MfcItemId): string {
+   return `${PICK_PREFIX}${key}:${mfcItemId}`;
+ }
+ 
+-function rebuiltIndex(items: z.output<typeof storedItemsSchema>): Index {
+-  return Object.entries(items).flatMap(([key, value]) => {
+-    const pick = storedPickSchema.safeParse(value).data;
+-    if (!pick || !key.startsWith(PICK_PREFIX) || !key.endsWith(`:${pick.mfcItemId}`)) return [];
+-    const { captureId, mfcItemId, pickedAt } = pick;
+-    const owner = key.slice(PICK_PREFIX.length, key.lastIndexOf(":"));
+-    return [
+-      {
+-        contextKey: owner,
+-        mfcItemId,
+-        captureId,
+-        pickedAt,
+-        bytes: approximateStoredBytes(key, pick),
+-      },
+-    ];
+-  });
+-}
+-
+ const totalBytes = (index: Index) =>
+   index.reduce((sum, entry) => sum + entry.bytes, approximateStoredBytes(INDEX_KEY, index));
+ 
+@@ -137,9 +119,7 @@ export function createPicks(deps: {
+     const read = await attempt(area, "read", () => areas[area].get(null));
+     if (read.isErr()) return Result.err(read.error);
+     const items = storedItemsSchema.safeParse(read.value).data ?? {};
+-    const parsed = indexSchema.safeParse(items).data?.[INDEX_KEY];
+-    const unreadable = parsed === undefined && INDEX_KEY in items;
+-    const index = parsed ?? (unreadable ? rebuiltIndex(items) : []);
++    const index = indexSchema.safeParse(items).data?.[INDEX_KEY] ?? [];
+     const kept = index.flatMap((entry) => {
+       const key = pickKey(entry.contextKey, entry.mfcItemId);
+       const pick = storedPickSchema.safeParse(items[key]).data;
+@@ -158,7 +138,7 @@ export function createPicks(deps: {
+     const unnamed = Object.keys(items).filter(
+       (key) => key.startsWith(PICK_PREFIX) && !named.has(key),
+     );
+-    if (!unreadable && unnamed.length === 0 && JSON.stringify(kept) === JSON.stringify(index)) {
++    if (unnamed.length === 0 && JSON.stringify(kept) === JSON.stringify(index)) {
+       return Result.ok(kept);
+     }
+     const saved = await save(area, kept, unnamed);

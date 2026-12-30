@@ -1,0 +1,72 @@
+diff --git a/apps/web/src/components/analytics/section.tsx b/apps/web/src/components/analytics/section.tsx
+index 2986b4c485496a1b7b97c632b4044680199fbace..3d7baf9005831db015f2d82a617ef0ebb293a8df 100644
+--- a/apps/web/src/components/analytics/section.tsx
++++ b/apps/web/src/components/analytics/section.tsx
+@@ -65,9 +65,7 @@ export function Section({
+       {link ? (
+         <Link to={link.to} className={cn(ARROW_LINK_CLASS_NAME, "font-orbitron lowercase ml-auto")}>
+           {link.label}
+-          <NavigateIcon
+-            className={cn(ARROW_ICON_CLASS_NAME, "group-hover/link:translate-x-(--nudge)")}
+-          />
++          <NavigateIcon className={cn(ARROW_ICON_CLASS_NAME, "group-hover/link:translate-x-0.5")} />
+         </Link>
+       ) : null}
+     </SectionShell>
+diff --git a/apps/web/src/components/data-table/row-expand-button.tsx b/apps/web/src/components/data-table/row-expand-button.tsx
+index 31b01e28569b9e64492d85fb59a2591bda553238..103809eef023a14320a4be903bcbdeb19dfa3673 100644
+--- a/apps/web/src/components/data-table/row-expand-button.tsx
++++ b/apps/web/src/components/data-table/row-expand-button.tsx
+@@ -20,7 +20,12 @@ export function RowExpandButton<TData>({ row }: { readonly row: Row<TData> }): R
+       aria-label={isExpanded ? "Collapse row" : "Expand row"}
+       aria-expanded={isExpanded}
+     >
+-      <ExpandIcon className={cn("text-muted-foreground move-motion", isExpanded && "rotate-90")} />
++      <ExpandIcon
++        className={cn(
++          "text-muted-foreground transition-transform duration-150 ease-out",
++          isExpanded && "rotate-90",
++        )}
++      />
+     </Button>
+   );
+ }
+diff --git a/apps/web/src/components/ui/back-link.tsx b/apps/web/src/components/ui/back-link.tsx
+index 10167f9afe1ee2ea4903f1cc98f66a6d8724414c..dddfe78e5039bd08d19e158fc040bf88a18c803f 100644
+--- a/apps/web/src/components/ui/back-link.tsx
++++ b/apps/web/src/components/ui/back-link.tsx
+@@ -37,7 +37,7 @@ export function BackLink({ text, font, className, ...navigationProps }: BackLink
+   const content = (
+     <>
+       <BackIcon
+-        className={cn(ARROW_ICON_CLASS_NAME, "group-hover/link:-translate-x-(--nudge)")}
++        className={cn(ARROW_ICON_CLASS_NAME, "group-hover/link:-translate-x-0.5")}
+         aria-hidden
+       />
+       {text}
+diff --git a/apps/web/src/components/ui/switch.tsx b/apps/web/src/components/ui/switch.tsx
+index 7edc0f6639e85ad1afb468b070ad4726d4204a18..937266bfb56d3b84889abdf514b7616aee414c19 100644
+--- a/apps/web/src/components/ui/switch.tsx
++++ b/apps/web/src/components/ui/switch.tsx
+@@ -13,7 +13,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
+     >
+       <SwitchPrimitive.Thumb
+         data-slot="switch-thumb"
+-        className="pointer-events-none block rounded-full bg-background ring-0 move-motion size-4 data-checked:translate-x-[calc(100%-2px)] dark:data-checked:bg-primary-foreground data-unchecked:translate-x-0 dark:data-unchecked:bg-foreground"
++        className="pointer-events-none block rounded-full bg-background ring-0 transition-[translate] duration-150 ease-out size-4 data-checked:translate-x-[calc(100%-2px)] dark:data-checked:bg-primary-foreground data-unchecked:translate-x-0 dark:data-unchecked:bg-foreground"
+       />
+     </SwitchPrimitive.Root>
+   );
+diff --git a/apps/web/src/routes/(changelog)/changelog.index.tsx b/apps/web/src/routes/(changelog)/changelog.index.tsx
+index ba6f4a940ba742fc48b06a768e62da3e794fd389..9088acb5e90f1bf5f9b48b3a3d21922bed3b3c7c 100644
+--- a/apps/web/src/routes/(changelog)/changelog.index.tsx
++++ b/apps/web/src/routes/(changelog)/changelog.index.tsx
+@@ -69,7 +69,7 @@ function ChangelogIndex() {
+                     <NavigateIcon
+                       className={cn(
+                         ARROW_ICON_CLASS_NAME,
+-                        "group-hover:translate-x-(--nudge) size-3 mt-0.5",
++                        "group-hover:translate-x-0.5 size-3 mt-0.5",
+                       )}
+                       aria-hidden
+                     />

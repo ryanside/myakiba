@@ -1,0 +1,16 @@
+{
+  "fix": "1b939e145a45c66254ffee43e7cc55aa11d8a938",
+  "date": "2026-11-15",
+  "broke": "Counts and sums reached the page as text, so adding or comparing them gave wrong numbers.",
+  "mistake": "A database type wider than a JavaScript number arrives as a string, and the declared type hides it.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": [
+      "apps/server/src/routers/count-and-sum-json.test.ts",
+      "apps/server/src/routers/analytics/rankings.test.ts"
+    ]
+  }
+}

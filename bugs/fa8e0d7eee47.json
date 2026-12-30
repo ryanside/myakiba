@@ -1,0 +1,13 @@
+{
+  "fix": "fa8e0d7eee47b3561b1a4b77d5cd8984f344d92a",
+  "date": "2026-12-19",
+  "broke": "A picture-page pick that finished saving after the user left the Add page was missing from the draft when they opened the Add page again.",
+  "mistake": "An async result is delivered to the callback of the view that started the work, so it is lost when that view has unmounted before the work ends.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/resources/add.test.tsx"]
+  }
+}

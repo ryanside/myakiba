@@ -1,0 +1,16 @@
+diff --git a/apps/web/src/data/picks.ts b/apps/web/src/data/picks.ts
+index ba668fb147846e07e74015678e986280739b48ac..95bf367d5a02165977a74bab9007a11a51aa0392 100644
+--- a/apps/web/src/data/picks.ts
++++ b/apps/web/src/data/picks.ts
+@@ -177,10 +177,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
+     if (settled.get(pick.captureId) !== undefined) return false;
+     const row = held.get(pick.mfcItemId)?.row;
+     if (row !== undefined) return row.state === "failed" && row.reason.kind === "unverified";
+-    if (!(await tryOwn(pick.mfcItemId))) return false;
+-    if (settled.get(pick.captureId) === undefined) return true;
+-    release(pick.mfcItemId);
+-    return false;
++    return tryOwn(pick.mfcItemId);
+   };
+ 
+   const forgetDropped = (picks: readonly TakenPick[]) => {

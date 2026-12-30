@@ -1,0 +1,37 @@
+diff --git a/apps/web/src/components/wishlist/wishlist-item-grid.tsx b/apps/web/src/components/wishlist/wishlist-item-grid.tsx
+index 89a365d8cab76872cc5f3222a62f7da56722b433..826a4e5cea1c2c9411eb6cb7013d3749ff2e4c06 100644
+--- a/apps/web/src/components/wishlist/wishlist-item-grid.tsx
++++ b/apps/web/src/components/wishlist/wishlist-item-grid.tsx
+@@ -33,6 +33,7 @@ const clearEmptySelection = (): void => undefined;
+ 
+ function SortableWishlistItem({
+   wishlistItem,
++  releaseStatus,
+   viewMode,
+   currency,
+   dateFormat,
+@@ -45,6 +46,7 @@ function SortableWishlistItem({
+   onEntranceAnimationEnd,
+ }: {
+   readonly wishlistItem: WishlistItem;
++  readonly releaseStatus: WishlistReleaseStatus;
+   readonly viewMode: MediaViewMode;
+   readonly currency: Currency;
+   readonly dateFormat: DateFormat;
+@@ -79,7 +81,7 @@ function SortableWishlistItem({
+         dropIndicator={dropIndicator}
+         className={cn(entranceAnimationActive && "animate-data-in")}
+         onAnimationEnd={onEntranceAnimationEnd}
+-        controlsActive={isDragging || removing || menuOpen}
++        controlsActive={releaseStatus !== "all" || isDragging || removing || menuOpen}
+         controls={
+           <>
+             <DragHandle
+@@ -194,6 +196,7 @@ export function WishlistItemGrid({
+           <SortableWishlistItem
+             key={wishlistItem.id}
+             wishlistItem={wishlistItem}
++            releaseStatus={releaseStatus}
+             viewMode={viewMode}
+             currency={currency}
+             dateFormat={dateFormat}

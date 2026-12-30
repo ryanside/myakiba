@@ -1,0 +1,16 @@
+{
+  "fix": "5a759f194038e91f26988a0c7de200aa3aeaf3ff",
+  "date": "2026-11-06",
+  "broke": "Page backgrounds disappeared for everyone who had never set the preference.",
+  "mistake": "The default of a stored preference is flipped, so everyone without a saved value silently gets the other behaviour.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/sidebar/app-sidebar-preload.test.tsx",
+      "apps/web/src/components/page-background.test.tsx"
+    ]
+  }
+}

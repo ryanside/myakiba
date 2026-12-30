@@ -1,0 +1,11 @@
+diff --git a/.github/workflows/deploy-production.yml b/.github/workflows/deploy-production.yml
+index 86f642da49b584c89625b14059e69e3815b6cb4f..2515e12b2355bc6c3173ad0b1a86bd78be315f9d 100644
+--- a/.github/workflows/deploy-production.yml
++++ b/.github/workflows/deploy-production.yml
+@@ -112,5 +112,5 @@ jobs:
+           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+         run: |
+           curl --fail-with-body --silent --show-error \
+-            --request POST "$COOLIFY_WEBHOOK" \
++            --request GET "$COOLIFY_WEBHOOK" \
+             --header "Authorization: Bearer $COOLIFY_TOKEN"

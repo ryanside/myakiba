@@ -1,0 +1,13 @@
+{
+  "fix": "a4e8b2a28121837aa51b25d92124300af7c6d908",
+  "date": "2026-10-29",
+  "broke": "A signed-out user who picked a hidden item was told to check their MFC content settings instead of being asked to sign in.",
+  "mistake": "The presence of an element is read as proof of a state, though the opposite state shows that element too.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["packages/mfc/src/capture.test.ts"]
+  }
+}

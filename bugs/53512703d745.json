@@ -1,0 +1,13 @@
+{
+  "fix": "53512703d745e1b96debc9b76bd24cd829fa4877",
+  "date": "2026-11-06",
+  "broke": "The Sort button and its menu drew the direction with the same chevron as every dropdown, and not with the arrows the table headers use, so the sort direction looked like a dropdown marker.",
+  "mistake": "A component picks its own icon for a meaning that has a shared one, so the same state looks different across screens and collides with another control's icon.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/lib/icons.test.ts"]
+  }
+}

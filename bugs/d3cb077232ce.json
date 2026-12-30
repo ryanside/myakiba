@@ -1,0 +1,10 @@
+{
+  "fix": "d3cb077232ce929ad01bd679522397da47eae38f",
+  "date": "2026-09-15",
+  "broke": "The Item page showed a much shorter loading card than the real one, so everything below it jumped down when the data arrived.",
+  "mistake": "A loading skeleton is a separate, simplified copy of the layout, so its rows and heights do not match what replaces it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

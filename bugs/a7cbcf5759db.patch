@@ -1,0 +1,33 @@
+diff --git a/scripts/replay.ts b/scripts/replay.ts
+index f1a88ee6bcf868ea11e102adc1b73e69a7661487..8f7530eeec4f0827ac761c14ff9c6d42411d1232 100644
+--- a/scripts/replay.ts
++++ b/scripts/replay.ts
+@@ -268,26 +268,15 @@ function queueRun(jobs: Job[], start: (checkout: Worktree) => Promise<TestRun>)
+ }
+ 
+ function judgeHead(testFile: string, run: TestRun) {
+-  const required = selected.flatMap((replay) => {
+-    if (replay.renamedHeadCoverage)
+-      return replay.renamedHeadCoverage.flatMap(({ test, fixed }) =>
+-        test === testFile ? fixed : [],
+-      );
+-    return replay.test === testFile && replay.testAt !== undefined ? replay.headTestNames : [];
+-  });
+-  const notPassed = [...new Set(required)].filter((name) => !run.passed.includes(name));
+   const pass =
+     run.exitCode === 0 &&
+     run.failed.length === 0 &&
+     run.skipped.length === 0 &&
+-    run.passed.length > 0 &&
+-    notPassed.length === 0;
++    run.passed.length > 0;
+   return {
+     pass,
+     label: `head  ${testFile}`,
+-    details: pass
+-      ? []
+-      : [...notPassed.map((name) => `      not passed at head: ${name}`), tail(run.output)],
++    details: pass ? [] : [tail(run.output)],
+   };
+ }
+ 

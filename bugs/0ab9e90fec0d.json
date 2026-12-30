@@ -1,0 +1,13 @@
+{
+  "fix": "0ab9e90fec0dac9628c22d51858a7545310f8bc2",
+  "date": "2026-11-22",
+  "broke": "Signing in with a password shorter than 8 characters showed a sign-up rule and never asked the server whether the password was right.",
+  "mistake": "A form that checks an existing value applies the validation rule meant for creating a new one.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/auth/email-auth.test.tsx"]
+  }
+}

@@ -1,0 +1,36 @@
+diff --git a/apps/web/src/components/settings/settings-row.tsx b/apps/web/src/components/settings/settings-row.tsx
+index 082005fc1ba7f6e091c336decc5ff84f53ef50c4..2c1924239535939d790635a6b921a838d5c0fdab 100644
+--- a/apps/web/src/components/settings/settings-row.tsx
++++ b/apps/web/src/components/settings/settings-row.tsx
+@@ -1,5 +1,5 @@
+ import { useLocation } from "@tanstack/react-router";
+-import { useCallback } from "react";
++import { useEffect, useRef } from "react";
+ import type { ReactNode } from "react";
+ import { cn } from "@/lib/utils";
+ import { SETTINGS, settingAnchor } from "./settings-registry";
+@@ -15,15 +15,15 @@ export function useSettingAnchor<T extends HTMLElement>(setting: SettingId) {
+     select: (location) =>
+       location.hash === settingAnchor(setting) ? location.state.__TSR_key : undefined,
+   });
+-  const ref = useCallback(
+-    (element: T | null) => {
+-      if (element && arrival !== undefined && focusedArrivals.get(setting) !== arrival) {
+-        focusedArrivals.set(setting, arrival);
+-        element.focus({ preventScroll: true });
+-      }
+-    },
+-    [arrival, setting],
+-  );
++  const ref = useRef<T>(null);
++
++  useEffect(() => {
++    const element = ref.current;
++    if (element && arrival !== undefined && focusedArrivals.get(setting) !== arrival) {
++      focusedArrivals.set(setting, arrival);
++      element.focus({ preventScroll: true });
++    }
++  }, [arrival, setting]);
+ 
+   return {
+     ref,

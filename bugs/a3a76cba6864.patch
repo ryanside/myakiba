@@ -1,0 +1,16 @@
+diff --git a/apps/web/src/routes/(app)/analytics_.$sectionName.tsx b/apps/web/src/routes/(app)/analytics_.$sectionName.tsx
+index 6fe684538c3ed9740d05e9ce788821be00e97eab..95e073593ba2c3a3241d879495493da7b09dc5c6 100644
+--- a/apps/web/src/routes/(app)/analytics_.$sectionName.tsx
++++ b/apps/web/src/routes/(app)/analytics_.$sectionName.tsx
+@@ -53,9 +53,8 @@ export const Route = createFileRoute("/(app)/analytics_/$sectionName")({
+     middlewares: [stripSearchParams({ limit: DEFAULT_LIMIT, offset: 0 })],
+   },
+   beforeLoad: ({ params }) => {
+-    const sectionNameResult = analyticsSectionSchema.safeParse(params.sectionName);
+-
+-    if (!sectionNameResult.success) {
++    const sectionName = analyticsSectionSchema.parse(params.sectionName);
++    if (!analyticsSectionSchema.options.includes(sectionName)) {
+       throw notFound();
+     }
+   },

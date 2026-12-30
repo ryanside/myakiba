@@ -1,0 +1,13 @@
+{
+  "fix": "c1ba9edbae547c5c4bf05fc59f1e322dcba6b320",
+  "date": "2026-12-23",
+  "broke": "Changing a filter on Orders and pressing Select all while the new list loaded selected the Orders of the old filter, and an Order deleted elsewhere stayed in the selection, so the next bulk action failed for all of them.",
+  "mistake": "A selection acts on the placeholder rows of the previous query and is never reconciled with the rows that still exist.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/selection-footer.test.tsx"]
+  }
+}

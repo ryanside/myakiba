@@ -1,0 +1,13 @@
+{
+  "fix": "63d2ae3bd1eca84287773967b88c967afe38b9d8",
+  "date": "2026-10-18",
+  "broke": "After the computer changed time zone, the page kept yesterday's or tomorrow's date until the old zone's midnight, so releases moved to the wrong side of today at the wrong hour.",
+  "mistake": "A timer set for a future moment is not set again when the conditions it was calculated from change.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/hooks/use-today.test.tsx"]
+  }
+}

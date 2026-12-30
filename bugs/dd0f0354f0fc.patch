@@ -1,0 +1,20 @@
+diff --git a/apps/web/src/components/add/commit-toast.ts b/apps/web/src/components/add/commit-toast.ts
+index 6c0aea50779505a61ac0cb2a03575c46b3d8fed8..6cb6bc857a2a5fdd26d49d68e53ac8374f99e3e4 100644
+--- a/apps/web/src/components/add/commit-toast.ts
++++ b/apps/web/src/components/add/commit-toast.ts
+@@ -135,12 +135,9 @@ export function showCommitToast(
+   const remove = (items: readonly CommittedItem[]) => async () => {
+     toast.close(id);
+     const removals = await Promise.all(items.map(removeFromWishlist));
+-    const offWishlistCount = removals.filter((answer) => answer.isOk()).length;
+-    if (offWishlistCount === 0) return;
+-    toast.add({
+-      type: "success",
+-      title: `${offWishlistCount === 1 ? "1 item is" : `${offWishlistCount} items are`} no longer on your Wishlist`,
+-    });
++    const removed = removals.filter((answer) => answer.isOk()).length;
++    if (removed === 0) return;
++    toast.add({ type: "success", title: `Removed ${removed} from your Wishlist` });
+   };
+   const secondaryActions = [
+     ...(removal ? [{ label: removal.label, onClick: remove(removal.items) }] : []),

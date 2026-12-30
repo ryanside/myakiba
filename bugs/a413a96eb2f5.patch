@@ -1,0 +1,83 @@
+diff --git a/scripts/check-deploy-config.ts b/scripts/check-deploy-config.ts
+index f4542cc498ade48da6da862c7cecfd69610a7892..657a1ff518296b458098c3f8afc3cd229d64e7ba 100644
+--- a/scripts/check-deploy-config.ts
++++ b/scripts/check-deploy-config.ts
+@@ -55,10 +55,6 @@ type Workflow = {
+ 
+ type ClientVars = { ok: true; vars: ClientVar[] } | { ok: false; error: string };
+ 
+-type EnvSchema = { safeParse: (value?: undefined) => { success: boolean } };
+-
+-type EnvOptions = { client?: Record<string, EnvSchema>; extends?: object[] };
+-
+ const read = (file: string): string => readFileSync(file, "utf-8");
+ 
+ const assignments = (list: ComposeList = []): Map<string, string> =>
+@@ -79,52 +75,18 @@ function nestedKeyLine(file: string, ...anchors: string[]): number {
+   return line;
+ }
+ 
+-async function requiredClientVars(): Promise<ClientVars> {
++function requiredClientVars(): ClientVars {
+   const source = "packages/env/src/web.ts";
+   if (!existsSync(source))
+     return {
+       ok: false,
+       error: `${source} does not exist. If the client env moved, point requiredClientVars in scripts/check-deploy-config.ts at its file.`,
+     };
+-  const calls = new Map<object, EnvOptions>();
+-  Bun.plugin({
+-    name: "read-client-env-schema",
+-    setup(build) {
+-      build.module("@t3-oss/env-core", () => ({
+-        exports: {
+-          createEnv: (options: EnvOptions) => {
+-            const env = {};
+-            calls.set(env, options);
+-            return env;
+-          },
+-        },
+-        loader: "object",
+-      }));
+-    },
+-  });
+-  let exported: { env?: object };
+-  try {
+-    exported = await import(path.resolve(source));
+-  } catch (error) {
+-    return {
+-      ok: false,
+-      error: `could not load ${source} to read its client schema (${String(error)}). Run bun install first if a package is missing.`,
+-    };
+-  }
+-  const options = exported.env ? calls.get(exported.env) : undefined;
+-  if (!options)
+-    return {
+-      ok: false,
+-      error: `${source}:1: does not export env = createEnv(...), so the checker cannot read its client schema.`,
+-    };
+-  if (options.extends)
+-    return {
+-      ok: false,
+-      error: `${source}: env uses extends, which the checker does not read. List every client variable in web.ts, or teach the checker extends.`,
+-    };
+-  const vars = Object.entries(options.client ?? {})
+-    .filter(([, schema]) => !schema.safeParse().success)
+-    .map(([name]) => ({ name, source }));
++  const text = read(source);
++  const client = text.slice(text.indexOf("client:"), text.indexOf("runtimeEnv"));
++  const vars = [...client.matchAll(/(VITE_[A-Z0-9_]+)\s*:([\s\S]*?)(?=\bVITE_[A-Z0-9_]+\s*:|$)/g)]
++    .filter((match) => !/\.optional\(\)|\.default\(/.test(match[2] ?? ""))
++    .map((match) => ({ name: match[1] ?? "", source }));
+   return { ok: true, vars };
+ }
+ 
+@@ -277,7 +239,7 @@ function composeBuilds(deployedByWorkflow: Set<string>): Build[] {
+   return builds;
+ }
+ 
+-const clientVars = await requiredClientVars();
++const clientVars = requiredClientVars();
+ const errors: string[] = [];
+ const required = clientVars.ok ? clientVars.vars : [];
+ if (!clientVars.ok) errors.push(clientVars.error);

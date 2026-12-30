@@ -1,0 +1,17 @@
+{
+  "fix": "647c0633a07b47c67111e362a18c82ed5072dbd3",
+  "date": "2026-10-31",
+  "broke": "On the Add page a screen reader met unnamed popups and an unnamed Order search, and keyboard users lost track of focus in the search box, in the toast and after a return.",
+  "mistake": "Interactive controls and popups ship without accessible names, visible focus or a place for focus to go when their trigger is gone.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/fill/saved-fill-menu.test.tsx",
+      "apps/web/src/components/add/add-flow.test.tsx",
+      "apps/web/src/components/collection/collection-action-bar.test.tsx"
+    ]
+  }
+}

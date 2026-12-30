@@ -1,0 +1,13 @@
+{
+  "fix": "196f8159e485655be27439ed72e3b1c1f3037ff6",
+  "date": "2026-10-19",
+  "broke": "When the server answered a 4xx whose body was only spaces or newlines, the page showed an empty error panel or an empty toast title.",
+  "mistake": "Text is accepted as a message because it is not the empty string, although it holds only whitespace.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/shown-message.test.ts", "apps/web/src/data/api.test.ts"]
+  }
+}

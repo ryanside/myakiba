@@ -1,0 +1,16 @@
+{
+  "fix": "b3328fd99728ffbb9959e6d94d4230dc2a16006f",
+  "date": "2026-11-06",
+  "broke": "Table columns changed width when their rows loaded, so the table jumped.",
+  "mistake": "Column widths are left to the content, which is not there while loading.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/expenses/shop-table.test.tsx",
+      "apps/web/src/components/analytics/table-skeleton.test.tsx"
+    ]
+  }
+}

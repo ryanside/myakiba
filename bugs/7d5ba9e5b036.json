@@ -1,0 +1,13 @@
+{
+  "fix": "7d5ba9e5b03691bb6e07cb55cedb5e32e0271926",
+  "date": "2026-12-19",
+  "broke": "After an extension update that changed how the list of picks is stored, every item the user had picked was deleted.",
+  "mistake": "Stored data that no longer matched the expected shape was read as empty, and cleanup then deleted everything the empty list did not name.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/picks.test.ts"]
+  }
+}

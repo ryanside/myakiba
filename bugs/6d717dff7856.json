@@ -1,0 +1,10 @@
+{
+  "fix": "6d717dff78565f456c948a1c0fcacb03c1fdaeb0",
+  "date": "2026-09-04",
+  "broke": "In a calendar day with many releases, the +N tile was narrower than the thumbnails it is stacked with.",
+  "mistake": "An element that sits in a row of equal tiles sizes itself by its text instead of by the tiles' shared size.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

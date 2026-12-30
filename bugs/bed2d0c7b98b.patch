@@ -1,0 +1,38 @@
+diff --git a/apps/server/src/routers/orders/module.ts b/apps/server/src/routers/orders/module.ts
+index c8e95cdc50999c9188b0a37553c7c21be3b7075e..ccef219c52ca2fdd06622ed88b1c6efa040106ae 100644
+--- a/apps/server/src/routers/orders/module.ts
++++ b/apps/server/src/routers/orders/module.ts
+@@ -264,24 +264,24 @@ async function removeItems(
+     orderId === undefined ? isNotNull(collection.orderId) : eq(collection.orderId, orderId),
+   );
+ 
+-  const [items, members] = await Promise.all([
+-    lockItemsForTrash(tx, selected),
++  const [owned, deleted, members] = await Promise.all([
++    lockItemsForTrash(tx, and(selected, eq(collection.status, "Owned"))),
++    lockItemsForTrash(tx, and(selected, ne(collection.status, "Owned"))),
+     lockListMembers(tx, membersOfDoomedItems(tx, userId, selected)),
+   ]);
+-  if (!foundAll(collectionIds, items.length)) return undefined;
+-  const detached = items.flatMap(({ row, title }): TrashRecord[] =>
+-    row.status === "Owned" && row.orderId !== null
+-      ? [
++  if (!foundAll(collectionIds, owned.length + deleted.length)) return undefined;
++  const detached = owned.flatMap(({ row, title }): TrashRecord[] =>
++    row.orderId === null
++      ? []
++      : [
+           {
+             kind: "detachedItem",
+             title,
+             orderId: row.orderId,
+             snapshot: { id: row.id, orderId: row.orderId, orderRank: row.orderRank },
+           },
+-        ]
+-      : [],
++        ],
+   );
+-  const deleted = items.filter(({ row }) => row.status !== "Owned");
+   return moveToTrash(tx, userId, {
+     records: [...detached, ...deletedItems(deleted, members)],
+     deletes: [

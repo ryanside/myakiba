@@ -1,0 +1,57 @@
+diff --git a/scripts/replay.ts b/scripts/replay.ts
+index f1a88ee6bcf868ea11e102adc1b73e69a7661487..c68b6d16c7d7e125e3043640f3fa0d432d463ce5 100644
+--- a/scripts/replay.ts
++++ b/scripts/replay.ts
+@@ -197,9 +197,9 @@ async function install(worktree: Worktree, revision: string) {
+   }
+ }
+ 
+-type Harness = { packageDir: string; files: string[]; at?: string };
++type Harness = { packageDir: string; files: string[] };
+ 
+-async function harnessOf(testFile: string, at?: string): Promise<Harness> {
++async function harnessOf(testFile: string): Promise<Harness> {
+   const packageDir = await packageDirOf(testFile);
+   const paths = [
+     testFile,
+@@ -207,10 +207,10 @@ async function harnessOf(testFile: string, at?: string): Promise<Harness> {
+     `${packageDir}/test.env`,
+     `${packageDir}/test`,
+   ];
+-  const files = at
+-    ? await $`git ls-tree -r --name-only ${at} -- ${paths}`.cwd(root).text()
+-    : await $`git ls-files --cached --others --exclude-standard ${paths}`.cwd(root).text();
+-  return { packageDir, files: files.split("\n").filter(Boolean), at };
++  const files = await $`git ls-files --cached --others --exclude-standard ${paths}`
++    .cwd(root)
++    .text();
++  return { packageDir, files: files.split("\n").filter(Boolean) };
+ }
+ 
+ async function checkOut(worktree: Worktree, revision: string, harness: Harness) {
+@@ -218,14 +218,9 @@ async function checkOut(worktree: Worktree, revision: string, harness: Harness)
+   await runOrThrow(["git", "clean", "-fdq"], worktree.dir);
+   await install(worktree, revision);
+ 
+-  const { packageDir, files, at } = harness;
++  const { packageDir, files } = harness;
+   for (const file of files)
+-    await Bun.write(
+-      path.join(worktree.dir, file),
+-      at
+-        ? await $`git show ${`${at}:${file}`}`.cwd(root).arrayBuffer()
+-        : Bun.file(path.join(root, file)),
+-    );
++    await Bun.write(path.join(worktree.dir, file), Bun.file(path.join(root, file)));
+ 
+   const head = await readPackage(path.join(root, packageDir));
+   const atRevision = await readPackage(path.join(worktree.dir, packageDir));
+@@ -338,7 +333,7 @@ try {
+   const testRuns = selected.map((replay) => {
+     const at = (revision: string) => {
+       const start = async (checkout: Worktree) => {
+-        await checkOut(checkout, revision, await harnessOf(replay.test, replay.testAt));
++        await checkOut(checkout, revision, await harnessOf(replay.test));
+         return runTest(checkout.dir, replay.test);
+       };
+       return { start, result: queueRun(jobs, start) };

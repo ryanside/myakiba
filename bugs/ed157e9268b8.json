@@ -1,0 +1,13 @@
+{
+  "fix": "ed157e9268b821ad586201e701fd03ae76012ff3",
+  "date": "2026-10-24",
+  "broke": "When submitting a form failed unexpectedly, the error became an unhandled promise rejection that no code reported.",
+  "mistake": "An event handler starts an async operation and drops its promise, so a failure is never caught or reported.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/lib/form-submit.test.tsx"]
+  }
+}

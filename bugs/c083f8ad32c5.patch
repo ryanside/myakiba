@@ -1,0 +1,20 @@
+diff --git a/apps/web/src/components/dashboard/overview-tab.tsx b/apps/web/src/components/dashboard/overview-tab.tsx
+index a8e8a5e26e6b66e7abec77cd700f5dd12181a1e2..83bddf5da3fb6216aed46e92e70f60e59aa1c066 100644
+--- a/apps/web/src/components/dashboard/overview-tab.tsx
++++ b/apps/web/src/components/dashboard/overview-tab.tsx
+@@ -1,5 +1,5 @@
+ import { Link } from "@tanstack/react-router";
+-import { format } from "date-fns";
++import { addMonths, format } from "date-fns";
+ import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
+ import { CollectionBreakdown } from "@/components/dashboard/collection-breakdown";
+ import OrderKanban from "@/components/dashboard/order-kanban";
+@@ -129,7 +129,7 @@ export function OverviewTab({
+           }}
+           scopes={{
+             Ordered: ordered
+-              ? `Overdue or releasing by the end of ${format(new Date(2000, ordered.lastMonth - 1), "LLLL")}`
++              ? `Overdue or releasing by the end of ${format(addMonths(new Date(), 2), "LLLL")}`
+               : "",
+             Shipped: "On its way",
+             Owned: "Collected in the last 30 days",

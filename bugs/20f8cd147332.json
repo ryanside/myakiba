@@ -1,0 +1,13 @@
+{
+  "fix": "20f8cd1473328ff053b5d88324a3d06dadda8902",
+  "date": "2026-07-13",
+  "broke": "The code that downloads an item's picture took any answer labelled as an image and read all of it into memory, however large it was and whatever its bytes were.",
+  "mistake": "A download is trusted by its declared type and read whole, with no size limit and no check of what the bytes are.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/picture.test.ts"]
+  }
+}

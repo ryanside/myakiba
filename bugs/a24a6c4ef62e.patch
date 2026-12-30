@@ -1,0 +1,31 @@
+diff --git a/apps/web/src/data/resources/orders.ts b/apps/web/src/data/resources/orders.ts
+index affe1fa724f9c673e7eb885a9737e99025b02054..a7032a3d8d5169162e168a33fe26d1e5369e5f4f 100644
+--- a/apps/web/src/data/resources/orders.ts
++++ b/apps/web/src/data/resources/orders.ts
+@@ -202,13 +202,13 @@ const cancelItemReads = (queryClient: QueryClient, orderId: string, id: string)
+ function editsCountedInTotal(
+   queryClient: QueryClient,
+   orderId: string,
+-  before: ItemEdit | undefined,
++  before: ItemEdit,
+ ): readonly ItemEdit[] {
+   const edits = inputsSinceOldestWaiting<ItemEdit & { readonly orderId?: string }>(
+     queryClient,
+     ITEM_EDITS,
+   );
+-  return edits.slice(0, before && edits.indexOf(before)).filter((edit) => edit.orderId === orderId);
++  return edits.slice(0, edits.indexOf(before)).filter((edit) => edit.orderId === orderId);
+ }
+ 
+ function countedPrice(
+@@ -234,7 +234,9 @@ function countedPrice(
+       item ? [{ item, readAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 }] : [],
+     )
+     .toSorted((a, b) => b.readAt - a.readAt);
+-  const edits = editsCountedInTotal(queryClient, orderId, before);
++  const edits = before
++    ? editsCountedInTotal(queryClient, orderId, before)
++    : inputsSinceOldestWaiting<ItemEdit>(queryClient, ITEM_EDITS);
+   return read[0] && withItemEdits(read[0].item, edits).price;
+ }
+ 

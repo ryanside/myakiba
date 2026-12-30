@@ -1,0 +1,16 @@
+{
+  "fix": "0dd7fe21af86713dd958f6154fefe9580a50447a",
+  "date": "2026-12-23",
+  "broke": "An edit of an item in the collection went back to its old value on screen while it was still saving, whenever anything reloaded that item.",
+  "mistake": "An unsaved change was written into the cache of server data, so any fresh read replaced it before it was saved.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/data/resources/orders.test.tsx",
+      "apps/web/src/components/manual-order.test.tsx"
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+diff --git a/apps/server/src/domain/kernel.ts b/apps/server/src/domain/kernel.ts
+index 4b4acbb85d2cc915a0f27ef242f5986cce71ff42..863c36353b846ee73fde7130883257071630c58e 100644
+--- a/apps/server/src/domain/kernel.ts
++++ b/apps/server/src/domain/kernel.ts
+@@ -1,6 +1,5 @@
+ import { status } from "elysia";
+ import type { ElysiaCustomStatusResponse } from "elysia";
+-import * as z from "zod";
+ import type { RequestLogger } from "evlog";
+ import { asc, desc, sql } from "drizzle-orm";
+ import type { AnyColumn, SQL } from "drizzle-orm";
+@@ -157,40 +156,8 @@ export async function run<I, T, F extends AnyFailure, M extends string>(
+   return settled as Result<T, F>;
+ }
+ 
+-const loggedCauseSchema = z.object({
+-  message: z.string(),
+-  code: z.string().optional(),
+-  errno: z.string().optional(),
+-  detail: z.string().optional(),
+-  constraint: z.string().optional(),
+-  table: z.string().optional(),
+-  cause: z.unknown().optional(),
+-});
+-
+-/** Error properties are often non-enumerable, so JSON logs need explicit cause fields. */
+-function errorCauses(error: Error) {
+-  const causes: Omit<z.infer<typeof loggedCauseSchema>, "cause" | "errno">[] = [];
+-  const seen = new Set<unknown>([error]);
+-  let current = error.cause;
+-  while (current !== undefined && !seen.has(current)) {
+-    seen.add(current);
+-    const parsed = loggedCauseSchema.safeParse(current);
+-    if (!parsed.success) {
+-      causes.push({ message: String(current) });
+-      break;
+-    }
+-    const { cause, errno, ...fields } = parsed.data;
+-    // Bun exposes Postgres SQLSTATE as errno, and its own driver error name as code.
+-    causes.push({ ...fields, code: errno ?? fields.code });
+-    current = cause;
+-  }
+-  return causes;
+-}
+-
+ function logOperationError(log: RequestLogger, action: string, error: Error): void {
+   log.error(error, { step: action });
+-  const causes = errorCauses(error);
+-  if (causes.length > 0) log.set({ errorCauses: causes });
+   log.set({ outcome: "error" });
+ }
+ 

@@ -1,0 +1,10 @@
+{
+  "fix": "5fd8b80118e4ce48db7975530faf7f7f885f897c",
+  "date": "2026-07-21",
+  "broke": "With two web addresses in CORS_ORIGIN, the browser blocked every API call from either of them.",
+  "mistake": "A setting that holds a comma-separated list is passed on as one value.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

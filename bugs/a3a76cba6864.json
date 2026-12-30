@@ -1,0 +1,10 @@
+{
+  "fix": "a3a76cba686461ed26f824cfd1bc7a6eac071e6a",
+  "date": "2026-04-10",
+  "broke": "Opening an analytics address with an unknown section name showed the error screen instead of the not-found page.",
+  "mistake": "Untrusted input was parsed with a throwing validator, so the check meant to answer not found never ran and the caller got an error instead.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "a6a05e74d9b63feb2b3dd7d0cf5009bea6db94a1",
+  "date": "2026-12-19",
+  "broke": "A saved date with a year below 100, such as 0024-05-01, opened in the date picker as 1924.",
+  "mistake": "A date constructor that maps two-digit years to the 1900s is given a full year that can be below 100.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["packages/utils/src/date-only.test.ts"]
+  }
+}

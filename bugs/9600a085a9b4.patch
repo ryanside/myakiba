@@ -1,0 +1,37 @@
+diff --git a/apps/web/src/data/api.ts b/apps/web/src/data/api.ts
+index a2c2ffadb3d902ddd2d2eb147a78079bfff65236..0c114e93c0aee4fe0e88e9f059e857c9e17b6eee 100644
+--- a/apps/web/src/data/api.ts
++++ b/apps/web/src/data/api.ts
+@@ -77,7 +77,8 @@ export async function call(
+     answered = await request;
+   } catch (error) {
+     if (Panic.is(error)) throw error;
+-    return Result.err(new ApiUnreadable({ cause: error, message: wording.fallback }));
++    const message = error instanceof Error ? error.message : String(error);
++    return Result.err(new ApiUnreadable({ cause: error, message }));
+   }
+   return decode(answered, wording);
+ }
+@@ -108,6 +109,7 @@ const REJECTED_TEXT = "The server rejected this request.";
+ export function shownMessageOf(error: Error | null, fallback?: string): string {
+   if (error === null) return fallback ?? NO_ANSWER_TEXT;
+   if (isApiFailure(error)) {
++    if (error instanceof ApiUnreadable) return error.message;
+     if (!isRejection(error)) return fallback ?? NO_ANSWER_TEXT;
+     return serverMessage.safeParse(error.body).data ?? fallback ?? REJECTED_TEXT;
+   }
+diff --git a/apps/web/src/lib/as-panic.ts b/apps/web/src/lib/as-panic.ts
+index bc016f940e64f646475532215af5e178cc90db71..fafea2dcf227fea53f8fcb53e0d4741a85c0a4aa 100644
+--- a/apps/web/src/lib/as-panic.ts
++++ b/apps/web/src/lib/as-panic.ts
+@@ -3,8 +3,8 @@ import { isTaggedError, Panic, UnhandledException } from "better-result";
+ export const DEFECT_TEXT = "Something went wrong. Reload the page and try again";
+ 
+ export function asPanic(cause: unknown): Panic {
+-  if (Panic.is(cause) && cause.message === DEFECT_TEXT) return cause;
+-  return new Panic({ message: DEFECT_TEXT, cause });
++  if (Panic.is(cause)) return cause;
++  return new Panic({ message: cause instanceof Error ? cause.message : String(cause), cause });
+ }
+ 
+ function isDeclaredFailure(cause: unknown): boolean {

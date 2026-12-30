@@ -1,0 +1,13 @@
+{
+  "fix": "ab3bd2edc87c6de61cd6f2cfde9a5b5f139f9d63",
+  "date": "2026-10-31",
+  "broke": "Every popover was see-through: it had no background, border or shadow, so the page behind showed through its content.",
+  "mistake": "Removing a shared style constant also removes the background and border it carried from everything that used it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/ui/popover.test.tsx"]
+  }
+}

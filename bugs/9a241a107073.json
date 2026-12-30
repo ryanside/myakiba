@@ -1,0 +1,10 @@
+{
+  "fix": "9a241a107073bc5c56627c77721799cc47156bad",
+  "date": "2026-07-28",
+  "broke": "Completion was reported before the cached pages were read again, so the page a person opened next still showed the old data.",
+  "mistake": "Success is announced before the caches it changes are refreshed.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

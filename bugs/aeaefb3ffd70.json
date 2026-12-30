@@ -1,0 +1,13 @@
+{
+  "fix": "aeaefb3ffd70badcecc16b7bd044e635e820999d",
+  "date": "2026-12-19",
+  "broke": "When the browser refused to show a challenge tab and storage also failed, the extension reported only the refusal and lost track of its tab.",
+  "mistake": "The result of a recovery write is ignored, so its failure is hidden behind the first error.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/fetcher.test.ts"]
+  }
+}

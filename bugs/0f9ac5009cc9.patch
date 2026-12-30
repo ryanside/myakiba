@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/dashboard/order-kanban.tsx b/apps/web/src/components/dashboard/order-kanban.tsx
+index abb837e4cc0e25f2fc0ace2bdcafa37af26a200a..313886986fda34395b5279611a80c6f9b63f1c85 100644
+--- a/apps/web/src/components/dashboard/order-kanban.tsx
++++ b/apps/web/src/components/dashboard/order-kanban.tsx
+@@ -415,7 +415,7 @@ export default function OrderKanban({
+       className="-mx-4 flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 flex-col overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:snap-none sm:px-0"
+     >
+       <HoldTracker onHoldChange={(isHeld) => setHeld(isHeld ? board : null)} />
+-      <KanbanBoard className="min-h-0 flex-1 grid-cols-[repeat(3,85%)] gap-3 sm:min-w-[720px] sm:grid-cols-3">
++      <KanbanBoard className="min-h-0 flex-1 grid-cols-[repeat(3,85%)] gap-3 min-w-[720px] sm:grid-cols-3">
+         {ORDER_STATUSES.map((columnId) => (
+           <OrderColumn
+             key={columnId}

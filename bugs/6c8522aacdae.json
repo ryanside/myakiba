@@ -1,0 +1,13 @@
+{
+  "fix": "6c8522aacdaeb68be58293391056ecee4eccca2b",
+  "date": "2026-12-23",
+  "broke": "Opening Merge or Move to New Order right after editing an Order made the new Order without that edit.",
+  "mistake": "A draft is read from the server while an earlier local write is still on its way, so it holds the values from before that write.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/orders/order-submit.test.tsx"]
+  }
+}

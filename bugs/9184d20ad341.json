@@ -1,0 +1,16 @@
+{
+  "fix": "9184d20ad3412e344403005bf04f0ebfda911662",
+  "date": "2026-11-05",
+  "broke": "After Back or a clear changed the search, Reset Filters stayed enabled although no filter was set.",
+  "mistake": "A draft flag is updated only by the user's typing and not when the committed value changes from outside.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/debounced-input.test.tsx",
+      "apps/web/src/components/toolbar-search-reset.test.tsx"
+    ]
+  }
+}

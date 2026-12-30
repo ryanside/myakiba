@@ -1,0 +1,156 @@
+diff --git a/apps/server/src/routers/analytics/module.ts b/apps/server/src/routers/analytics/module.ts
+index f91fcc4f5dfa99092bf728aea06a606cac30f1b5..76d7833f308a78883f073fbeb82a21e66be70c7e 100644
+--- a/apps/server/src/routers/analytics/module.ts
++++ b/apps/server/src/routers/analytics/module.ts
+@@ -36,7 +36,7 @@ import type {
+   EntrySection,
+ } from "./model";
+ import { itemImageSql } from "@/lib/item-image-url";
+-import { itemIsPaid, itemOrderJoin, paidItemCount, paidItemPrice } from "@/lib/order-money";
++import { itemIsPaid, itemOrderJoin, paidItemCount } from "@/lib/order-money";
+ import { containing, searchedText } from "@/lib/searched-text";
+ import { ownItem } from "@/lib/owned-item";
+ 
+@@ -122,7 +122,7 @@ function entryRankings(tx: ReadTx) {
+     .select({
+       entryId: entry_to_item.entryId,
+       itemCount: count().as("itemCount"),
+-      totalSpent: sql<number>`SUM(${paidItemPrice})`.mapWith(Number).as("totalSpent"),
++      totalSpent: sql<number>`SUM(${collection.price})`.mapWith(Number).as("totalSpent"),
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+@@ -179,7 +179,7 @@ function shopRankings(tx: ReadTx) {
+     .select({
+       shop: collection.shop,
+       itemCount: count().as("itemCount"),
+-      totalSpent: sql<number>`SUM(${paidItemPrice})`.mapWith(Number).as("totalSpent"),
++      totalSpent: sql<number>`SUM(${collection.price})`.mapWith(Number).as("totalSpent"),
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+@@ -217,7 +217,7 @@ function scaleRankings(tx: ReadTx) {
+     .select({
+       scale: sql<string>`${item.scale}`.as("scale"),
+       itemCount: count().as("itemCount"),
+-      totalSpent: sql<number>`SUM(${paidItemPrice})`.mapWith(Number).as("totalSpent"),
++      totalSpent: sql<number>`SUM(${collection.price})`.mapWith(Number).as("totalSpent"),
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+@@ -321,7 +321,9 @@ async function getSectionAnalytics(
+     const sums = {
+       itemCount: count().as("itemCount"),
+       paidItemCount: sql<number>`${paidItemCount}`.mapWith(Number).as("paidItemCount"),
+-      totalSpent: sql<number>`COALESCE(SUM(${paidItemPrice}), 0)`.mapWith(Number).as("totalSpent"),
++      totalSpent: sql<number>`COALESCE(SUM(${collection.price}), 0)`
++        .mapWith(Number)
++        .as("totalSpent"),
+     };
+     const id = sql<string | null>`NULL`.as("id");
+     const owned = and(eq(collection.userId, userId), eq(collection.status, "Owned"));
+@@ -391,7 +393,7 @@ async function getSectionAnalytics(
+           entryId: entry.id,
+           name: entry.name,
+           collectionId: sql<string>`${collection.id}`.as("collection_id"),
+-          price: paidItemPrice.as("price"),
++          price: sql<number>`${collection.price}`.as("price"),
+           paid: sql<boolean>`${itemIsPaid}`.as("paid"),
+         })
+         .from(collection)
+diff --git a/apps/server/src/routers/collection/module.ts b/apps/server/src/routers/collection/module.ts
+index 4ac01c8275f0dd5bccb552751b8c724d83419c19..a7b78df56631bc674e3c79084c3853017a0b9a5f 100644
+--- a/apps/server/src/routers/collection/module.ts
++++ b/apps/server/src/routers/collection/module.ts
+@@ -44,7 +44,7 @@ import { StatusNeedsOrder } from "./errors/status-needs-order";
+ import type { CollectionQuery } from "./model";
+ import { isAnyOf } from "@/lib/is-any-of";
+ import { itemImageSql } from "@/lib/item-image-url";
+-import { itemIsPaid, itemOrderJoin, paidItemPrice } from "@/lib/order-money";
++import { itemIsPaid, itemOrderJoin } from "@/lib/order-money";
+ import { ownItemDate, realizedItemDate } from "@/lib/realized-date";
+ import { optionalReleaseDateOf } from "@/lib/release-date";
+ import { containing } from "@/lib/searched-text";
+@@ -191,7 +191,7 @@ export const Collection = {
+           },
+           tiebreak: [collection.createdAt, collection.id],
+           totals: {
+-            totalValue: { sum: paidItemPrice },
++            totalValue: { sum: collection.price },
+             paidItemCount: { count: itemIsPaid },
+             totalItemsThisMonth: {
+               count: sql`${collection.collectionDate} >= date_trunc('month', CURRENT_DATE)::date`,
+diff --git a/apps/server/src/routers/dashboard/module.ts b/apps/server/src/routers/dashboard/module.ts
+index 27160b6a9cad3f597ce4ab17cf87a718d65df0b2..8daca09e4491bdd5499d79ef34618f98e87dedd9 100644
+--- a/apps/server/src/routers/dashboard/module.ts
++++ b/apps/server/src/routers/dashboard/module.ts
+@@ -78,7 +78,7 @@ const categoriesOwnedRead = prepared("categories_owned", (tx) =>
+     .select({
+       name: sql<Category>`${item.category}::text`,
+       count: count(),
+-      totalValue: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)`.mapWith(Number),
++      totalValue: sql<number>`COALESCE(${sum(collection.price)}, 0)`.mapWith(Number),
+     })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+diff --git a/apps/server/src/routers/expenses/lib/expense-queries.ts b/apps/server/src/routers/expenses/lib/expense-queries.ts
+index 02783d883d8a5f1bdb43f6186778b71629518880..4755248a2a2d3e35a3c496f456d69d528f532c74 100644
+--- a/apps/server/src/routers/expenses/lib/expense-queries.ts
++++ b/apps/server/src/routers/expenses/lib/expense-queries.ts
+@@ -9,7 +9,6 @@ import {
+   orderFees,
+   orderIsPaid,
+   paidItemCount,
+-  paidItemPrice,
+   selectSpend,
+   selectUnpaidCosts,
+ } from "@/lib/order-money";
+@@ -130,7 +129,7 @@ export async function getCollectionSummary(
+ ): Promise<CollectionSummaryRow> {
+   const [row] = await tx
+     .select({
+-      spend: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)::double precision`,
++      spend: sql<number>`COALESCE(${sum(collection.price)}, 0)::double precision`,
+       itemCount: sql<number>`${count(collection.id)}::integer`,
+       paidItemCount: sql<number>`${paidItemCount}::integer`,
+       shopCount: sql<number>`COUNT(DISTINCT NULLIF(${collection.shop}, ''))::integer`,
+@@ -151,7 +150,7 @@ export function getCollectionCategoryRows(
+     .select({
+       category: sql<Category>`${item.category}::text`,
+       count: sql<number>`${count(collection.id)}::integer`,
+-      spend: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)::double precision`,
++      spend: sql<number>`COALESCE(${sum(collection.price)}, 0)::double precision`,
+     })
+     .from(collection)
+     .innerJoin(item, ownItem)
+@@ -238,7 +237,7 @@ export function getOwnedItemMonths(
+ ): Promise<MonthRow[]> {
+   const month = monthSql(realizedItemDate);
+   return tx
+-    .select({ month, spend: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)::double precision` })
++    .select({ month, spend: sql<number>`COALESCE(${sum(collection.price)}, 0)::double precision` })
+     .from(collection)
+     .leftJoin(...itemOrderJoin)
+     .where(collectionWhere(userId, filters, "monthly"))
+diff --git a/apps/server/src/routers/expenses/lib/shop-aggregates.ts b/apps/server/src/routers/expenses/lib/shop-aggregates.ts
+index bb8e19ea2537481371d4552115f746befba91f49..c81f813abd0118122d711a900b563318c2fafb13 100644
+--- a/apps/server/src/routers/expenses/lib/shop-aggregates.ts
++++ b/apps/server/src/routers/expenses/lib/shop-aggregates.ts
+@@ -22,7 +22,7 @@ import {
+   realizedOrderDateWithPrecisionSql,
+ } from "./expense-queries";
+ import type { Selected } from "./expense-queries";
+-import { itemOrderJoin, orderFees, paidItemCount, paidItemPrice } from "@/lib/order-money";
++import { itemOrderJoin, orderFees, paidItemCount } from "@/lib/order-money";
+ import { itemImageSql } from "@/lib/item-image-url";
+ import { containing } from "@/lib/searched-text";
+ import { ownItem } from "@/lib/owned-item";
+@@ -71,7 +71,7 @@ async function getCollectionShopRows(
+     tx
+       .select({
+         shop: collection.shop,
+-        spend: sql<number>`COALESCE(${sum(paidItemPrice)}, 0)::double precision`.as("spend"),
++        spend: sql<number>`COALESCE(${sum(collection.price)}, 0)::double precision`.as("spend"),
+         itemCount: sql<number>`${count(collection.id)}::integer`.as("item_count"),
+         paidItemCount: sql<number>`${paidItemCount}::integer`.as("paid_item_count"),
+       })

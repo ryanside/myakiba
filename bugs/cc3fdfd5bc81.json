@@ -1,0 +1,13 @@
+{
+  "fix": "cc3fdfd5bc81f1dfbc846ad3630a8c82a8b5243c",
+  "date": "2026-11-22",
+  "broke": "Opening the Merge dialog again for the same orders filled the form with what those orders were the first time, so changes made in between were missing and could be overwritten.",
+  "mistake": "A form starts from a cached copy of the data and does not take the newer copy that arrives after it opened.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/orders/order-submit.test.tsx"]
+  }
+}

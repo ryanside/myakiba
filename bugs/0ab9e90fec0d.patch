@@ -1,0 +1,25 @@
+diff --git a/apps/web/src/components/auth/sign-in-form.tsx b/apps/web/src/components/auth/sign-in-form.tsx
+index fcacc9cf1cb82c7e21d12acf86e30a909b1f9ee0..628626f4f1b2287f641ca2b1b8281d50d2c7ed33 100644
+--- a/apps/web/src/components/auth/sign-in-form.tsx
++++ b/apps/web/src/components/auth/sign-in-form.tsx
+@@ -53,7 +53,7 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
+     validators: {
+       onSubmit: z.object({
+         email: z.email({ error: "Invalid email address" }),
+-        password: z.string(),
++        password: z.string().min(8, "Password must be at least 8 characters"),
+       }),
+     },
+   });
+@@ -124,6 +124,11 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
+                 onBlur={field.handleBlur}
+                 onChange={(e) => field.handleChange(e.target.value)}
+               />
++              {field.state.meta.errors.map((error) => (
++                <p key={error?.message} className="text-red-500 text-sm">
++                  {error?.message}
++                </p>
++              ))}
+             </div>
+           )}
+         </form.Field>

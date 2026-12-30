@@ -1,0 +1,12 @@
+diff --git a/apps/web/src/data/picks.ts b/apps/web/src/data/picks.ts
+index ba668fb147846e07e74015678e986280739b48ac..8b38430f08f64f5518e6f089776b4f17ff4f1097 100644
+--- a/apps/web/src/data/picks.ts
++++ b/apps/web/src/data/picks.ts
+@@ -260,7 +260,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
+         fail(entry.pick, entry.row.reason);
+         return Result.err(STOPPED);
+       }
+-      settled.add(entry.pick.captureId, "discarded");
+       held.delete(mfcItemId);
+       changed();
+       void disown(mfcItemId);

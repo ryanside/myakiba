@@ -1,0 +1,51 @@
+diff --git a/apps/server/src/lib/item-summaries.ts b/apps/server/src/lib/item-summaries.ts
+index 5c4133458d18777362a5f7f047d5eb1ddaec09a3..f331acb7c3835e8977057164058861e0c5738979 100644
+--- a/apps/server/src/lib/item-summaries.ts
++++ b/apps/server/src/lib/item-summaries.ts
+@@ -4,7 +4,7 @@ import { collection, item, wishlistItem } from "@myakiba/db/schema/figure";
+ import type { ReadTx } from "@myakiba/db/tx";
+ 
+ export function itemSummaryColumns(tx: ReadTx, userId: string) {
+-  const count = (status: SQL) =>
++  const count = (status?: SQL) =>
+     tx
+       .select({ count: sql`count(*)::integer` })
+       .from(collection)
+@@ -14,7 +14,7 @@ export function itemSummaryColumns(tx: ReadTx, userId: string) {
+     .from(wishlistItem)
+     .where(and(eq(wishlistItem.userId, userId), eq(wishlistItem.itemId, item.id)));
+   return {
+-    collectionCount: sql<number>`(${count(eq(collection.status, "Owned"))})`.mapWith(Number),
++    collectionCount: sql<number>`(${count()})`.mapWith(Number),
+     onOrderCount: sql<number>`(${count(ne(collection.status, "Owned"))})`.mapWith(Number),
+     wishlisted: sql<boolean>`exists (${wished})`.mapWith(Boolean),
+   };
+diff --git a/apps/web/src/components/add/item-badges.tsx b/apps/web/src/components/add/item-badges.tsx
+index 26702350651fd9ea2f7386eb525dc957d7ed6781..d8d9368d9fbea0545d60b4465e71e4c6f3ba4527 100644
+--- a/apps/web/src/components/add/item-badges.tsx
++++ b/apps/web/src/components/add/item-badges.tsx
+@@ -1,11 +1,10 @@
+ import { Badge } from "@/components/reui/badge";
+ 
+ export function ItemBadges({
+-  item: { collectionCount, onOrderCount, wishlisted },
++  item: { collectionCount, wishlisted },
+ }: {
+   readonly item: {
+     readonly collectionCount: number;
+-    readonly onOrderCount: number;
+     readonly wishlisted: boolean;
+   };
+ }) {
+@@ -16,11 +15,6 @@ export function ItemBadges({
+           In your collection{collectionCount > 1 ? ` (${collectionCount})` : ""}
+         </Badge>
+       ) : null}
+-      {onOrderCount > 0 ? (
+-        <Badge variant="secondary" size="sm">
+-          On order{onOrderCount > 1 ? ` (${onOrderCount})` : ""}
+-        </Badge>
+-      ) : null}
+       {wishlisted ? (
+         <Badge variant="outline" size="sm">
+           On your Wishlist

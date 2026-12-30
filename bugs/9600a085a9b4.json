@@ -1,0 +1,17 @@
+{
+  "fix": "9600a085a9b473b076cf80f7595e222765568e58",
+  "date": "2026-10-26",
+  "broke": "When a page failed to load because of a bug or an answer that was not valid JSON, its error panel showed the raw error text, such as 'JSON Parse error: Unrecognized token'.",
+  "mistake": "The internal text of an unexpected error is shown to users as if it were a message written for them.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/lib/as-panic.test.ts",
+      "apps/web/src/data/api.test.ts",
+      "apps/web/src/data/read-defects.test.tsx"
+    ]
+  }
+}

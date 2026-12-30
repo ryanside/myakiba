@@ -1,0 +1,12 @@
+diff --git a/packages/utils/src/currency.ts b/packages/utils/src/currency.ts
+index 966759c0e93741e049dbd06e5a42a6ca9ade3552..225a41fb411c550f7c503b382eb89277ffb9e138 100644
+--- a/packages/utils/src/currency.ts
++++ b/packages/utils/src/currency.ts
+@@ -28,6 +28,7 @@ export function currencyFractionDigits(currency: string): number {
+   const { maximumFractionDigits = 2 } = new Intl.NumberFormat("en", {
+     style: "currency",
+     currency,
++    minimumFractionDigits: DECIMALS_STORED_IN_EVERY_CURRENCY,
+   }).resolvedOptions();
+   return maximumFractionDigits;
+ }

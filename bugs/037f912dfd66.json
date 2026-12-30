@@ -1,0 +1,13 @@
+{
+  "fix": "037f912dfd66d3507a20f4613df2bd67cf5764c8",
+  "date": "2026-11-06",
+  "broke": "A screen reader announced the account menu's three theme tabs without names.",
+  "mistake": "A control that shows only a decorative icon has no accessible name.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/sidebar/user-menu.test.tsx"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "13284a20165145cb83c0b2ad02dbf4e7166e1e4c",
+  "date": "2026-10-18",
+  "broke": "During a long database or Redis outage the server's memory grew with every /health call, because each finished call stayed attached to the hanging probe.",
+  "mistake": "Racing a shared long-lived promise against a deadline leaves a reaction on that promise for every caller that already timed out.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/lib/readiness.test.ts"]
+  }
+}

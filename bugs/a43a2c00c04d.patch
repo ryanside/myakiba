@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/data/manual-order.ts b/apps/web/src/data/manual-order.ts
+index b5cfd3cd2c9a0f93b747242a56f6124b5e6bdb94..5a39bb213f6d67703567946b026b0fc8bfeab642 100644
+--- a/apps/web/src/data/manual-order.ts
++++ b/apps/web/src/data/manual-order.ts
+@@ -72,7 +72,7 @@ export function manualOrderCommand<
+     persist,
+     saved: async (queryClient, move) => confirmMove(queryClient, arranged(move), move),
+     settled: (queryClient, move) => {
+-      for (const queryKey of lists(move)) void invalidate(queryClient, { queryKey });
++      for (const queryKey of lists(move)) void queryClient.invalidateQueries({ queryKey });
+       const laterMoves = inputsSinceOldestWaiting<Move>(queryClient, queue).slice(1);
+       const changedAgain = new Set(laterMoves.flatMap(alsoShownIn).map(hashKey));
+       for (const queryKey of alsoShownIn(move)) {

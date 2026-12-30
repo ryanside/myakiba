@@ -1,0 +1,13 @@
+{
+  "fix": "7856bbbcaad351d0750293a30e69d5b9da509acd",
+  "date": "2026-12-23",
+  "broke": "On an Order's page, Select all could be ticked while the item rows were still loading.",
+  "mistake": "A control is enabled from ids that are already known instead of waiting until the rows it acts on are shown.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/selection-footer.test.tsx"]
+  }
+}

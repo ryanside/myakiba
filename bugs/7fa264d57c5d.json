@@ -1,0 +1,10 @@
+{
+  "fix": "7fa264d57c5d032ffe9c8c41c369d457a61c1115",
+  "date": "2026-12-24",
+  "broke": "A web test file named .mts, .cts, .mjs or .cjs would never run in CI, because no shard listed it, although a plain local test run picks it up.",
+  "mistake": "A hand-written list of file extensions covers fewer kinds of file than the tool whose behaviour it copies.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "19ddd43fa0c381a313b680553bc53de98943ca5d",
+  "date": "2026-12-23",
+  "broke": "Removing the last row on the Add page before the browser extension had answered kept the old destination form, so a reload brought back choices for items the user had thrown away.",
+  "mistake": "A wait for an outside answer was treated as a reason to keep state, even after the user's own action had already ended the need for it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/add/add-reload.test.tsx"]
+  }
+}

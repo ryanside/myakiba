@@ -1,0 +1,16 @@
+{
+  "fix": "8b5e9953016b8081c2cfaf2919c7c439d0184aec",
+  "date": "2025-12-16",
+  "broke": "A price cell kept showing, and editing from, the old amount after the price was changed somewhere else on the page.",
+  "mistake": "A component copies a prop into its own state once and never follows the prop when it changes.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/order-edits.test.tsx",
+      "apps/web/src/components/item-edit.test.tsx"
+    ]
+  }
+}

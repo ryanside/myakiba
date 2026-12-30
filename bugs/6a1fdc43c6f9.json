@@ -1,0 +1,16 @@
+{
+  "fix": "6a1fdc43c6f984ed285fbfd9764a1f3e14934d8a",
+  "date": "2026-12-23",
+  "broke": "In a currency without decimals, such as yen, a field dropped the decimals the user typed, so 1234.56 was saved as 1,234.",
+  "mistake": "Input was cut to the usual display precision before it was stored, so digits the user had typed were lost without a word.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/whole-amounts.test.tsx",
+      "apps/web/src/components/typed-amounts.test.tsx"
+    ]
+  }
+}

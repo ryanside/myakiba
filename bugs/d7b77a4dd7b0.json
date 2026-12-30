@@ -1,0 +1,13 @@
+{
+  "fix": "d7b77a4dd7b0c59287376ccf9be02416f925918b",
+  "date": "2026-10-25",
+  "broke": "While dragging a tile, the line that shows where it will land sat off the middle of the gap, nearer one tile than the other.",
+  "mistake": "An offset is hard-coded without counting the marker's own width or the gap at every breakpoint.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/sortable-drop-indicator.test.tsx"]
+  }
+}

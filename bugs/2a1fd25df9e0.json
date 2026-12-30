@@ -1,0 +1,13 @@
+{
+  "fix": "2a1fd25df9e0b463f512189d8dd8e415b91f9bcf",
+  "date": "2026-12-19",
+  "broke": "Adding to Lists while an Item Refresh ran on the same Items could deadlock, and one of the two answered a server error.",
+  "mistake": "One write locks its tables in another order than the other writes that lock the same rows.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/item/resync.test.ts"]
+  }
+}

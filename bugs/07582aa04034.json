@@ -1,0 +1,16 @@
+{
+  "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
+  "date": "2026-12-23",
+  "broke": "Ctrl+Z did nothing on a Russian or Greek keyboard, and a second click on a delete control while a delete ran could send another delete.",
+  "mistake": "A shortcut is matched only by the typed Latin letter, and a control stays enabled while the write it sent is still running.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/one-click-deletes.test.tsx",
+      "apps/web/src/components/removed-rows-leave-selection.test.tsx"
+    ]
+  }
+}

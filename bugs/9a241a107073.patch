@@ -1,0 +1,12 @@
+diff --git a/apps/web/src/data/resources/add.ts b/apps/web/src/data/resources/add.ts
+index 69dbebde544089d10e935495199539f7b35abfc5..c961e1593a6b13d46d887d44c464df2f440b681f 100644
+--- a/apps/web/src/data/resources/add.ts
++++ b/apps/web/src/data/resources/add.ts
+@@ -46,6 +46,7 @@ function commitFailureText(failure: ApiFailure): string {
+ 
+ const commitAddCommand = defineCommand({
+   invalidates: ["wishlist", ...collectionWriteFamilies],
++  refetchBy: "background",
+   persist: (commit: AddCommit) =>
+     call(app.api.add.commit.post(commit), {
+       fallback: "myakiba could not add these items. Try again.",

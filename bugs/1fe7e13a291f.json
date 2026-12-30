@@ -1,0 +1,13 @@
+{
+  "fix": "1fe7e13a291f6034868f965a856ad1fde3afdbc6",
+  "date": "2026-10-19",
+  "broke": "Dragging an Order card with the pointer in the gap between two columns made the card jump back and forth, until React stopped the page with 'Maximum update depth exceeded'.",
+  "mistake": "A hit test that finds nothing under the pointer falls back to the dragged element's own box, which its own result moves, so the answer feeds back into itself.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/reui/kanban.test.tsx"]
+  }
+}

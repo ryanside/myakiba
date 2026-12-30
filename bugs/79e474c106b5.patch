@@ -1,0 +1,16 @@
+diff --git a/apps/web/src/hooks/use-toolbar-search.ts b/apps/web/src/hooks/use-toolbar-search.ts
+index d751f27cd79bb520d283fb72bac55e4a063fca27..9b69b414e0571cc83133effeffee3f27b15081bd 100644
+--- a/apps/web/src/hooks/use-toolbar-search.ts
++++ b/apps/web/src/hooks/use-toolbar-search.ts
+@@ -17,9 +17,9 @@ export function useToolbarSearch(resetFilters: () => Promise<void>) {
+       await resetFilters();
+     } catch {
+       toast.add({ type: "error", title: "Failed to reset filters. Please try again." });
+-    } finally {
+-      requestAnimationFrame(() => inputRef.current?.focus());
++      return;
+     }
++    requestAnimationFrame(() => inputRef.current?.focus());
+   };
+ 
+   return { inputRef, searchResetKey, hasSearchDraft, onSearchTextChange, resetSearch };

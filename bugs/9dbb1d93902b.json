@@ -1,0 +1,16 @@
+{
+  "fix": "9dbb1d93902b8ae0db881a83ae2138384bc7c3ab",
+  "date": "2026-12-23",
+  "broke": "An Order that was just edited went on showing its old values, and its edit form opened on them, while the edit was waiting to be saved.",
+  "mistake": "Views read only the cached server data and leave out local changes that are still queued.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/dashboard/board-and-orders.test.tsx",
+      "apps/web/src/components/record-title.test.tsx"
+    ]
+  }
+}

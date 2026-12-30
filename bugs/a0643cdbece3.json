@@ -1,0 +1,10 @@
+{
+  "fix": "a0643cdbece35245bf49a15d1333d9b12c1bf34e",
+  "date": "2026-03-18",
+  "broke": "Back links were a link inside a button, which is invalid markup: it took two Tab stops, read as a button to a screen reader, and Enter on the button went nowhere.",
+  "mistake": "A link is nested inside a button to give it a button's look, instead of styling the link itself.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

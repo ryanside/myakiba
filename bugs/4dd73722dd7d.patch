@@ -1,0 +1,21 @@
+diff --git a/apps/extension/lib/throttle.ts b/apps/extension/lib/throttle.ts
+index 02b3e7c27d3593f978011a5c121ad57512c3995d..74c76d21bddf7da5976609d6f7e03d438b239583 100644
+--- a/apps/extension/lib/throttle.ts
++++ b/apps/extension/lib/throttle.ts
+@@ -238,15 +238,10 @@ export function createThrottle(deps: {
+ 
+ export type Throttle = ReturnType<typeof createThrottle>;
+ 
+-/** The latest time a Date can hold. A longer Retry-After halts until then, since the throttle can book no later time. */
+-const LATEST_TIME = 8.64e15;
+-
+ export function parseRetryAfter(header: string | null, now: number): number | null {
+   if (header === null) return null;
+   const seconds = Number(header);
+-  if (header.trim() !== "" && Number.isFinite(seconds)) {
+-    return Math.max(0, Math.min(seconds * 1000, LATEST_TIME - now));
+-  }
++  if (header.trim() !== "" && Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+   const date = Date.parse(header);
+   return Number.isNaN(date) ? null : Math.max(0, date - now);
+ }

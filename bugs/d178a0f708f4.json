@@ -1,0 +1,13 @@
+{
+  "fix": "d178a0f708f482fa8fb7513a1e7e7d22d136e22b",
+  "date": "2026-11-27",
+  "broke": "The API accepted a month or year release date that started mid-period, such as June 2026 starting on June 15, so it sorted and filtered on a day nobody knows.",
+  "mistake": "Two fields that must agree are each validated on their own, so a combination that contradicts itself is accepted.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["packages/contracts/src/shared/release-date.test.ts"]
+  }
+}

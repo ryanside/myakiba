@@ -1,0 +1,43 @@
+diff --git a/apps/web/src/data/client.ts b/apps/web/src/data/client.ts
+index b3589e5da8ddd4134ce21a09e39a68e9d735c095..abafab1800db0f6a0733cb5afa29199df9ee2c1d 100644
+--- a/apps/web/src/data/client.ts
++++ b/apps/web/src/data/client.ts
+@@ -270,7 +270,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
+   readonly successTitle?: (input: Input, output: Output) => string | undefined;
+   readonly successDescription?: (input: Input, output: Output) => string;
+   readonly warningToast?: (input: Input, output: Output) => FailureToast | undefined;
+-  readonly failureToast?: (input: Input, failure: Failure | null) => FailureToast | undefined;
++  readonly failureToast?: (input: Input, failure: ReadFailure<Failure>) => FailureToast | undefined;
+   readonly saved?: (queryClient: QueryClient, input: Input, output: Output) => Promise<void>;
+   readonly failed?: (queryClient: QueryClient, input: Input) => void;
+   readonly settled?: (queryClient: QueryClient, input: Input) => void;
+@@ -387,7 +387,7 @@ async function runCommand<Input, Output, Failure extends Error>(
+       const failure = written.error;
+       rollback?.();
+       const declared = Panic.is(failure) ? null : failure;
+-      const failureToast = spec.failureToast?.(input, declared);
++      const failureToast = spec.failureToast?.(input, failure);
+       if (failureToast !== undefined) {
+         const shown = { ...failureToast, ...(declared === null && { description: DEFECT_TEXT }) };
+         if (onFailed) onFailed(input, shown, declared);
+diff --git a/apps/web/src/data/resources/add.ts b/apps/web/src/data/resources/add.ts
+index 69dbebde544089d10e935495199539f7b35abfc5..3a5ffa90ec56e75f20e730c2eb2bc99244f0930a 100644
+--- a/apps/web/src/data/resources/add.ts
++++ b/apps/web/src/data/resources/add.ts
+@@ -11,7 +11,6 @@ import type { TakenPick } from "@/lib/extension-bridge";
+ import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
+ import { app } from "@/lib/treaty-client";
+ import { call } from "../api";
+-import type { ApiFailure } from "../api";
+ import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
+ import { defineCommand, rootedRead, useResourceMutation } from "../client";
+ import { createPickIntake } from "../picks";
+@@ -40,7 +39,7 @@ export const add = {
+   search: searches.itemDatabase,
+ };
+ 
+-function commitFailureText(failure: ApiFailure): string {
++function commitFailureText(failure: Error): string {
+   return ApiRejected.is(failure) && failure.status === 429 ? COMMIT_BUSY : failure.message;
+ }
+ 

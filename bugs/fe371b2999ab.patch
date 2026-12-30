@@ -1,0 +1,64 @@
+diff --git a/apps/server/src/routers/orders/index.ts b/apps/server/src/routers/orders/index.ts
+index cd8a20cfce557478b448f5ff3de47f4d33c4b29e..036fee513f1e203f62f69f426184d557afb12fa1 100644
+--- a/apps/server/src/routers/orders/index.ts
++++ b/apps/server/src/routers/orders/index.ts
+@@ -2,7 +2,6 @@ import * as z from "zod";
+ import { fillOrdersBodySchema } from "@myakiba/contracts/orders/fill";
+ import {
+   cascadeOptionsSchema,
+-  newOrderSchema,
+   orderEditSchema,
+   boardMoveSchema,
+   orderItemIdsQuerySchema,
+@@ -19,6 +18,7 @@ import {
+   newOrderDraftBodySchema,
+   ordersQuerySchema,
+   orderIdParamSchema,
++  orderInsertSchema,
+ } from "./model";
+ import { Orders } from "./module";
+ 
+@@ -55,13 +55,13 @@ const ordersRouter = privateApi("/orders")
+   .post("/merge", (ctx) => serve(ctx, Orders.merge, ctx.body), {
+     body: z.object({
+       orderIds: idListSchema,
+-      newOrder: newOrderSchema,
++      newOrder: orderInsertSchema,
+     }),
+   })
+   .post("/split", (ctx) => serve(ctx, Orders.split, ctx.body), {
+     body: z.object({
+       collectionIds: idListSchema,
+-      newOrder: newOrderSchema,
++      newOrder: orderInsertSchema,
+     }),
+   })
+   .put("/move-items", (ctx) => serve(ctx, Orders.moveItems, ctx.body), {
+diff --git a/apps/server/src/routers/orders/model.ts b/apps/server/src/routers/orders/model.ts
+index c7bd40ef23a21e6fbe54be20b54f277a9e367915..0a0f3eb14365eb9bcda4b1ae421ea1e260125ef4 100644
+--- a/apps/server/src/routers/orders/model.ts
++++ b/apps/server/src/routers/orders/model.ts
+@@ -4,7 +4,7 @@ import {
+   createCommaSeparatedEnumArraySchema,
+   stringArraySchema,
+ } from "@myakiba/contracts/search/query-params";
+-import { orderFiltersSchema } from "@myakiba/contracts/orders/schema";
++import { newOrderSchema, orderFiltersSchema } from "@myakiba/contracts/orders/schema";
+ import { orderSearchSortSchema } from "@myakiba/contracts/search/schema";
+ import { sortDirectionSchema } from "@myakiba/contracts/shared/pagination";
+ import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
+@@ -31,6 +31,14 @@ export const ordersQuerySchema = orderFiltersSchema
+ 
+ export const orderIdParamSchema = z.object({ orderId: z.string().max(WRITE_LIMITS.id) });
+ 
++/** The columns of a new Order row. The server sets the user. */
++export const orderInsertSchema = z.object({
++  ...newOrderSchema.shape,
++  id: z.string().optional(),
++  createdAt: z.coerce.date().optional(),
++  updatedAt: z.coerce.date().optional(),
++});
++
+ export const mergeDraftBodySchema = z.strictObject({ orderIds: idListSchema });
+ 
+ export const newOrderDraftBodySchema = z.strictObject({ collectionIds: idListSchema });

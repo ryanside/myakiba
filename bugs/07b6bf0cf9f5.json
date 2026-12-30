@@ -1,0 +1,13 @@
+{
+  "fix": "07b6bf0cf9f586f827a0d76576e7fcec58176599",
+  "date": "2026-10-25",
+  "broke": "After a search result jumped to a setting, the setting took keyboard focus again whenever it was drawn anew, pulling the reader away from the control they had moved to.",
+  "mistake": "A once-per-visit fact is remembered inside a component, so it is lost when the component mounts again and the one-time action repeats.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/settings/devices.test.tsx"]
+  }
+}

@@ -1,0 +1,45 @@
+diff --git a/apps/web/src/data/api.ts b/apps/web/src/data/api.ts
+index a2c2ffadb3d902ddd2d2eb147a78079bfff65236..4a01031f38346433d065a58907f44a6eb3dfc01d 100644
+--- a/apps/web/src/data/api.ts
++++ b/apps/web/src/data/api.ts
+@@ -36,6 +36,10 @@ export type Wording = {
+ 
+ const serverMessage = z.string().regex(/[^\s\p{Cf}]/u);
+ 
++function serverTextOf(value: unknown): string | undefined {
++  return value ? serverMessage.safeParse(String(value)).data : undefined;
++}
++
+ function decode(
+   { data, error, response }: EdenAnswer,
+   wording: Wording,
+@@ -47,14 +51,13 @@ function decode(
+     return Result.ok(data);
+   }
+   const { status, value: body } = error;
++  const message = serverTextOf(body) ?? wording.fallback;
+   if (status === 503 && response === undefined) {
+-    return Result.err(new ApiUnreachable({ cause: body, message: wording.fallback }));
++    return Result.err(new ApiUnreachable({ cause: body, message }));
+   }
+   if (status >= 500) {
+-    return Result.err(new ApiServerError({ status, body, message: wording.fallback }));
++    return Result.err(new ApiServerError({ status, body, message }));
+   }
+-  const serverText = status >= 400 ? serverMessage.safeParse(body).data : undefined;
+-  const message = serverText ?? wording.fallback;
+   if (status === 404) return Result.err(new ApiNotFound({ body, message }));
+   if (status === 422) return Result.err(new ApiInvalid({ body, message }));
+   return Result.err(new ApiRejected({ status, body, message }));
+@@ -108,8 +111,9 @@ const REJECTED_TEXT = "The server rejected this request.";
+ export function shownMessageOf(error: Error | null, fallback?: string): string {
+   if (error === null) return fallback ?? NO_ANSWER_TEXT;
+   if (isApiFailure(error)) {
+-    if (!isRejection(error)) return fallback ?? NO_ANSWER_TEXT;
+-    return serverMessage.safeParse(error.body).data ?? fallback ?? REJECTED_TEXT;
++    if (error._tag === "ApiUnreadable") return fallback ?? NO_ANSWER_TEXT;
++    const value = error._tag === "ApiUnreachable" ? error.cause : error.body;
++    return serverTextOf(value) ?? fallback ?? (isRejection(error) ? REJECTED_TEXT : NO_ANSWER_TEXT);
+   }
+   if (isTaggedError(error) && !UnhandledException.is(error)) return error.message;
+   return fallback ?? NO_ANSWER_TEXT;

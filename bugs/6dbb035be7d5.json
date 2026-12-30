@@ -1,0 +1,13 @@
+{
+  "fix": "6dbb035be7d5d521243352fdf57d445b344cf08f",
+  "date": "2026-10-24",
+  "broke": "When the server crashed on an uncaught error or an unhandled rejection, its log service received no record of it.",
+  "mistake": "A process installs no handlers for fatal errors, so a crash leaves without a structured log or a flush.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/fatal-errors.test.ts"]
+  }
+}

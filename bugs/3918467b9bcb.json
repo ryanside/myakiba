@@ -1,0 +1,13 @@
+{
+  "fix": "3918467b9bcb408305686b696dcc945c849144fe",
+  "date": "2026-10-22",
+  "broke": "An MFC page could be read as the wrong Item, or as a security check, because of text in a comment or script, and picture addresses were kept with whatever extra parameters they carried.",
+  "mistake": "Markup is read with patterns over the raw text instead of a parser, and an untrusted address is passed on without being rebuilt.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["packages/mfc/src/capture.test.ts"]
+  }
+}

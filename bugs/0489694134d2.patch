@@ -1,0 +1,12 @@
+diff --git a/apps/extension/lib/picture.ts b/apps/extension/lib/picture.ts
+index 46a91520516af03f4b9da31585a4f4ddb1e3a202..9a351555527f0449580117e485f9f777a339db45 100644
+--- a/apps/extension/lib/picture.ts
++++ b/apps/extension/lib/picture.ts
+@@ -65,5 +65,6 @@ export async function readPicture(
+ export function pictureToRead(requested: string, shown: string, origins: Origins): URL | null {
+   const url = toConfiguredUrl(requested, origins);
+   if (url?.origin !== origins.mfcStatic || !isItemPicturePath(url.pathname)) return null;
+-  return URL.parse(shown)?.href === url.href ? url : null;
++  const shownUrl = URL.parse(shown);
++  return shownUrl?.origin === origins.mfcStatic ? shownUrl : null;
+ }

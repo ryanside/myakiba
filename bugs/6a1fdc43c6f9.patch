@@ -1,0 +1,30 @@
+diff --git a/apps/web/src/lib/money-text.ts b/apps/web/src/lib/money-text.ts
+index 769bad59ce95f663ba16e37b4eb30df05de10905..f4ce75a1c682351f487699a3353529d26ad1d70d 100644
+--- a/apps/web/src/lib/money-text.ts
++++ b/apps/web/src/lib/money-text.ts
+@@ -57,9 +57,11 @@ function readNumber(text: string, before: string, { decimal, hasDecimals }: Mone
+     : `${digitsOf(whole)}.${decimals}`;
+ }
+ 
+-function cutDecimals(text: string): string {
++function cutDecimals(text: string, places: number): string {
+   const point = text.indexOf(".");
+-  return point === -1 ? text : `${text.slice(0, point)}.${digitsOf(text.slice(point)).slice(0, 2)}`;
++  return point === -1
++    ? text
++    : `${text.slice(0, point)}.${digitsOf(text.slice(point)).slice(0, places)}`;
+ }
+ 
+ function toReading(
+@@ -68,8 +70,9 @@ function toReading(
+   { hasDecimals }: MoneyStyle,
+   decimalsMayBeGrouping = false,
+ ): MoneyReading {
+-  const amount = cutDecimals(before + after);
+-  const caret = cutDecimals(before).length;
++  const places = hasDecimals ? 2 : 0;
++  const amount = cutDecimals(before + after, places);
++  const caret = cutDecimals(before, places).length;
+   if (amount === "." && !hasDecimals) return { amount: "", caret: 0, decimalsMayBeGrouping };
+   if (amount.startsWith("."))
+     return { amount: `0${amount}`, caret: caret + 1, decimalsMayBeGrouping };

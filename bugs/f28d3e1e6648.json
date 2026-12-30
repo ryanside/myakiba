@@ -1,0 +1,13 @@
+{
+  "fix": "f28d3e1e6648d759c261c13a90a1e24ece7da0cf",
+  "date": "2026-10-26",
+  "broke": "A 500 in the server log did not say which database error caused it, so an operator could not find the reason.",
+  "mistake": "A wrapped error is logged without the readable details of its cause.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/domain/kernel.test.ts"]
+  }
+}

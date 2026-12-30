@@ -1,0 +1,69 @@
+diff --git a/apps/web/src/data/resources/add.ts b/apps/web/src/data/resources/add.ts
+index 69dbebde544089d10e935495199539f7b35abfc5..aefb954431ba4e0ba514c61513836b48541a8356 100644
+--- a/apps/web/src/data/resources/add.ts
++++ b/apps/web/src/data/resources/add.ts
+@@ -128,31 +128,7 @@ const savePickCommand = defineCommand({
+       : undefined,
+ });
+ 
+-function savedItems() {
+-  let draft: ((itemIds: readonly string[]) => void) | undefined;
+-  const unsent: string[] = [];
+-  return {
+-    send: (itemIds: readonly string[]) => {
+-      if (draft === undefined) unsent.push(...itemIds);
+-      else draft(itemIds);
+-    },
+-    receive: (onSaved: (itemIds: readonly string[]) => void) => {
+-      draft = onSaved;
+-      if (unsent.length > 0) onSaved(unsent.splice(0));
+-      return () => {
+-        if (draft === onSaved) draft = undefined;
+-      };
+-    },
+-  };
+-}
+-
+-const intakes = new WeakMap<
+-  QueryClient,
+-  {
+-    readonly intake: ReturnType<typeof createPickIntake>;
+-    readonly toDraft: ReturnType<typeof savedItems>;
+-  }
+->();
++const intakes = new WeakMap<QueryClient, ReturnType<typeof createPickIntake>>();
+ 
+ function intakeOf(queryClient: QueryClient) {
+   const kept = intakes.get(queryClient);
+@@ -163,9 +139,8 @@ function intakeOf(queryClient: QueryClient) {
+     locks: navigator.locks ?? undefined,
+     visible: () => document.visibilityState === "visible",
+   });
+-  const made = { intake, toDraft: savedItems() };
+-  intakes.set(queryClient, made);
+-  return made;
++  intakes.set(queryClient, intake);
++  return intake;
+ }
+ 
+ export function usePickIntake({
+@@ -176,17 +151,15 @@ export function usePickIntake({
+   readonly onSaved: (itemIds: readonly string[]) => void;
+ }) {
+   const savePick = useResourceMutation(savePickCommand);
+-  const { intake, toDraft } = intakeOf(useQueryClient());
++  const intake = intakeOf(useQueryClient());
+   const context: PickContext = {
+     emailVerified,
+-    onSaved: toDraft.send,
++    onSaved,
+     save: async (pick) => {
+       const saved = await savePick.run(pick);
+       return saved.mapError((failed) => pickFailureOf(failed.cause));
+     },
+   };
+-  const addToDraft = useEffectEvent(onSaved);
+-  useEffect(() => toDraft.receive((itemIds) => addToDraft(itemIds)), [toDraft]);
+   const pull = useEffectEvent(() => {
+     void intake.pull(context);
+   });

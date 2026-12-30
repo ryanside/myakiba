@@ -1,0 +1,16 @@
+{
+  "fix": "7fb2b914eac35d8489a77dde3f7b4816d795e0bc",
+  "date": "2026-09-05",
+  "broke": "A failed item lost the reason it failed and showed only a general message.",
+  "mistake": "An error with a specific cause is replaced by a general one on its way to the person who must act on it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/data/resources/add.test.tsx",
+      "apps/web/src/components/add/add-flow.test.tsx"
+    ]
+  }
+}

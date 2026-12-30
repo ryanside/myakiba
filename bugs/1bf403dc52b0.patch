@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/ui/toast.tsx b/apps/web/src/components/ui/toast.tsx
+index 73c5f37063eccfc6bea5147bbaee89769ca8c243..4244d41dfef353c6e1267a898c08e3f235e8122b 100644
+--- a/apps/web/src/components/ui/toast.tsx
++++ b/apps/web/src/components/ui/toast.tsx
+@@ -27,8 +27,6 @@ const toast: typeof baseToast = {
+     const isPlainText = isText(title) && (description === undefined || isText(description));
+     const id =
+       options.id ?? (isPlainText ? `error:${JSON.stringify([title, description])}` : undefined);
+-    // Close before adding, so Base UI removes the ending toast with this id and puts the new one in front. An in-place update would keep its old place.
+-    if (id !== undefined) baseToast.close(id);
+ 
+     return baseToast.add({ ...options, id, timeout: options.timeout ?? 0 });
+   },

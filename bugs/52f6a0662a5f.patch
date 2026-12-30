@@ -1,0 +1,28 @@
+diff --git a/apps/web/src/components/settings/settings-row.tsx b/apps/web/src/components/settings/settings-row.tsx
+index 082005fc1ba7f6e091c336decc5ff84f53ef50c4..c0355aa7f986a05bab39bf789035281c31d48c7e 100644
+--- a/apps/web/src/components/settings/settings-row.tsx
++++ b/apps/web/src/components/settings/settings-row.tsx
+@@ -8,8 +8,6 @@ import type { SettingId } from "./settings-registry";
+ const ANCHOR_CLASS_NAME =
+   "settings-anchor focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+ 
+-const focusedArrivals = new Map<SettingId, string>();
+-
+ export function useSettingAnchor<T extends HTMLElement>(setting: SettingId) {
+   const arrival = useLocation({
+     select: (location) =>
+@@ -17,12 +15,9 @@ export function useSettingAnchor<T extends HTMLElement>(setting: SettingId) {
+   });
+   const ref = useCallback(
+     (element: T | null) => {
+-      if (element && arrival !== undefined && focusedArrivals.get(setting) !== arrival) {
+-        focusedArrivals.set(setting, arrival);
+-        element.focus({ preventScroll: true });
+-      }
++      if (arrival !== undefined) element?.focus({ preventScroll: true });
+     },
+-    [arrival, setting],
++    [arrival],
+   );
+ 
+   return {

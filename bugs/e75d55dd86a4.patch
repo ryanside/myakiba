@@ -1,0 +1,54 @@
+diff --git a/apps/web/src/data/resources/add.ts b/apps/web/src/data/resources/add.ts
+index 69dbebde544089d10e935495199539f7b35abfc5..946cfa13a3913183fa82a4886528af921bde27fb 100644
+--- a/apps/web/src/data/resources/add.ts
++++ b/apps/web/src/data/resources/add.ts
+@@ -2,9 +2,7 @@ import type { MfcItemId } from "@myakiba/mfc/page";
+ import { useIsMutating, useQueryClient } from "@tanstack/react-query";
+ import type { QueryClient } from "@tanstack/react-query";
+ import { Result } from "better-result";
+-import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+-import * as z from "zod";
+-import { accountSlot } from "@/lib/account-storage";
++import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+ import { ApiRejected } from "@/lib/errors/api-rejected";
+ import { extensionBridge } from "@/lib/extension-bridge";
+ import type { TakenPick } from "@/lib/extension-bridge";
+@@ -66,31 +64,18 @@ function choicesKey(choices: AddChoices): string {
+   return JSON.stringify(choices, [...keys].toSorted());
+ }
+ 
+-const RETRY_WINDOW_MS = 9 * 60 * 1000;
+-
+-const unansweredCommit = accountSlot(
+-  "add-commit",
+-  z.object({ choices: z.string(), commitId: z.uuid(), expiresAt: z.number() }),
+-);
+-
+-function unansweredOrNewCommit(userId: string, choices: AddChoices) {
+-  const key = choicesKey(choices);
+-  const now = Date.now();
+-  const unanswered = unansweredCommit.read(userId);
+-  return unanswered?.choices === key && unanswered.expiresAt > now
+-    ? unanswered
+-    : { choices: key, commitId: crypto.randomUUID(), expiresAt: now + RETRY_WINDOW_MS };
+-}
+-
+ export function useCommitAdd(userId: string) {
+   const mutationKey = ["add-commit", userId] as const;
+   const commit = useResourceMutation(commitAddCommand, { mutationKey });
+   const isPendingOnAnyPage = useIsMutating({ mutationKey }) > 0;
++  const unanswered = useRef<{ readonly choices: string; readonly commitId: string } | null>(null);
+   const run = async (choices: AddChoices) => {
+-    const sent = unansweredOrNewCommit(userId, choices);
+-    unansweredCommit.write(userId, sent);
+-    const committed = await commit.run({ ...choices, commitId: sent.commitId });
+-    if (committed.isOk()) unansweredCommit.clear();
++    const key = choicesKey(choices);
++    const commitId =
++      unanswered.current?.choices === key ? unanswered.current.commitId : crypto.randomUUID();
++    unanswered.current = { choices: key, commitId };
++    const committed = await commit.run({ ...choices, commitId });
++    if (committed.isOk()) unanswered.current = null;
+     return committed;
+   };
+   return { run, isPendingOnAnyPage } as const;

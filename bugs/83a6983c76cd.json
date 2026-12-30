@@ -1,0 +1,10 @@
+{
+  "fix": "83a6983c76cd05baab25fb078fa3670538eec554",
+  "date": "2026-12-16",
+  "broke": "In the Fill menu the Shop suggestions opened on top of the Fill button, so a click meant for the button picked a suggestion and filled nothing.",
+  "mistake": "A popup is anchored to its own field without regard to the controls of the panel it sits in, so it covers the button the user presses next.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "b359d634f47ae19cb4371b87735ed4792ac5ddab",
+  "date": "2026-07-09",
+  "broke": "The sign-up form named another maximum username length than the one it enforced.",
+  "mistake": "A limit is repeated by hand in its message and disagrees with the rule.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/auth/email-auth.test.tsx"]
+  }
+}

@@ -1,0 +1,23 @@
+diff --git a/apps/web/src/data/picks.ts b/apps/web/src/data/picks.ts
+index ba668fb147846e07e74015678e986280739b48ac..1b880760f3a92f12e4bf46826b218feb224711dc 100644
+--- a/apps/web/src/data/picks.ts
++++ b/apps/web/src/data/picks.ts
+@@ -186,18 +186,10 @@ export function createPickIntake(deps: PickIntakeDeps) {
+   const forgetDropped = (picks: readonly TakenPick[]) => {
+     settled.keepOnly(new Set(picks.map((pick) => pick.captureId)));
+     const listed = new Set(picks.map((pick) => pick.mfcItemId));
+-    const dropped: MfcItemId[] = [];
+     for (const [mfcItemId, { row }] of held) {
+       if (listed.has(mfcItemId)) droppedWhileSaving.delete(mfcItemId);
+       else if (row.state === "saving") droppedWhileSaving.add(mfcItemId);
+-      else if (row.state === "failed") dropped.push(mfcItemId);
+     }
+-    if (dropped.length === 0) return;
+-    for (const mfcItemId of dropped) {
+-      held.delete(mfcItemId);
+-      release(mfcItemId);
+-    }
+-    changed();
+   };
+ 
+   async function takeAndSave(context: PickContext): Promise<void> {

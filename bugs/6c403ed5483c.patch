@@ -1,0 +1,24 @@
+diff --git a/apps/web/src/hooks/use-inline-edit.ts b/apps/web/src/hooks/use-inline-edit.ts
+index 54c6bcfb2921266dc26665cb3e60a26e1b015c29..6fd373f08ec465a78c0f2716f7d8903352296c3a 100644
+--- a/apps/web/src/hooks/use-inline-edit.ts
++++ b/apps/web/src/hooks/use-inline-edit.ts
+@@ -66,7 +66,6 @@ function useInlineEdit<Value, Draft extends string | number>({
+     changeEditor(null);
+     onTyping?.(null);
+   };
+-  const submissions = useRef(0);
+   const shownText = format(value);
+   const triggerRef = useRef<HTMLButtonElement>(null);
+   const returningFocus = useRef(false);
+@@ -88,10 +87,8 @@ function useInlineEdit<Value, Draft extends string | number>({
+       toast.add({ type: "error", title: validation });
+       return;
+     }
+-    submissions.current += 1;
+-    const submission = submissions.current;
+     const saved = await onSubmit(next);
+-    if (keepFailedDraft && saved.isErr() && submission === submissions.current) {
++    if (keepFailedDraft && saved.isErr()) {
+       const failed = toDraft(next);
+       const draft = liveEditor.current?.draft ?? failed;
+       changeEditor({ kind: draft === failed ? "failed" : "retyped", draft });

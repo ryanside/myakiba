@@ -1,0 +1,18 @@
+diff --git a/apps/web/src/data/resources/orders.ts b/apps/web/src/data/resources/orders.ts
+index affe1fa724f9c673e7eb885a9737e99025b02054..e5f7cadab0368b2711b99e578268aed5e581958a 100644
+--- a/apps/web/src/data/resources/orders.ts
++++ b/apps/web/src/data/resources/orders.ts
+@@ -148,12 +148,9 @@ export const orders = {
+     staleTime: 30_000,
+   }),
+   mergeDraft: rootedRead("orderMergeDraft", {
+-    key: ({ dialogOpening, orderIds }: MergeDraftRead) =>
+-      ["orderMergeDraft", dialogOpening, orderIds] as const,
++    key: ({ orderIds }: MergeDraftRead) => ["orderMergeDraft", orderIds] as const,
+     load: ({ orderIds }) => getMergeDraft(orderIds),
+     retry: false,
+-    staleTime: Infinity,
+-    gcTime: 0,
+   }),
+   newOrderDraft: rootedRead("orderNewDraft", {
+     key: ({ dialogOpening, collectionIds }: NewOrderDraftRead) =>

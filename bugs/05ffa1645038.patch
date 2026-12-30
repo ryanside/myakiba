@@ -1,0 +1,59 @@
+diff --git a/apps/extension/lib/owned-tab.ts b/apps/extension/lib/owned-tab.ts
+index a4e7ba5ab9a6c1afa25fc003a449211f5c21a608..700a144cc2051fc604f506a6dc9f220408aacc7a 100644
+--- a/apps/extension/lib/owned-tab.ts
++++ b/apps/extension/lib/owned-tab.ts
+@@ -240,7 +240,7 @@ function recordedTab(
+     const load = started.value;
+     const ended = loadEnded(load, clock);
+     const opened = await untilLanded(load, ended, signal);
+-    if (opened.isOk()) return opened;
++    if (opened.isOk() || timeout.aborted) return opened;
+     const closed = await closeUntilGone(load.tabId);
+     if (closed.isErr()) return Result.err(closed.error);
+     await holdTurnUntilLoadEnds(load, ended, holdUntil);
+diff --git a/apps/extension/lib/throttle.ts b/apps/extension/lib/throttle.ts
+index 02b3e7c27d3593f978011a5c121ad57512c3995d..41b0bb49a2648f962f98bc70ba569ea936b5f11f 100644
+--- a/apps/extension/lib/throttle.ts
++++ b/apps/extension/lib/throttle.ts
+@@ -3,7 +3,7 @@ import * as z from "zod";
+ import type { Clock } from "./clock";
+ import { stoppedBy, timeoutSignal, unlessAborted } from "./clock";
+ import { PAGE_TIMEOUT_MS } from "./collect";
+-import { MfcLoadTimedOut } from "./errors/mfc-load-timed-out";
++import type { MfcLoadTimedOut } from "./errors/mfc-load-timed-out";
+ import { MfcQueueHalted } from "./errors/mfc-queue-halted";
+ import type { SessionStorageUnavailable } from "./errors/session-storage-unavailable";
+ import type { TurnAbandoned } from "./errors/turn-abandoned";
+@@ -137,17 +137,6 @@ export function createThrottle(deps: {
+     );
+   }
+ 
+-  async function answerOnceStopped<T, E>(
+-    running: Promise<Result<T, E>>,
+-    settled: Promise<void>,
+-    timeout: AbortSignal,
+-    timeoutMs: number,
+-  ): Promise<Result<T, E | MfcLoadTimedOut>> {
+-    const timedOut = new MfcLoadTimedOut({ timeoutMs });
+-    const answer = await Promise.race([running, settled.then(() => Result.err(timedOut))]);
+-    return answer.isErr() && timeout.aborted ? Result.err(timedOut) : answer;
+-  }
+-
+   return {
+     async load<T, E>(
+       signal: AbortSignal,
+@@ -192,11 +181,9 @@ export function createThrottle(deps: {
+         }
+       })();
+       ended.resolve(settled);
+-      const answer = await unlessAborted(
+-        signal,
+-        answerOnceStopped(running, settled, timeout, timeoutMs),
+-      );
+-      return answer ?? Result.err(stoppedBy(signal));
++      const stop = AbortSignal.any([signal, timeout]);
++      const answer = await unlessAborted(stop, running);
++      return answer ?? Result.err(stoppedBy(stop));
+     },
+ 
+     pauseOrHalt(until: number): Promise<Result<void, SessionStorageUnavailable>> {

@@ -1,0 +1,88 @@
+diff --git a/apps/web/src/components/orders/orders-data-grid.tsx b/apps/web/src/components/orders/orders-data-grid.tsx
+index 95cdc2e0cdc9c731584bbeb5e87d6414a301ae24..f86ce5a59cf571b7413c8605ac47397049a9868b 100644
+--- a/apps/web/src/components/orders/orders-data-grid.tsx
++++ b/apps/web/src/components/orders/orders-data-grid.tsx
+@@ -8,7 +8,6 @@ import type { OrderFilters } from "@myakiba/contracts/orders/schema";
+ import type { Order } from "@myakiba/contracts/orders/types";
+ import {
+   useFilteredOutCount,
+-  useDeselectGone,
+   useOrderItemSelection,
+   useSelection,
+   withoutOrderItems,
+@@ -105,7 +104,7 @@ export default function OrdersDataGrid() {
+   );
+   const isTableView = viewMode === "compact" || viewMode === "table";
+   const { filters, setFilters } = useOrdersFilters();
+-  const { ids, totalCount, isPending, isOfOldFilter, everyOrderId } = useOrdersQuery();
++  const { ids, totalCount, isPending, isOfOldFilter } = useOrdersQuery();
+   const withWaitingEdits = useWaitingEdits();
+   const view = useKeptView(newOrdersView);
+   const {
+@@ -160,7 +159,6 @@ export default function OrdersDataGrid() {
+     deleteItem,
+     deleteItems,
+   } = useOrderItemSelection({ handleDeleteItem, handleDeleteItems });
+-  useDeselectGone(selectedOrderIds, everyOrderId, deselectOrders);
+   const filteredOutOrderCount = useFilteredOutCount(
+     selectedOrderIds,
+     { ids, totalCount },
+@@ -257,7 +255,7 @@ export default function OrdersDataGrid() {
+   const table = useReactTable({
+     columns,
+     data: NO_ROWS,
+-    meta: { matchingIds: isPending || isOfOldFilter ? undefined : ids },
++    meta: { matchingIds: ids },
+     getRowId: (row: Order) => row.orderId,
+     getRowCanExpand: () => true,
+     state: {
+diff --git a/apps/web/src/hooks/use-orders.ts b/apps/web/src/hooks/use-orders.ts
+index 64ac3e1195a036b9bc7de4de62d8eb21de0c7795..6afe6c1bd3e9fc1ee9f3b9920b1bcb38a13a1ba6 100644
+--- a/apps/web/src/hooks/use-orders.ts
++++ b/apps/web/src/hooks/use-orders.ts
+@@ -1,6 +1,6 @@
+ import { useCallback, useMemo, useState } from "react";
+ import { useRead, useResourceMutation } from "@/data/client";
+-import { NO_IDS, useLatestCompleteIds } from "@/data/ordered-list";
++import { NO_IDS } from "@/data/ordered-list";
+ import type { Saving } from "@/data/client";
+ import { useWaitingMoves } from "@/data/manual-order";
+ import {
+@@ -19,14 +19,13 @@ import {
+   orders as ordersResource,
+   ordersListInput,
+   splitOrdersCommand,
+-  ORDER_IDS_KEY,
+ } from "@/data/resources/orders";
+ import { fillCollectionItemsCommand } from "@/data/resources/collection";
+ import type { OrderItemsMove } from "@/data/resources/orders";
+ import type { OrderChange } from "@/queries/orders";
+ import { useAsRef } from "@/hooks/use-as-ref";
+ import { useFilters } from "@/hooks/use-filters";
+-import { hasActiveFilters, isManual } from "@/lib/filters";
++import { isManual } from "@/lib/filters";
+ import { useToday } from "@/hooks/use-today";
+ import { holdRowsPending, holdRowsPendingWithToast } from "@/hooks/hold-rows-pending";
+ import type { NewOrder, CascadeOptions } from "@myakiba/contracts/orders/schema";
+@@ -41,9 +40,10 @@ export function useOrdersFilters() {
+ 
+ export function useOrdersQuery() {
+   const { filters } = useOrdersFilters();
+-  const list = useRead(ordersResource.ids, ordersListInput(filters, useToday()));
+-  const { data, isPending, isPlaceholderData, isLoadingError, error } = list;
+-  const everyOrderId = useLatestCompleteIds(ORDER_IDS_KEY, list, hasActiveFilters(filters));
++  const { data, isPending, isPlaceholderData, isLoadingError, error } = useRead(
++    ordersResource.ids,
++    ordersListInput(filters, useToday()),
++  );
+ 
+   const ids = data?.ids ?? NO_IDS;
+   const arrangedIds = useWaitingMoves(ORDER_MOVES, data);
+@@ -51,7 +51,6 @@ export function useOrdersQuery() {
+   return {
+     ids: isManual(filters.sort) ? arrangedIds : ids,
+     isOfOldFilter: isPlaceholderData,
+-    everyOrderId,
+     totalCount: data?.totalCount ?? 0,
+     totalSpent: data?.totalSpent ?? 0,
+     activeOrders: data?.activeOrders ?? 0,

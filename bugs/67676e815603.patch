@@ -1,0 +1,41 @@
+diff --git a/apps/web/index.html b/apps/web/index.html
+index 0acd24754fd950e9f086fbf2e386be05ccccae08..cb8a9e6833e2a072ff28a6b2d86436b6f3e076f2 100644
+--- a/apps/web/index.html
++++ b/apps/web/index.html
+@@ -34,7 +34,7 @@
+ 
+     <script>
+       (function () {
+-        var t = localStorage.getItem("vite-ui-theme") || "system";
++        var t = localStorage.getItem("vite-ui-theme") || "dark";
+         if (t === "system")
+           t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+         document.documentElement.classList.add(t);
+diff --git a/apps/web/src/components/theme-toggle.tsx b/apps/web/src/components/theme-toggle.tsx
+index f9678962358d4e774ff065d6b337f0a355fdbbd5..048a35c45777cd4618596ec92d600194a1ab2bf8 100644
+--- a/apps/web/src/components/theme-toggle.tsx
++++ b/apps/web/src/components/theme-toggle.tsx
+@@ -4,8 +4,8 @@ import { useTheme } from "next-themes";
+ import { Button } from "@/components/ui/button";
+ 
+ export function ThemeToggle({ size = "icon-sm" }: { readonly size?: "icon-sm" | "icon" }) {
+-  const { resolvedTheme, setTheme } = useTheme();
+-  const isDark = resolvedTheme !== "light";
++  const { theme, setTheme } = useTheme();
++  const isDark = theme !== "light";
+ 
+   return (
+     <Button
+diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
+index ca148b719e9c84926aae026133f043563a162222..11021315fe1298ef44d4a544f1c1a0aaff6efb2e 100644
+--- a/apps/web/src/routes/__root.tsx
++++ b/apps/web/src/routes/__root.tsx
+@@ -38,7 +38,7 @@ function RootComponent() {
+       <HeadContent />
+       <ThemeProvider
+         attribute="class"
+-        defaultTheme="system"
++        defaultTheme="dark"
+         disableTransitionOnChange
+         storageKey="vite-ui-theme"
+       >

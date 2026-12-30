@@ -1,0 +1,10 @@
+{
+  "fix": "c083f8ad32c56ab8ab079980ba7770c449e599e0",
+  "date": "2026-11-05",
+  "broke": "Around the start or end of a month, the dashboard board's caption named a different last month than the one the board holds.",
+  "mistake": "The client works out a boundary from its own local clock instead of using the one the server applied.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

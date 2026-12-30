@@ -1,0 +1,10 @@
+{
+  "fix": "c3f779adcd983f45e159f06e94dad3fd58d26c24",
+  "date": "2026-11-06",
+  "broke": "The pill of buttons floating over a card's photo had corners that did not follow the photo's corner, so the gap around it looked uneven.",
+  "mistake": "A rounded box nested in another gets a corner radius picked on its own instead of the outer radius less the gap.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

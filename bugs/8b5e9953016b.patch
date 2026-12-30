@@ -1,0 +1,24 @@
+diff --git a/apps/web/src/components/cells/inline-currency-cell.tsx b/apps/web/src/components/cells/inline-currency-cell.tsx
+index fd76aa2cc08b10bbbcf21f9d3f54a3ebc84106c2..f03d57ba3186ede2d2c643639c75c60c2924a2ba 100644
+--- a/apps/web/src/components/cells/inline-currency-cell.tsx
++++ b/apps/web/src/components/cells/inline-currency-cell.tsx
+@@ -46,11 +46,17 @@ export function InlineCurrencyCell({
+   label,
+ }: InlineCurrencyCellProps) {
+   const [invalid, setInvalid] = useState(false);
++  const [newValue, setNewValue] = useState(value);
+   const hintId = useId();
+   const { triggerRef, ...edit } = useInlineEdit({
+     label,
+-    value,
+-    onSubmit,
++    value: newValue,
++    onSubmit: async (next) => {
++      setNewValue(next);
++      const saved = await onSubmit(next);
++      if (saved.isErr()) setNewValue(value);
++      return saved;
++    },
+     disabled,
+     placeholder,
+     format: (minorUnits) =>

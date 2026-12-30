@@ -1,0 +1,13 @@
+{
+  "fix": "bed2d0c7b98bf6cdaa6a2a7ff1d171121c486e95",
+  "date": "2026-12-19",
+  "broke": "Removing items from an Order while another change touched the same items could fail with a server error.",
+  "mistake": "Rows are locked in several passes instead of one pass in id order, so two writers can deadlock.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/orders/remove-items.test.ts"]
+  }
+}

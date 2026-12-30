@@ -1,0 +1,13 @@
+{
+  "fix": "f03710438f92b0d83b2dca22d45e34e87bca21c4",
+  "date": "2026-10-31",
+  "broke": "The Add page's header said \"2 Items\" above a sentence that said \"Add 1 item\" when one row's Item was gone.",
+  "mistake": "Two places that show the same count compute it from different sets of rows.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/add/add-load-shift.test.tsx"]
+  }
+}

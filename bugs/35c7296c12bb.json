@@ -1,0 +1,13 @@
+{
+  "fix": "35c7296c12bb87bc242be9d4fd6ecc08f8915714",
+  "date": "2026-10-23",
+  "broke": "Refreshing an Item whose page gives a material share with three or more decimals could report the Item as changed on every refresh, because the server rounded the share differently from the database.",
+  "mistake": "Rounding a decimal with binary floating-point arithmetic to predict what an exact-decimal store will hold gives a different value at ties.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/lib/item-details.test.ts"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "944fc7744f95efe7c46e5cb7a03dc885d242d690",
+  "date": "2026-10-31",
+  "broke": "Filling the selected rows on the Add page also changed rows the user had not selected, and filling tags could give a row more than 20 tags, so the save was refused by the server.",
+  "mistake": "A bulk edit of the selected rows also writes the shared default that unselected rows read, and does not check the limit on the merged result.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/add/add-flow.test.tsx"]
+  }
+}

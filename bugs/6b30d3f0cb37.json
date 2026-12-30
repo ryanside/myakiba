@@ -1,0 +1,13 @@
+{
+  "fix": "6b30d3f0cb376556d9c913916af6a9a8c4c45ca5",
+  "date": "2026-12-23",
+  "broke": "An entry just picked in the collection's Filters read 'Loading...' or 'Unknown entry' when the dialog was opened again, and every entry read 'Unknown entry' when the names request failed.",
+  "mistake": "Known data is kept in a component that is thrown away on close, and a failed load is shown with the text for data that does not exist.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/draft-dialog.test.tsx"]
+  }
+}

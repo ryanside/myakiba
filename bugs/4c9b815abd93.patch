@@ -1,0 +1,124 @@
+diff --git a/apps/web/src/components/reui/kanban.tsx b/apps/web/src/components/reui/kanban.tsx
+index d9b60904d3ab3beef44b45cf73cace9495f5f169..0e97cc1cb6d8b1faa9c9812814768e653753cb01 100644
+--- a/apps/web/src/components/reui/kanban.tsx
++++ b/apps/web/src/components/reui/kanban.tsx
+@@ -121,7 +121,7 @@ const NEXT_STEP_MS = 1200;
+ function useColumnSteps() {
+   const boardRef = useRef<HTMLDivElement>(null);
+   const reducedMotion = useMotionPreference().reduce;
+-  const pointer = useRef<Coordinates | null>(null);
++  const startLeft = useRef(0);
+   const side = useRef(0);
+   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+ 
+@@ -131,31 +131,36 @@ function useColumnSteps() {
+   }, []);
+   useEffect(() => stop, [stop]);
+ 
+-  const track = useCallback(() => {
+-    const board = boardRef.current;
+-    if (!board || !pointer.current || board.scrollWidth <= board.clientWidth) return;
+-    const { left, right } = board.getBoundingClientRect();
+-    const { x } = pointer.current;
+-    const next = Number(x > right - SIDE_PX) - Number(x < left + SIDE_PX);
+-    if (next === side.current) return;
+-    stop();
+-    side.current = next;
+-    if (next === 0) return;
+-    const step = () => {
+-      const column = board.querySelector('[data-slot="kanban-column"]');
+-      board.scrollBy({
+-        left: next * (column?.clientWidth ?? board.clientWidth),
+-        behavior: reducedMotion ? "instant" : "smooth",
+-      });
+-      timer.current = setTimeout(step, NEXT_STEP_MS);
+-    };
+-    timer.current = setTimeout(step, FIRST_STEP_MS);
+-  }, [reducedMotion, stop]);
+-
+-  const recordPointer = useCallback((at: Coordinates | null) => {
+-    pointer.current = at;
++  const start = useCallback(() => {
++    startLeft.current = boardRef.current?.scrollLeft ?? 0;
+   }, []);
+ 
++  const track = useCallback(
++    ({ activatorEvent, delta }: DragMoveEvent) => {
++      const board = boardRef.current;
++      const from = getEventCoordinates(activatorEvent);
++      if (!board || !from || board.scrollWidth <= board.clientWidth) return;
++      const { left, right } = board.getBoundingClientRect();
++      // `delta` counts the board's own scroll, which moves the columns and not the pointer.
++      const x = from.x + delta.x - (board.scrollLeft - startLeft.current);
++      const next = Number(x > right - SIDE_PX) - Number(x < left + SIDE_PX);
++      if (next === side.current) return;
++      stop();
++      side.current = next;
++      if (next === 0) return;
++      const step = () => {
++        const column = board.querySelector('[data-slot="kanban-column"]');
++        board.scrollBy({
++          left: next * (column?.clientWidth ?? board.clientWidth),
++          behavior: reducedMotion ? "instant" : "smooth",
++        });
++        timer.current = setTimeout(step, NEXT_STEP_MS);
++      };
++      timer.current = setTimeout(step, FIRST_STEP_MS);
++    },
++    [reducedMotion, stop],
++  );
++
+   const keptInView = useCallback((at: Coordinates | null): Coordinates | null => {
+     const board = boardRef.current;
+     if (!at || !board || board.scrollWidth <= board.clientWidth) return at;
+@@ -168,7 +173,7 @@ function useColumnSteps() {
+     [],
+   );
+ 
+-  return { boardRef, track, stop, recordPointer, keptInView, autoScroll };
++  return { boardRef, start, track, stop, keptInView, autoScroll };
+ }
+ 
+ export interface KanbanMoveEvent<T, TColumnId extends string = string> {
+@@ -214,9 +219,9 @@ function Kanban<T, TColumnId extends string = string>({
+   const originalIndexRef = useRef<number | null>(null);
+   const {
+     boardRef,
++    start: startSteps,
+     track: trackSteps,
+     stop: stopSteps,
+-    recordPointer,
+     keptInView,
+     autoScroll,
+   } = useColumnSteps();
+@@ -244,7 +249,6 @@ function Kanban<T, TColumnId extends string = string>({
+ 
+   const collisionDetectionStrategy = useCallback<CollisionDetection>(
+     (dragged) => {
+-      recordPointer(dragged.pointerCoordinates);
+       const args = { ...dragged, pointerCoordinates: keptInView(dragged.pointerCoordinates) };
+ 
+       const isKeyboardDrag = args.pointerCoordinates === null;
+@@ -266,19 +270,20 @@ function Kanban<T, TColumnId extends string = string>({
+       );
+       return [{ id: closestItemId ?? overId }];
+     },
+-    [columns, getItemValue, isColumn, keptInView, recordPointer],
++    [columns, getItemValue, isColumn, keptInView],
+   );
+ 
+   const handleDragStart = useCallback(
+     (event: DragStartEvent) => {
+       setActiveId(event.active.id);
++      startSteps();
+       const container = findContainer(event.active.id) ?? null;
+       originalContainerRef.current = container;
+       originalIndexRef.current = container
+         ? columns[container].findIndex((item) => getItemValue(item) === event.active.id)
+         : null;
+     },
+-    [columns, findContainer, getItemValue],
++    [columns, findContainer, getItemValue, startSteps],
+   );
+ 
+   const handleDragOver = useCallback(

@@ -1,0 +1,16 @@
+{
+  "fix": "e75d55dd86a4dbc9a6bba255992d995710400eb1",
+  "date": "2026-11-08",
+  "broke": "When the answer to an Add click was lost and the user reloaded and clicked Add again, the Items or the Order were saved twice.",
+  "mistake": "The id that makes a retry safe was kept only in memory, while the draft it belonged to outlived a reload.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/data/resources/add.test.tsx",
+      "apps/web/src/components/add/add-reload.test.tsx"
+    ]
+  }
+}

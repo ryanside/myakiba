@@ -1,0 +1,28 @@
+diff --git a/scripts/worktree-snapshot.ts b/scripts/worktree-snapshot.ts
+index fdaf2a46cd2ed838ddb44212f2c65ab94771dd1b..6c7a462ff9093994f8768916077ab38fd4b070c2 100644
+--- a/scripts/worktree-snapshot.ts
++++ b/scripts/worktree-snapshot.ts
+@@ -1,5 +1,5 @@
+ import { $ } from "bun";
+-import { copyFile, mkdtemp, rm, stat, utimes } from "node:fs/promises";
++import { mkdtemp, rm } from "node:fs/promises";
+ import { tmpdir } from "node:os";
+ import path from "node:path";
+ 
+@@ -7,16 +7,7 @@ export async function commitWhatGitAddSees(repo: string) {
+   const scratch = await mkdtemp(path.join(tmpdir(), "myakiba-snapshot-"));
+   try {
+     const index = path.join(scratch, "index");
+-    const realIndex = await $`git rev-parse --git-path index`.cwd(repo).text();
+-    const realIndexPath = path.resolve(repo, realIndex.trim());
+     const indexEnv = { ...process.env, GIT_INDEX_FILE: index };
+-    // Start from the real index so force-staged ignored files stay in the snapshot. The copy keeps
+-    // the index's mtime, or Git trusts the stat of a file edited in the second it wrote the index.
+-    if (await Bun.file(realIndexPath).exists()) {
+-      const { atime, mtime } = await stat(realIndexPath);
+-      await copyFile(realIndexPath, index);
+-      await utimes(index, atime, mtime);
+-    } else await $`git read-tree HEAD`.cwd(repo).env(indexEnv).quiet();
+     const tree = await $`git add -A && git write-tree`.cwd(repo).env(indexEnv).quiet().text();
+     // A fresh CI checkout has no Git identity. Identity env vars still win over these.
+     const commit =

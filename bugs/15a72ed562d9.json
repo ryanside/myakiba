@@ -1,0 +1,10 @@
+{
+  "fix": "15a72ed562d973adaadd4ad68cb6fd554454d620",
+  "date": "2026-12-23",
+  "broke": "Scrolling or loading a masonry gallery raised the browser error \"ResizeObserver loop completed with undelivered notifications\".",
+  "mistake": "A size observer watches an element whose size its own callback changes, so each placement triggers another notification in the same frame.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

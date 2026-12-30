@@ -1,0 +1,92 @@
+diff --git a/apps/web/src/components/collection/collection-item-form.tsx b/apps/web/src/components/collection/collection-item-form.tsx
+index c4e36f18bd00ca9400b4c9746bb76272c5c05703..1b7bda72d56538fc67a26aa1564b36525cf75e59 100644
+--- a/apps/web/src/components/collection/collection-item-form.tsx
++++ b/apps/web/src/components/collection/collection-item-form.tsx
+@@ -477,11 +477,10 @@ function CollectionItemFormContent({
+           <form.Subscribe
+             selector={(state) => [state.isSubmitting]}
+             children={([isSubmitting]) => (
+-              <SheetClose
+-                disabled={isSubmitting}
+-                render={<Button type="button" variant="outline" />}
+-              >
+-                Cancel
++              <SheetClose>
++                <Button type="button" variant="outline" disabled={isSubmitting}>
++                  Cancel
++                </Button>
+               </SheetClose>
+             )}
+           />
+diff --git a/apps/web/src/components/orders/order-form.tsx b/apps/web/src/components/orders/order-form.tsx
+index 14dcf95fede3d0ab5159a9c9e2f348670995de29..336970d3648b0b8b5c8937637c002d64935b87ce 100644
+--- a/apps/web/src/components/orders/order-form.tsx
++++ b/apps/web/src/components/orders/order-form.tsx
+@@ -416,11 +416,10 @@ function OrderFormContent(
+             <form.Subscribe
+               selector={(state) => [state.isSubmitting]}
+               children={([isSubmitting]) => (
+-                <SheetClose
+-                  disabled={isSubmitting}
+-                  render={<Button type="button" variant="outline" />}
+-                >
+-                  Cancel
++                <SheetClose>
++                  <Button type="button" variant="outline" disabled={isSubmitting}>
++                    Cancel
++                  </Button>
+                 </SheetClose>
+               )}
+             />
+@@ -474,11 +473,10 @@ function OrderFormContent(
+           <form.Subscribe
+             selector={(state) => [state.isSubmitting]}
+             children={([isSubmitting]) => (
+-              <DialogClose
+-                disabled={isSubmitting}
+-                render={<Button variant="outline" type="button" />}
+-              >
+-                Cancel
++              <DialogClose>
++                <Button variant="outline" type="button" disabled={isSubmitting}>
++                  Cancel
++                </Button>
+               </DialogClose>
+             )}
+           />
+diff --git a/apps/web/src/components/orders/unified-item-move-form.tsx b/apps/web/src/components/orders/unified-item-move-form.tsx
+index db5a6745518b9deef72ca20bed9e715d3335e982..3b6569523f31be8df916a08e4cb83a4f74271359 100644
+--- a/apps/web/src/components/orders/unified-item-move-form.tsx
++++ b/apps/web/src/components/orders/unified-item-move-form.tsx
+@@ -312,11 +312,10 @@ function UnifiedItemMoveFormContent({
+               <existingOrderForm.Subscribe
+                 selector={(state) => [state.isSubmitting]}
+                 children={([isSubmitting]) => (
+-                  <DialogClose
+-                    disabled={isSubmitting}
+-                    render={<Button variant="outline" type="button" />}
+-                  >
+-                    Cancel
++                  <DialogClose>
++                    <Button variant="outline" type="button" disabled={isSubmitting}>
++                      Cancel
++                    </Button>
+                   </DialogClose>
+                 )}
+               />
+@@ -590,11 +589,10 @@ function NewOrderForm({
+         <newOrderForm.Subscribe
+           selector={(state) => [state.isSubmitting]}
+           children={([isSubmitting]) => (
+-            <DialogClose
+-              disabled={isSubmitting}
+-              render={<Button variant="outline" type="button" />}
+-            >
+-              Cancel
++            <DialogClose>
++              <Button variant="outline" type="button" disabled={isSubmitting}>
++                Cancel
++              </Button>
+             </DialogClose>
+           )}
+         />

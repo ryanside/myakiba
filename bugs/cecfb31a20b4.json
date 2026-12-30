@@ -1,0 +1,13 @@
+{
+  "fix": "cecfb31a20b426932ce21583805948a8151db059",
+  "date": "2026-10-17",
+  "broke": "The lint rule against trimming toISOString() let slice(0, -14) through, so code could still show the UTC day as the local one.",
+  "mistake": "A check recognises only one spelling of the pattern it forbids and misses an equivalent spelling.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["tools/oxlint/myakiba.test.ts"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "fix": "092ce96d457210eaa00fa29a3ea0eb93fb738493",
+  "date": "2026-10-17",
+  "broke": "A commit could change the linter's version, its overrides or a patch of a dependency, and so weaken what lint checks, without the approval the lint gate asks for.",
+  "mistake": "A gate watches a tool's own configuration but not the package versions and patches that decide what the tool does.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["tools/oxlint/lint-budget.test.ts"]
+  }
+}

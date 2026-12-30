@@ -1,0 +1,16 @@
+{
+  "fix": "327e62640e5759672721c06b1096aa2c3e55cf39",
+  "date": "2026-11-05",
+  "broke": "A step an Order had already passed said Pending when it had no date.",
+  "mistake": "A missing value is read as not happened yet, though another field says it did.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/orders/order-summary.test.tsx",
+      "apps/web/src/components/item-edit.test.tsx"
+    ]
+  }
+}

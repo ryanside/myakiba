@@ -1,0 +1,13 @@
+{
+  "fix": "df1c043f327fa39b0c139a3cf24ab8a08684c150",
+  "date": "2026-10-25",
+  "broke": "A List whose description holds a lone carriage return showed a [show more] button that revealed nothing.",
+  "mistake": "Text is tested for a line-break character that the renderer does not draw as a line break.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/lists/list-heading.test.tsx"]
+  }
+}

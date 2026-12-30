@@ -1,0 +1,13 @@
+{
+  "fix": "daa300e70e7fb1121f13e44fafa34eb3a3d4a657",
+  "date": "2026-11-22",
+  "broke": "An Owned item that was not paid for counted in Collection Spend and in Unpaid Costs at once.",
+  "mistake": "A total sums every row without the condition its definition has.",
+  "area": "server",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/routers/number-links.test.ts"]
+  }
+}

@@ -1,0 +1,16 @@
+diff --git a/tools/oxlint/myakiba.mjs b/tools/oxlint/myakiba.mjs
+index 643985c0077fe50486c7eac0c5702bf0b04d9867..a89fca78a5364d863b0d16851c6b79f56451c9db 100644
+--- a/tools/oxlint/myakiba.mjs
++++ b/tools/oxlint/myakiba.mjs
+@@ -141,7 +141,10 @@ const noIsoSlice = {
+         )
+           return;
+         const method = memberName(callee);
+-        const trims = ISO_TRIMS.has(method) || (method === "split" && splitsAtT(node.arguments[0]));
++        const countsFromEnd = node.arguments[1]?.type === "UnaryExpression";
++        const trims =
++          (ISO_TRIMS.has(method) && !countsFromEnd) ||
++          (method === "split" && splitsAtT(node.arguments[0]));
+         if (!trims) return;
+         context.report({
+           node,

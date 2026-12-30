@@ -1,0 +1,19 @@
+diff --git a/apps/server/src/lib/item-details.ts b/apps/server/src/lib/item-details.ts
+index 6feab8183a2f98d46e128353f05a27285151dba5..49ca4d3bdac3b082c0382c3151df71d63a6d90fd 100644
+--- a/apps/server/src/lib/item-details.ts
++++ b/apps/server/src/lib/item-details.ts
+@@ -40,13 +40,5 @@ export function releaseKey(release: ReleaseContent): string {
+ }
+ 
+ export function storedPercentage(percentage: number | null): number | null {
+-  if (percentage === null) return null;
+-  const [coefficient = "0", exponent = "0"] = Math.abs(percentage).toString().split("e");
+-  const [whole = "0", fraction = ""] = coefficient.split(".");
+-  const digits = whole + fraction;
+-  const centEnd = whole.length + Number(exponent) + 2;
+-  if (centEnd < 0) return 0;
+-  const cents = BigInt(digits.slice(0, centEnd).padEnd(centEnd, "0") || "0");
+-  const rounded = cents + (Number(digits[centEnd] ?? "0") >= 5 ? 1n : 0n);
+-  return rounded === 0n ? 0 : Math.sign(percentage) * Number(`${rounded}e-2`);
++  return percentage === null ? null : Math.round(percentage * 100) / 100;
+ }

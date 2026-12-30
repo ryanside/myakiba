@@ -1,0 +1,37 @@
+diff --git a/apps/web/src/components/settings/settings-row.tsx b/apps/web/src/components/settings/settings-row.tsx
+index 082005fc1ba7f6e091c336decc5ff84f53ef50c4..4eb1ee285402945981059b5c55ff5c6482cc6dc8 100644
+--- a/apps/web/src/components/settings/settings-row.tsx
++++ b/apps/web/src/components/settings/settings-row.tsx
+@@ -1,5 +1,5 @@
+ import { useLocation } from "@tanstack/react-router";
+-import { useCallback } from "react";
++import { useCallback, useRef } from "react";
+ import type { ReactNode } from "react";
+ import { cn } from "@/lib/utils";
+ import { SETTINGS, settingAnchor } from "./settings-registry";
+@@ -8,21 +8,20 @@ import type { SettingId } from "./settings-registry";
+ const ANCHOR_CLASS_NAME =
+   "settings-anchor focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+ 
+-const focusedArrivals = new Map<SettingId, string>();
+-
+ export function useSettingAnchor<T extends HTMLElement>(setting: SettingId) {
+   const arrival = useLocation({
+     select: (location) =>
+       location.hash === settingAnchor(setting) ? location.state.__TSR_key : undefined,
+   });
++  const focusedArrival = useRef<string | undefined>(undefined);
+   const ref = useCallback(
+     (element: T | null) => {
+-      if (element && arrival !== undefined && focusedArrivals.get(setting) !== arrival) {
+-        focusedArrivals.set(setting, arrival);
++      if (element && arrival !== undefined && focusedArrival.current !== arrival) {
++        focusedArrival.current = arrival;
+         element.focus({ preventScroll: true });
+       }
+     },
+-    [arrival, setting],
++    [arrival],
+   );
+ 
+   return {

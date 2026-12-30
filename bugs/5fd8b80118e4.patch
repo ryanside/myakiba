@@ -1,0 +1,13 @@
+diff --git a/apps/server/src/app.ts b/apps/server/src/app.ts
+index 6358fb97fd56cd2abaaeb56a62f8c5be64a96a17..624f308645c1a2032b849c5e9fbcd6250f81b7c5 100644
+--- a/apps/server/src/app.ts
++++ b/apps/server/src/app.ts
+@@ -120,7 +120,7 @@ export function createApp({ drain, authDocs }: AppOptions) {
+       )
+       .use(
+         cors({
+-          origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
++          origin: env.CORS_ORIGIN,
+           methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+           allowedHeaders: ["Content-Type", "Authorization", "x-captcha-response"],
+           exposeHeaders: ["Retry-After"],

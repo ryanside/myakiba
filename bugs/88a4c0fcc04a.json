@@ -1,0 +1,13 @@
+{
+  "fix": "88a4c0fcc04a61563a4a0158702883b6a540bb36",
+  "date": "2026-12-19",
+  "broke": "When the browser stopped the extension's worker during a load it could no longer stop, the next worker loaded a second MFC page beside the one still running.",
+  "mistake": "A reservation made before work starts covers only the normal timeout, not the longest the work can really run if its owner dies.",
+  "area": "extension",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/throttle.test.ts"]
+  }
+}

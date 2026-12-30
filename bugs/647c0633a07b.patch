@@ -1,0 +1,140 @@
+diff --git a/apps/web/src/components/add/add-controller.ts b/apps/web/src/components/add/add-controller.ts
+index 26e8e9ab148eb9a6ba2943961f2f6d4a1652a46b..0989927368dd3759a3776c3ef70a08adba154099 100644
+--- a/apps/web/src/components/add/add-controller.ts
++++ b/apps/web/src/components/add/add-controller.ts
+@@ -17,7 +17,7 @@ import type { RowOverrides } from "./add-draft";
+ import type { CommitAnswer } from "./commit-button";
+ import { defaultOrderTitle, destinationOf, orderFieldId, removeButtonId } from "./commit-input";
+ import type { AddItem, CommitIssue, CommitRow, Destination, DestinationForm } from "./commit-input";
+-import { focusMain, showCommitToast } from "./commit-toast";
++import { showCommitToast } from "./commit-toast";
+ import type { CommitOutcome } from "./commit-toast";
+ import { useRowReleases } from "./row-release";
+ 
+@@ -216,11 +216,7 @@ export function useAddController(search: AddSearchParams) {
+     if (!justCleared.current) return;
+     justCleared.current = false;
+     if (search.returnTo !== undefined && rows.length === 0 && intake.rows.length === 0) {
+-      const goBack = async (href: string) => {
+-        await navigate({ href, replace: true });
+-        focusMain();
+-      };
+-      void goBack(search.returnTo);
++      void navigate({ href: search.returnTo, replace: true });
+       return;
+     }
+     searchTrigger.current?.focus();
+diff --git a/apps/web/src/components/add/commit-toast.ts b/apps/web/src/components/add/commit-toast.ts
+index 6c0aea50779505a61ac0cb2a03575c46b3d8fed8..09b4051a0af5b689dfe64a097541eb4816341e95 100644
+--- a/apps/web/src/components/add/commit-toast.ts
++++ b/apps/web/src/components/add/commit-toast.ts
+@@ -127,10 +127,9 @@ export function showCommitToast(
+   const view = commitView(outcome);
+   const list = commitListView(outcome);
+   const removal = commitRemoval(outcome);
+-  const go = (target: NavigateOptions) => async () => {
++  const go = (target: NavigateOptions) => () => {
+     toast.close(id);
+-    await navigate(target);
+-    focusMain();
++    void navigate(target);
+   };
+   const remove = (items: readonly CommittedItem[]) => async () => {
+     toast.close(id);
+diff --git a/apps/web/src/components/add/lists-picker.tsx b/apps/web/src/components/add/lists-picker.tsx
+index 51cb71125e51166688c109d8f40ed8f94f6fedaa..0ebed4688d33942a7a9edcb50da891006116b713 100644
+--- a/apps/web/src/components/add/lists-picker.tsx
++++ b/apps/web/src/components/add/lists-picker.tsx
+@@ -115,7 +115,6 @@ export function ListsPicker({
+           }
+         />
+         <PopoverContent
+-          aria-label={folded ? "Wishlist and Lists" : "Lists"}
+           className="w-72 max-w-[calc(100vw-2rem)] gap-0 rounded-(--radius-outer) p-(--inset) [--inset:--spacing(1)] [--radius-outer:var(--radius-lg)]"
+           align="end"
+         >
+diff --git a/apps/web/src/components/add/order-details.tsx b/apps/web/src/components/add/order-details.tsx
+index 40e9cda8bc0094649a9248ceef90b466b79553fa..598646b62354801533a480b24e0fa452795f8f0c 100644
+--- a/apps/web/src/components/add/order-details.tsx
++++ b/apps/web/src/components/add/order-details.tsx
+@@ -379,12 +379,8 @@ function ExistingOrderPicker({
+             </FieldTrigger>
+           }
+         />
+-        <PopoverContent
+-          aria-label="Choose an Order"
+-          className="w-(--anchor-width) p-0"
+-          align="start"
+-        >
+-          <Command label="Search Orders by title" shouldFilter={false}>
++        <PopoverContent className="w-(--anchor-width) p-0" align="start">
++          <Command shouldFilter={false}>
+             <DebouncedInput
+               value={title}
+               onChange={(value) => setTitle(value)}
+diff --git a/apps/web/src/components/fill/fill-menu.tsx b/apps/web/src/components/fill/fill-menu.tsx
+index 2621744c2e32bfbf100d53791fcfcd631cdd7788..cec74b43376bbc6212d6e600eb86392ea18d105e 100644
+--- a/apps/web/src/components/fill/fill-menu.tsx
++++ b/apps/web/src/components/fill/fill-menu.tsx
+@@ -299,12 +299,7 @@ export function FillMenu<Field extends FillFieldId>({
+   return (
+     <Popover open={open} onOpenChange={change}>
+       <PopoverTrigger render={trigger} />
+-      <PopoverContent
+-        ref={setPopup}
+-        aria-label="Fill all"
+-        className="max-h-(--available-height) w-76 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain"
+-        align="end"
+-      >
++      <PopoverContent ref={setPopup} className="w-76 max-w-[calc(100vw-2rem)]" align="end">
+         {chosen && group ? (
+           <div className="grid gap-2">
+             <Button
+diff --git a/apps/web/src/components/ui/command.tsx b/apps/web/src/components/ui/command.tsx
+index 18dc56ed27ff6547d78bbdecae7558f69dec854c..386c670a969cd2d6b48f9117a8d66eb7d4dfc049 100644
+--- a/apps/web/src/components/ui/command.tsx
++++ b/apps/web/src/components/ui/command.tsx
+@@ -71,8 +71,6 @@ function CommandInput({
+       <InputGroup
+         className={cn(
+           "h-8! rounded-inner! border-border/40 bg-background/90 shadow-none! *:data-[slot=input-group-addon]:pl-2!",
+-          "has-[[data-slot=command-input]:focus-visible]:border-ring has-[[data-slot=command-input]:focus-visible]:ring-2 has-[[data-slot=command-input]:focus-visible]:ring-ring",
+-          "in-data-[slot=dialog-content]:has-[[data-slot=command-input]:focus-visible]:border-foreground/10 in-data-[slot=dialog-content]:has-[[data-slot=command-input]:focus-visible]:ring-0",
+           "in-data-[slot=dialog-content]:h-12! in-data-[slot=dialog-content]:rounded-none! in-data-[slot=dialog-content]:border-0 in-data-[slot=dialog-content]:border-b in-data-[slot=dialog-content]:border-foreground/10 in-data-[slot=dialog-content]:bg-transparent! in-data-[slot=dialog-content]:has-[[data-slot=input-group-control]:focus-visible]:border-foreground/10 in-data-[slot=dialog-content]:has-[[data-slot=input-group-control]:focus-visible]:ring-0 in-data-[slot=dialog-content]:*:data-[slot=input-group-addon]:pl-4!",
+         )}
+       >
+diff --git a/apps/web/src/components/ui/date-picker.tsx b/apps/web/src/components/ui/date-picker.tsx
+index c21d5cc30e61c0b6255b72e3668a783cb003be3e..b0b705dfe0f5fa390fd573e78718e2763c856112 100644
+--- a/apps/web/src/components/ui/date-picker.tsx
++++ b/apps/web/src/components/ui/date-picker.tsx
+@@ -52,7 +52,7 @@ export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }:
+           </Button>
+         }
+       />
+-      <PopoverContent aria-label="Choose a date" className="w-auto p-0" align="start">
++      <PopoverContent className="w-auto p-0" align="start">
+         <Calendar defaultMonth={dateValue} selected={dateValue} onSelect={handleSelect} autoFocus />
+       </PopoverContent>
+     </Popover>
+diff --git a/apps/web/src/components/ui/toast.tsx b/apps/web/src/components/ui/toast.tsx
+index 73c5f37063eccfc6bea5147bbaee89769ca8c243..08dc516e6cee931dd643e0875dc8415cfdd60116 100644
+--- a/apps/web/src/components/ui/toast.tsx
++++ b/apps/web/src/components/ui/toast.tsx
+@@ -47,8 +47,6 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+       data-slot="toast-viewport"
+       className={cn(
+         "pointer-events-none fixed inset-x-4 top-4 mx-auto w-auto max-w-sm outline-none sm:w-full",
+-        // F6 focuses this viewport, which has no height of its own, so its toasts show the focus.
+-        "focus-visible:**:data-[slot=toast]:border-ring focus-visible:**:data-[slot=toast]:ring-2 focus-visible:**:data-[slot=toast]:ring-ring",
+         className,
+       )}
+       style={{ zIndex: Z_INDEX.toast }}
+@@ -140,8 +138,6 @@ function ToastClose({
+     <ToastPrimitive.Close
+       data-slot="toast-close"
+       aria-label="Close toast"
+-      // The primitive hides Close from assistive technology, though Tab still reaches it.
+-      aria-hidden={false}
+       render={render}
+       className={cn(
+         "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",

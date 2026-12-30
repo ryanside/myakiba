@@ -1,0 +1,26 @@
+diff --git a/apps/web/src/data/client.ts b/apps/web/src/data/client.ts
+index b3589e5da8ddd4134ce21a09e39a68e9d735c095..16f5dc959c901b95c237e10df4f3462bfbd9e013 100644
+--- a/apps/web/src/data/client.ts
++++ b/apps/web/src/data/client.ts
+@@ -1,6 +1,5 @@
+ import {
+   infiniteQueryOptions,
+-  QueryCache,
+   QueryClient,
+   queryOptions,
+   useInfiniteQuery,
+@@ -20,13 +19,7 @@ import { inFamilies } from "./catalog";
+ import type { Family, RootOf, WritableFamily } from "./catalog";
+ 
+ export function createQueryClient(): QueryClient {
+-  return new QueryClient({
+-    queryCache: new QueryCache({
+-      onError: (error) => {
+-        if (Panic.is(error)) reportDefect(error);
+-      },
+-    }),
+-  });
++  return new QueryClient();
+ }
+ 
+ type ReadFailure<Failure> = Failure | Panic;

@@ -1,0 +1,10 @@
+{
+  "fix": "7b056fa4d5454d67680a839421f62d3631ab8143",
+  "date": "2026-11-23",
+  "broke": "In the homepage's order cascade demo each item's Status sat a column's width to the right of its Order's Status.",
+  "mistake": "A column was removed from a nested row's grid without keeping its space, so the nested row's columns no longer lined up with the parent row's.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

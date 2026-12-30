@@ -1,0 +1,76 @@
+diff --git a/apps/server/src/lib/readiness.ts b/apps/server/src/lib/readiness.ts
+index 639711600b0d20333aa4892c9325735500e24045..bef76196e553ce55d2e6df9431a2e08d2249c2bb 100644
+--- a/apps/server/src/lib/readiness.ts
++++ b/apps/server/src/lib/readiness.ts
+@@ -7,44 +7,43 @@ export type Dependency = {
+ };
+ 
+ type Ping = Result<void, string>;
+-type Waiter = (answer: Ping) => void;
+ 
+ /** Answers the names of the dependencies that fail, each once. Two may share a name. */
+ export const readinessCheck = (
+   dependencies: readonly Dependency[],
+   timeoutMs: number,
+ ): (() => Promise<string[]>) => {
+-  const waitersOf = new Map<Dependency, Set<Waiter>>();
++  const inFlight = new Map<Dependency, Promise<Ping>>();
+ 
+-  const probe = async (dependency: Dependency, waiters: Set<Waiter>): Promise<void> => {
+-    const answer = await Result.tryPromise({
+-      try: () => dependency.ping(),
+-      catch: (error) => {
+-        const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+-        return cause instanceof Error ? cause.message : String(cause);
+-      },
+-    });
+-    waitersOf.delete(dependency);
+-    for (const settle of waiters) settle(answer);
++  const sharedPing = (dependency: Dependency): Promise<Ping> => {
++    const pending = inFlight.get(dependency);
++    if (pending) return pending;
++    const probe = async (): Promise<Ping> => {
++      const answer = await Result.tryPromise({
++        try: () => dependency.ping(),
++        catch: (error) => {
++          const cause =
++            error instanceof Error && error.cause instanceof Error ? error.cause : error;
++          return cause instanceof Error ? cause.message : String(cause);
++        },
++      });
++      inFlight.delete(dependency);
++      return answer;
++    };
++    const answered = probe();
++    inFlight.set(dependency, answered);
++    return answered;
+   };
+ 
+-  const pingOf = (dependency: Dependency): Promise<Ping> =>
+-    new Promise((resolve) => {
+-      const pending = waitersOf.get(dependency);
+-      const waiters = pending ?? new Set<Waiter>();
+-      const timer = setTimeout(() => {
+-        waiters.delete(settle);
+-        resolve(Result.err(`no answer within ${timeoutMs} ms`));
+-      }, timeoutMs);
+-      const settle: Waiter = (answer) => {
+-        clearTimeout(timer);
+-        resolve(answer);
+-      };
+-      waiters.add(settle);
+-      if (pending) return;
+-      waitersOf.set(dependency, waiters);
+-      void probe(dependency, waiters);
++  const pingOf = async (dependency: Dependency): Promise<Ping> => {
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    const deadline = new Promise<Ping>((resolve) => {
++      timer = setTimeout(() => resolve(Result.err(`no answer within ${timeoutMs} ms`)), timeoutMs);
+     });
++    const answer = await Promise.race([sharedPing(dependency), deadline]);
++    clearTimeout(timer);
++    return answer;
++  };
+ 
+   const failedPing = async (dependency: Dependency): Promise<string | undefined> => {
+     const answer = await pingOf(dependency);

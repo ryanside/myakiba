@@ -1,0 +1,169 @@
+diff --git a/apps/web/src/components/auth/sign-in-form.tsx b/apps/web/src/components/auth/sign-in-form.tsx
+index fcacc9cf1cb82c7e21d12acf86e30a909b1f9ee0..ec0cb922ebf320bc87775a78462f06d68112952d 100644
+--- a/apps/web/src/components/auth/sign-in-form.tsx
++++ b/apps/web/src/components/auth/sign-in-form.tsx
+@@ -66,11 +66,7 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
+           <h1 className="text-[1.375rem] leading-8 font-medium tracking-tight">Sign in</h1>
+           <p className="text-[0.9375rem] text-muted-foreground">
+             New to myakiba?{" "}
+-            <Link
+-              to="/signup"
+-              search={{ redirect: redirectTo }}
+-              className="font-medium text-foreground underline underline-offset-4"
+-            >
++            <Link to="/signup" className="font-medium text-foreground underline underline-offset-4">
+               Create an account
+             </Link>
+           </p>
+diff --git a/apps/web/src/components/auth/sign-up-form.tsx b/apps/web/src/components/auth/sign-up-form.tsx
+index b56a8e98a2e893202949a1f620eddff0fd80c546..362dce5ccbd6401163fd8f051072e132efb87f8d 100644
+--- a/apps/web/src/components/auth/sign-up-form.tsx
++++ b/apps/web/src/components/auth/sign-up-form.tsx
+@@ -26,7 +26,7 @@ const signUpRules = {
+   password: z.string().min(8, "Password must be at least 8 characters"),
+ };
+ 
+-export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?: string }) {
++export default function SignUpForm() {
+   const navigate = useNavigate();
+ 
+   const { status, run } = useButtonStatus();
+@@ -50,7 +50,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
+                 password: value.password,
+                 name: value.username,
+                 username: value.username,
+-                callbackURL: getAuthRedirectUrl(redirectTo),
++                callbackURL: getAuthRedirectUrl("/dashboard"),
+               },
+               { headers: { "x-captcha-response": captchaToken } },
+             ),
+@@ -67,7 +67,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
+       }
+       navigate({
+         to: "/login",
+-        search: { view: "verify-email", email: value.email, redirect: redirectTo },
++        search: { view: "verify-email", email: value.email },
+       });
+     },
+     // Submit checks the fields before it waits for the username check, so check them again after it.
+@@ -87,18 +87,14 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
+           </h1>
+           <p className="text-[0.9375rem] text-muted-foreground">
+             Already have one?{" "}
+-            <Link
+-              to="/login"
+-              search={{ redirect: redirectTo }}
+-              className="font-medium text-foreground underline underline-offset-4"
+-            >
++            <Link to="/login" className="font-medium text-foreground underline underline-offset-4">
+               Sign in
+             </Link>
+           </p>
+         </div>
+       </div>
+ 
+-      <GoogleSignIn redirectTo={redirectTo} failureTitle="Couldn't sign up with Google" />
++      <GoogleSignIn redirectTo="/dashboard" failureTitle="Couldn't sign up with Google" />
+ 
+       <form onSubmit={formSubmitHandler(form)} className="grid gap-4">
+         <form.Field
+diff --git a/apps/web/src/components/auth/verify-email-view.tsx b/apps/web/src/components/auth/verify-email-view.tsx
+index 273d4aed08c636199131d85691e194fffbc706e2..ab30852a00972bdaee20bcf07bb5d1f78129f786 100644
+--- a/apps/web/src/components/auth/verify-email-view.tsx
++++ b/apps/web/src/components/auth/verify-email-view.tsx
+@@ -4,10 +4,9 @@ import { AuthHeading } from "@/components/auth/auth-heading";
+ 
+ type VerifyEmailViewProps = {
+   readonly email?: string;
+-  readonly redirectTo: string;
+ };
+ 
+-export function VerifyEmailView({ email, redirectTo }: VerifyEmailViewProps) {
++export function VerifyEmailView({ email }: VerifyEmailViewProps) {
+   return (
+     <div className="flex flex-col gap-6">
+       <AuthHeading title="Verify your email" />
+@@ -36,11 +35,7 @@ export function VerifyEmailView({ email, redirectTo }: VerifyEmailViewProps) {
+       </div>
+ 
+       <div className="flex justify-center">
+-        <BackLink
+-          to={`/login?redirect=${encodeURIComponent(redirectTo)}`}
+-          text="Back to Login"
+-          font="sans"
+-        />
++        <BackLink to="/login" text="Back to Login" font="sans" />
+       </div>
+     </div>
+   );
+diff --git a/apps/web/src/routes/(app)/route.tsx b/apps/web/src/routes/(app)/route.tsx
+index 5136a81da1ecaff435fc3c93c480440465a1688e..0b100ff1b9f4a570cd691518e4911c12e90cb845 100644
+--- a/apps/web/src/routes/(app)/route.tsx
++++ b/apps/web/src/routes/(app)/route.tsx
+@@ -36,7 +36,7 @@ export const Route = createFileRoute("/(app)")({
+       throw redirect({
+         to: "/login",
+         search: {
+-          redirect: location.href,
++          redirect: location.pathname,
+         },
+       });
+     }
+diff --git a/apps/web/src/routes/(auth)/login.tsx b/apps/web/src/routes/(auth)/login.tsx
+index 5b29e4f723ce8e31328535006a5adb6e0439488d..d6b0d5cf11f2faa5c6dde2fd07251e1aa7d3eacd 100644
+--- a/apps/web/src/routes/(auth)/login.tsx
++++ b/apps/web/src/routes/(auth)/login.tsx
+@@ -50,7 +50,7 @@ function RouteComponent() {
+   if (view === "verify-email") {
+     return (
+       <AuthLayout>
+-        <VerifyEmailView email={email} redirectTo={redirectTo} />
++        <VerifyEmailView email={email} />
+       </AuthLayout>
+     );
+   }
+diff --git a/apps/web/src/routes/(auth)/signup.tsx b/apps/web/src/routes/(auth)/signup.tsx
+index fd5077be1451719fb8e0ab5a9be12f8a2ad10287..ccfb2d7288c623ea3e8f07b65f0b5c2753f52c94 100644
+--- a/apps/web/src/routes/(auth)/signup.tsx
++++ b/apps/web/src/routes/(auth)/signup.tsx
+@@ -3,12 +3,11 @@ import { AuthLayout } from "@/components/auth/auth-layout";
+ import { createFileRoute, redirect } from "@tanstack/react-router";
+ import * as z from "zod";
+ import { useGoogleSignInError } from "@/hooks/use-google-error";
+-import { resolvePostAuthRedirect } from "@/lib/auth-redirect-url";
+ import { googleErrorSearch } from "@/lib/google-error-search";
+ 
+ export const Route = createFileRoute("/(auth)/signup")({
+   component: RouteComponent,
+-  validateSearch: z.object({ redirect: z.string().optional(), ...googleErrorSearch }),
++  validateSearch: z.object(googleErrorSearch),
+   head: () => ({
+     meta: [
+       {
+@@ -20,22 +19,22 @@ export const Route = createFileRoute("/(auth)/signup")({
+       },
+     ],
+   }),
+-  beforeLoad: async ({ context, search }) => {
++  beforeLoad: async ({ context }) => {
+     const { session } = await context.readSession();
+     if (session) {
+       throw redirect({
+-        href: resolvePostAuthRedirect(search.redirect),
++        to: "/dashboard",
+       });
+     }
+   },
+ });
+ 
+ function RouteComponent() {
+-  const { redirect: searchRedirect, error } = Route.useSearch();
++  const { error } = Route.useSearch();
+   useGoogleSignInError(error, "Couldn't sign up with Google");
+   return (
+     <AuthLayout>
+-      <SignUpForm redirectTo={resolvePostAuthRedirect(searchRedirect)} />
++      <SignUpForm />
+     </AuthLayout>
+   );
+ }

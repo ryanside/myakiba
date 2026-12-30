@@ -1,0 +1,10 @@
+{
+  "fix": "031a58a1c36e9512759a4881644b700c5982240c",
+  "date": "2026-12-23",
+  "broke": "Orders tiles could go blank while scrolling, because the space between neighbouring rows came out slightly below zero.",
+  "mistake": "A gap that must be zero is computed as the difference of two float sums, so a rounding error makes it negative and the style is dropped.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": null
+}

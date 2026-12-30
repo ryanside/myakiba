@@ -1,0 +1,21 @@
+diff --git a/apps/web/src/components/data-table/row-expand-button.tsx b/apps/web/src/components/data-table/row-expand-button.tsx
+index 31b01e28569b9e64492d85fb59a2591bda553238..5b8aba9d7ac7b64002797e2820c2bd14fccf4ff0 100644
+--- a/apps/web/src/components/data-table/row-expand-button.tsx
++++ b/apps/web/src/components/data-table/row-expand-button.tsx
+@@ -1,7 +1,6 @@
+ import type { Row } from "@tanstack/react-table";
+ import type { ReactNode } from "react";
+ import { Button } from "@/components/ui/button";
+-import { Skeleton } from "@/components/ui/skeleton";
+ import { cn } from "@/lib/utils";
+ import { ExpandIcon } from "@/lib/icons";
+ 
+@@ -26,7 +25,5 @@ export function RowExpandButton<TData>({ row }: { readonly row: Row<TData> }): R
+ }
+ 
+ export const ROW_EXPAND_SKELETON = (
+-  <div className="flex size-7 items-center justify-center">
+-    <Skeleton className="size-3 rounded-sm" />
+-  </div>
++  <Button variant="ghost" size="icon-sm" disabled aria-hidden tabIndex={-1} className="invisible" />
+ );

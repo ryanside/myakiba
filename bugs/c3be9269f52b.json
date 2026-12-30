@@ -1,0 +1,12 @@
+{
+  "fix": "c3be9269f52b6cfa6afc605a737988b8e47d2bde",
+  "date": "2026-12-23",
+  "broke": "The dependency audit failed, because the lockfile held domutils and parse5 versions with known security advisories.",
+  "mistake": "A vulnerable transitive dependency stays at the version its parents ask for, because nothing overrides it.",
+  "area": "deploy",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "audit"
+  }
+}

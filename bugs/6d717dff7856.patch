@@ -1,0 +1,14 @@
+diff --git a/apps/web/src/components/calendar/calendar-month-grid.tsx b/apps/web/src/components/calendar/calendar-month-grid.tsx
+index 7748319a5c0c08b1ac0a5e9bdaaf166de092bec8..9908fac0cde4175d5b84e711af3672febe0a7298 100644
+--- a/apps/web/src/components/calendar/calendar-month-grid.tsx
++++ b/apps/web/src/components/calendar/calendar-month-grid.tsx
+@@ -225,8 +225,7 @@ function CalendarDayThumbStack({
+         {hasOverflow && (
+           <span
+             className={cn(
+-              "relative inline-flex shrink-0 items-center justify-center rounded-md border border-background bg-muted text-[0.6875rem] font-medium tabular-nums text-foreground",
+-              THUMB_STACK_SIZE,
++              "relative inline-flex h-9 shrink-0 items-center rounded-md border border-background bg-muted px-1.5 text-[0.6875rem] font-medium tabular-nums text-foreground",
+               visible.length > 0 && THUMB_STACK_OVERLAP,
+             )}
+           >

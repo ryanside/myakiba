@@ -1,0 +1,18 @@
+{
+  "fix": "545923a7ca806c2efb8a2164900330b18a5d6a64",
+  "date": "2026-12-23",
+  "broke": "Money fields of yen and other currencies without decimals showed amounts such as ¥1,234.00 with a 0.00 placeholder, and took decimals the currency does not have.",
+  "mistake": "Every currency is treated as having two decimals because amounts are stored with two, although some currencies are written whole.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/typed-amounts.test.tsx",
+      "apps/web/src/lib/money-input.test.ts",
+      "apps/web/src/components/collection/filters-form.test.tsx",
+      "apps/web/src/components/whole-amounts.test.tsx"
+    ]
+  }
+}

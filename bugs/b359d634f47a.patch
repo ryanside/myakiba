@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/auth/sign-up-form.tsx b/apps/web/src/components/auth/sign-up-form.tsx
+index b56a8e98a2e893202949a1f620eddff0fd80c546..d341bf8befd25d963ef2ffe820569eb6ac8898b3 100644
+--- a/apps/web/src/components/auth/sign-up-form.tsx
++++ b/apps/web/src/components/auth/sign-up-form.tsx
+@@ -21,7 +21,7 @@ const signUpRules = {
+   username: z
+     .string()
+     .min(USERNAME_LENGTH.min, `Username must be at least ${USERNAME_LENGTH.min} characters`)
+-    .max(USERNAME_LENGTH.max, `Username must be at most ${USERNAME_LENGTH.max} characters`),
++    .max(USERNAME_LENGTH.max, "Username must be at most 20 characters"),
+   email: z.email({ error: "Invalid email address" }),
+   password: z.string().min(8, "Password must be at least 8 characters"),
+ };

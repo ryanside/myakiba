@@ -1,0 +1,13 @@
+{
+  "fix": "5564a14328b70218ded52b7a5849011ee202c020",
+  "date": "2026-10-23",
+  "broke": "When the connection dropped while the server was answering an upload, that upload never freed its place, and after two such drops every later upload in the tab waited forever.",
+  "mistake": "A shared slot is given back only after success, so a failure on the way keeps it taken for good.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/api.test.ts", "apps/web/src/data/read-defects.test.tsx"]
+  }
+}

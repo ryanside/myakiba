@@ -1,0 +1,19 @@
+diff --git a/packages/auth/src/server.ts b/packages/auth/src/server.ts
+index 1d51071d5ec0d7972f4cfa539123737d40b20f33..72a7586a8caa623d2cc551571c2a7b65a89c88de 100644
+--- a/packages/auth/src/server.ts
++++ b/packages/auth/src/server.ts
+@@ -185,10 +185,11 @@ export const auth = betterAuth({
+   secret: env.BETTER_AUTH_SECRET,
+   baseURL: env.BETTER_AUTH_URL,
+   session: {
+-    // Dash defaults an omitted value to true during plugin initialization. Set
+-    // false explicitly so Better Auth and Dash both use Redis-only sessions.
++    // Required alongside secondaryStorage: without it Better Auth drops the
++    // session model from the adapter schema, and code paths that read sessions
++    // through the DB adapter throw `Model "session" not found in schema`.
+     // See https://github.com/better-auth/better-auth/issues/9370
+-    storeSessionInDatabase: false,
++    storeSessionInDatabase: true,
+     expiresIn: 60 * 60 * 24 * 7,
+     updateAge: 60 * 60 * 24,
+     cookieCache: {

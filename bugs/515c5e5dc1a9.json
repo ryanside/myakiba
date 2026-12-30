@@ -1,0 +1,13 @@
+{
+  "fix": "515c5e5dc1a9c3ed278282bc8d628715a3de145e",
+  "date": "2026-10-25",
+  "broke": "With the Wishlist filtered, every tile showed its control bar over the picture without hover or focus.",
+  "mistake": "A condition that only turns one feature off is also used to pin its controls open.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/wishlist/wishlist-controls.test.tsx"]
+  }
+}

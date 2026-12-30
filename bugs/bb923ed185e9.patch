@@ -1,0 +1,19 @@
+diff --git a/apps/server/src/lib/position-order.ts b/apps/server/src/lib/position-order.ts
+index 4faa2da88c86a28b4be4addb2cae4ccda090e08e..c40bc6b18fcda96d8bd98bd6c0e59b0135a6f144 100644
+--- a/apps/server/src/lib/position-order.ts
++++ b/apps/server/src/lib/position-order.ts
+@@ -25,13 +25,9 @@ export function planPositionOrderMove(
+     placement,
+   });
+   if (!reorderedRows) return { kind: "not_found" } as const;
+-  let previousPosition = Number.NEGATIVE_INFINITY;
+   const updates = reorderedRows.flatMap((row, index) => {
+     const slot = currentRows[index];
+-    if (!slot) return [];
+-    const position = Math.max(slot.position, previousPosition + 1);
+-    previousPosition = position;
+-    return position === row.position ? [] : [{ id: row.id, position }];
++    return slot && slot.id !== row.id ? [{ id: row.id, position: slot.position }] : [];
+   });
+ 
+   return { kind: "moved", updates } as const;

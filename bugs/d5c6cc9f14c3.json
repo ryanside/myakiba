@@ -1,0 +1,13 @@
+{
+  "fix": "d5c6cc9f14c3868e71144018b64bbaf6d5df8b04",
+  "date": "2026-10-19",
+  "broke": "When the server was down or answered with an error, pages and toasts showed raw text such as TypeError: Failed to fetch or [object Object] instead of a readable message.",
+  "mistake": "The body of any failed answer is shown to the user as if it were always a sentence written for them.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/data/api.test.ts", "apps/web/src/data/shown-message.test.ts"]
+  }
+}

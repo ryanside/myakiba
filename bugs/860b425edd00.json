@@ -1,0 +1,13 @@
+{
+  "fix": "860b425edd00fd7c5156d0d6b2fb8ee77d7cbd29",
+  "date": "2026-10-24",
+  "broke": "A sign-in email the mail provider refused was treated as sent, so nobody learned of the failure.",
+  "mistake": "A client that returns its error instead of throwing is called without its error being read.",
+  "area": "packages",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "packages",
+    "files": ["packages/auth/src/server.test.ts"]
+  }
+}

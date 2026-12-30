@@ -1,0 +1,14 @@
+diff --git a/packages/utils/src/date-only.ts b/packages/utils/src/date-only.ts
+index 821576819eb5a057f0245cfc040351c5d10775e8..430be309fa0dcc4cca4e3a6dcb226c59043ca8d8 100644
+--- a/packages/utils/src/date-only.ts
++++ b/packages/utils/src/date-only.ts
+@@ -82,8 +82,5 @@ export function parseLocalDateOnly(value: string): Date | undefined {
+   const parts = getValidDateOnlyParts(value);
+   if (!parts) return undefined;
+ 
+-  // The Date constructor reads a year below 100 as 19xx, and setFullYear does not.
+-  const date = new Date(2000, 0, 1);
+-  date.setFullYear(parts.year, parts.month - 1, parts.day);
+-  return date;
++  return new Date(parts.year, parts.month - 1, parts.day);
+ }

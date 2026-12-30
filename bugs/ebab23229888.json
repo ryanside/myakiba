@@ -1,0 +1,13 @@
+{
+  "fix": "ebab2322988880da373c829954cc6446a1abf0ea",
+  "date": "2026-10-21",
+  "broke": "The sidebar item of the open page did not get its own active style, so it stayed muted and in normal weight like the others.",
+  "mistake": "A style is keyed on an attribute value the component never writes, because it writes the attribute bare.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/sidebar/app-sidebar.test.tsx"]
+  }
+}

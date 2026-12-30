@@ -1,0 +1,13 @@
+{
+  "fix": "a24a6c4ef62e5e43806fb38b454ed381bc23f697",
+  "date": "2026-12-23",
+  "broke": "Removing an item from an Order while its price edit from the Collection page was still saving took the new price out of the total, so a $10 Order read -$2.50.",
+  "mistake": "An undo or a removal subtracts the value now shown instead of the value that was added to the running total.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/item-edit.test.tsx"]
+  }
+}

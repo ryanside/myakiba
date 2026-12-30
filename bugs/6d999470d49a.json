@@ -1,0 +1,13 @@
+{
+  "fix": "6d999470d49afd76c9e14eabca1213fae069f9eb",
+  "date": "2026-11-22",
+  "broke": "The New Order form cut Notes off at 1,000 characters while every other Order form and the server accept 10,000.",
+  "mistake": "A limit was written as its own number in one form instead of using the shared limit, so it disagreed with the rest of the app.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/orders/order-submit.test.tsx"]
+  }
+}

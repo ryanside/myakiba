@@ -1,0 +1,13 @@
+{
+  "fix": "4e386e8569a4dc57bbe7384badea9c4ff14621d2",
+  "date": "2026-10-23",
+  "broke": "With two Item Refreshes running, the prompt to pass a security check vanished when the other refresh showed a milder prompt or finished.",
+  "mistake": "State that belongs to several concurrent runs is kept in one slot, so the last writer wins and one run's end clears another's.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/extension/extension-prompt-notice.test.tsx"]
+  }
+}

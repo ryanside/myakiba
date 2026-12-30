@@ -1,0 +1,27 @@
+diff --git a/apps/extension/lib/throttle.ts b/apps/extension/lib/throttle.ts
+index 02b3e7c27d3593f978011a5c121ad57512c3995d..927c132d0c822dbd6a960287996fb8c7154b873a 100644
+--- a/apps/extension/lib/throttle.ts
++++ b/apps/extension/lib/throttle.ts
+@@ -56,7 +56,11 @@ export function createThrottle(deps: {
+   readonly state: SessionValue<ThrottleState>;
+ }) {
+   const { clock, random } = deps;
+-  const stored = remembered(deps.state, OPEN_THROTTLE);
++  const kept: SessionValue<ThrottleState> = {
++    load: deps.state.load,
++    save: (state) => deps.state.save({ ...state, limitedAt: null }),
++  };
++  const stored = remembered(kept, OPEN_THROTTLE);
+   let lastLoad: Promise<unknown> = Promise.resolve();
+ 
+   const gapAfter = (at: number) =>
+@@ -214,8 +218,7 @@ export function createThrottle(deps: {
+         else if (inRow) haltedUntil = now + Math.max(THROTTLE.maxPauseMs, 2 * pauseMs);
+         const haltEndsRow = haltedUntil !== null;
+         const next = {
+-          ...pausedOrHalted(current, pausedUntil, now),
+-          haltedUntil: Math.max(current.haltedUntil, haltedUntil ?? 0),
++          ...pausedOrHalted(current, haltedUntil ?? pausedUntil, now),
+           limitedAt: haltEndsRow ? null : now,
+         };
+         return [next, { haltedUntil }] as const;

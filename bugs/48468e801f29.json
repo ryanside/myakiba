@@ -1,0 +1,13 @@
+{
+  "fix": "48468e801f2918b7339ab7759a10e1def3789ad2",
+  "date": "2026-12-23",
+  "broke": "In Settings, keyboard focus on a Default view toggle was lost when the window was resized across the phone width.",
+  "mistake": "A component is given a key that changes with an outside condition so it re-reads a value, which throws away the element that has keyboard focus.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/opening-view.test.tsx"]
+  }
+}

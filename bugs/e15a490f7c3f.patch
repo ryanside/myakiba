@@ -1,0 +1,65 @@
+diff --git a/apps/extension/lib/fetcher.ts b/apps/extension/lib/fetcher.ts
+index 20d80347b2c7e32ff3b5152c6e2fe6316cab792f..039cfd3e4ee2d1d998b5b59379310eb5d94599df 100644
+--- a/apps/extension/lib/fetcher.ts
++++ b/apps/extension/lib/fetcher.ts
+@@ -279,7 +279,7 @@ export function createFetcher(deps: FetcherDeps) {
+   ): Promise<Result<CollectedPage, PageFailure>> {
+     const request = { kind: "page", mode: "fetch", mfcItemId: job.mfcItemId } as const;
+     const page = await throttle.load(signal, (timeout) =>
+-      deps.collectPage(lease.tabId, request, AbortSignal.any([signal, timeout])),
++      deps.collectPage(lease.tabId, request, timeout),
+     );
+     if (
+       page.isErr() &&
+diff --git a/apps/extension/lib/throttle.ts b/apps/extension/lib/throttle.ts
+index 02b3e7c27d3593f978011a5c121ad57512c3995d..be56cc6b474742f173ce189f4cbd82ae685eda45 100644
+--- a/apps/extension/lib/throttle.ts
++++ b/apps/extension/lib/throttle.ts
+@@ -85,10 +85,7 @@ export function createThrottle(deps: {
+     });
+   }
+ 
+-  async function reserve(
+-    signal: AbortSignal,
+-    timeoutMs: number,
+-  ): Promise<Result<Books, TurnFailure>> {
++  async function reserve(signal: AbortSignal): Promise<Result<Books, TurnFailure>> {
+     const books = await stored.ready();
+     for (;;) {
+       if (signal.aborted) return Result.err(stoppedBy(signal));
+@@ -99,14 +96,6 @@ export function createThrottle(deps: {
+       }
+       const untilFree = Math.max(current.nextPageAt, current.pausedUntil) - now;
+       if (untilFree <= 0) {
+-        await bookTurn(
+-          books,
+-          (latest, at) => {
+-            const latestPossibleEnd = at + timeoutMs + THROTTLE.heldLoadMs;
+-            return { ...latest, nextPageAt: gapAfter(latestPossibleEnd) };
+-          },
+-          "the start of an MFC page load",
+-        );
+         return Result.ok(books);
+       }
+       await clock.sleep(untilFree, signal);
+@@ -160,7 +149,7 @@ export function createThrottle(deps: {
+       let reserved: Result<Books, TurnFailure>;
+       try {
+         await unlessAborted(signal, previous);
+-        reserved = await reserve(signal, timeoutMs);
++        reserved = await reserve(signal);
+       } catch (error) {
+         ended.resolve(null);
+         throw error;
+@@ -184,9 +173,10 @@ export function createThrottle(deps: {
+       const running: Promise<Result<T, E | MfcLoadTimedOut | TurnAbandoned>> = signal.aborted
+         ? Promise.resolve(Result.err(stoppedBy(signal)))
+         : Promise.try(() => work(timeout, holdUntil));
++      const waitedFor = unlessAborted(AbortSignal.any([signal, timeout]), running);
+       const settled = (async () => {
+         try {
+-          await settle(books, running, finished, () => endsBy);
++          await settle(books, waitedFor, finished, () => endsBy);
+         } catch (error) {
+           console.error("a defect stopped the end of an MFC page load", error);
+         }

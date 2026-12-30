@@ -1,0 +1,10 @@
+{
+  "fix": "4c9b815abd93c826dbcdbf4f4f156eeb42f094be",
+  "date": "2026-12-23",
+  "broke": "A card held at the side of the board stepped on, or stopped stepping, by where the card was instead of where the pointer was.",
+  "mistake": "A position is rebuilt from relative movement that a library also changes for scrolling, instead of read from the pointer.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

@@ -1,0 +1,68 @@
+diff --git a/apps/web/src/components/settings/layout.tsx b/apps/web/src/components/settings/layout.tsx
+index 35942fd3d10e196c8511d43ba38abf316b45ad0a..f4cb7bc02c0170066d9936a8c2b86004e88d05d1 100644
+--- a/apps/web/src/components/settings/layout.tsx
++++ b/apps/web/src/components/settings/layout.tsx
+@@ -5,7 +5,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+ import { VIEW_OPTIONS } from "@/components/ui/view-toggle";
+ import type { ViewMode } from "@/components/ui/view-toggle";
+ import { removeLocalStorage, useHasLocalStorage } from "@/hooks/use-local-storage";
+-import { TABLE_LAYOUTS, VIEW_PREFERENCES, useNextView } from "@/lib/layout-preferences";
++import { useIsMobile } from "@/hooks/use-mobile";
++import { TABLE_LAYOUTS, VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
+ import { SettingsGroup } from "./settings-group";
+ import { SETTINGS } from "./settings-registry";
+ import type { SettingId } from "./settings-registry";
+@@ -29,11 +30,13 @@ const TABLE_ROWS = [
+ ] as const satisfies readonly { readonly setting: SettingId; readonly keys: readonly string[] }[];
+ 
+ export function Layout() {
++  const isMobile = useIsMobile();
++
+   return (
+     <>
+       <SettingsGroup title="Default views">
+         {VIEW_ROWS.map((row) => (
+-          <ViewRow key={row.setting} {...row} />
++          <ViewRow key={`${row.setting}:${isMobile}`} {...row} />
+         ))}
+       </SettingsGroup>
+       <SettingsGroup title="Tables">
+@@ -48,7 +51,7 @@ export function Layout() {
+ function ViewRow({ setting, page }: (typeof VIEW_ROWS)[number]) {
+   const preference = VIEW_PREFERENCES[page];
+   const { modes } = preference;
+-  const [view, setView] = useNextView<ViewMode>(preference);
++  const [view, setView] = useViewPreference<ViewMode>(preference);
+ 
+   return (
+     <SettingsRow setting={setting}>
+diff --git a/apps/web/src/lib/layout-preferences.ts b/apps/web/src/lib/layout-preferences.ts
+index 1eb4924f745fb6343b83b8a8fe6642fd5ed8a3ee..fc5535d54ce9e33bd123ea03fdf4495bc540920f 100644
+--- a/apps/web/src/lib/layout-preferences.ts
++++ b/apps/web/src/lib/layout-preferences.ts
+@@ -2,7 +2,7 @@ import { useMemo } from "react";
+ import * as z from "zod";
+ import type { DataViewMode, MediaViewMode } from "@/components/ui/view-toggle";
+ import { useLocalStorage } from "@/hooks/use-local-storage";
+-import { isMobileNow, useIsMobile } from "@/hooks/use-mobile";
++import { isMobileNow } from "@/hooks/use-mobile";
+ 
+ const DATA_VIEW_MODES = [
+   "compact",
+@@ -68,16 +68,6 @@ export function useViewPreference<M extends string>(preference: ViewPreference<M
+   return useLocalStorage(preference.key, openingView, preference.schema);
+ }
+ 
+-export function useNextView<M extends string>(preference: ViewPreference<M>) {
+-  const nextView = defaultView(preference, useIsMobile());
+-  const [saved, setView] = useLocalStorage<M | null>(
+-    preference.key,
+-    null,
+-    preference.schema.nullable(),
+-  );
+-  return [saved ?? nextView, setView] as const;
+-}
+-
+ export const TABLE_LAYOUTS = {
+   collection: {
+     visibility: "collection:columnVisibility",

@@ -1,0 +1,46 @@
+diff --git a/apps/web/src/components/debounced-input.tsx b/apps/web/src/components/debounced-input.tsx
+index b1bdd3e639c51eb51bcc8ed47c8dce95bf29205f..0dcacad00d9d853ab1b9fbe9f07c5499ffe62fc7 100644
+--- a/apps/web/src/components/debounced-input.tsx
++++ b/apps/web/src/components/debounced-input.tsx
+@@ -26,15 +26,13 @@ export function DebouncedInput({
+   const composedRef = useMemo(() => composeRefs(inputRef, ref), [ref]);
+   const [text, setText] = useState(value);
+   const onChangeRef = useRef(onChange);
+-  const onTextChangeRef = useRef(onTextChange);
+   const pendingLocalAcknowledgementsRef = useRef(new Set<string>());
+   const pendingExternalValueRef = useRef<string | null>(null);
+   const timeoutRef = useRef<number | null>(null);
+ 
+   useEffect(() => {
+     onChangeRef.current = onChange;
+-    onTextChangeRef.current = onTextChange;
+-  }, [onChange, onTextChange]);
++  }, [onChange]);
+ 
+   useEffect(() => {
+     const inputElement = inputRef.current;
+@@ -54,7 +52,6 @@ export function DebouncedInput({
+     pendingLocalAcknowledgementsRef.current.clear();
+     if (timeoutRef.current !== null) return;
+     setText(value);
+-    onTextChangeRef.current?.(value);
+   }, [value]);
+ 
+   useEffect(() => {
+@@ -73,7 +70,7 @@ export function DebouncedInput({
+ 
+   const handleTextChange = (typed: string): void => {
+     setText(typed);
+-    onTextChangeRef.current?.(typed);
++    onTextChange?.(typed);
+ 
+     if (timeoutRef.current !== null) {
+       window.clearTimeout(timeoutRef.current);
+@@ -102,7 +99,6 @@ export function DebouncedInput({
+     pendingExternalValueRef.current = null;
+     pendingLocalAcknowledgementsRef.current.clear();
+     setText(shown);
+-    onTextChangeRef.current?.(shown);
+     props.onBlur?.(event);
+   };
+ 

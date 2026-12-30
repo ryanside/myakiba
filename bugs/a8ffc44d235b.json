@@ -1,0 +1,10 @@
+{
+  "fix": "a8ffc44d235b16fc855b39051565f5c16f6ab662",
+  "date": "2026-12-23",
+  "broke": "Clearing the selection while scrolled to the end of an Order's page made the page jump up by a line.",
+  "mistake": "A line of text that comes and goes reserves no height, so the page gets shorter when it disappears.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": null
+}

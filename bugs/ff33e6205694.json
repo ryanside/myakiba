@@ -1,0 +1,12 @@
+{
+  "fix": "ff33e6205694bbb8e34fd20a64f781772b62e6f8",
+  "date": "2026-04-07",
+  "broke": "The web build failed because a homepage section imported an icon from a package the project does not have.",
+  "mistake": "A file imports a package that is not declared or installed, so the build cannot resolve it.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "types"
+  }
+}

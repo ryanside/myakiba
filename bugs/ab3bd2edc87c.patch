@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/ui/popover.tsx b/apps/web/src/components/ui/popover.tsx
+index 6237e4dee23316945f07c8e31168719b9585761b..e756fde6f50611510f9dc775a4e593ebe3a99f17 100644
+--- a/apps/web/src/components/ui/popover.tsx
++++ b/apps/web/src/components/ui/popover.tsx
+@@ -39,7 +39,7 @@ function PopoverContent({
+         <PopoverPrimitive.Popup
+           data-slot="popover-content"
+           className={cn(
+-            "z-50 flex w-72 popup-motion flex-col gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden",
++            "z-50 flex w-72 popup-motion flex-col gap-2.5 p-2.5 text-sm outline-hidden",
+             className,
+           )}
+           {...props}

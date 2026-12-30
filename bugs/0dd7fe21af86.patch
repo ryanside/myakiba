@@ -1,0 +1,151 @@
+diff --git a/apps/web/src/data/item-edits.ts b/apps/web/src/data/item-edits.ts
+index 499ff39c3a0ab795c381dd413b0f1cd116fc090e..6e02a00ff8c0a2ab2437ecf10647c84f4718570e 100644
+--- a/apps/web/src/data/item-edits.ts
++++ b/apps/web/src/data/item-edits.ts
+@@ -1,8 +1,9 @@
+ import type { Query, QueryClient } from "@tanstack/react-query";
+ import { useCallback } from "react";
++import { sameValue } from "@/lib/changed-fields";
+ import type { CollectionItemChange } from "@/queries/collection";
+ import { patchCached } from "./row-edit";
+-import { savedInputs, useInputsSinceOldestWaiting } from "./waiting-inputs";
++import { savedInputs } from "./waiting-inputs";
+ 
+ export const ITEM_EDITS = "item-edits";
+ 
+@@ -15,9 +16,9 @@ export function withItemEdits<Item extends Row>(item: Item, edits: readonly Item
+   return changes.length === 0 ? item : Object.assign({}, item, ...changes);
+ }
+ 
+-export function useWaitingItemEdits(): <Item extends Row>(confirmed: Item) => Item {
+-  const edits = useInputsSinceOldestWaiting<ItemEdit>(ITEM_EDITS);
+-  return useCallback((confirmed) => withItemEdits(confirmed, edits), [edits]);
++/** The cached copies hold the edits that still wait, so a screen shows a row as it is cached. */
++export function useWaitingItemEdits(): <Item extends Row>(cached: Item) => Item {
++  return useCallback((cached) => cached, []);
+ }
+ 
+ type Copy = Row | { readonly items: readonly Row[] } | { readonly collection: readonly Row[] };
+@@ -27,15 +28,57 @@ const holdsItems = ({ queryKey: [root, second, third] }: Query) =>
+   (root === "orderItems" && (third === "row" || third === "page")) ||
+   (root === "item" && third === "itemRelatedCollection");
+ 
++type EditRow = <Item extends Row>(item: Item) => Item;
++
++function patchCopy(queryClient: QueryClient, { queryKey }: Query, id: string, edit: EditRow): void {
++  const editOwn: EditRow = (item) => (item.id === id ? edit(item) : item);
++  patchCached<Copy>(queryClient, queryKey, (copy) => {
++    if ("items" in copy) return { ...copy, items: copy.items.map(editOwn) };
++    if ("collection" in copy) return { ...copy, collection: copy.collection.map(editOwn) };
++    return editOwn(copy);
++  });
++}
++
++const copiesOf = (queryClient: QueryClient) =>
++  queryClient.getQueryCache().findAll({ predicate: holdsItems });
++
++/** Shows an unsaved edit on every cached copy of its item, and returns what takes it back. */
++export async function showItemEdit(
++  queryClient: QueryClient,
++  { change }: ItemEdit,
++): Promise<() => void> {
++  await queryClient.cancelQueries({
++    predicate: (query) =>
++      holdsItems(query) && (!query.queryKey.includes("row") || query.queryKey.at(-1) === change.id),
++  });
++  const undos = copiesOf(queryClient).map((copy) => {
++    const before: Record<string, unknown> = {};
++    patchCopy(queryClient, copy, change.id, (item) => {
++      for (const [field, value] of Object.entries(item)) {
++        if (field in change) before[field] = value;
++      }
++      return { ...item, ...change };
++    });
++    const isShown = (item: Row, field: string) =>
++      sameValue(
++        (item as Readonly<Record<string, unknown>>)[field],
++        (change as Readonly<Record<string, unknown>>)[field],
++      );
++    return () =>
++      patchCopy(queryClient, copy, change.id, (item) => ({
++        ...item,
++        ...Object.fromEntries(Object.entries(before).filter(([field]) => isShown(item, field))),
++      }));
++  });
++  return () => {
++    for (const undo of undos) undo();
++  };
++}
++
++/** Puts a saved edit on every cached copy of its item, so it still shows if the refetch fails. */
+ export function confirmItemEdit(queryClient: QueryClient, edit: ItemEdit): void {
+   const edits = savedInputs(queryClient, ITEM_EDITS, edit);
+-  const confirm = <Item extends Row>(item: Item) =>
+-    item.id === edit.change.id ? withItemEdits(item, edits) : item;
+-  for (const { queryKey } of queryClient.getQueryCache().findAll({ predicate: holdsItems })) {
+-    patchCached<Copy>(queryClient, queryKey, (copy) => {
+-      if ("items" in copy) return { ...copy, items: copy.items.map(confirm) };
+-      if ("collection" in copy) return { ...copy, collection: copy.collection.map(confirm) };
+-      return confirm(copy);
+-    });
++  for (const copy of copiesOf(queryClient)) {
++    patchCopy(queryClient, copy, edit.change.id, (item) => withItemEdits(item, edits));
+   }
+ }
+diff --git a/apps/web/src/data/resources/collection.ts b/apps/web/src/data/resources/collection.ts
+index 97ecf8a9e63f134b91933ed965f9bff773d52937..0237706c4d0c21bbc53e6919e8f873e0bf68f4df 100644
+--- a/apps/web/src/data/resources/collection.ts
++++ b/apps/web/src/data/resources/collection.ts
+@@ -19,7 +19,7 @@ import type { ApiFailure } from "../api";
+ import { collectionWriteFamilies } from "../catalog";
+ import { defineCommand, messageAs, rootedRead } from "../client";
+ import { movedToTrash } from "../deleted-words";
+-import { confirmItemEdit, ITEM_EDITS } from "../item-edits";
++import { confirmItemEdit, ITEM_EDITS, showItemEdit } from "../item-edits";
+ import type { ItemEdit } from "../item-edits";
+ import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
+ import { offersUndo } from "../undo";
+@@ -66,6 +66,7 @@ export const updateCollectionItemCommand = defineCommand({
+   invalidates: collectionWriteFamilies,
+   refetchBy: "unawaited",
+   persist: ({ change }: ItemEdit) => updateCollectionItem(change),
++  optimistic: async (queryClient, edit) => Result.ok(await showItemEdit(queryClient, edit)),
+   saved: async (queryClient, edit) => confirmItemEdit(queryClient, edit),
+   successTitle: () => "Collection updated",
+   failureToast: (_input, failure) => ({
+diff --git a/apps/web/src/data/resources/orders.ts b/apps/web/src/data/resources/orders.ts
+index affe1fa724f9c673e7eb885a9737e99025b02054..194a1ad57a180d999e80352475b03a94d70b42e3 100644
+--- a/apps/web/src/data/resources/orders.ts
++++ b/apps/web/src/data/resources/orders.ts
+@@ -44,7 +44,7 @@ import { FILL_FIELD } from "@/lib/fill-fields";
+ import { collectionWriteFamilies } from "../catalog";
+ import { defineCommand, messageAs, rootedRead } from "../client";
+ import { movedToTrash, orderItemsRemoved } from "../deleted-words";
+-import { confirmItemEdit, ITEM_EDITS, withItemEdits } from "../item-edits";
++import { confirmItemEdit, ITEM_EDITS, showItemEdit, withItemEdits } from "../item-edits";
+ import type { ItemEdit } from "../item-edits";
+ import { ORDER_EDITS, orderKey } from "../order-edits";
+ import { dropIds, KEPT_FOR_BACK_MS, loadOrdered, rowsById } from "../ordered-list";
+@@ -387,11 +387,12 @@ export const editOrderItemCommand = defineCommand({
+   optimistic: async (queryClient, edit) => {
+     const { orderId, change } = edit;
+     const { id, price } = change;
+-    if (price === undefined) return Result.ok(null);
++    if (price === undefined) return Result.ok(await showItemEdit(queryClient, edit));
+     await cancelOrderReads(queryClient, orderId);
+ 
+     const oldPrice = countedPrice(queryClient, orderId, id, edit);
+-    if (oldPrice === undefined) return Result.ok(null);
++    const undoItem = await showItemEdit(queryClient, edit);
++    if (oldPrice === undefined) return Result.ok(undoItem);
+ 
+     const counted = layPrice(queryClient, orderKey(orderId), { id, price }, oldPrice);
+     const undoTotal = patchUntilRead(
+@@ -400,6 +401,7 @@ export const editOrderItemCommand = defineCommand({
+       adding(price - counted.before),
+     );
+     return Result.ok(() => {
++      undoItem();
+       const before = counted.takeOff();
+       if (before === undefined || countedPrice(queryClient, orderId, id) === undefined) return;
+       undoTotal(adding(before - price));

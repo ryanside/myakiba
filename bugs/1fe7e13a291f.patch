@@ -1,0 +1,16 @@
+diff --git a/apps/web/src/components/reui/kanban.tsx b/apps/web/src/components/reui/kanban.tsx
+index d9b60904d3ab3beef44b45cf73cace9495f5f169..d1f42751f322306eedd05224cf15d6451053bef0 100644
+--- a/apps/web/src/components/reui/kanban.tsx
++++ b/apps/web/src/components/reui/kanban.tsx
+@@ -247,8 +247,9 @@ function Kanban<T, TColumnId extends string = string>({
+       recordPointer(dragged.pointerCoordinates);
+       const args = { ...dragged, pointerCoordinates: keptInView(dragged.pointerCoordinates) };
+ 
+-      const isKeyboardDrag = args.pointerCoordinates === null;
+-      const intersections = isKeyboardDrag ? rectIntersection(args) : pointerWithin(args);
++      const pointerIntersections = pointerWithin(args);
++      const intersections =
++        pointerIntersections.length > 0 ? pointerIntersections : rectIntersection(args);
+       const overId = getFirstCollision(intersections, "id");
+       if (overId === null) return [{ id: args.active.id }];
+       if (!isColumn(overId)) return [{ id: overId }];

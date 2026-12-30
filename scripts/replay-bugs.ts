@@ -1,0 +1,409 @@
+/**
+ * Puts bugs this repo once fixed back into today's code, one at a time, and reports which checks
+ * go red. A bug is `<id>.patch`, which brings it back, beside `<id>.json`, which describes it.
+ *
+ *   bun scripts/replay-bugs.ts score [options] [id...]     run all that CI runs until one goes red
+ *   bun scripts/replay-bugs.ts recorded [options] [id...]  run only the check each bug's `caughtBy` names
+ *
+ *   --bugs=DIR   the bugs, `bugs` by default
+ *   --out=FILE   write each verdict here as one JSON line, and skip bugs already in it
+ *   --lanes=N    bugs replayed at once
+ *   --counts     print only counts, for a set of bugs nobody may see
+ *
+ * A test counts as red only when its file, run again on its own, is red again.
+ */
+import { $ } from "bun";
+import { existsSync, readdirSync, rmSync } from "node:fs";
+import { appendFile, mkdtemp, readdir } from "node:fs/promises";
+import { availableParallelism, tmpdir } from "node:os";
+import path from "node:path";
+import { webShard } from "./test-run";
+
+const STATIC = {
+  deploy: ["bun", "scripts/check-deploy-config.ts"],
+  rules: ["bun", "scripts/check-rule-table.ts"],
+  lint: ["bun", "scripts/lint-budget.ts"],
+  knip: ["bun", "scripts/knip-budget.ts"],
+  audit: ["bun", "run", "audit"],
+  types: ["bunx", "turbo", "run", "check-types"],
+} as const;
+const SUITES = ["tooling", "packages", "db", "server", "web"] as const;
+const FORMAT = ["bunx", "oxfmt", "--check", "."];
+
+type StaticCheck = keyof typeof STATIC;
+type Suite = (typeof SUITES)[number];
+type CaughtBy = { check: StaticCheck } | { check: Suite; files: string[] };
+type Bug = {
+  fix: string;
+  status: string;
+  caughtBy?: CaughtBy | null;
+};
+type Verdict = {
+  id: string;
+  verdict: "caught" | "missed" | "stale" | "unformatted";
+  caughtBy?: CaughtBy;
+  tests?: string[];
+  output?: string;
+  byLeftoversOnly?: true;
+};
+type Replay = { id: string; patch: string; bug: Bug };
+
+const root = path.resolve(import.meta.dir, "..");
+const [mode, ...rest] = process.argv.slice(2);
+if (mode !== "score" && mode !== "recorded") throw new Error("see the top of this file");
+const option = (name: string) =>
+  rest.find((argument) => argument.startsWith(`--${name}=`))?.slice(name.length + 3);
+const only = rest.filter((argument) => !argument.startsWith("--"));
+const bugsDir = path.resolve(option("bugs") ?? path.join(root, "bugs"));
+const out = option("out");
+const lanes = Number(option("lanes") ?? Math.max(1, Math.floor(availableParallelism() / 4)));
+const countsOnly = rest.includes("--counts");
+
+// bun test prints passing tests only when AGENT, CLAUDECODE and REPL_ID are unset.
+const env = {
+  ...process.env,
+  AGENT: undefined,
+  CLAUDECODE: undefined,
+  REPL_ID: undefined,
+  CI: "true",
+  HUSKY: "0",
+  TEST_WORKERS: "3",
+};
+
+// Five times what the slowest suite takes, so only a bug that hangs a test gets this far.
+const HANGS_AFTER_MS = 240_000;
+
+const running = new Set<number>();
+for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    for (const pid of running) {
+      try {
+        process.kill(-pid, "SIGKILL");
+      } catch {
+        // It exited between the signal and this line.
+      }
+    }
+    removeCheckouts();
+    process.exit(1);
+  });
+}
+
+async function run(command: readonly string[], cwd: string) {
+  const child = Bun.spawn([...command], {
+    cwd,
+    env,
+    detached: true,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  running.add(child.pid);
+  let hung = false;
+  const limit = setTimeout(() => {
+    hung = true;
+    process.kill(-child.pid, "SIGKILL");
+  }, HANGS_AFTER_MS);
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  running.delete(child.pid);
+  clearTimeout(limit);
+  const output = `${stdout}${stderr}${hung ? `\nstopped after ${HANGS_AFTER_MS} ms` : ""}`;
+  return { green: code === 0, output };
+}
+
+const lastLines = (output: string) => output.trimEnd().split("\n").slice(-25).join("\n");
+
+/** Bun prints a file's path, then its results; Turbo puts the package and task before each line. */
+function failures(output: string) {
+  const files = new Map<string, string[]>();
+  let file = "";
+  for (const raw of output.split("\n")) {
+    const line = raw.replace(/^\S+:test: /, "");
+    file = /^(\S+\.test\.tsx?):$/.exec(line)?.[1] ?? file;
+    const name = /^\(fail\) (.+?)(?: \[[\d.]+m?s\])?$/.exec(line)?.[1];
+    if (name) {
+      const owner = /^(\S+):test: /.exec(raw)?.[1] ?? "";
+      const key = `${owner}\t${file}`;
+      files.set(key, [...(files.get(key) ?? []), name]);
+    }
+  }
+  return files;
+}
+
+const packageDirs = new Map<string, string>();
+const manifests = await $`git ls-files package.json apps/*/package.json packages/*/package.json`
+  .cwd(root)
+  .text();
+for (const manifest of manifests.trim().split("\n")) {
+  const { name }: { name: string } = await Bun.file(path.join(root, manifest)).json();
+  packageDirs.set(name, path.dirname(manifest));
+}
+
+async function runTests(checkout: string, dir: string, args: readonly string[]) {
+  const { scripts }: { scripts: { test?: string } } = await Bun.file(
+    path.join(checkout, dir, "package.json"),
+  ).json();
+  // apps/extension names its folder in the command, so its own path has to come instead.
+  const command = dir === "." ? "bun test" : (scripts.test ?? "bun test").replace(/ lib\/$/, "");
+  return run(["sh", "-c", `${command} "$@"`, "sh", ...args], path.join(checkout, dir));
+}
+
+function runTestFile(checkout: string, file: string) {
+  const [dir = "."] = [...packageDirs.values()]
+    .filter((candidate) => candidate !== "." && file.startsWith(`${candidate}/`))
+    .toSorted((a, b) => b.length - a.length);
+  return runTests(checkout, dir, [`./${path.relative(dir, file)}`]);
+}
+
+type Failed = { file: string; tests: string[] };
+
+async function confirm(checkout: string, suite: Suite, failed: readonly Failed[]) {
+  const confirmed: Failed[] = [];
+  let output = "";
+  for (const entry of failed) {
+    const again = await runTestFile(checkout, entry.file);
+    if (again.green) continue;
+    confirmed.push(entry);
+    output ||= lastLines(again.output);
+  }
+  if (confirmed.length === 0) return;
+  return {
+    id: "",
+    verdict: "caught",
+    caughtBy: { check: suite, files: confirmed.map(({ file }) => file) },
+    tests: confirmed.flatMap(({ tests }) => tests),
+    output,
+  } satisfies Verdict;
+}
+
+/** Runs tests, and runs what is red again on its own. `dir` is the package the tests are in. */
+async function redTests(
+  checkout: string,
+  suite: Suite,
+  runThem: () => ReturnType<typeof run>,
+  dir?: string,
+): Promise<{ verdict?: Verdict; green: string[] }> {
+  const first = await runThem();
+  if (first.green) {
+    const files = [...first.output.matchAll(/^(\S+\.test\.tsx?):$/gm)].map(
+      ([, file]) => file ?? "",
+    );
+    return { green: files };
+  }
+  const located = (output: string) =>
+    [...failures(output)].map(([key, tests]) => {
+      const [owner = "", file = ""] = key.split("\t");
+      return { file: path.join(dir ?? packageDirs.get(owner) ?? ".", file), tests };
+    });
+  const failed = located(first.output);
+  if (failed.length > 0) return { verdict: await confirm(checkout, suite, failed), green: [] };
+  // Tests can also go red with none failed: a hang, or an error outside the tests.
+  const again = await runThem();
+  if (again.green || failures(again.output).size > 0) return { green: [] };
+  const output = lastLines(again.output);
+  const caughtBy = { check: suite, files: [] };
+  return { verdict: { id: "", verdict: "caught", caughtBy, output }, green: [] };
+}
+
+async function redInSuite(checkout: string, suite: Suite) {
+  const { verdict } = await redTests(checkout, suite, () =>
+    run(["bun", "run", "test", suite], checkout),
+  );
+  return verdict;
+}
+
+const SUITE_OF_DIR = new Map<string, Suite>([
+  ["apps/web", "web"],
+  ["apps/server", "server"],
+  ["packages/db", "db"],
+]);
+
+/** A patch can trip these by how it is written, whatever the bug does. */
+const LEFTOVERS = ["lint", "knip", "rules"] as const;
+
+/** The tests likeliest to go red first: those that name a changed file, then all it can reach. */
+async function redNearby(checkout: string): Promise<{ verdict?: Verdict; green: string[] }> {
+  const green: string[] = [];
+  const diff = await $`git diff --name-only HEAD`.cwd(checkout).text();
+  const changed = diff.trim().split("\n");
+  for (const dir of packageDirs.values()) {
+    const own = changed.filter((file) => dir !== "." && file.startsWith(`${dir}/`));
+    if (own.length === 0) continue;
+    const names = own.map((file) => path.basename(file).replace(/\.\w+$/, ""));
+    const patterns = names.flatMap((name) => ["-e", `/${name}"`]);
+    const naming =
+      await $`git grep -lF ${patterns} -- ${`${dir}/**/*.test.ts`} ${`${dir}/**/*.test.tsx`}`
+        .cwd(checkout)
+        .nothrow()
+        .text();
+    const files = naming.split("\n").filter((file) => file && !file.includes("/e2e/"));
+    const near = files.map((file) => `./${path.relative(dir, file)}`);
+    for (const args of [near, ["--changed"]]) {
+      if (args.length === 0) continue;
+      const found = await redTests(
+        checkout,
+        SUITE_OF_DIR.get(dir) ?? "packages",
+        () => runTests(checkout, dir, ["--bail=1", ...args]),
+        dir,
+      );
+      if (found.verdict) return found;
+      if (dir === "apps/web") green.push(...found.green);
+    }
+  }
+  return { green };
+}
+
+/** The web suite without the files that have already passed on this bug, since it is the slowest. */
+async function redInRestOfWeb(checkout: string, passed: readonly string[]) {
+  const { files } = await webShard(checkout, 1, 1);
+  const dir = path.join(checkout, "apps/web");
+  const others = [...files]
+    .map((file) => path.relative(dir, file))
+    .filter((file) => !passed.includes(file))
+    .map((file) => `./${file}`);
+  if (others.length === 0) return;
+  const { verdict } = await redTests(
+    checkout,
+    "web",
+    () => runTests(checkout, "apps/web", others),
+    "apps/web",
+  );
+  return verdict;
+}
+
+async function redStatic(
+  checkout: string,
+  checks: readonly StaticCheck[],
+): Promise<Verdict | undefined> {
+  const results = await Promise.all(checks.map((check) => run(STATIC[check], checkout)));
+  const at = results.findIndex(({ green }) => !green);
+  const check = checks[at];
+  if (!check) return undefined;
+  return {
+    id: "",
+    verdict: "caught",
+    caughtBy: { check },
+    output: lastLines(results[at]?.output ?? ""),
+  };
+}
+
+/** Everything CI runs, in the order likeliest to go red soonest. A miss has run all of it. */
+async function score(checkout: string, installs: boolean): Promise<Verdict> {
+  const format = await run(FORMAT, checkout);
+  if (!format.green) return { id: "", verdict: "unformatted", output: lastLines(format.output) };
+  // The audit asks a registry, and its answer depends on nothing but the installed packages.
+  const surest = await redStatic(checkout, [
+    "deploy",
+    "types",
+    ...(installs ? ["audit" as const] : []),
+  ]);
+  if (surest) return surest;
+  const nearby = await redNearby(checkout);
+  if (nearby.verdict) return nearby.verdict;
+  const [leftover, ...light] = await Promise.all([
+    redStatic(checkout, LEFTOVERS),
+    ...SUITES.filter((suite) => suite !== "web").map((suite) => redInSuite(checkout, suite)),
+  ]);
+  const tested = light.find(Boolean) ?? (await redInRestOfWeb(checkout, nearby.green));
+  if (tested) return tested;
+  // No test saw what the bug does, so a person has to read why this check went red.
+  return leftover ? { ...leftover, byLeftoversOnly: true } : { id: "", verdict: "missed" };
+}
+
+async function checkRecorded(checkout: string, { caughtBy }: Bug): Promise<Verdict> {
+  if (!caughtBy) throw new Error("a bug with no caughtBy has no check to run");
+  if (caughtBy.check in STATIC) {
+    const { green } = await run(STATIC[caughtBy.check as StaticCheck], checkout);
+    return { id: "", verdict: green ? "missed" : "caught", caughtBy };
+  }
+  const files = "files" in caughtBy ? caughtBy.files : [];
+  for (const file of files) {
+    if (!existsSync(path.join(checkout, file))) continue;
+    const { green } = await runTestFile(checkout, file);
+    if (!green) return { id: "", verdict: "caught", caughtBy };
+  }
+  return { id: "", verdict: "missed", caughtBy };
+}
+
+const done = new Set<string>();
+if (out && existsSync(out)) {
+  const written = await Bun.file(out).text();
+  for (const [, id] of written.matchAll(/^\{"id":"([^"]+)"/gm)) if (id) done.add(id);
+}
+const queue: Replay[] = [];
+const described = await readdir(bugsDir);
+for (const file of described.filter((name) => name.endsWith(".json")).toSorted()) {
+  const id = file.slice(0, -5);
+  if (done.has(id) || (only.length > 0 && !only.includes(id))) continue;
+  const bug: Bug = await Bun.file(path.join(bugsDir, file)).json();
+  if (bug.status !== "replayable" || (mode === "recorded" && !bug.caughtBy)) continue;
+  queue.push({ id, bug, patch: path.join(bugsDir, `${id}.patch`) });
+}
+const total = queue.length;
+if (total === 0) throw new Error(`no bug to replay in ${bugsDir}`);
+
+const verdicts: Verdict[] = [];
+const labDir = await mkdtemp(path.join(tmpdir(), "myakiba-bugs-"));
+const head = await $`git rev-parse HEAD`.cwd(root).text();
+const revision = head.trim();
+
+function removeCheckouts() {
+  for (const name of readdirSync(labDir))
+    Bun.spawnSync(["git", "worktree", "remove", "--force", path.join(labDir, name)], { cwd: root });
+  rmSync(labDir, { recursive: true, force: true });
+}
+
+async function lane(index: number) {
+  const checkout = path.join(labDir, String(index));
+  await $`git worktree add --quiet --detach ${checkout} ${revision}`.cwd(root).quiet();
+  await $`bun install --frozen-lockfile`.cwd(checkout).env(env).quiet();
+  for (let replay = queue.shift(); replay; replay = queue.shift()) {
+    await $`git reset --quiet --hard ${revision} && git clean -fdq`.cwd(checkout).quiet();
+    const applied = await run(["git", "apply", "--3way", replay.patch], checkout);
+    const patched = await Bun.file(replay.patch).text();
+    const installs = /^\+\+\+ b\/(?:bun\.lock|(?:.*\/)?package\.json)$/m.test(patched);
+    if (installs) await run(["bun", "install"], checkout);
+    const result: Verdict = applied.green
+      ? await (mode === "score" ? score(checkout, installs) : checkRecorded(checkout, replay.bug))
+      : { id: "", verdict: "stale", output: lastLines(applied.output) };
+    const verdict = { ...result, id: replay.id };
+    verdicts.push(verdict);
+    if (out) await appendFile(out, `${JSON.stringify(verdict)}\n`);
+    if (installs) {
+      await $`git reset --quiet --hard ${revision}`.cwd(checkout).quiet();
+      await run(["bun", "install", "--frozen-lockfile"], checkout);
+    }
+    if (countsOnly) continue;
+    const by = verdict.caughtBy
+      ? `${verdict.caughtBy.check} ${"files" in verdict.caughtBy ? verdict.caughtBy.files.join(" ") : ""}`
+      : "";
+    const doubt = verdict.byLeftoversOnly ? "(read why)" : "";
+    console.log(
+      `${verdicts.length}/${total}  ${verdict.verdict.padEnd(11)} ${verdict.id}  ${by} ${doubt}`,
+    );
+  }
+}
+
+try {
+  // Git writes one worktree list, so the lanes are added one after another.
+  const started: Promise<void>[] = [];
+  for (let index = 0; index < Math.min(lanes, total); index++) {
+    started.push(lane(index));
+    while (!existsSync(path.join(labDir, String(index), "package.json"))) await Bun.sleep(50);
+  }
+  await Promise.all(started);
+} finally {
+  removeCheckouts();
+}
+
+const counts = Map.groupBy(verdicts, ({ verdict }) => verdict);
+const summary = [...counts].map(([verdict, bugs]) => `${bugs.length} ${verdict}`).join(", ");
+console.log(`${summary} of ${total} replayed at ${revision.slice(0, 12)}`);
+if (mode === "recorded" && verdicts.some(({ verdict }) => verdict !== "caught")) {
+  console.error(
+    "A bug above is no longer caught, or its patch no longer applies. Repair the check that caught it, or port the patch to today's code.",
+  );
+  process.exitCode = 1;
+}
