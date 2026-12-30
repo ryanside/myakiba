@@ -278,11 +278,16 @@ async function lookAtDrag(page: Page): Promise<string[]> {
     const line = boxOf(document.querySelector(dropLine));
     const isBeside = second.left > first.right - 1;
     const isUpright = line.height > line.width;
-    return isBeside === isUpright
+    if (isBeside !== isUpright)
+      return [
+        `the line of a drag is ${isUpright ? "upright" : "flat"}, but the next tile is ${isBeside ? "beside" : "below"}`,
+      ];
+    // The first tile lands behind the second, so the line is at the second's far side.
+    const middleOf = ({ x, y, width, height }: DOMRect) =>
+      isBeside ? x + width / 2 : y + height / 2;
+    return middleOf(line) > middleOf(second)
       ? []
-      : [
-          `the line of a drag is ${isUpright ? "upright" : "flat"}, but the next tile is ${isBeside ? "beside" : "below"}`,
-        ];
+      : ["the line of a drag is in front of the tile that the dragged one lands behind"];
   }, DROP_LINE);
   await page.keyboard.press("Escape");
   await page.mouse.up();
@@ -294,6 +299,16 @@ type Screen = { readonly width: number; readonly height: number; readonly dark: 
 const PHONE: Screen = { width: 390, height: 844, dark: true };
 const DESKTOP: Screen = { width: 1280, height: 900, dark: false };
 
+/**
+ * Leaves the homepage's 3D shelf blank. It draws again on every frame, in software here, so each
+ * wait for a quiet page took as long as the machine needed to draw it. No rule looks at its pixels.
+ */
+function skipDrawing3d(): void {
+  const skip = { value: () => {} };
+  for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext])
+    Object.defineProperties(prototype, { drawArrays: skip, drawElements: skip });
+}
+
 async function open(
   browser: Browser,
   place: Place,
@@ -304,6 +319,7 @@ async function open(
   const context = await browser.newContext({ viewport: null, reducedMotion: "reduce" });
   await context.clock.setFixedTime(TODAY);
   await context.addInitScript({ content: rules });
+  await context.addInitScript(skipDrawing3d);
   await context.addInitScript((entries) => {
     for (const [key, value] of Object.entries(entries))
       localStorage.setItem(key, JSON.stringify(value));
