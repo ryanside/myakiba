@@ -80,20 +80,43 @@ function hueOf({ rgb }: Colour) {
   return { chroma: Math.hypot(x, y), hue: (Math.atan2(y, x) * 180) / Math.PI };
 }
 
-/** What is behind an element's text, or null when only a picture or a moving layer could tell. */
-function backgroundOf(element: Element): Colour | null {
-  const layers: Colour[] = [];
+/** The colours of a gradient that fills its whole box, or null for any other picture. */
+function gradientIn({ backgroundImage, backgroundSize, backgroundClip }: CSSStyleDeclaration) {
+  const isWhole = backgroundSize === "auto" && !backgroundClip.includes("text");
+  if (
+    !isWhole ||
+    !/^(?:linear|radial|conic)-gradient\((?:[^()]|\([^()]*\))*\)$/u.test(backgroundImage)
+  )
+    return null;
+  return (backgroundImage.match(/\b(?:rgba?|color|(?:ok)?l(?:ab|ch))\([^()]*\)/gu) ?? []).map(
+    colourOf,
+  );
+}
+
+/** What can be behind an element's text: one colour, or each of a gradient's. Empty when only a picture or a moving layer could tell. */
+function backgroundsOf(element: Element): readonly Colour[] {
+  let layered: readonly (readonly Colour[])[] = [[]];
+  const add = (options: readonly Colour[]) => {
+    layered = layered.flatMap((layers) => options.map((option) => [...layers, option]));
+  };
   for (const box of [element, ...ancestorsOf(element)]) {
     const style = getComputedStyle(box);
     const colour = colourOf(style.backgroundColor);
-    if (style.backgroundImage !== "none") return null;
-    layers.push(colour);
-    if (colour.alpha > 0.99) {
-      return layers.toReversed().reduce((below, layer) => over(layer, below));
+    let isSolid = colour.alpha > 0.99;
+    if (style.backgroundImage !== "none") {
+      const gradient = gradientIn(style);
+      if (!gradient || gradient.length === 0) return [];
+      add(gradient);
+      isSolid ||= gradient.every(({ alpha }) => alpha > 0.99);
     }
-    if (style.position === "absolute" || style.position === "fixed") return null;
+    add([colour]);
+    if (isSolid)
+      return layered.map((layers) =>
+        layers.toReversed().reduce((below, layer) => over(layer, below)),
+      );
+    if (style.position === "absolute" || style.position === "fixed") return [];
   }
-  return null;
+  return [];
 }
 
 const opacityOf = (element: Element) =>
@@ -138,11 +161,12 @@ function faintText(root: Element): string[] {
   const page = colourOf(getComputedStyle(document.body).backgroundColor);
   return textIn(root).flatMap(({ text, element }) => {
     if (element.closest(":disabled, [data-disabled], [aria-disabled=true]")) return [];
-    const behind = backgroundOf(element);
-    if (!behind) return [];
+    const behind = backgroundsOf(element);
+    if (behind.length === 0) return [];
     const { rgb, alpha } = colourOf(getComputedStyle(element).color);
     const ink = { rgb, alpha: alpha * opacityOf(element) };
-    const ratio = contrast(over(ink, behind), behind);
+    // Where the text lies on a gradient is not known, so it counts as if on the best of its colours.
+    const ratio = Math.max(...behind.map((colour) => contrast(over(ink, colour), colour)));
     const onPage = contrast(over(ink, page), page);
     const isMisplaced = ratio < READABLE && ratio < onPage * KEPT_CONTRAST;
     if (ratio >= INVISIBLE && !isMisplaced) return [];
@@ -428,12 +452,29 @@ function lookOf(element: Element): string {
     .join("|");
 }
 
+/** Whether a control that is itself see-through, such as a file field, has something drawn over it. */
+function showsFor(element: Element): boolean {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return ancestorsOf(element)
+    .take(2)
+    .some((box) =>
+      [...box.children].some((other) => {
+        if (other === element || other.contains(element) || !isDrawn(other)) return false;
+        const at = other.getBoundingClientRect();
+        const [x, y] = [left + width / 2, top + height / 2];
+        return at.left <= x && x <= at.right && at.top <= y && y <= at.bottom;
+      }),
+    );
+}
+
 /** One of each kind of control, with and without the focus of a keyboard. */
 function unseenFocus(root: Element): string[] {
   const before = document.activeElement;
   const kinds = new Set<string>();
   const unseen = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].flatMap((element) => {
-    if (element.tabIndex < 0 || !isDrawn(element)) return [];
+    // What only appears under the pointer has to appear with the focus too.
+    if (element.tabIndex < 0 || !element.checkVisibility({ visibilityProperty: true })) return [];
+    if (element.closest(".sr-only")) return [];
     if (element.matches(":disabled, [data-highlighted]")) return [];
     const { width, height } = element.getBoundingClientRect();
     if (width < 2 || height < 2) return [];
@@ -446,7 +487,10 @@ function unseenFocus(root: Element): string[] {
     const rest = lookOf(element);
     element.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
     if (document.activeElement !== element) return [];
-    const isSeen = lookOf(element) !== rest;
+    const isChanged = lookOf(element) !== rest;
+    // A control that fades in is still see-through at this moment.
+    for (const animation of document.getAnimations().filter(isPassing)) animation.finish();
+    const isSeen = isChanged && (isDrawn(element) || showsFor(element));
     element.blur();
     return isSeen ? [] : [`${nameOf(element)} looks the same with the focus`];
   });
