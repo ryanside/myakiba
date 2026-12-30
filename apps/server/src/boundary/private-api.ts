@@ -11,7 +11,8 @@ function queryFromUrl(url: string): Record<string, string | string[]> {
   const query: Record<string, string | string[]> = Object.create(null);
   for (const [key, value] of new URL(url).searchParams) {
     const sent = query[key];
-    query[key] = sent === undefined ? value : [sent, value].flat();
+    if (Array.isArray(sent)) sent.push(value);
+    else query[key] = sent === undefined ? value : [sent, value];
   }
   return query;
 }
