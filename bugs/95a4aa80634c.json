@@ -6,5 +6,8 @@
   "area": "packages",
   "status": "replayable",
   "visual": false,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/boundary/auth-stores.test.ts"]
+  }
 }
