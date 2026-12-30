@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useDataGrid } from "@/components/reui/data-grid/data-grid";
 import { flexRender } from "@tanstack/react-table";
-import type { Cell, Column, Header, Row } from "@tanstack/react-table";
+import type { Cell, Column, Header, Row, Table } from "@tanstack/react-table";
 import { cva } from "class-variance-authority";
 
 import { ROW_HOVER_CLASS_NAME } from "@/components/media-tile";
@@ -43,6 +43,19 @@ function getPinningStyles<TData>(column: Column<TData>): CSSProperties {
     width: column.getSize(),
     zIndex: isPinned ? 1 : 0,
   };
+}
+
+/**
+ * A fixed table wider than its columns stretches the ones sized in pixels, unless others are sized
+ * in percent. So the resizable columns split what the rest leave, each by its own size, and the
+ * columns that hold only controls keep their width.
+ */
+function getHeaderWidth<TData>(column: Column<TData>, table: Table<TData>): number | string {
+  if (!column.getCanResize()) return column.getSize();
+  const resizableWidth = table
+    .getVisibleLeafColumns()
+    .reduce((total, other) => total + (other.getCanResize() ? other.getSize() : 0), 0);
+  return `${(column.getSize() / resizableWidth) * 100}%`;
 }
 
 function getLastColAttribute(
@@ -114,8 +127,10 @@ function DataGridTableHeadRowCell<TData>({
     <th
       key={header.id}
       style={{
-        width: header.getSize(),
         ...(props.tableLayout?.columnsPinnable && column.getCanPin() && getPinningStyles(column)),
+        width: props.tableLayout?.columnsResizable
+          ? getHeaderWidth(column, header.getContext().table)
+          : header.getSize(),
       }}
       aria-sort={getAriaSort(column)}
       data-col={column.id}

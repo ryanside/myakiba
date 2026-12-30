@@ -99,6 +99,24 @@ const rowAt = (page: Page, point: { readonly x: number; readonly y: number }) =>
     point,
   );
 
+const columnWidths = (page: Page, { id }: List) =>
+  page.locator(`tr[data-row="${id}"]`).evaluate((row) => {
+    const table = row.closest("table");
+    const frame = row.closest("[data-slot=scroll-area]");
+    if (!table || !frame) throw new Error("The row is in no table");
+    const widthOf = (element: Element) => element.getBoundingClientRect().width;
+    return {
+      table: widthOf(table),
+      frame: widthOf(frame),
+      columns: Object.fromEntries(
+        [...table.querySelectorAll<HTMLElement>(":scope > thead th")].map((header) => [
+          header.dataset["col"] ?? "",
+          widthOf(header),
+        ]),
+      ),
+    };
+  });
+
 const savedIds = (page: Page, { ids }: List): Promise<readonly string[]> =>
   page.evaluate(async (url) => {
     const response = await fetch(url);
@@ -433,6 +451,48 @@ describe.each<[string, BrowserType]>([
         });
         expect({ name, covered }).toEqual({ name, covered: [] });
       }
+      await page.close();
+    },
+  );
+
+  test.each<[string, List, readonly string[]]>([
+    ["the Orders table", ordersIn("table"), ["select", "drag", "expand", "actions"]],
+    ["the compact Orders table", ordersIn("compact"), ["select", "drag", "expand", "actions"]],
+    ["the Collection table", collectionIn("table"), ["select", "drag", "actions"]],
+    ["the compact Collection table", collectionIn("compact"), ["select", "drag", "actions"]],
+    ["an Order's own page", ORDER_PAGE, ["select", "drag", "actions"]],
+  ])(
+    "a wide window widens only the content columns of %s, each by the same share",
+    async (browser, _place, list, controls) => {
+      const page = await open(browser, list, { width: 700 });
+      const narrow = await columnWidths(page, list);
+      await page.setViewportSize({ width: 1920, height: 800 });
+      const wide = await columnWidths(page, list);
+      expect(wide.table).toBeGreaterThan(narrow.table);
+      expect(wide.table).toBeCloseTo(wide.frame, 0);
+      const content = Object.keys(narrow.columns).filter((id) => !controls.includes(id));
+      for (const id of controls)
+        expect(wide.columns[id], id).toBeCloseTo(narrow.columns[id] ?? 0, 0);
+      const shares = content.map((id) => (wide.columns[id] ?? 0) / (narrow.columns[id] ?? 0));
+      expect(Math.min(...shares)).toBeGreaterThan(1);
+      expect(Math.max(...shares) - Math.min(...shares)).toBeLessThan(0.02);
+      await page.close();
+    },
+  );
+
+  test.each([
+    ["table", 1280],
+    ["table", 1920],
+    ["compact", 1280],
+    ["compact", 1920],
+  ])(
+    "the drag and expand buttons of the Orders %s view touch at %i px",
+    async (browser, view, width) => {
+      const page = await open(browser, ordersIn(view), { width });
+      const drag = await handle(page, "Order 0000").boundingBox();
+      const expand = await page.getByRole("button", { name: "Expand row" }).first().boundingBox();
+      if (!drag || !expand) throw new Error("The row has no buttons");
+      expect(expand.x - (drag.x + drag.width)).toBeCloseTo(0, 0);
       await page.close();
     },
   );

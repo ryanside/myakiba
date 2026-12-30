@@ -436,7 +436,8 @@ test("column sizes go back to the defaults when the visible columns change", asy
   const user = userEvent.setup();
   openAddPage("/add?to=none");
   await screen.findByRole("checkbox", { name: "Select Miku" });
-  const width = () => (document.querySelector('th[data-col="item"]') as HTMLElement).style.width;
+  const width = () =>
+    (document.querySelector('tr[data-row] td[data-col="item"]') as HTMLElement).style.width;
   const start = width();
   const handle = document.querySelector('th[data-col="item"] .cursor-col-resize') as Element;
   fireEvent.mouseDown(handle, { clientX: 100 });
