@@ -346,8 +346,8 @@ function DataGridTableBodyRowCell<TData>({
 }
 
 function DataGridTableRowCells<TData>({ row }: { row: Row<TData> }) {
-  return row.getVisibleCells().map((cell: Cell<TData, unknown>, colIndex) => (
-    <DataGridTableBodyRowCell cell={cell} key={colIndex}>
+  return row.getVisibleCells().map((cell: Cell<TData, unknown>) => (
+    <DataGridTableBodyRowCell cell={cell} key={cell.id}>
       {flexRender(cell.column.columnDef.cell, cell.getContext())}
     </DataGridTableBodyRowCell>
   ));
@@ -373,14 +373,14 @@ function DataGridTableHeader({ ref }: { ref?: React.Ref<HTMLTableSectionElement>
 
   return (
     <DataGridTableHead ref={ref}>
-      {table.getHeaderGroups().map((headerGroup, groupIndex) => {
+      {table.getHeaderGroups().map((headerGroup) => {
         return (
-          <DataGridTableHeadRow key={groupIndex}>
-            {headerGroup.headers.map((header, headerIndex) => {
+          <DataGridTableHeadRow key={headerGroup.id}>
+            {headerGroup.headers.map((header) => {
               const { column } = header;
 
               return (
-                <DataGridTableHeadRowCell header={header} key={headerIndex}>
+                <DataGridTableHeadRowCell header={header} key={header.id}>
                   {header.isPlaceholder
                     ? null
                     : flexRender(header.column.columnDef.header, header.getContext())}
