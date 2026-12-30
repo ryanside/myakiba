@@ -6,5 +6,12 @@
   "area": "web",
   "status": "replayable",
   "visual": false,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "web",
+    "files": [
+      "apps/web/src/components/settings/account.test.tsx",
+      "apps/web/src/components/auth/password-reset.test.tsx",
+      "apps/web/src/components/late-delete-answer.test.tsx"
+    ]
+  }
 }

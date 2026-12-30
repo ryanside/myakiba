@@ -6,5 +6,8 @@
   "area": "web",
   "status": "replayable",
   "visual": false,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "web",
+    "files": ["apps/web/src/components/removed-rows-leave-selection.test.tsx"]
+  }
 }
