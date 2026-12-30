@@ -6545,6 +6545,12 @@
         "/login?redirect=/orders&redirect=/items opens with the values it can read",
         "/orders?search=miku&search=rin opens with the values it can read"
       ]
+    },
+    {
+      "fix": "1ae78e54a642fd2d1f976617ea368da72abebb6d",
+      "bug": "Sign-up took a username as fine when the server refused it without giving a reason.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": ["a username the check refuses without a reason says so and Register sends nothing"]
     }
   ]
 }

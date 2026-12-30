@@ -352,7 +352,9 @@ async function checkRecorded(checkout: string, { caughtBy }: Bug): Promise<Verdi
 const done = new Set<string>();
 if (out && existsSync(out)) {
   const written = await Bun.file(out).text();
-  for (const [, id] of written.matchAll(/^\{"id":"([^"]+)"/gm)) if (id) done.add(id);
+  const settled =
+    mode === "recorded" ? /^\{"id":"([^"]+)","verdict":"caught"/gm : /^\{"id":"([^"]+)"/gm;
+  for (const [, id] of written.matchAll(settled)) if (id) done.add(id);
 }
 const queue: Replay[] = [];
 const described = await readdir(bugsDir);

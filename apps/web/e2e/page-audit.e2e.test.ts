@@ -150,11 +150,8 @@ async function scrollThrough(page: Page): Promise<void> {
 const LAYER =
   ":is([role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-slot=popover-content]):not([data-closed])";
 
-const pressed = new Set<string>();
-
-async function markNew(page: Page, controls: string): Promise<readonly string[]> {
-  const at = await page.evaluate(() => `${window.innerWidth} ${window.location.pathname}`);
-  const kinds = await page.evaluate((selector) => {
+async function markKinds(page: Page, controls: string): Promise<readonly string[]> {
+  return await page.evaluate((selector) => {
     const found = new Map<string, HTMLElement>();
     for (const control of document.querySelectorAll<HTMLElement>(selector)) {
       if (!control.checkVisibility() || control.matches(":disabled")) continue;
@@ -167,9 +164,6 @@ async function markNew(page: Page, controls: string): Promise<readonly string[]>
     for (const [kind, control] of found) control.dataset["kind"] = kind;
     return [...found.keys()];
   }, controls);
-  const fresh = kinds.filter((kind) => !pressed.has(`${at} ${kind}`));
-  for (const kind of fresh) pressed.add(`${at} ${kind}`);
-  return fresh;
 }
 
 const OPENERS =
@@ -177,7 +171,7 @@ const OPENERS =
 
 async function lookInside(page: Page): Promise<string[]> {
   const found: string[] = [];
-  for (const kind of await markNew(page, OPENERS)) {
+  for (const kind of await markKinds(page, OPENERS)) {
     const opener = page.locator(`[data-kind=${JSON.stringify(kind)}]`).first();
     if (!(await opener.isVisible())) continue;
     const name = await opener.evaluate(
@@ -205,7 +199,7 @@ const TIP_DELAY_MS = 500;
 
 async function lookAtTips(page: Page): Promise<string[]> {
   const found: string[] = [];
-  for (const kind of await markNew(page, "#main-content [data-slot=tooltip-trigger]")) {
+  for (const kind of await markKinds(page, "#main-content [data-slot=tooltip-trigger]")) {
     const trigger = page.locator(`[data-kind=${JSON.stringify(kind)}]`).first();
     await trigger.hover();
     await page.evaluate(([tip, delay]) => window.audit.shownWithin(tip, delay), [
