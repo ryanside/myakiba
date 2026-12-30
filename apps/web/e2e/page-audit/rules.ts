@@ -543,49 +543,53 @@ const frame = () =>
     requestAnimationFrame(resolve);
   });
 
-const GIVES_UP_AFTER_MS = 5000;
+/** What starts over this often without a quiet moment never ends, on a fast machine or a slow one. */
+const NEVER_ENDS_AFTER = 300;
 
 /** Waits until no answer, font or new element is on its way, and ends each passing animation. */
 async function settled({ withAnswers = true } = {}): Promise<void> {
-  let changed: string | null = null;
+  let changed: Element | null = null;
   const watcher = new MutationObserver(([change]) => {
-    if (change?.target instanceof Element) changed = `new elements in ${nameOf(change.target)}`;
+    if (change?.target instanceof Element) changed = change.target;
   });
   watcher.observe(document.body, { childList: true, subtree: true });
-  const until = performance.now() + GIVES_UP_AFTER_MS;
+  const restarts = new Map<Element, number>();
   for (let quiet = 0; quiet < 3;) {
     changed = null;
     await frame();
     const passing = document.getAnimations().filter(isPassing);
     for (const animation of passing) animation.finish();
-    const busyWith =
-      changed ??
-      (withAnswers && answering > 0 ? `${answering} answers` : null) ??
-      (document.fonts.status === "loading" ? "fonts" : null) ??
-      (passing[0]?.effect instanceof KeyframeEffect
-        ? `the animation of ${nameOf(passing[0].effect.target ?? document.body)}`
-        : null);
-    if (busyWith && performance.now() > until)
-      throw new Error(`The page never settles: ${busyWith}`);
-    quiet = busyWith ? 0 : quiet + 1;
+    const animated = passing[0]?.effect instanceof KeyframeEffect ? passing[0].effect.target : null;
+    const restless: Element | null = changed ?? animated;
+    if (restless) {
+      const times = (restarts.get(restless) ?? 0) + 1;
+      restarts.set(restless, times);
+      if (times > NEVER_ENDS_AFTER)
+        throw new Error(
+          `The page never settles: ${changed ? "new elements in" : "the animation of"} ${nameOf(restless)}`,
+        );
+    }
+    const isWaiting = (withAnswers && answering > 0) || document.fonts.status === "loading";
+    quiet = restless || isWaiting || passing.length > 0 ? 0 : quiet + 1;
   }
   watcher.disconnect();
 }
 
-/** Brings in what a page loads only once it is near. */
-async function scrollThrough(): Promise<void> {
-  for (let top = 0; top < document.documentElement.scrollHeight; top += window.innerHeight) {
-    window.scrollTo(0, top);
-    await settled({ withAnswers: false });
+/** Waits until something matches, or until the page has let this much of its own time pass. */
+async function shownWithin(selector: string, ms: number): Promise<void> {
+  const isTimeUp = new Promise<true>((resolve) => {
+    setTimeout(resolve, ms, true);
+  });
+  for (let isOver = false; !isOver && !document.querySelector(selector);) {
+    isOver = await Promise.race([isTimeUp, frame().then(() => false)]);
   }
-  window.scrollTo(0, 0);
 }
 
 const MOST_NAMED = 5;
 
 const audit = {
   settled,
-  scrollThrough,
+  shownWithin,
   look: (rules: readonly Rule[], within = "body"): string[] => {
     const root = [...document.querySelectorAll(within)].findLast(isDrawn);
     if (!root) return [`nothing matches ${within}`];

@@ -12,13 +12,12 @@ import type { Rule } from "./page-audit/rules";
 setDefaultTimeout(120_000);
 
 const out = mkdtempSync(path.join(tmpdir(), "page-audit-"));
-let server: ReturnType<typeof Bun.serve>;
+const ORIGIN = "http://localhost:3000";
 let rules = "";
 
-async function respond(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  if (url.pathname === "/api/auth/get-session")
-    return Response.json(request.headers.has("x-signed-out") ? null : session);
+async function respond(url: URL, signedOut = false): Promise<Response> {
+  if (url.origin !== ORIGIN) return new Response("");
+  if (url.pathname === "/api/auth/get-session") return Response.json(signedOut ? null : session);
   if (url.pathname.startsWith("/api/auth/")) return Response.json([]);
   if (/^\/(?:api|pictures)\//u.test(url.pathname)) return await answer(url);
   const file = Bun.file(path.join(out, url.pathname));
@@ -27,8 +26,7 @@ async function respond(request: Request): Promise<Response> {
 }
 
 beforeAll(async () => {
-  server = Bun.serve({ port: 0, fetch: respond });
-  buildApp(out, server.url.origin);
+  buildApp(out, ORIGIN);
   const bundle = await Bun.build({
     entrypoints: [path.join(import.meta.dir, "page-audit/rules.ts")],
     format: "iife",
@@ -36,8 +34,7 @@ beforeAll(async () => {
   rules = (await bundle.outputs[0]?.text()) ?? "";
 });
 
-afterAll(async () => {
-  await server.stop(true);
+afterAll(() => {
   rmSync(out, { recursive: true, force: true });
 });
 
@@ -99,7 +96,59 @@ const LOOKS: readonly Rule[] = [
 ];
 const STILL_LOOKS = LOOKS.filter((rule) => rule !== "unseenFocus");
 
-const settle = (page: Page) => page.evaluate(() => window.audit.settled());
+type Traffic = { asked: number; readonly answering: Set<Promise<undefined>> };
+const traffic = new WeakMap<Page, Traffic>();
+
+/**
+ * Answers a page without a network. Chromium drops its connections whenever the machine gains or
+ * loses a network interface, as it does when a container starts.
+ */
+async function serve(page: Page, { signedOut }: Place, apiMayAnswer: Promise<unknown>) {
+  const ofPage: Traffic = { asked: 0, answering: new Set() };
+  traffic.set(page, ofPage);
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (/^\/api\/(?!auth|version)/u.test(url.pathname)) await apiMayAnswer;
+    const { promise: isAnswered, resolve } = Promise.withResolvers<undefined>();
+    ofPage.asked += 1;
+    ofPage.answering.add(isAnswered);
+    try {
+      const { status, headers, body } = await respond(url, signedOut).then(async (response) => ({
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: Buffer.from(await response.arrayBuffer()),
+      }));
+      await route.fulfill({ status, headers, body });
+    } finally {
+      ofPage.answering.delete(isAnswered);
+      resolve();
+    }
+  });
+}
+
+/** Waits until the page has all it asked for and stands still, however long the machine takes. */
+async function settle(page: Page, { withAnswers = true } = {}): Promise<void> {
+  const ofPage = traffic.get(page);
+  let asked: number | undefined;
+  do {
+    asked = ofPage?.asked;
+    await Promise.all(ofPage?.answering ?? []);
+    await page.evaluate((options) => window.audit.settled(options), { withAnswers });
+  } while (asked !== ofPage?.asked);
+}
+
+/** Brings in what a page loads only once it is near. */
+async function scrollThrough(page: Page): Promise<void> {
+  const scrollTo = (screen: number) =>
+    page.evaluate((screens) => {
+      const top = screens * window.innerHeight;
+      window.scrollTo(0, top);
+      return top < document.documentElement.scrollHeight;
+    }, screen);
+  for (let screen = 0; await scrollTo(screen); screen += 1)
+    await settle(page, { withAnswers: false });
+  await scrollTo(0);
+}
 
 const LAYER =
   ":is([role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-slot=popover-content]):not([data-closed])";
@@ -156,23 +205,20 @@ async function lookInside(page: Page): Promise<string[]> {
 }
 
 const TIP = "[data-slot=tooltip-content]:not([data-closed])";
-const TIP_SHOWS_WITHIN_MS = 500;
+/** Longer than any tip's delay. The page's own timers fire in order, so by then a tip has opened. */
+const TIP_DELAY_MS = 500;
 
 async function lookAtTips(page: Page): Promise<string[]> {
   const found: string[] = [];
   for (const kind of await markNew(page, "#main-content [data-slot=tooltip-trigger]")) {
     const trigger = page.locator(`[data-kind=${JSON.stringify(kind)}]`).first();
-    await trigger.hover({ timeout: 3000 });
-    const isShown = await page
-      .locator(TIP)
-      .first()
-      .waitFor({ timeout: TIP_SHOWS_WITHIN_MS })
-      .then(
-        () => true,
-        () => false,
-      );
-    if (!isShown) continue;
+    await trigger.hover();
+    await page.evaluate(([tip, delay]) => window.audit.shownWithin(tip, delay), [
+      TIP,
+      TIP_DELAY_MS,
+    ] as const);
     await settle(page);
+    if ((await page.locator(TIP).count()) === 0) continue;
     const lines = await page.evaluate(([looks, tip]) => window.audit.look(looks, tip), [
       LOOKS,
       TIP,
@@ -192,14 +238,14 @@ async function lookAtSelection(page: Page): Promise<string[]> {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await settle(page);
   await boxes.last().press("Space");
-  await page.getByRole("toolbar").waitFor({ timeout: 3000 });
+  await page.getByRole("toolbar").waitFor();
   await settle(page);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const selected = await page.evaluate((looks) => {
     window.audit.keepPlaces();
     return window.audit.look(looks);
   }, STILL_LOOKS);
-  await page.getByRole("button", { name: "Clear selection" }).click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Clear selection" }).click();
   await settle(page);
   const cleared = await page.evaluate(() => window.audit.moved());
   return [
@@ -223,7 +269,7 @@ async function lookAtDrag(page: Page): Promise<string[]> {
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
-  await page.locator(DROP_LINE).waitFor({ timeout: 3000 });
+  await page.locator(DROP_LINE).waitFor();
   const wrong = await handles.evaluateAll((buttons, dropLine) => {
     const boxOf = (element?: Element | null) => element?.getBoundingClientRect() ?? new DOMRect();
     const [first = new DOMRect(), second = new DOMRect()] = buttons.map((button) =>
@@ -248,12 +294,14 @@ type Screen = { readonly width: number; readonly height: number; readonly dark: 
 const PHONE: Screen = { width: 390, height: 844, dark: true };
 const DESKTOP: Screen = { width: 1280, height: 900, dark: false };
 
-async function open(browser: Browser, { at, stored = {}, signedOut }: Place, screen: Screen) {
-  const context = await browser.newContext({
-    viewport: null,
-    reducedMotion: "reduce",
-    ...(signedOut && { extraHTTPHeaders: { "x-signed-out": "1" } }),
-  });
+async function open(
+  browser: Browser,
+  place: Place,
+  screen: Screen,
+  apiMayAnswer: Promise<unknown> = Promise.resolve(),
+) {
+  const { at, stored = {}, signedOut } = place;
+  const context = await browser.newContext({ viewport: null, reducedMotion: "reduce" });
   await context.clock.setFixedTime(TODAY);
   await context.addInitScript({ content: rules });
   await context.addInitScript((entries) => {
@@ -261,17 +309,14 @@ async function open(browser: Browser, { at, stored = {}, signedOut }: Place, scr
       localStorage.setItem(key, JSON.stringify(value));
   }, stored);
   const page = await context.newPage();
-  await page.route(
-    (url) => url.origin !== server.url.origin,
-    (route) => route.fulfill({ body: "" }),
-  );
+  await serve(page, place, apiMayAnswer);
   const device = await context.newCDPSession(page);
   await turnInto(page, device, screen);
   return {
     page,
     turnInto: (next: Screen) => turnInto(page, device, next),
     show: async () => {
-      await page.goto(new URL(at, server.url).href);
+      await page.goto(new URL(at, ORIGIN).href);
       await page
         .locator(signedOut ? "h1" : "#main-content > *")
         .first()
@@ -294,21 +339,15 @@ async function turnInto(page: Page, device: CDPSession, { width, height, dark }:
 }
 
 async function audit(browser: Browser, place: Place): Promise<string[]> {
-  const { page, show, turnInto: turn } = await open(browser, place, PHONE);
+  const held = Promise.withResolvers<undefined>();
+  const { page, show, turnInto: turn } = await open(browser, place, PHONE, held.promise);
   const found: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") found.push(`console: ${message.text().split("\n")[0]}`);
   });
-  const held = Promise.withResolvers<null>();
-  await page.route(/\/api\/(?!auth|version)/u, async (route) => {
-    await held.promise;
-    await route.continue();
-  });
   const at = async (screen: Screen, looks: readonly (() => Promise<readonly string[]>)[]) => {
-    await page.evaluate(async () => {
-      window.scrollTo(0, 0);
-      await window.audit.settled({ withAnswers: false });
-    });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await settle(page, { withAnswers: false });
     await turn(screen);
     for (const look of looks) {
       const lines = await look();
@@ -316,10 +355,8 @@ async function audit(browser: Browser, place: Place): Promise<string[]> {
     }
   };
   const keepPlaces = async () => {
-    await page.evaluate(async () => {
-      await window.audit.settled({ withAnswers: false });
-      window.audit.keepPlaces();
-    });
+    await settle(page, { withAnswers: false });
+    await page.evaluate(() => window.audit.keepPlaces());
     return [];
   };
   const lookAround = async () => {
@@ -334,10 +371,10 @@ async function audit(browser: Browser, place: Place): Promise<string[]> {
   };
   const lookAtFocus = () => page.evaluate(() => window.audit.look(["unseenFocus"]));
   await show();
-  if (place.signedOut) await page.evaluate(() => window.audit.scrollThrough());
+  if (place.signedOut) await scrollThrough(page);
   await at(PHONE, [keepPlaces]);
   await at(DESKTOP, [keepPlaces]);
-  held.resolve(null);
+  held.resolve();
   const uses = place.signedOut
     ? []
     : [lookAtSelection, lookAtDrag, lookInside].map((use) => () => use(page));
@@ -375,37 +412,40 @@ test("a card held at a side of the board brings in one column at a time, and res
   const y = box.y + 20;
   await page.mouse.move(box.x + 30, y);
   await page.mouse.down();
-  await page.mouse.move(375, y, { steps: 10 });
+  await page.mouse.move(195, y, { steps: 10 });
   const holdAt = (x: number) =>
     page.evaluate(
       async ([left, top, restsFor]) => {
+        const EVERY_MS = 8;
         const columns = [...document.querySelectorAll("[data-slot=kanban-column]")];
         const inView = () =>
           columns.findIndex((column) => {
             const { left: start, right } = column.getBoundingClientRect();
             return start >= 0 && right <= window.innerWidth;
           });
-        const shown = [{ column: inView(), since: performance.now() }];
+        // A column came into view between two looks at the board, however far apart they are.
+        const shown = [{ column: inView(), after: performance.now(), by: performance.now() }];
+        let looked = performance.now();
         // A hand is never quite still. Moves sent from here also land between a step of the board
         // and its scroll event, where a mouse's moves land only now and then.
-        for (
-          let move = 0;
-          performance.now() - (shown.at(-1)?.since ?? 0) < 2 * restsFor;
-          move += 1
-        ) {
+        for (let move = 0, still = 0; still * EVERY_MS < 2 * restsFor; move += 1, still += 1) {
           const at = { clientX: left, clientY: top + (move % 2) };
           const pointer = { bubbles: true, isPrimary: true, pointerId: 1, pointerType: "mouse" };
           document.dispatchEvent(new PointerEvent("pointermove", { ...at, ...pointer }));
           await new Promise((resolve) => {
-            setTimeout(resolve, 8);
+            setTimeout(resolve, EVERY_MS);
           });
-          const column = inView();
-          if (column !== shown.at(-1)?.column) shown.push({ column, since: performance.now() });
+          const [column, by] = [inView(), performance.now()];
+          if (column !== shown.at(-1)?.column) {
+            shown.push({ column, after: looked, by });
+            still = 0;
+          }
+          looked = by;
         }
-        return shown.slice(1).map(({ column, since }, index) => {
-          const next = shown[index + 2]?.since;
-          return next && next - since < restsFor
-            ? `column ${column} for only ${Math.round(next - since)} ms`
+        return shown.slice(1).map(({ column, after }, index) => {
+          const next = shown[index + 2]?.by;
+          return next && next - after < restsFor
+            ? `column ${column} for only ${Math.round(next - after)} ms`
             : `column ${column}`;
         });
       },
