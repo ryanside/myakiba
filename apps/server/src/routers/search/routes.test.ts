@@ -178,9 +178,10 @@ describe("each search route answers as before", () => {
 
       const { searchData } = z.object({ searchData: searchCommandDataSchema }).parse(menu.body);
       const { items } = itemDatabaseSearchResponseSchema.parse(page.body);
-      expect(searchData.itemResults.map((found) => found.itemId)).toEqual(
-        items.slice(0, 3).map((found) => found.itemId),
-      );
+      expect(
+        searchData.itemResults.map((found) => found.itemId),
+        "Cmd+K and the Item Database page read one search. Change itemSearch in item-search.ts, for both.",
+      ).toEqual(items.slice(0, 3).map((found) => found.itemId));
     },
   );
 

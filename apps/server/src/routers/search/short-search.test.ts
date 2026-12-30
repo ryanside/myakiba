@@ -113,8 +113,9 @@ describe.each(Object.entries(SURFACES))("a search in %s", (_, path) => {
     const { status, plan } = await planned(path + encodeURIComponent(search));
 
     expect(status).toBe(200);
-    expect(plan).toContain("owner_id");
-    expect(plan).not.toMatch(READS_EVERY_USER);
+    const fix = "Filter item and entry by owner, and match searchedText(column, search).";
+    expect(plan, fix).toContain("owner_id");
+    expect(plan, fix).not.toMatch(READS_EVERY_USER);
   });
 
   test.each(["saber", "初音ミ"])("for %s may use the trigram index", async (search) => {

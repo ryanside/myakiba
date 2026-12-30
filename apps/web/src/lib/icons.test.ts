@@ -52,7 +52,10 @@ test("imports each icon from its own file, and only from files that exist", asyn
     const found = await wrongImportsOf(file, source);
     wrong.push(...found.map((from) => `${file} imports ${from}`));
   }
-  expect(wrong).toEqual([]);
+  expect(
+    wrong,
+    "Import each icon from its own file, such as @/components/icons/package-icon. An index puts every icon in the homepage's code. See docs/rules/web.md#icons.",
+  ).toEqual([]);
 });
 
 test("picks every direction icon by meaning from lib/icons", async () => {
@@ -60,7 +63,10 @@ test("picks every direction icon by meaning from lib/icons", async () => {
   for await (const { file, source } of sources())
     if (file !== byMeaning)
       bypasses.push(...bypassesOf(file, source).map((from) => `${file} imports ${from}`));
-  expect(bypasses).toEqual([]);
+  expect(
+    bypasses,
+    "Import these from @/lib/icons by what they mean there, such as DisclosureIcon, or add a new meaning to that file.",
+  ).toEqual([]);
 });
 
 const importing = (modules: readonly string[]) =>

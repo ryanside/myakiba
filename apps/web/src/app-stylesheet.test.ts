@@ -37,5 +37,8 @@ test("no page of the signed-in app brings a stylesheet of its own", async () => 
       } else if (/\.tsx?$/u.test(imported)) files.push(imported);
     }
   }
-  expect(stylesheets).toEqual([]);
+  expect(
+    stylesheets,
+    "Import the stylesheet in apps/web/src/index.css instead, so it loads with the app's own.",
+  ).toEqual([]);
 });

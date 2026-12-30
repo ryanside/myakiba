@@ -71,5 +71,8 @@ test("nothing in the Add page's or Fill all's components writes a surface of its
     if (TEST_FILE.test(file)) continue;
     hits.push(...ownSurfaces(file, await Bun.file(path.join(root, file)).text()));
   }
-  expect(hits).toEqual([]);
+  expect(
+    hits,
+    "Use the shared component instead, such as DataGridTable for a table, or add one to apps/web/src/components/ui/. See docs/rules/web.md#add-surfaces.",
+  ).toEqual([]);
 });

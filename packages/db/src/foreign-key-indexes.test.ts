@@ -36,7 +36,10 @@ test(
     const { sql, url } = await databases.create();
     const pushed = await dbPush(url);
     expect(pushed.exitCode).toBe(0);
-    expect(await foreignKeysWithoutIndex(sql)).toEqual([]);
+    expect(
+      await foreignKeysWithoutIndex(sql),
+      "Add an index that starts with the key's columns, or each deleted row it points at reads the whole table. On a nullable key it may be partial, WHERE <column> IS NOT NULL and no other condition. See docs/rules/server.md#foreign-key-indexes.",
+    ).toEqual([]);
 
     await sql`DROP INDEX collection_item_id_idx, collection_release_id_idx`;
     await sql`CREATE INDEX owned_release ON collection (release_id) WHERE status = 'Owned'`;

@@ -36,7 +36,10 @@ describe.each(BROWSERS)("a %s build", (browser) => {
       const jitless = text.indexOf(JITLESS);
       const firstRead = text.indexOf("__zod_globalConfig") - "globalThis.".length;
 
-      expect({ file, jitless: jitless !== -1, firstRead }).toEqual({
+      expect(
+        { file, jitless: jitless !== -1, firstRead },
+        "Set __zod_globalConfig in rollup's output.intro in wxt.config.ts, before zod loads, or the extension CSP reports zod's eval probe.",
+      ).toEqual({
         file,
         jitless: true,
         firstRead: jitless,

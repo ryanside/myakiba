@@ -121,7 +121,8 @@ test("under the plan Postgres keeps for every user, a section reads its own cate
   }
 
   expect(reads).toHaveLength(1);
-  expect(Math.max(...reads)).toBeLessThanOrEqual(
-    INDEX_AND_TABLE * (VIEWER_ENTRIES + COMPANY_LINKS),
-  );
+  expect(
+    Math.max(...reads),
+    "Filter entry by owner, or a section reads every user's links of every category. See docs/rules/items.md#analytics-sections.",
+  ).toBeLessThanOrEqual(INDEX_AND_TABLE * (VIEWER_ENTRIES + COMPANY_LINKS));
 });

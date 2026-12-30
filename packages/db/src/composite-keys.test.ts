@@ -18,5 +18,6 @@ test("no table declares a primary key over several columns", async () => {
   expect(tables.map(({ name }) => name)).toContain("add_commit");
   expect(
     tables.filter(({ primaryKeys }) => primaryKeys.length > 0).map(({ name }) => name),
+    "Declare the key as a uniqueIndex. db:push can drop and re-add a composite primary key, and every write that needs it fails meanwhile. See docs/rules/server.md#keys-over-several-columns.",
   ).toEqual([]);
 });
