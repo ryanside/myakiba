@@ -3,23 +3,25 @@ import { Glob } from "bun";
 import { CODE_FILE, TEST_FILE } from "./code-files";
 import path from "node:path";
 import { parseSync, Visitor } from "oxc-parser";
-import type { CallExpression, Expression } from "oxc-parser";
+import type { CallExpression, Expression, Node } from "oxc-parser";
 
 const METHODS = new Set(["get", "post", "put", "patch", "delete", "all", "head", "options"]);
 
-function violations(file: string, source: string, oncePerHandler = false) {
+function violations(file: string, source: string, hasRoutes = false) {
   const hits: string[] = [];
   const ast = parseSync(file, source).program;
   const names = new Set<string>();
   const namespaces = new Set<string>();
   const calls: CallExpression[] = [];
-  const returned = new Set<Expression>();
+  /** Each expression a function can return, with that function. */
+  const returned = new Map<Expression, Node | undefined>();
+  const functions: Node[] = [];
   const markReturned = (expression: Expression): void => {
     if (expression.type === "AwaitExpression") markReturned(expression.argument);
     else if (expression.type === "ConditionalExpression") {
       markReturned(expression.consequent);
       markReturned(expression.alternate);
-    } else returned.add(expression);
+    } else returned.set(expression, functions.at(-1));
   };
   new Visitor({
     ImportDeclaration(node) {
@@ -46,26 +48,47 @@ function violations(file: string, source: string, oncePerHandler = false) {
       if (node.argument) markReturned(node.argument);
     },
     ArrowFunctionExpression(node) {
+      functions.push(node);
       if (node.body.type !== "BlockStatement") markReturned(node.body);
+    },
+    "ArrowFunctionExpression:exit"() {
+      functions.pop();
+    },
+    FunctionExpression(node) {
+      functions.push(node);
+    },
+    "FunctionExpression:exit"() {
+      functions.pop();
+    },
+    FunctionDeclaration(node) {
+      functions.push(node);
+    },
+    "FunctionDeclaration:exit"() {
+      functions.pop();
     },
     CallExpression(node) {
       calls.push(node);
     },
   }).visit(ast);
-  const isServe = ({ callee }: CallExpression) =>
-    (callee.type === "Identifier" && names.has(callee.name)) ||
-    (callee.type === "MemberExpression" &&
-      callee.object.type === "Identifier" &&
-      namespaces.has(callee.object.name) &&
-      callee.property.type === "Identifier" &&
-      callee.property.name === "serve");
+  const isServe = (node: Node) => {
+    if (node.type !== "CallExpression") return false;
+    const { callee } = node;
+    return (
+      (callee.type === "Identifier" && names.has(callee.name)) ||
+      (callee.type === "MemberExpression" &&
+        callee.object.type === "Identifier" &&
+        namespaces.has(callee.object.name) &&
+        callee.property.type === "Identifier" &&
+        callee.property.name === "serve")
+    );
+  };
   for (const call of calls.filter(isServe)) {
     if (!returned.has(call))
       hits.push(
         `${file}:${source.slice(0, call.start).split("\n").length} must return serve directly`,
       );
   }
-  if (oncePerHandler) {
+  if (hasRoutes) {
     for (const call of calls) {
       const { callee } = call;
       if (
@@ -82,11 +105,9 @@ function violations(file: string, source: string, oncePerHandler = false) {
         hits.push(`${file} ${callee.property.name} handler must define its serve call`);
         continue;
       }
-      const count = calls.filter(
-        (child) => child.start >= handler.start && child.end <= handler.end && isServe(child),
-      ).length;
-      if (count !== 1)
-        hits.push(`${file} ${callee.property.name} handler calls serve ${count} times`);
+      const answers = [...returned].filter(([, owner]) => owner === handler);
+      if (answers.length === 0 || !answers.every(([answer]) => isServe(answer)))
+        hits.push(`${file} ${callee.property.name} handler answers without serve`);
     }
   }
   return hits;
@@ -125,8 +146,20 @@ test("router operation check accepts direct answers and rejects missing or repea
     ),
   ).toEqual([]);
   expect(
-    violations("fixture.ts", `${imported} router.post("/item", ctx => { return null; });`, true),
-  ).toHaveLength(1);
+    violations(
+      "fixture.ts",
+      `${imported} router.get("/item", ctx => ctx.query.all ? serve(ctx, all, {}) : serve(ctx, one, {}));`,
+      true,
+    ),
+  ).toEqual([]);
+  for (const handler of [
+    "ctx => { return null; }",
+    "({ user }) => ({ name: user.name })",
+    "ctx => { if (!ctx.query.id) return ctx.user; return serve(ctx, op, {}); }",
+  ])
+    expect(
+      violations("fixture.ts", `${imported} router.post("/item", ${handler});`, true),
+    ).toHaveLength(1);
   expect(
     violations(
       "fixture.ts",
@@ -136,19 +169,21 @@ test("router operation check accepts direct answers and rejects missing or repea
   ).toBeGreaterThan(0);
 });
 
-const SERVE_ONCE = new Set(["apps/server/src/routers/add/index.ts"]);
+const ROUTES = /^apps\/server\/src\/routers\/[^/]+\/index\.\w+$/u;
 
-test("routers return their domain operation and every Add entry point serves exactly once", async () => {
+test("every route answers with one domain operation", async () => {
   const root = path.resolve(import.meta.dir, "..");
   const hits: string[] = [];
-  const checked: string[] = [];
+  let routers = 0;
   for await (const file of new Glob(`apps/server/src/routers/**/${CODE_FILE}`).scan(root)) {
     if (TEST_FILE.test(file)) continue;
-    if (SERVE_ONCE.has(file)) checked.push(file);
-    hits.push(
-      ...violations(file, await Bun.file(path.join(root, file)).text(), SERVE_ONCE.has(file)),
-    );
+    const hasRoutes = ROUTES.test(file);
+    if (hasRoutes) routers += 1;
+    hits.push(...violations(file, await Bun.file(path.join(root, file)).text(), hasRoutes));
   }
-  expect(hits).toEqual([]);
-  expect(checked.toSorted()).toEqual([...SERVE_ONCE].toSorted());
+  expect(routers).toBeGreaterThan(10);
+  if (hits.length > 0)
+    throw new Error(
+      `A route reads or writes through one query or command of its router's module.ts and returns serve(ctx, Module.op, input), which checks the answer's shape and reports its failures:\n${hits.join("\n")}`,
+    );
 });
