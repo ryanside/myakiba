@@ -6567,6 +6567,15 @@
         "a create sent again under its commit id > makes a new List after the first was deleted",
         "a create sent again under its commit id > makes a new Order after its items were moved away and it was deleted"
       ]
+    },
+    {
+      "fix": "d0cf520411bd2515e08d4497ca636082aab3a55f",
+      "bug": "A retry of a new Order whose items were picked in another order went out under a new commit id, made a second Order and left the first one empty.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a new Order on the Orders page keeps its commit id when its items are picked in another order",
+        "a new Order on the Collection page keeps its commit id when its items are picked in another order"
+      ]
     }
   ]
 }
