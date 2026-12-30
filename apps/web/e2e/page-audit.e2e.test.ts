@@ -485,6 +485,8 @@ test.each([PHONE, DESKTOP].map((screen) => [screen.width, screen] as const))(
     const found: string[] = [];
     for (const field of ["Shop", "Tags"]) {
       await panel.getByRole("button", { name: field, exact: true }).click();
+      // The field may take the focus a moment after it opens, sooner than anyone can type.
+      await panel.locator("input:focus").waitFor();
       await page.keyboard.type("a");
       await page.getByRole("option").first().waitFor();
       await settle(page);
