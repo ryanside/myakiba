@@ -6,5 +6,8 @@
   "area": "deploy",
   "status": "replayable",
   "visual": false,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/deploy-workflow.test.ts"]
+  }
 }

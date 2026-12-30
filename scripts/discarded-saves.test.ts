@@ -3,12 +3,13 @@ import path from "node:path";
 import { Glob } from "bun";
 import { parseSync, Visitor } from "oxc-parser";
 import type { CallExpression, Directive, Statement } from "oxc-parser";
+import { CODE_FILE, TEST_FILE } from "./code-files";
 
 const WRITE =
   /^(?:on[A-Z]\w*|callbackFn|run|move|send|handle(?!Submit$)[A-Z]\w*|(?:create|update|delete|remove|add)[A-Z]\w*)$/u;
 
 const SKIPPED =
-  /\.test\.tsx?$|^apps\/web\/src\/components\/(?:ui|reui|evilcharts|kibo-ui|extension)\/|^apps\/web\/src\/data\/item-refresh\.ts$|^apps\/web\/src\/lib\/extension-(?:bridge|gate)\.ts$/u;
+  /^apps\/web\/src\/components\/(?:ui|reui|evilcharts|kibo-ui|extension)\/|^apps\/web\/src\/data\/item-refresh\.ts$|^apps\/web\/src\/lib\/extension-(?:bridge|gate)\.ts$/u;
 
 function calleeName({ callee }: CallExpression): string | undefined {
   if (callee.type === "Identifier") return callee.name;
@@ -71,8 +72,8 @@ describe("a discarded write Result", () => {
 test("no web caller carries on after a write without reading its Result", async () => {
   const root = path.resolve(import.meta.dir, "..");
   const hits: string[] = [];
-  for await (const file of new Glob("apps/web/src/**/*.{ts,tsx}").scan(root)) {
-    if (SKIPPED.test(file)) continue;
+  for await (const file of new Glob(`apps/web/src/**/${CODE_FILE}`).scan(root)) {
+    if (TEST_FILE.test(file) || SKIPPED.test(file)) continue;
     hits.push(...discardedSaves(file, await Bun.file(path.join(root, file)).text()));
   }
   expect(hits).toEqual([]);
