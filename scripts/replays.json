@@ -6524,6 +6524,18 @@
       "bug": "The Add to List dialog, opened just after an Order was saved, updated the Orders table in the middle of its own render.",
       "test": "apps/web/src/components/manual-order.test.tsx",
       "fixed": ["dragging an Order > a drop of 5000 Orders sends 1 moves"]
+    },
+    {
+      "fix": "75e88f5f65f4c0893d05993258ed720ff3c2016b",
+      "bug": "The drag handle and row expand columns were narrower than their padding and button, so the next cell covered the button's right side and took its clicks.",
+      "test": "apps/web/src/components/data-table/fixed-columns.test.tsx",
+      "fixed": [
+        "a column that cannot be resized has room for its padding and its controls > in the Orders table view",
+        "a column that cannot be resized has room for its padding and its controls > in the Orders compact view",
+        "a column that cannot be resized has room for its padding and its controls > in the Collection table view",
+        "a column that cannot be resized has room for its padding and its controls > in the Collection compact view",
+        "a column that cannot be resized has room for its padding and its controls > on an Order's own page"
+      ]
     }
   ]
 }

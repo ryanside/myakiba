@@ -119,8 +119,8 @@ function AppLayout({ session }: { readonly session: NonNullable<Session> }) {
             <SidebarInset tabIndex={-1} className="page-background-surface outline-none">
               <PageBackground />
               <header className="flex h-14 shrink-0 items-center justify-between gap-3 px-4 md:px-8">
-                <div className="flex shrink-0 items-center gap-2">
-                  <SidebarTrigger className="-ml-1" />
+                <div className="-ml-2 flex shrink-0 items-center gap-1">
+                  <SidebarTrigger />
                   <AppCommand />
                   <ExtensionPromptPopover />
                 </div>

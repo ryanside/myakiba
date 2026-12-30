@@ -160,6 +160,42 @@ function DropdownMenuCheckboxItem({
   );
 }
 
+function focusRadioBeside(event: React.KeyboardEvent<HTMLElement>) {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const radios = [
+    ...event.currentTarget.querySelectorAll<HTMLElement>(
+      "[role=menuitemradio]:not([data-disabled])",
+    ),
+  ];
+  const focused = radios.findIndex((radio) => radio.matches(":focus"));
+  event.preventDefault();
+  radios[focused + (event.key === "ArrowRight" ? 1 : -1)]?.focus();
+}
+
+function DropdownMenuRadioGroup({ className, ...props }: MenuPrimitive.RadioGroup.Props) {
+  return (
+    <MenuPrimitive.RadioGroup
+      data-slot="dropdown-menu-radio-group"
+      className={cn("flex rounded-full bg-muted p-0.5 text-muted-foreground", className)}
+      onKeyDown={focusRadioBeside}
+      {...props}
+    />
+  );
+}
+
+function DropdownMenuRadioItem({ className, ...props }: MenuPrimitive.RadioItem.Props) {
+  return (
+    <MenuPrimitive.RadioItem
+      data-slot="dropdown-menu-radio-item"
+      className={cn(
+        "flex h-5.5 w-6.5 cursor-default items-center justify-center rounded-full bg-transparent! select-none press focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-highlighted:text-foreground data-checked:bg-background! data-checked:text-foreground data-checked:shadow-sm dark:data-checked:bg-input! data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function DropdownMenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   return (
     <MenuPrimitive.Separator
@@ -178,6 +214,8 @@ export {
   DropdownMenuItem,
   DropdownMenuLinkItem,
   DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubTrigger,
