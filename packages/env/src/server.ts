@@ -16,11 +16,16 @@ function corsOriginProblem(entry: string, allowLoopbackHttp: boolean): string | 
   return `${entry} must use https`;
 }
 
+const commaSeparated = z
+  .string()
+  .min(1)
+  .transform((text) => text.split(",").map((entry) => entry.trim()));
+
 export const env = createEnv({
   server: {
     ...redisSchema,
     ...itemPictureBucketSchema,
-    CORS_ORIGIN: z.string().min(1),
+    CORS_ORIGIN: commaSeparated,
     RESEND_API_KEY: z.string().min(1),
     RESEND_FROM_EMAIL: z.string().min(1),
     GOOGLE_CLIENT_ID: z.string().min(1),
@@ -50,7 +55,7 @@ export const env = createEnv({
       .superRefine((parsed, ctx) => {
         const allowLoopbackHttp =
           parsed.NODE_ENV !== "production" || isLoopback(new URL(parsed.BETTER_AUTH_URL));
-        for (const entry of parsed.CORS_ORIGIN.split(",").map((origin) => origin.trim())) {
+        for (const entry of parsed.CORS_ORIGIN) {
           const problem = corsOriginProblem(entry, allowLoopbackHttp);
           if (problem) ctx.addIssue({ code: "custom", message: problem, path: ["CORS_ORIGIN"] });
         }

@@ -91,7 +91,7 @@ test.each([
   ],
 ] as const)("the server starts with %s", async (_case, changes) => {
   const { env } = await load(changes);
-  expect(env.CORS_ORIGIN).toBe(changes.CORS_ORIGIN);
+  expect(env.CORS_ORIGIN.join(", ")).toBe(changes.CORS_ORIGIN);
 });
 
 test.each([

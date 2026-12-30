@@ -120,7 +120,7 @@ export function createApp({ drain, authDocs }: AppOptions) {
       )
       .use(
         cors({
-          origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
+          origin: env.CORS_ORIGIN,
           methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
           allowedHeaders: ["Content-Type", "Authorization", "x-captcha-response"],
           exposeHeaders: ["Retry-After"],
