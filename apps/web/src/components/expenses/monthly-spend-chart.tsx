@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { format, parseISO } from "date-fns";
+import { differenceInCalendarMonths, format, parseISO } from "date-fns";
 import { Text } from "recharts";
 import * as z from "zod";
 import type { Currency } from "@myakiba/contracts/shared/types";
@@ -31,7 +31,12 @@ export function spendByYear(months: readonly MonthSpend[]): PeriodSpend[] {
 }
 
 export function spendChart(months: readonly MonthSpend[]) {
-  const byYear = months.length > 12;
+  const first = months.at(0);
+  const last = months.at(-1);
+  const byYear =
+    first !== undefined &&
+    last !== undefined &&
+    differenceInCalendarMonths(monthDate(last.month), monthDate(first.month)) >= 12;
   const oneYear = new Set(months.map(({ month }) => month.slice(0, 4))).size <= 1;
   const periodLabel = (period: string, pattern: string) =>
     byYear ? period : format(monthDate(period), pattern);

@@ -1,4 +1,10 @@
-import { eachMonthOfInterval, format, isAfter, parseISO } from "date-fns";
+import {
+  differenceInCalendarMonths,
+  eachMonthOfInterval,
+  format,
+  isAfter,
+  parseISO,
+} from "date-fns";
 import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import type {
   CollectionCategoryRow,
@@ -18,13 +24,19 @@ type ExpensesAnswer<Kpis, Part> = {
   readonly months: MonthRow[];
 };
 
+const LONGEST_PLAUSIBLE_MONTHS = 200 * 12;
+
 function fillMonths(filters: ExpenseFilters, rows: readonly MonthRow[]): MonthRow[] {
   const byMonth = new Map(rows.map((row) => [row.month, row.spend]));
   const first = filters.dateStart ?? (rows[0] ? `${rows[0].month}-01` : undefined);
   const last = filters.dateEnd ?? (rows.at(-1) ? `${rows.at(-1)?.month}-01` : undefined);
-  if (!first || !last || isAfter(parseISO(first), parseISO(last))) return [...rows];
+  if (!first || !last) return [...rows];
+  const start = parseISO(first);
+  const end = parseISO(last);
+  const tooLong = differenceInCalendarMonths(end, start) >= LONGEST_PLAUSIBLE_MONTHS;
+  if (isAfter(start, end) || tooLong) return [...rows];
 
-  return eachMonthOfInterval({ start: parseISO(first), end: parseISO(last) }).map((date) => {
+  return eachMonthOfInterval({ start, end }).map((date) => {
     const month = format(date, "yyyy-MM");
     return { month, spend: byMonth.get(month) ?? 0 };
   });
