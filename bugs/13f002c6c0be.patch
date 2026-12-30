@@ -1,0 +1,34 @@
+diff --git b/apps/web/src/components/reui/data-grid/data-grid-table.tsx a/apps/web/src/components/reui/data-grid/data-grid-table.tsx
+index e02307047..057a050a4 100644
+--- b/apps/web/src/components/reui/data-grid/data-grid-table.tsx
++++ a/apps/web/src/components/reui/data-grid/data-grid-table.tsx
+@@ -346,8 +346,8 @@ function DataGridTableBodyRowCell<TData>({
+ }
+ 
+ function DataGridTableRowCells<TData>({ row }: { row: Row<TData> }) {
+-  return row.getVisibleCells().map((cell: Cell<TData, unknown>) => (
+-    <DataGridTableBodyRowCell cell={cell} key={cell.id}>
++  return row.getVisibleCells().map((cell: Cell<TData, unknown>, colIndex) => (
++    <DataGridTableBodyRowCell cell={cell} key={colIndex}>
+       {flexRender(cell.column.columnDef.cell, cell.getContext())}
+     </DataGridTableBodyRowCell>
+   ));
+@@ -373,14 +373,14 @@ function DataGridTableHeader({ ref }: { ref?: React.Ref<HTMLTableSectionElement>
+ 
+   return (
+     <DataGridTableHead ref={ref}>
+-      {table.getHeaderGroups().map((headerGroup) => {
++      {table.getHeaderGroups().map((headerGroup, groupIndex) => {
+         return (
+-          <DataGridTableHeadRow key={headerGroup.id}>
+-            {headerGroup.headers.map((header) => {
++          <DataGridTableHeadRow key={groupIndex}>
++            {headerGroup.headers.map((header, headerIndex) => {
+               const { column } = header;
+ 
+               return (
+-                <DataGridTableHeadRowCell header={header} key={header.id}>
++                <DataGridTableHeadRowCell header={header} key={headerIndex}>
+                   {header.isPlaceholder
+                     ? null
+                     : flexRender(header.column.columnDef.header, header.getContext())}

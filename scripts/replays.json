@@ -6429,6 +6429,101 @@
       "bug": "A stylesheet that failed fast ended the wait for the others, so a page could show unstyled until they came.",
       "test": "apps/web/src/lib/app-styles.test.ts",
       "fixed": ["a stylesheet that fails does not end the wait for another still on its way"]
+    },
+    {
+      "fix": "00f521f1330f45444336f26a115fccfa5ef8f83a",
+      "bug": "With all rows on one page and an address like ?offset=3, a table hid its pager, so the rows before the offset could not be reached.",
+      "test": "apps/web/src/components/data-table/data-table-pagination.test.tsx",
+      "fixed": [
+        "of 4 rows, each can be reached from any offset",
+        "of 5 rows, each can be reached from any offset"
+      ]
+    },
+    {
+      "fix": "f3ef33c24bf51a493754660b97c5fee7702a1613",
+      "bug": "When the browser's storage refused the write that forgets the MFC tab, the extension left its picture tab open in the collector's window.",
+      "test": "apps/extension/lib/fetcher-faults.test.ts",
+      "fixed": [
+        "whichever storage, tab or network call fails, every run ends with an answer for each id and leaves no tab open: pages and both kinds of picture, items [1,2,3]",
+        "whichever storage, tab or network call fails, every run ends with an answer for each id and leaves no tab open: pages and both kinds of picture, items [3,2,1]"
+      ]
+    },
+    {
+      "fix": "a3994256f401d656d3586a31f34dea7ed8645a82",
+      "bug": "A screen reader read a Dashboard board card as one button, so the link, checkbox and date buttons inside it could not be found.",
+      "test": "apps/web/src/components/reui/kanban.test.tsx",
+      "fixed": [
+        "dragging a card with the keyboard > Space, ArrowRight, Space moves the focused card to the next column"
+      ]
+    },
+    {
+      "fix": "3ced393f199f55bf47997f1e33bc0cdeb3c24d79",
+      "bug": "A screen reader read the logo link on the sign-in, sign-up and password pages as a link without a name.",
+      "test": "apps/web/src/components/auth/password-reset.test.tsx",
+      "fixed": [
+        "the reset link request's email field tells a password manager it holds an email",
+        "the reset password fields tell a password manager they hold a new password",
+        "a reset link request says where the link went",
+        "a refused reset link request shows the server's text",
+        "a reset link request refused without a message shows the page's own text",
+        "a password reset goes to login",
+        "a reset Confirm Password corrected from 12345678 and 1234567 clears its error, and Enter submits",
+        "a reset New Password corrected from 1234567 and 12345678 clears its error, and Enter submits",
+        "a reset New Password corrected from 12345 and 12345678 clears its error, and Enter submits",
+        "no reset field shows an error while it is first typed",
+        "a refused password reset shows the server's text and stays",
+        "a password reset refused without a message shows the page's own text",
+        "a network failure during reset link request shows safe feedback and stays",
+        "a network failure during password reset shows safe feedback and stays"
+      ]
+    },
+    {
+      "fix": "c0cb1c2d5c3eb840a742063ac6b67e9b73034972",
+      "bug": "An Analytics section page put a div inside a paragraph while it loaded, so React logged an error on each load.",
+      "test": "apps/web/src/components/every-page.test.tsx",
+      "fixed": [
+        "the same answers read the same, whatever month it is where the browser is > /analytics_/shops"
+      ]
+    },
+    {
+      "fix": "152e92d2b6756f65d70d85263018e476cfaf3709",
+      "bug": "A figure on an Analytics section page put its loading bar, a div, inside a paragraph, so React logged an error on each load.",
+      "test": "apps/web/src/components/every-page.test.tsx",
+      "fixed": [
+        "the same answers read the same, whatever month it is where the browser is > /analytics_/shops"
+      ]
+    },
+    {
+      "fix": "519a2f94bffd29636c04afa7270b39c63496b6dd",
+      "bug": "The health check sent no Cache-Control, so a proxy could keep an ok answer after Postgres or Redis had gone.",
+      "test": "apps/server/src/boundary/kept-answers.test.ts",
+      "fixed": [
+        "nobody may keep an answer the server gives without a session, or an old one is shown as new"
+      ]
+    },
+    {
+      "fix": "424e6cea1028d857e6e7d7c1262b4f178e82278e",
+      "bug": "An auth answer without text left the error's message empty, and a username check that answered 422 without text took the name as free.",
+      "test": "apps/web/src/lib/auth-network.test.ts",
+      "fixed": [
+        "an auth transport rejection answers an Err with its cause and no server status",
+        "a refusal without text leaves the words to the page, and its error still says what failed"
+      ]
+    },
+    {
+      "fix": "3b0b98d8e97a676baa434044cae4b53b76dc83d2",
+      "bug": "The sign-in and sign-up pages showed the error screen when the address held a value they could not read, such as a redirect given twice.",
+      "test": "apps/web/src/any-address.test.tsx",
+      "fixed": [
+        "/login loads without an error screen, whatever its address holds",
+        "/signup loads without an error screen, whatever its address holds"
+      ]
+    },
+    {
+      "fix": "760d431e774ed1d1267121fc338f7f81d1ee1190",
+      "bug": "The Add to List dialog, opened just after an Order was saved, updated the Orders table in the middle of its own render.",
+      "test": "apps/web/src/components/manual-order.test.tsx",
+      "fixed": ["dragging an Order > a drop of 5000 Orders sends 1 moves"]
     }
   ]
 }

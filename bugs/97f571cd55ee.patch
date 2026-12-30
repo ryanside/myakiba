@@ -1,0 +1,13 @@
+diff --git b/apps/web/src/components/lists/list-controls.tsx a/apps/web/src/components/lists/list-controls.tsx
+index 1daf4524a..f96d6d1f8 100644
+--- b/apps/web/src/components/lists/list-controls.tsx
++++ a/apps/web/src/components/lists/list-controls.tsx
+@@ -52,7 +52,7 @@ export function ListControls({
+       active={selected || active || menuOpen}
+       className={
+         viewMode === "grid"
+-          ? "pointer-coarse:static pointer-coarse:[--inset:--spacing(1.5)] pointer-coarse:mt-2 pointer-coarse:ml-auto pointer-coarse:w-fit"
++          ? "pointer-coarse:static pointer-coarse:mt-2 pointer-coarse:ml-auto pointer-coarse:w-fit"
+           : undefined
+       }
+     >

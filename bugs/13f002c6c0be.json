@@ -1,0 +1,13 @@
+{
+  "fix": "13f002c6c0bec8a3e8e6c243552f9488365f98e3",
+  "date": "2026-12-29",
+  "broke": "Hiding or showing a column of the Collection, Orders or Add table built every cell to its right again, which closed an open editor there and lost what was typed in it.",
+  "mistake": "A list key made from a row's or column's position changes when something before it goes away, so everything after it is built again.",
+  "area": "web",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/list-keys.test.ts"]
+  }
+}

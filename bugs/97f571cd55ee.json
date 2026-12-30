@@ -1,0 +1,13 @@
+{
+  "fix": "97f571cd55ee1b4b984de21f3d29b9850ffff842",
+  "date": "2026-12-29",
+  "broke": "On a phone or tablet the buttons on a List's folder kept the corner made for a mouse, so their curve ran apart from the folder's.",
+  "mistake": "A size that follows the pointer type is written down a second time as a fixed number.",
+  "area": "web",
+  "status": "replayable",
+  "visual": true,
+  "caughtBy": {
+    "check": "browser",
+    "files": ["apps/web/e2e/page-audit.e2e.test.ts"]
+  }
+}

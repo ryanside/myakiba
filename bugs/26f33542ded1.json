@@ -1,0 +1,13 @@
+{
+  "fix": "26f33542ded16009a1bb4bca16992d415cbcdb42",
+  "date": "2026-12-29",
+  "broke": "A second Ctrl-C while the image smoke cleaned up stopped the cleanup, so its containers, images, network and temporary folder stayed on the machine.",
+  "mistake": "A cleanup handler can itself be interrupted, because the signals that start it still end the script while it runs.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/docker-runs.test.ts"]
+  }
+}

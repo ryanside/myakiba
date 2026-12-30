@@ -1,0 +1,13 @@
+{
+  "fix": "adccc3067346bbb18029731232ed7f410931003f",
+  "date": "2026-12-29",
+  "broke": "Every checkout used the same container names for its load test, so starting one removed the containers another was still measuring.",
+  "mistake": "Runs that can happen at the same time share one fixed name for something outside their own folder.",
+  "area": "tooling",
+  "status": "replayable",
+  "visual": false,
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/docker-runs.test.ts"]
+  }
+}
