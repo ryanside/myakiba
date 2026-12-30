@@ -319,13 +319,7 @@ export function AppCommand(): React.JSX.Element {
 
   return (
     <>
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
-        className="size-7"
-        onClick={() => setOpen(true)}
-      >
+      <Button type="button" size="icon" variant="ghost" onClick={() => setOpen(true)}>
         <SearchIcon className="cn-rtl-flip" />
         <span className="sr-only">Search</span>
       </Button>
