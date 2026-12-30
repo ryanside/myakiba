@@ -161,7 +161,7 @@ export function createOrderItemSubColumns({
           </ItemTitleCell>
         );
       },
-      size: isArranged ? 316 : 300,
+      size: isArranged ? 324 : 300,
       meta: {
         headerTitle: "Item",
         skeleton: (

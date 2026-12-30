@@ -116,7 +116,7 @@ export function createOrdersColumns({
       id: "expand",
       header: () => null,
       cell: ({ row }) => <RowExpandButton row={row} />,
-      size: 32,
+      size: 40,
       enableSorting: false,
       enableHiding: false,
       enableResizing: false,
@@ -200,7 +200,7 @@ export function createOrdersColumns({
       accessorKey: "shop",
       header: ({ column }) => <DataGridColumnHeader visibility={true} column={column} />,
       cell: editOrder("shop", (order, edit) => <InlineShopCell value={order.shop} {...edit} />),
-      size: 140,
+      size: 120,
       meta: {
         headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,
