@@ -107,6 +107,17 @@ test("an image smoke fails and cleans up when its server dies or is late", async
   expectOthersUntouched();
 });
 
+test("a script that asks its server something new fails with where to teach the answer", async () => {
+  const asks = `docker run -d --name new-question -p 127.0.0.1::3000 ${CI_IMAGE} >/dev/null
+    code=$(curl -s -o /dev/null -w '%{http_code}' "http://$(docker port new-question 3000)/assets/new")
+    docker rm -fv new-question >/dev/null
+    [ "$code" = 200 ]`;
+  const { passed, output } = await docker.run("a new question", ["bash", "-c", asks]);
+  expect(passed).toBe(false);
+  expect(output).toContain("scripts/docker-stand-in.ts");
+  expectOthersUntouched();
+});
+
 test("an image smoke cleans up wherever a signal stops it, in its cleanup too", async () => {
   const { commands } = passing;
   const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;

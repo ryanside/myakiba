@@ -446,7 +446,12 @@ export async function dockerStandIn() {
     nextTurn();
     const files = [...new Bun.Glob("**").scanSync({ cwd: temporary, onlyFiles: false })];
     const { commands, answers } = counted;
-    return { passed: code === 0, output: `${stdout}${stderr}`, files, commands, answers };
+    const passed = code === 0;
+    // The script's own message blames the image, but here the image is this file.
+    const hint = passed
+      ? ""
+      : `\nIf the script now asks its server something new, teach \`answer\` in ${import.meta.path} to answer it.\n`;
+    return { passed, output: `${stdout}${stderr}${hint}`, files, commands, answers };
   }
 
   return {
