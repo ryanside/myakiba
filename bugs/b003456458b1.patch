@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/dashboard/order-kanban.tsx b/apps/web/src/components/dashboard/order-kanban.tsx
-index abb837e4cc0e25f2fc0ace2bdcafa37af26a200a..3e2ad23348ea6fdcb2b2290b5660e69b5abcd7ac 100644
+index 5c8b1bc8..4eb4474c 100644
 --- a/apps/web/src/components/dashboard/order-kanban.tsx
 +++ b/apps/web/src/components/dashboard/order-kanban.tsx
 @@ -410,7 +410,6 @@ export default function OrderKanban({
@@ -11,7 +11,7 @@ index abb837e4cc0e25f2fc0ace2bdcafa37af26a200a..3e2ad23348ea6fdcb2b2290b5660e69b
        className="-mx-4 flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 flex-col overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:snap-none sm:px-0"
      >
 diff --git a/apps/web/src/components/reui/kanban.tsx b/apps/web/src/components/reui/kanban.tsx
-index d9b60904d3ab3beef44b45cf73cace9495f5f169..5b99b2ecd7f9bcaadff082428990593820170fcb 100644
+index ba506e9d..0bcb1574 100644
 --- a/apps/web/src/components/reui/kanban.tsx
 +++ b/apps/web/src/components/reui/kanban.tsx
 @@ -189,11 +189,6 @@ export interface KanbanRootProps<T, TColumnId extends string = string> extends O
@@ -57,7 +57,7 @@ index d9b60904d3ab3beef44b45cf73cace9495f5f169..5b99b2ecd7f9bcaadff0824289905938
        >
          {useRender({
 diff --git a/apps/web/src/data/waiting-inputs.ts b/apps/web/src/data/waiting-inputs.ts
-index 6c2dda7a026d6cc01323f9b7543fe0b4349c5438..6b3ba16bc7ad7219acc73500a892bced0bfbd26f 100644
+index 7077debb..b2a03f64 100644
 --- a/apps/web/src/data/waiting-inputs.ts
 +++ b/apps/web/src/data/waiting-inputs.ts
 @@ -1,4 +1,4 @@
@@ -66,7 +66,7 @@ index 6c2dda7a026d6cc01323f9b7543fe0b4349c5438..6b3ba16bc7ad7219acc73500a892bced
  import type { Mutation, QueryClient } from "@tanstack/react-query";
  import type { Result } from "better-result";
  import { useCallback, useRef, useSyncExternalStore } from "react";
-@@ -41,35 +41,16 @@ export function savedInputs<Input>(
+@@ -41,14 +41,10 @@ export function savedInputs<Input>(
    );
  }
  
@@ -80,9 +80,12 @@ index 6c2dda7a026d6cc01323f9b7543fe0b4349c5438..6b3ba16bc7ad7219acc73500a892bced
    const waiting = useRef<readonly Input[]>([]);
 -  const justSaved = useRef(new Set<Mutation>());
    return useSyncExternalStore(
--    useCallback(
--      (changed) =>
--        queryClient.getMutationCache().subscribe((event) => {
+     useCallback(
+       (changed) =>
+@@ -56,23 +52,14 @@ export function useInputsSinceOldestWaiting<Input>(writes: string): readonly Inp
+           // A component that starts to use a mutation says so while it renders, when React allows no
+           // other component to update.
+           if (event.type.startsWith("observer")) return;
 -          if (event.type === "updated" && event.action.type === "success") {
 -            const { mutation } = event;
 -            justSaved.current.add(mutation);
@@ -91,11 +94,10 @@ index 6c2dda7a026d6cc01323f9b7543fe0b4349c5438..6b3ba16bc7ad7219acc73500a892bced
 -              changed();
 -            });
 -          }
--          changed();
--        }),
--      [queryClient],
--    ),
-+    useCallback((changed) => queryClient.getMutationCache().subscribe(changed), [queryClient]),
+           changed();
+         }),
+       [queryClient],
+     ),
      () => {
 -      const isShown = (write: Mutation) => isWaiting(write) || justSaved.current.has(write);
        waiting.current = replaceEqualDeep(

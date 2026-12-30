@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/auth/sign-in-form.tsx b/apps/web/src/components/auth/sign-in-form.tsx
-index fcacc9cf1cb82c7e21d12acf86e30a909b1f9ee0..ec0cb922ebf320bc87775a78462f06d68112952d 100644
+index 5a3735df..121bbdaf 100644
 --- a/apps/web/src/components/auth/sign-in-form.tsx
 +++ b/apps/web/src/components/auth/sign-in-form.tsx
 @@ -66,11 +66,7 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
@@ -16,7 +16,7 @@ index fcacc9cf1cb82c7e21d12acf86e30a909b1f9ee0..ec0cb922ebf320bc87775a78462f06d6
              </Link>
            </p>
 diff --git a/apps/web/src/components/auth/sign-up-form.tsx b/apps/web/src/components/auth/sign-up-form.tsx
-index b56a8e98a2e893202949a1f620eddff0fd80c546..362dce5ccbd6401163fd8f051072e132efb87f8d 100644
+index 02cfeb3e..9f3258a5 100644
 --- a/apps/web/src/components/auth/sign-up-form.tsx
 +++ b/apps/web/src/components/auth/sign-up-form.tsx
 @@ -26,7 +26,7 @@ const signUpRules = {
@@ -68,7 +68,7 @@ index b56a8e98a2e893202949a1f620eddff0fd80c546..362dce5ccbd6401163fd8f051072e132
        <form onSubmit={formSubmitHandler(form)} className="grid gap-4">
          <form.Field
 diff --git a/apps/web/src/components/auth/verify-email-view.tsx b/apps/web/src/components/auth/verify-email-view.tsx
-index 273d4aed08c636199131d85691e194fffbc706e2..ab30852a00972bdaee20bcf07bb5d1f78129f786 100644
+index 273d4aed..ab30852a 100644
 --- a/apps/web/src/components/auth/verify-email-view.tsx
 +++ b/apps/web/src/components/auth/verify-email-view.tsx
 @@ -4,10 +4,9 @@ import { AuthHeading } from "@/components/auth/auth-heading";
@@ -97,7 +97,7 @@ index 273d4aed08c636199131d85691e194fffbc706e2..ab30852a00972bdaee20bcf07bb5d1f7
      </div>
    );
 diff --git a/apps/web/src/routes/(app)/route.tsx b/apps/web/src/routes/(app)/route.tsx
-index 5136a81da1ecaff435fc3c93c480440465a1688e..0b100ff1b9f4a570cd691518e4911c12e90cb845 100644
+index 5136a81d..0b100ff1 100644
 --- a/apps/web/src/routes/(app)/route.tsx
 +++ b/apps/web/src/routes/(app)/route.tsx
 @@ -36,7 +36,7 @@ export const Route = createFileRoute("/(app)")({
@@ -110,10 +110,10 @@ index 5136a81da1ecaff435fc3c93c480440465a1688e..0b100ff1b9f4a570cd691518e4911c12
        });
      }
 diff --git a/apps/web/src/routes/(auth)/login.tsx b/apps/web/src/routes/(auth)/login.tsx
-index 5b29e4f723ce8e31328535006a5adb6e0439488d..d6b0d5cf11f2faa5c6dde2fd07251e1aa7d3eacd 100644
+index dad1df15..eb5c495f 100644
 --- a/apps/web/src/routes/(auth)/login.tsx
 +++ b/apps/web/src/routes/(auth)/login.tsx
-@@ -50,7 +50,7 @@ function RouteComponent() {
+@@ -53,7 +53,7 @@ function RouteComponent() {
    if (view === "verify-email") {
      return (
        <AuthLayout>
@@ -123,24 +123,23 @@ index 5b29e4f723ce8e31328535006a5adb6e0439488d..d6b0d5cf11f2faa5c6dde2fd07251e1a
      );
    }
 diff --git a/apps/web/src/routes/(auth)/signup.tsx b/apps/web/src/routes/(auth)/signup.tsx
-index fd5077be1451719fb8e0ab5a9be12f8a2ad10287..ccfb2d7288c623ea3e8f07b65f0b5c2753f52c94 100644
+index 6947425e..bcedb75d 100644
 --- a/apps/web/src/routes/(auth)/signup.tsx
 +++ b/apps/web/src/routes/(auth)/signup.tsx
-@@ -3,12 +3,11 @@ import { AuthLayout } from "@/components/auth/auth-layout";
- import { createFileRoute, redirect } from "@tanstack/react-router";
+@@ -4,11 +4,10 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
+ import type { SearchSchemaInput } from "@tanstack/react-router";
  import * as z from "zod";
  import { useGoogleSignInError } from "@/hooks/use-google-error";
 -import { resolvePostAuthRedirect } from "@/lib/auth-redirect-url";
  import { googleErrorSearch } from "@/lib/google-error-search";
+ import { readSearch } from "@/lib/read-search";
+ 
+-const signupSearchSchema = z.object({ redirect: z.string().optional(), ...googleErrorSearch });
++const signupSearchSchema = z.object(googleErrorSearch);
  
  export const Route = createFileRoute("/(auth)/signup")({
    component: RouteComponent,
--  validateSearch: z.object({ redirect: z.string().optional(), ...googleErrorSearch }),
-+  validateSearch: z.object(googleErrorSearch),
-   head: () => ({
-     meta: [
-       {
-@@ -20,22 +19,22 @@ export const Route = createFileRoute("/(auth)/signup")({
+@@ -25,22 +24,22 @@ export const Route = createFileRoute("/(auth)/signup")({
        },
      ],
    }),

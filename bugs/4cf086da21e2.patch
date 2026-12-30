@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/data/client.ts b/apps/web/src/data/client.ts
-index b3589e5da8ddd4134ce21a09e39a68e9d735c095..0823c9b3b17f0076f4eea3d0b6faaf3e479d999d 100644
+index 066b765c..51a881e0 100644
 --- a/apps/web/src/data/client.ts
 +++ b/apps/web/src/data/client.ts
 @@ -9,7 +9,11 @@ import {
@@ -15,15 +15,19 @@ index b3589e5da8ddd4134ce21a09e39a68e9d735c095..0823c9b3b17f0076f4eea3d0b6faaf3e
  import { Panic, Result } from "better-result";
  import { useRef } from "react";
  import { toast } from "@/components/ui/toast";
-@@ -75,6 +79,7 @@ export function offsetAfterLoaded(lastPage: OffsetPage, allPages: readonly Offse
+@@ -75,7 +79,10 @@ export function offsetAfterLoaded(lastPage: OffsetPage, allPages: readonly Offse
  }
  
- type ReadCache = {
+ /** A read that asks again on a timer is there to be new, so it may not also count as fresh for a while. */
+-type ReadCache = { readonly gcTime?: number } & (
++type ReadCache = {
++  readonly gcTime?: number;
 +  readonly placeholderData?: typeof keepPreviousData;
-   readonly staleTime?: number;
-   readonly gcTime?: number;
-   readonly refetchInterval?: number;
-@@ -92,19 +97,17 @@ type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
++} & (
+   | { readonly staleTime?: number; readonly refetchInterval?: never }
+   | { readonly refetchInterval: number; readonly staleTime?: never }
+ );
+@@ -92,19 +99,17 @@ type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
  
  export function rootedRead<F extends Family, Input, Data, Failure>(
    family: F,
@@ -51,7 +55,7 @@ index b3589e5da8ddd4134ce21a09e39a68e9d735c095..0823c9b3b17f0076f4eea3d0b6faaf3e
        queryFn: (context) => settle(() => load(input, context)),
      });
 diff --git a/apps/web/src/data/resources/add.ts b/apps/web/src/data/resources/add.ts
-index 69dbebde544089d10e935495199539f7b35abfc5..687baed724e416a4734a45a7889252c4ccf1bcc9 100644
+index 69dbebde..687baed7 100644
 --- a/apps/web/src/data/resources/add.ts
 +++ b/apps/web/src/data/resources/add.ts
 @@ -1,5 +1,5 @@
@@ -71,7 +75,7 @@ index 69dbebde544089d10e935495199539f7b35abfc5..687baed724e416a4734a45a7889252c4
    search: searches.itemDatabase,
  };
 diff --git a/apps/web/src/data/resources/analytics.ts b/apps/web/src/data/resources/analytics.ts
-index 22d69cac7edd86f5dde35a92bc93b12f44f2481e..0aefd5af463eec1d6e7b5184ead54a74588b3548 100644
+index 22d69cac..0aefd5af 100644
 --- a/apps/web/src/data/resources/analytics.ts
 +++ b/apps/web/src/data/resources/analytics.ts
 @@ -1,3 +1,4 @@
@@ -98,7 +102,7 @@ index 22d69cac7edd86f5dde35a92bc93b12f44f2481e..0aefd5af463eec1d6e7b5184ead54a74
    }),
    sectionRelationships: rootedRead("analytics", {
 diff --git a/apps/web/src/data/resources/collection.ts b/apps/web/src/data/resources/collection.ts
-index 97ecf8a9e63f134b91933ed965f9bff773d52937..1b7a02c6548a274d7999a32cb3bbc09fd25cca28 100644
+index 97ecf8a9..1b7a02c6 100644
 --- a/apps/web/src/data/resources/collection.ts
 +++ b/apps/web/src/data/resources/collection.ts
 @@ -1,3 +1,4 @@
@@ -116,7 +120,7 @@ index 97ecf8a9e63f134b91933ed965f9bff773d52937..1b7a02c6548a274d7999a32cb3bbc09f
      gcTime: KEPT_FOR_BACK_MS,
    }),
 diff --git a/apps/web/src/data/resources/orders.ts b/apps/web/src/data/resources/orders.ts
-index affe1fa724f9c673e7eb885a9737e99025b02054..00e0d2f53744bb2e44017fb6951d3d9224a11904 100644
+index affe1fa7..00e0d2f5 100644
 --- a/apps/web/src/data/resources/orders.ts
 +++ b/apps/web/src/data/resources/orders.ts
 @@ -1,4 +1,4 @@
@@ -153,7 +157,7 @@ index affe1fa724f9c673e7eb885a9737e99025b02054..00e0d2f53744bb2e44017fb6951d3d92
      gcTime: KEPT_FOR_BACK_MS,
    }),
 diff --git a/apps/web/src/data/resources/search.ts b/apps/web/src/data/resources/search.ts
-index 01638e38ea50000ff44f87f7c82bb41c6e22e075..cf80f1083b6a6c980843de515de07dcfc2a642dd 100644
+index 01638e38..cf80f108 100644
 --- a/apps/web/src/data/resources/search.ts
 +++ b/apps/web/src/data/resources/search.ts
 @@ -1,3 +1,4 @@

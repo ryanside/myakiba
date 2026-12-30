@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/data-table/data-table-pagination.tsx b/apps/web/src/components/data-table/data-table-pagination.tsx
-index c2893975c6a84b2b536c31d602a2b503a91d7e0b..55a704507d019a983cf0f539db1daea1b631d4b6 100644
+index f34c66cc..ca097589 100644
 --- a/apps/web/src/components/data-table/data-table-pagination.tsx
 +++ b/apps/web/src/components/data-table/data-table-pagination.tsx
 @@ -73,8 +73,7 @@ export function DataTablePagination({
@@ -10,7 +10,7 @@ index c2893975c6a84b2b536c31d602a2b503a91d7e0b..55a704507d019a983cf0f539db1daea1
 -  const previousPage = isPastEnd ? lastPage : Math.max(currentPage - 1, 1);
 +  const isPastEnd = currentPage > lastPage;
  
-   if (totalPages <= 1 && !isPastEnd) {
+   if (totalPages <= 1 && offset === 0) {
      return null;
 @@ -100,8 +99,8 @@ export function DataTablePagination({
              size="icon-sm"

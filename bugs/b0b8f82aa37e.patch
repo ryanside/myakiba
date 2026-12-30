@@ -1,5 +1,5 @@
 diff --git a/apps/extension/lib/fetcher.ts b/apps/extension/lib/fetcher.ts
-index 20d80347b2c7e32ff3b5152c6e2fe6316cab792f..c8217260865047a4c1f4710b5ea54960a8e172e5 100644
+index bf5ee94a..cace6582 100644
 --- a/apps/extension/lib/fetcher.ts
 +++ b/apps/extension/lib/fetcher.ts
 @@ -447,20 +447,16 @@ export function createFetcher(deps: FetcherDeps) {
@@ -38,5 +38,5 @@ index 20d80347b2c7e32ff3b5152c6e2fe6316cab792f..c8217260865047a4c1f4710b5ea54960
 +      if (booked.isErr()) return Result.err(booked.error);
 +      dispatch({ type: "answered", job, outcome: booked.value });
      }
-     return Result.gen(async function* () {
-       yield* Result.await(mfcTabs.release());
+     const released = [await mfcTabs.release(), await pictureTab.release()];
+     return Result.all(released).andThen(() => Result.ok());
