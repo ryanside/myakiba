@@ -12,8 +12,8 @@ export function useUsernameCheck() {
       setNotice(username);
       return checked.value.available === false ? "Username is already taken" : undefined;
     }
-    if (checked.error.status === 422) return checked.error.message;
-    setNotice(username, checked.error.message || "Couldn't check that username");
+    if (checked.error.status === 422 && checked.error.shown) return checked.error.shown;
+    setNotice(username, checked.error.shown || "Couldn't check that username");
     return undefined;
   };
 
