@@ -375,7 +375,11 @@ export const splitOrdersCommand = defineCommand({
   successTitle: ({ collectionIds }) =>
     `Successfully moved ${collectionIds.size} items to a new order!`,
   failureToast: (_input, failure) => ({
-    title: shownMessageOf(failure, "Failed to move items to a new order. Please try again."),
+    title: shownMessageOf(
+      failure,
+      "Failed to move items to a new order. Please try again.",
+      "You've made a lot of new Orders this hour. Try again later.",
+    ),
   }),
 });
 
