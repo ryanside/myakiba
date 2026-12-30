@@ -31,7 +31,7 @@ Enforced by: `apps/server/src/domain/kernel.type-test.ts`, `apps/server/src/doma
 - Claim the commit id before any other lock. A repeat then waits there and holds nothing.
 - Name the operation, so an id used for one create cannot answer another. An id reused with other choices answers 409.
 - A request without a `commitId` writes each time, because tabs opened before a deploy send none.
-- The web app sends the create through `createOnce` in `apps/web/src/data/create-once.ts`, which keeps one id for the same body until it is saved. The Add page keeps its own in `sessionStorage`, so a reload keeps it too.
+- The web app sends the create through `createOnce` in `apps/web/src/data/create-once.ts`, which keeps one id for the same body until it is saved, or until a delete, move or merge takes away what it may have made. The Add page keeps its own in `sessionStorage`, so a reload keeps it too.
 
 Enforced by: `apps/server/src/boundary/twice-api.test.ts`, which sends every write route of the API twice at once and fails when a new one is missing, `apps/server/src/lib/commit-record.test.ts` and `apps/web/src/data/create-once.test.ts`.
 

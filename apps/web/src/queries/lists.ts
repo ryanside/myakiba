@@ -21,9 +21,11 @@ export function updateList(listId: string, input: ListInput) {
 }
 
 export function deleteLists(listIds: readonly string[]) {
-  return call(app.api.lists.delete({ listIds: [...listIds] }), {
-    fallback: "Failed to delete lists",
-  });
+  return createList.forgetAfter(
+    call(app.api.lists.delete({ listIds: [...listIds] }), {
+      fallback: "Failed to delete lists",
+    }),
+  );
 }
 
 export function getList(listId: string) {
