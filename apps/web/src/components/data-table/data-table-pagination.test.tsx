@@ -84,3 +84,28 @@ describe("DataTablePagination at an offset that is not a page start", () => {
     );
   });
 });
+
+function offsetsOffered(props: { totalCount: number; limit: number; offset: number }): number[] {
+  const offered: number[] = [];
+  const { container, unmount } = render(
+    <DataTablePagination {...props} onOffsetChange={(offset) => offered.push(offset)} />,
+  );
+  for (const button of container.querySelectorAll("button")) fireEvent.click(button);
+  unmount();
+  return offered;
+}
+
+test.each([0, 1, 4, 5, 12])("of %d rows, each can be reached from any offset", (totalCount) => {
+  const unreachable: string[] = [];
+  for (const limit of [1, 3, 5]) {
+    for (let start = 0; start <= totalCount + limit; start++) {
+      const reached = new Set([start]);
+      for (const offset of reached)
+        for (const next of offsetsOffered({ totalCount, limit, offset })) reached.add(next);
+      for (let row = 0; row < totalCount; row++)
+        if (![...reached].some((offset) => row >= offset && row < offset + limit))
+          unreachable.push(`row ${row + 1} from offset ${start}, ${limit} a page`);
+    }
+  }
+  expect(unreachable).toEqual([]);
+});
