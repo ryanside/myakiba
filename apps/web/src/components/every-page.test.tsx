@@ -55,7 +55,6 @@ const item = collectionItem({ orderId: "od-1", status: "Ordered" });
 const owned = { ...order, orderId: "od-2", status: "Owned" as const, itemImages: [] };
 const answers = new Map([
   ...ANSWERS,
-  // A column with more Orders than it shows links to the rest of them.
   [
     "/api/dashboard",
     {
@@ -110,7 +109,6 @@ beforeAll(() => {
   Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() } });
   kaomoji = spyOn(Math, "random").mockReturnValue(0);
 });
-/** What the page on screen asked the server for. */
 const asked = new Set<string>();
 const queryClients = new Set<QueryClient>();
 function leavePage() {
@@ -128,7 +126,6 @@ afterAll(() => {
   else process.env.TZ = realTimeZone;
 });
 
-/** Turns an answer into what the server would send if nothing had been added yet. */
 const emptied = (key: string, value: JsonValue): JsonValue => {
   if (Array.isArray(value)) return [];
   return /count$|^total/iu.test(key) ? 0 : value;
@@ -158,7 +155,6 @@ async function look<Seen>(
   const queryClient = createQueryClient();
   queryClients.add(queryClient);
   await renderAppRoute(url, [{ path: pathOf(file), component, validateSearch }], queryClient);
-  // A read can start another, such as a list's ids and then its rows.
   for (let quiet = 0; quiet < 2; quiet++) {
     await act(() => Bun.sleep(10));
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
@@ -169,7 +165,6 @@ async function look<Seen>(
   return seen;
 }
 
-/** Every text and link on the page, in order. */
 function textAndLinks(): string[] {
   return [...document.body.querySelectorAll("*")].flatMap((element) => {
     if (element.matches("style, script")) return [];
@@ -181,13 +176,9 @@ function textAndLinks(): string[] {
 }
 
 describe("the same answers read the same, whatever month it is where the browser is", () => {
-  /** A text that names a day, a month or a year. */
   const PERIOD = /\b(?:Dec(?:ember)?|Jan(?:uary)?|202[67])\b|^\d+$/u;
-  // What follows the collector's own calendar without asking the server for that period.
   const OWN_CLOCK = new Map([
-    // Example dates in the chosen format.
     ["/settings", /^\d\d\/\d\d\/202[67]$/u],
-    // Counted down from the time it was deleted.
     ["/trash", /\d+ days left$/u],
   ]);
 
@@ -195,7 +186,6 @@ describe("the same answers read the same, whatever month it is where the browser
     const see = () => ({ said: textAndLinks(), asked: [...asked].toSorted() });
     const here = await look(page, { now: NEW_YEAR }, see);
     const yearBefore = await look(page, { now: "2026-12-31T20:00:00Z" }, see);
-    // A page that asks for its own month or dates gets that period's data, so it may name the period.
     const choosesPeriod = !Bun.deepEquals(here.asked, yearBefore.asked);
     const isServers = (said: string) =>
       !(choosesPeriod && PERIOD.test(said)) && !OWN_CLOCK.get(page.url)?.test(said);

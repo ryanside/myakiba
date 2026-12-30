@@ -5,7 +5,6 @@ import { parseSync, Visitor } from "oxc-parser";
 import type { CallExpression, JSXElement, JSXOpeningElement, Node } from "oxc-parser";
 import { CODE_FILE, TEST_FILE } from "./code-files";
 
-// Pictures of the app and of a chart, which hold nothing a person can type in or open.
 const PICTURES = /^apps\/web\/src\/components\/(?:demos|evilcharts|homepage|showcase|stageshow)\//u;
 
 type Callback = Extract<Node, { type: "ArrowFunctionExpression" | "FunctionExpression" }>;
@@ -19,7 +18,6 @@ const nameOf = (node: Node | undefined): string | undefined =>
 const callbackOf = ({ arguments: given }: CallExpression) =>
   given.find((argument) => isCallback(argument));
 
-/** A list's name for each row's position, unless it has no rows to tell apart or they never move. */
 function positionIn({ callee }: CallExpression, { params }: Callback): string | undefined {
   const [item, position] = params;
   const readsItem = item !== undefined && !nameOf(item)?.startsWith("_");
@@ -35,10 +33,8 @@ function keyOf({ attributes }: JSXOpeningElement) {
   return key?.type === "JSXExpressionContainer" ? key.expression : undefined;
 }
 
-/** What `row.index` is read as. */
 const OWN_POSITION = "ownPosition";
 
-/** Every name some code reads: `row`, `id` and `i` in `${row.id}-${i}`. */
 function readsOf(text: string): readonly string[] {
   const reads: string[] = [];
   new Visitor({
@@ -49,20 +45,17 @@ function readsOf(text: string): readonly string[] {
   return reads;
 }
 
-/** A component may hold anything. Of the elements, these keep what a person typed, chose or opened. */
 const keepsState = (text: string) =>
   /<(?:[A-Z]|(?:input|textarea|select|details|dialog)\b)/u.test(
     text.replace(/^<(?:React\.)?Fragment\b/u, ""),
   );
 
-/** A list's callback: what it calls the row and its position, and the constants it makes of them. */
 type Row = {
   readonly position: string | undefined;
   readonly names: ReadonlySet<string>;
   readonly made: Map<string, string>;
 };
 
-/** What a key comes from, once each constant is read as what it was made of. */
 function sourcesOf(source: string, made: ReadonlyMap<string, string>): readonly string[] {
   return readsOf(source.replaceAll(/\b\w+\.index\b/gu, OWN_POSITION)).flatMap((name) => {
     const from = made.get(name);

@@ -82,7 +82,6 @@ test.each([1440, 1280, 1024, 768, 390, 360, 320])(
       expect(await page.evaluate(() => window.scrollY)).toBe(SCROLLED);
     }
 
-    // The page keeps room for its scrollbar, so it is narrower than the window.
     expect(
       await page.evaluate(() => {
         const root = document.documentElement;

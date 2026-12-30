@@ -5,7 +5,6 @@ import type { Node } from "oxc-parser";
 import { IS_CODE, IS_DECLARATION, TEST_FILE } from "./code-files";
 
 const root = path.resolve(import.meta.dir, "..");
-/** packages/env stops the server when a setting does not parse, which is what it is for. */
 const PRODUCTION =
   /^(?:apps\/(?:web|server)\/src|apps\/extension\/(?:lib|entrypoints)|packages\/(?!env\/)[^/]+\/src)\//u;
 const isProduction = (file: string) =>
@@ -14,28 +13,18 @@ const isProduction = (file: string) =>
   !TEST_FILE.test(file) &&
   !IS_DECLARATION.test(file);
 
-/** Parsers that answer null or NaN for text they cannot read. JSON.parse throws, and the lint refuses it. */
 const NEVER_THROW = new Set(["Date", "URL", "path", "JSON"]);
 const THROWING_METHODS = new Set(["parse", "parseAsync"]);
 const THROWING_FUNCTIONS = new Set(["decodeURIComponent", "decodeURI", "atob", "BigInt"]);
 
-/** The parses of a value the code itself made or has checked, and how many each file has. */
 const TRUSTED = new Map([
-  // The extension's own request, set just before it injects the script that reads it.
   ["apps/extension/lib/collect.ts", 1],
-  // A build step reads the manifest that the same build wrote.
   ["apps/extension/lib/manifest-policy.ts", 1],
-  // The path and query of an address already read, on an origin from the settings.
   ["apps/extension/lib/origins.ts", 1],
-  // The address of the request the server is answering.
   ["apps/server/src/boundary/private-api.ts", 1],
-  // The digits of a number.
   ["apps/server/src/lib/item-details.ts", 1],
-  // Callers pass a path that isInternalPath let through, on the page's own origin.
   ["apps/web/src/lib/auth-redirect-url.ts", 2],
-  // Every value left has already parsed on its own.
   ["apps/web/src/lib/read-search.ts", 1],
-  // The route has answered not found for every other name before anything loads or shows.
   ["apps/web/src/routes/(app)/analytics_.$sectionName.tsx", 1],
 ]);
 
@@ -45,7 +34,6 @@ const nameOf = (node: Node): string | undefined => {
   return node.type === "Literal" ? String(node.value) : undefined;
 };
 
-/** A literal address, a setting packages/env has checked, or the request's own address. */
 function isKnownAddress(node: Node | undefined): boolean {
   if (node?.type === "Literal") return true;
   if (node?.type !== "MemberExpression" || node.object.type !== "Identifier") return false;
@@ -53,7 +41,6 @@ function isKnownAddress(node: Node | undefined): boolean {
   return name === "env" || (name === "request" && nameOf(node.property) === "url");
 }
 
-/** Lines that parse with something that throws, where no `try` turns the throw into an answer. */
 function unhandledParses(file: string, source: string): string[] {
   const parses: Node[] = [];
   const handled: { readonly start: number; readonly end: number }[] = [];
@@ -84,13 +71,10 @@ function unhandledParses(file: string, source: string): string[] {
       )
         parses.push(node);
     },
-    // `validateSearch: schema` throws just as `schema.parse` does, and any-address.test.tsx opens
-    // every page with garbage in each search name, so that test judges both spellings.
     Property({ key, value }) {
       if (nameOf(key) === "validateSearch" && value.type === "MemberExpression")
         handled.push(value);
     },
-    // Found without its call too: `stored.map(schema.parse)` throws as well.
     MemberExpression(node) {
       if (!THROWING_METHODS.has(nameOf(node) ?? "")) return;
       if (!NEVER_THROW.has(nameOf(node.object) ?? "")) parses.push(node);

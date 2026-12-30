@@ -10,7 +10,6 @@ const paths = (routes: readonly { readonly method: string; readonly path: string
     .filter((path) => path.startsWith("/api") || path === "/health")
     .map((path) => path.replaceAll(/:[^/]+/gu, "x"));
 
-/** The server's own answers that anybody may ask for, so a proxy may give one person's to the next. */
 const PUBLIC = paths(publicRoutes.routes).filter((path) => !path.endsWith("*"));
 const PRIVATE = [
   ...paths(app.routes).filter((path) => !path.endsWith("*") && !PUBLIC.includes(path)),

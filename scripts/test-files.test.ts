@@ -16,7 +16,6 @@ const RECORDS_ITSELF =
 
 setDefaultTimeout(30_000);
 
-/** This repo with each test file emptied, and beside one test of each folder a file of every kind Bun might run. */
 let copy: string;
 let packages: readonly string[];
 
@@ -65,7 +64,6 @@ beforeAll(async () => {
 
 afterAll(() => rm(copy, { recursive: true, force: true }));
 
-/** The test files a command runs, asked of Bun itself. */
 async function ranBy(command: string, directory = "."): Promise<string[]> {
   const ran = path.join(copy, `${crypto.randomUUID()}.log`);
   await Bun.write(ran, "");
@@ -106,7 +104,6 @@ test("the suites CI runs run every test file Bun finds, and the web shards every
     run.push(...files);
     if (directory === "apps/web") web = files;
   }
-  // CI runs no browser check.
   const wanted = found.filter((file) => !BROWSER_CHECKS.test(file));
   expect(wanted.filter((file) => !run.includes(file))).toEqual([]);
 
@@ -118,7 +115,6 @@ test("the suites CI runs run every test file Bun finds, and the web shards every
   expect([...new Set(extensions)].toSorted()).toEqual([...CODE_EXTENSIONS].toSorted());
 });
 
-/** The globs and patterns a file names that read some kinds of code file and miss others. */
 function partialGlobs(file: string, text: string): string[] {
   const hits: string[] = [];
   const report = (start: number, reads: (kind: string) => boolean) => {
@@ -148,8 +144,6 @@ function partialGlobs(file: string, text: string): string[] {
         [`x.${extension}`, `x.test.${extension}`].some((kind) => last.match(kind)),
       );
     },
-    // `/\.tsx?$/` picks files as a glob does. Only its end is read, since a folder
-    // may come first, and not `/schema\.ts$/`, which names one file.
     Literal(node) {
       if (!("regex" in node)) return;
       const [, ending] =

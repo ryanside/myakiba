@@ -9,13 +9,10 @@ const NOT_OURS = /\/(?:test|e2e)\//u;
 const isProduction = (file: string) =>
   IS_CODE.test(file) && !TEST_FILE.test(file) && !IS_DECLARATION.test(file) && !NOT_OURS.test(file);
 
-/** Fields that hold what a person or a log reads, whatever the object around them is for. */
 const MESSAGE_FIELDS = new Set(["message", "msg", "fallback", "empty", "successTitle"]);
-/** Fields that do so only in a toast. A form's title starts empty. */
 const TOAST_FIELDS = new Set(["title", "description"]);
 const TOAST = /[tT]oast$/u;
 const ERROR_CLASS = /(?:Error|Exception)$/u;
-/** Functions that take the message by its place, and that place. */
 const MESSAGE_ARGUMENT = new Map([
   ["panic", 0],
   ["dataOf", 1],
@@ -31,11 +28,9 @@ const nameOf = (node: Node): string | undefined => {
   return node.type === "MemberExpression" && !node.computed ? nameOf(node.property) : undefined;
 };
 
-/** The value behind each name that is read, where that name is a constant. */
 type Values = ReadonlyMap<Node, Node>;
 const NONE_KNOWN: Values = new Map();
 
-/** What an expression can come to, as far as the file and the constants of others show. */
 function outcomes(node: Node, constants: Values): Node[] {
   const all = (...nodes: (Node | null | undefined)[]) =>
     nodes.flatMap((each) => (each ? outcomes(each, constants) : []));
@@ -89,7 +84,6 @@ const isEmptyText = (node: Node) =>
     node.expressions.length === 0 &&
     node.quasis.every((part) => part.value.raw.trim() === ""));
 
-/** The constants a file has outside every function, which others can import. */
 const exportsOf = (file: string, source: string) => {
   const found = new Map<string, Node>();
   for (const statement of parseSync(file, source).program.body) {
@@ -104,7 +98,6 @@ const exportsOf = (file: string, source: string) => {
 type Program = ReturnType<typeof parseSync>["program"];
 type Declared = { readonly scope: Node; readonly value: Node | undefined };
 
-/** Reads each name as the declaration nearest around it, so one function's `text` is not another's. */
 function valuesOf(program: Program, elsewhere: ReadonlyMap<string, Node>): Values {
   const declared = new Map<string, Declared[]>();
   const names: Extract<Node, { type: "Identifier" }>[] = [];
@@ -133,7 +126,6 @@ function valuesOf(program: Program, elsewhere: ReadonlyMap<string, Node>): Value
     "FunctionExpression:exit": leave,
     FunctionDeclaration: enterFunction,
     "FunctionDeclaration:exit": leave,
-    // A name taken out of an object, such as `({ text }) =>`, is no constant.
     ObjectPattern({ properties }) {
       for (const property of properties)
         if (property.type === "Property" && property.value.type === "Identifier")
@@ -169,7 +161,6 @@ function emptyMessages(
 ): string[] {
   const found = new Set<string>();
   const { program } = parseSync(file, source);
-  /** What a form starts with. Its message is what a person has yet to write. */
   const forms: Node[] = [];
   new Visitor({
     Property({ key, value }) {

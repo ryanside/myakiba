@@ -12,7 +12,6 @@ afterEach(() => {
   Reflect.deleteProperty(page, "scrollHeight");
 });
 
-/** The same numbers on each run, so a failure comes back. */
 function numbersFrom(seed: number) {
   let state = seed;
   return (below: number) => {
@@ -65,7 +64,6 @@ async function scrollThrough(random: (below: number) => number): Promise<readonl
   const heights = Array.from({ length: 1 + Math.floor(random(120)) }, heightAtRandom);
   const keys = heights.map((_, index) => `row ${index}`);
   const length = heights.reduce((sum, height) => sum + height, LIST_TOP);
-  // Without a height the list takes every scroll for one past the end of the page.
   Object.defineProperty(page, "scrollHeight", { configurable: true, value: length });
 
   const renders: Rows[] = [];
@@ -77,7 +75,6 @@ async function scrollThrough(random: (below: number) => number): Promise<readonl
   const end = Math.max(0, length - window.innerHeight);
   for (const y of [0, random(end), end, random(end), random(end), 0]) {
     const { rows = [], hold } = renders.at(-1) ?? {};
-    // A picture that loads or an edit changes a row's height after the list has placed it.
     for (const { index } of rows) if (random(3) < 1) heights[index] = heightAtRandom();
     hold?.(rows[Math.floor(random(rows.length))]?.key ?? "");
     act(() => {

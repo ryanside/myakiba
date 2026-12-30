@@ -13,7 +13,6 @@ function violations(file: string, source: string, hasRoutes = false) {
   const names = new Set<string>();
   const namespaces = new Set<string>();
   const calls: CallExpression[] = [];
-  /** Each expression a function can return, with that function. */
   const returned = new Map<Expression, Node | undefined>();
   const functions: Node[] = [];
   const markReturned = (expression: Expression): void => {

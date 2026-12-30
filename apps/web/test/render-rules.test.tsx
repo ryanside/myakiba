@@ -19,8 +19,6 @@ const noteCell = () =>
     return <input aria-label="Note" />;
   };
 
-// The lint refuses some of this markup where it is written in one place. The rules see it wherever
-// it comes together, so these build it from parts.
 const icon = h("svg");
 const link = h("a", { href: "/" }, "Home");
 const button = h("button", { type: "button" }, "Save");

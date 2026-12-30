@@ -1,6 +1,5 @@
 name: Bug replay
 
-# Puts each bug in `bugs/` back into today's code and fails when the check that caught it does not.
 on:
   schedule:
     - cron: "17 7 * * *"

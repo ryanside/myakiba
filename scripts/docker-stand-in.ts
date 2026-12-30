@@ -2,7 +2,6 @@ import { chmod, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-/** Who made a thing. The operator made what was there before any run. */
 const OPERATOR = "the operator";
 
 type Kind = "container" | "image" | "network" | "volume";
@@ -26,16 +25,11 @@ type Container = Thing & {
   server?: Bun.Server<undefined>;
 };
 
-/** What goes wrong in a run. */
 export type Trouble = {
-  /** The server container dies once it has given this many answers. */
   readonly serverDiesAfter?: number;
-  /** The server answers this path only this long after it is first asked, however late that is. */
   readonly late?: { readonly path: string; readonly ms: number };
   readonly dbPushFails?: true;
-  /** The run gets this signal while Docker carries out its command of this number. */
   readonly interrupted?: { readonly at: number; readonly by: NodeJS.Signals };
-  /** Such runs take turns, one command each, so what one of them finds free the next one finds free too. */
   readonly takesTurns?: true;
 };
 
@@ -118,7 +112,6 @@ function answer(pathname: string, healthy: string): Response {
   return new Response('<div id="app"></div>', { headers: HTML });
 }
 
-/** The Docker commands our scripts use, with every container, image, network and volume in memory. */
 export async function dockerStandIn() {
   const folder = await mkdtemp(path.join(tmpdir(), "docker-stand-in-"));
   await mkdir(path.join(folder, "bin"));
@@ -132,7 +125,6 @@ export async function dockerStandIn() {
 
   const things = new Map<string, Thing | Container>();
   const runs = new Map<string, Run>();
-  /** Each time a run changed or used what another one made. */
   const trespasses: string[] = [];
   const waiting = new Map<string, () => void>();
   const takingTurns = new Set<string>();
@@ -447,7 +439,6 @@ export async function dockerStandIn() {
     const files = [...new Bun.Glob("**").scanSync({ cwd: temporary, onlyFiles: false })];
     const { commands, answers } = counted;
     const passed = code === 0;
-    // The script's own message blames the image, but here the image is this file.
     const hint = passed
       ? ""
       : `\nIf the script now asks its server something new, teach \`answer\` in ${import.meta.path} to answer it.\n`;
@@ -458,7 +449,6 @@ export async function dockerStandIn() {
     folder,
     trespasses,
     run,
-    /** Something that was there before any run. */
     put(kind: Kind, name: string, labels: readonly string[] = []): void {
       const thing = { name, by: OPERATOR, labels };
       if (kind === "container") {
@@ -474,7 +464,6 @@ export async function dockerStandIn() {
         });
       } else add({ ...thing, kind });
     },
-    /** What a run left behind, or with no name what the operator still has. */
     madeBy: (by = OPERATOR) =>
       [...things.values()]
         .filter((thing) => thing.by === by)

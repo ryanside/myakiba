@@ -36,7 +36,6 @@ const FORMAT = ["bunx", "oxfmt", "--check", "."];
 
 type StaticCheck = keyof typeof STATIC;
 type Suite = (typeof SUITES)[number];
-/** They share the machine with nothing else: a page waits for a frame, and the web suite is slow. */
 const RUN_ALONE = new Set<Suite>(["browser", "web"]);
 type CaughtBy = { check: StaticCheck } | { check: Suite; files: string[] };
 type Bug = {
@@ -77,7 +76,6 @@ const env = {
   TEST_WORKERS: "3",
 };
 
-// Five times what the slowest suite takes, so only a bug that hangs a test gets this far.
 const HANGS_AFTER_MS = 240_000;
 
 const running = new Set<number>();
@@ -152,7 +150,6 @@ async function runTests(checkout: string, dir: string, args: readonly string[]) 
   const { scripts }: { scripts: { test?: string } } = await Bun.file(
     path.join(checkout, dir, "package.json"),
   ).json();
-  // apps/extension names its folder in the command, so its own path has to come instead.
   const command = dir === "." ? "bun test" : (scripts.test ?? "bun test").replace(/ lib\/$/, "");
   return run(["sh", "-c", `${command} "$@"`, "sh", ...args], path.join(checkout, dir));
 }
@@ -187,7 +184,6 @@ async function confirm(checkout: string, suite: Suite, failed: readonly Failed[]
   } satisfies Verdict;
 }
 
-/** Runs tests, and runs what is red again on its own. `dir` is the package the tests are in. */
 async function redTests(
   checkout: string,
   suite: Suite,
@@ -208,7 +204,6 @@ async function redTests(
     });
   const failed = located(first.output);
   if (failed.length > 0) return { verdict: await confirm(checkout, suite, failed), green: [] };
-  // Tests can also go red with none failed: a hang, or an error outside the tests.
   const again = await runThem();
   if (again.green || failures(again.output).size > 0) return { green: [] };
   const output = lastLines(again.output);
@@ -232,10 +227,8 @@ const SUITE_OF_DIR = new Map<string, Suite>([
   ["packages/db", "db"],
 ]);
 
-/** A patch can trip these by how it is written, whatever the bug does. */
 const LEFTOVERS = ["lint", "knip", "rules"] as const;
 
-/** The tests likeliest to go red first: those that name a changed file, then all it can reach. */
 async function redNearby(checkout: string): Promise<{ verdict?: Verdict; green: string[] }> {
   const green: string[] = [];
   const diff = await $`git diff --name-only HEAD`.cwd(checkout).text();
@@ -267,7 +260,6 @@ async function redNearby(checkout: string): Promise<{ verdict?: Verdict; green: 
   return { green };
 }
 
-/** The web suite without the files that have already passed on this bug, since it is the slowest. */
 async function redInRestOfWeb(checkout: string, passed: readonly string[]) {
   const { files } = await webShard(checkout, 1, 1);
   const dir = path.join(checkout, "apps/web");
@@ -285,7 +277,6 @@ async function redInRestOfWeb(checkout: string, passed: readonly string[]) {
   return verdict;
 }
 
-/** Runs a check that is red once more, since one that was killed or cut off shows no bug. */
 async function runTwiceIfRed(runIt: () => ReturnType<typeof run>) {
   const first = await runIt();
   return first.green ? first : await runIt();
@@ -309,11 +300,9 @@ async function redStatic(
   };
 }
 
-/** The checks in the order likeliest to go red soonest. A miss has run all of them. */
 async function score(checkout: string, installs: boolean): Promise<Verdict> {
   const format = await run(FORMAT, checkout);
   if (!format.green) return { id: "", verdict: "unformatted", output: lastLines(format.output) };
-  // The audit asks a registry, and its answer depends on nothing but the installed packages.
   const surest = await redStatic(checkout, [
     "deploy",
     "types",
@@ -331,11 +320,9 @@ async function score(checkout: string, installs: boolean): Promise<Verdict> {
     (await redInSuite(checkout, "browser")) ??
     (await redInRestOfWeb(checkout, nearby.green));
   if (tested) return tested;
-  // No test saw what the bug does, so a person has to read why this check went red.
   return leftover ? { ...leftover, byLeftoversOnly: true } : { id: "", verdict: "missed" };
 }
 
-/** What a bug's `caughtBy` names: one static check, or each of its test files. */
 const recordedChecks = (caughtBy: CaughtBy): readonly string[] =>
   "files" in caughtBy ? caughtBy.files : [caughtBy.check];
 
@@ -374,7 +361,6 @@ for (const file of described.filter((name) => name.endsWith(".json")).toSorted()
 const total = queue.length;
 if (total === 0) throw new Error(`no bug to replay in ${bugsDir}`);
 
-/** A check that is red with no bug in the code would count every one of its bugs as caught. */
 const recorded = queue.flatMap(({ bug }) => (bug.caughtBy ? recordedChecks(bug.caughtBy) : []));
 const unproven = mode === "recorded" ? [...new Set(recorded)] : [];
 const redWithoutBug = new Map<string, string>();
@@ -401,7 +387,6 @@ async function proveChecks(index: number) {
   }
 }
 
-/** What `score` runs has to pass without a bug, or each bug would count as caught by it. */
 async function proveScore(checkout: string) {
   const checks = ["deploy", "types", "audit", ...LEFTOVERS] as const;
   const inOrder = [

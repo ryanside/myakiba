@@ -1,6 +1,3 @@
-// Draws bugs at random from every commit that says it fixes something and changes more than tests
-// or docs. The newest fifth of the draw goes to a second file, the holdout, and only counts are
-// printed, so running this shows nobody what the holdout holds.
 import { $ } from "bun";
 
 const [until, size, openFile, holdoutFile] = process.argv.slice(2);

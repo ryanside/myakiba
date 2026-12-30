@@ -50,7 +50,6 @@ function coolify(request: Request): Response {
 
 beforeAll(async () => {
   folder = await mkdtemp(path.join(tmpdir(), "deploy-workflow-"));
-  // The checks the workflow runs first are CI's own, and CI runs them.
   for (const name of ["bun", "bunx"]) {
     await Bun.write(path.join(folder, name), "#!/bin/sh\n");
     await chmod(path.join(folder, name), 0o755);

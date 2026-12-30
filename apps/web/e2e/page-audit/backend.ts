@@ -136,7 +136,6 @@ const databaseItems: ItemDatabaseSearchResponse["items"] = times(12, (index) => 
   wishlisted: index % 2 === 0,
 }));
 
-/** Five releases on one day, so a day of the month view has more than it can show. */
 const wishlistReleases: WishlistRelease[] = times(9, (index) => ({
   releaseId: `release-${index}`,
   itemId: `item-${index}`,
@@ -311,7 +310,6 @@ const releases: ItemReleasesResponse["releases"] = times(2, (index) => ({
 }));
 const item = {
   item: {
-    // Nobody knows how many lines a title takes before it loads, so this one takes one.
     ...figures[0],
     mfcTitle: "葬送のフリーレン",
     numbering: "12",

@@ -6,7 +6,6 @@ import { IS_CODE, IS_DECLARATION, TEST_FILE } from "./code-files";
 
 const root = path.resolve(import.meta.dir, "..");
 
-/** Services every deployment talks to at the same address. */
 const SHARED_SERVICES = [
   "amazonaws.com",
   "challenges.cloudflare.com",
@@ -23,7 +22,6 @@ const SETTINGS = /^packages\/env\/src\//u;
 const NOT_OURS = /\/(?:test|e2e)\//u;
 const isProduction = (file: string) =>
   IS_CODE.test(file) && !TEST_FILE.test(file) && !IS_DECLARATION.test(file) && !NOT_OURS.test(file);
-/** Its default is the address of the one site the stores' extension works on. */
 const EXTENSION_SETTINGS = "packages/env/src/extension.ts";
 
 const ADDRESS = /(?:\bhttps?:\/\/|[\w.+-]@)([a-z\d-]+(?:\.[a-z\d-]+)*)?/giu;
@@ -31,7 +29,6 @@ const ADDRESS = /(?:\bhttps?:\/\/|[\w.+-]@)([a-z\d-]+(?:\.[a-z\d-]+)*)?/giu;
 const isKnown = (host: string) =>
   [...SHARED_SERVICES, ...NOBODYS].some((known) => host === known || host.endsWith(`.${known}`));
 
-/** Text of a string or template, with `…` where a value is put in, which may hold a host. */
 function textOf(node: Node): string | undefined {
   if (node.type === "Literal") return String(node.value);
   if (node.type === "TemplateLiteral")
@@ -53,10 +50,8 @@ const isSettingRead = (node: Node): boolean =>
   node.object.type === "Identifier" &&
   node.object.name === "env";
 
-/** An address or a name with parts, such as a bucket's, and not one word such as a log level. */
 const isDeploymentValue = (text: string | undefined) => /\w[.@/:-]\w/u.test(text ?? "");
 
-/** The values code writes in where only a deployment's owner knows the right one. */
 function writtenIn(file: string, source: string): string[] {
   const found: string[] = [];
   const report = (node: Node, problem: string) =>

@@ -12,7 +12,6 @@ type Shown = { readonly section: typeof anyInput; readonly note: string };
 type AnyRead = RootedRead<Family, typeof anyInput, Shown, Error>;
 type Exported = Readonly<Record<string, Readonly<Record<string, Partial<AnyRead> | null>>>>;
 
-/** Stands in for any input: it has every property, and each of them has every property too. */
 const anyInput: () => void = new Proxy(() => {}, { get: () => anyInput });
 
 const isRead = (value: Partial<AnyRead> | null): value is AnyRead =>

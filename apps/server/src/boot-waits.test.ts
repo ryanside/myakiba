@@ -1,13 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
 
-/** Takes every connection and never answers, as a Postgres or Redis that hangs does. */
 const silent = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
 afterAll(() => silent.stop(true));
 
-/**
- * Starts the real index.ts beside services that never answer. It ends when the server listens, or
- * when it first asks sign-in or another service for something, which can take any time.
- */
 async function bootWith(settings: Record<string, string | undefined>) {
   const child = Bun.spawn(
     [
@@ -50,7 +45,6 @@ async function bootWith(settings: Record<string, string | undefined>) {
   return /^BOOT (.+)$/mu.exec(stdout)?.[1] ?? `${stdout}${stderr}`;
 }
 
-// The slow steps are off until their own setting asks for them, never on by a guess from NODE_ENV.
 test.concurrent.each([
   ["development", {}, "listens"],
   ["test", {}, "listens"],

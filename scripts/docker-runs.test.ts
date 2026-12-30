@@ -11,14 +11,11 @@ const LIMIT_S = 0.5;
 const TAKEN_PREFIXES = ["myakiba", "image-smoke", "mine"];
 const CI_IMAGE = "myakiba-server:ci";
 
-// Each test starts hundreds of processes.
 setDefaultTimeout(30_000);
 
-/** The smoke with its time limit cut to LIMIT_S, so the script needs no setting that only this test uses. */
 let quickSmoke: string;
 let docker: Awaited<ReturnType<typeof dockerStandIn>>;
 let before: string[];
-/** How often a smoke that passes asks Docker, and its server. */
 let passing: { readonly commands: number; readonly answers: number };
 
 beforeAll(async () => {
@@ -51,7 +48,6 @@ beforeAll(async () => {
 
 afterAll(() => docker.close());
 
-/** What holds after any run of any script: it used and removed only what it had made. */
 function expectOthersUntouched() {
   expect(docker.trespasses.splice(0)).toEqual([]);
   expect(docker.madeBy()).toEqual(before);

@@ -247,7 +247,6 @@ test("the Tags of an Ordered or Shipped Collection Item are not links, since the
   expect(screen.getByText("grail").closest("a") === null).toBe(true);
 });
 
-// In an Order the item leaves it for another one. Outside an Order it only joins one.
 test.each([
   { where: "in an Order", orderId: "order-alpha", says: /\bmove\b/iu, not: /\bassign\b/iu },
   { where: "outside an Order", orderId: null, says: /\bassign\b/iu, not: /\bmove\b/iu },

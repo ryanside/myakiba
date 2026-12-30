@@ -38,7 +38,6 @@ afterAll(() => {
   rmSync(out, { recursive: true, force: true });
 });
 
-// A page spends about half its time waiting for a frame, so more lanes than cores finish sooner.
 const test = testIn(chromium, 45_000, { lanes: 6 });
 
 type Place = {
@@ -100,8 +99,8 @@ type Traffic = { asked: number; readonly answering: Set<Promise<undefined>> };
 const traffic = new WeakMap<Page, Traffic>();
 
 /**
- * Answers a page without a network. Chromium drops its connections whenever the machine gains or
- * loses a network interface, as it does when a container starts.
+ * Chromium drops its connections whenever the machine gains or loses a network interface, as it
+ * does when a container starts.
  */
 async function serve(page: Page, { signedOut }: Place, apiMayAnswer: Promise<unknown>) {
   const ofPage: Traffic = { asked: 0, answering: new Set() };
@@ -126,7 +125,6 @@ async function serve(page: Page, { signedOut }: Place, apiMayAnswer: Promise<unk
   });
 }
 
-/** Waits until the page has all it asked for and stands still, however long the machine takes. */
 async function settle(page: Page, { withAnswers = true } = {}): Promise<void> {
   const ofPage = traffic.get(page);
   let asked: number | undefined;
@@ -137,7 +135,6 @@ async function settle(page: Page, { withAnswers = true } = {}): Promise<void> {
   } while (asked !== ofPage?.asked);
 }
 
-/** Brings in what a page loads only once it is near. */
 async function scrollThrough(page: Page): Promise<void> {
   const scrollTo = (screen: number) =>
     page.evaluate((screens) => {
@@ -155,7 +152,6 @@ const LAYER =
 
 const pressed = new Set<string>();
 
-/** Marks one of each kind of control that opens something and that no earlier page has opened. */
 async function markNew(page: Page, controls: string): Promise<readonly string[]> {
   const width = await page.evaluate(() => window.innerWidth);
   const kinds = await page.evaluate((selector) => {
@@ -205,7 +201,6 @@ async function lookInside(page: Page): Promise<string[]> {
 }
 
 const TIP = "[data-slot=tooltip-content]:not([data-closed])";
-/** Longer than any tip's delay. The page's own timers fire in order, so by then a tip has opened. */
 const TIP_DELAY_MS = 500;
 
 async function lookAtTips(page: Page): Promise<string[]> {
@@ -256,7 +251,6 @@ async function lookAtSelection(page: Page): Promise<string[]> {
 
 const DROP_LINE = "[aria-hidden].bg-primary.z-30";
 
-/** A tile that is dragged shows its line on the side of the next tile where it would land. */
 async function lookAtDrag(page: Page): Promise<string[]> {
   const handles = page
     .locator("[data-slot=tile], .group\\/item")
@@ -282,7 +276,6 @@ async function lookAtDrag(page: Page): Promise<string[]> {
       return [
         `the line of a drag is ${isUpright ? "upright" : "flat"}, but the next tile is ${isBeside ? "beside" : "below"}`,
       ];
-    // The first tile lands behind the second, so the line is at the second's far side.
     const middleOf = ({ x, y, width, height }: DOMRect) =>
       isBeside ? x + width / 2 : y + height / 2;
     return middleOf(line) > middleOf(second)
@@ -299,10 +292,6 @@ type Screen = { readonly width: number; readonly height: number; readonly dark: 
 const PHONE: Screen = { width: 390, height: 844, dark: true };
 const DESKTOP: Screen = { width: 1280, height: 900, dark: false };
 
-/**
- * Leaves the homepage's 3D shelf blank. It draws again on every frame, in software here, so each
- * wait for a quiet page took as long as the machine needed to draw it. No rule looks at its pixels.
- */
 function skipDrawing3d(): void {
   const skip = { value: () => {} };
   for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext])
@@ -341,7 +330,6 @@ async function open(
   };
 }
 
-/** One page load serves both widths, because loading is most of what this audit costs. */
 async function turnInto(page: Page, device: CDPSession, { width, height, dark }: Screen) {
   const isPhone = width < 768;
   await device.send("Emulation.setDeviceMetricsOverride", {
@@ -452,10 +440,8 @@ test("a card held at a side of the board brings in one column at a time, and res
             const { left: start, right } = column.getBoundingClientRect();
             return start >= 0 && right <= window.innerWidth;
           });
-        // A column came into view between two looks at the board, however far apart they are.
         const shown = [{ column: inView(), after: performance.now(), by: performance.now() }];
         let looked = performance.now();
-        // A hand is never quite still, so moves also land between a step and its late scroll event.
         for (let move = 0, still = 0; still * EVERY_MS < 2 * restsFor; move += 1, still += 1) {
           const at = { clientX: left, clientY: top + (move % 2) };
           const pointer = { bubbles: true, isPrimary: true, pointerId: 1, pointerType: "mouse" };
@@ -497,7 +483,6 @@ test.each([PHONE, DESKTOP].map((screen) => [screen.width, screen] as const))(
     const found: string[] = [];
     for (const field of ["Shop", "Tags"]) {
       await panel.getByRole("button", { name: field, exact: true }).click();
-      // The field may take the focus a moment after it opens, sooner than anyone can type.
       await panel.locator("input:focus").waitFor();
       await page.keyboard.type("a");
       await page.getByRole("option").first().waitFor();

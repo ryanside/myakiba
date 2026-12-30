@@ -19,7 +19,6 @@ type Run = ReturnType<FakeExtension["run"]>;
 type Site = {
   readonly ids: readonly number[];
   readonly answer: (request: PageRequest) => ReturnType<typeof page>;
-  /** What the collector does while the run goes on. */
   readonly meanwhile?: (extension: FakeExtension, run: Run) => void;
 };
 
@@ -120,7 +119,6 @@ async function play(site: Site, ids: readonly number[], { at, lasts, on }: Fault
     for (const run of runs) site.meanwhile?.(extension, run);
   });
   const reached = calls >= at;
-  // Read before the later run, which would start a stopped queue again.
   const problems = [...unanswered(runs[0], ids), ...unanswered(runs[1], ids.slice(-1))];
   await advance(clock, HALT_OVER_MS);
   const later = extension.run([9]);
@@ -131,7 +129,6 @@ async function play(site: Site, ids: readonly number[], { at, lasts, on }: Fault
   const left = extension.tabs
     .ids()
     .filter((id) => !opened.has(id) && !extension.tabs.shownByExtension.includes(id));
-  // Nothing can close a tab while the browser refuses every call.
   const canClose = !(lasts && on.includes("tabs"));
   if (canClose && left.length > 0) problems.push(`tabs ${left} stay open`);
   return { reached, problems };
@@ -149,7 +146,6 @@ afterEach(() => {
   for (const log of logs.splice(0)) log.mockRestore();
 });
 
-// An item with nothing queued behind it can end the queue in other ways than one in the middle.
 const CASES = Object.entries(SITES).flatMap(([name, site]) => {
   const { ids } = site();
   return [ids, ids.toReversed()].map((order) => [name, order, site] as const);

@@ -255,10 +255,6 @@ type RefetchKeys<Input, Output, F extends WritableFamily> = (
   output: Output,
 ) => readonly RefetchKey<F>[] | undefined;
 
-/**
- * A write that says it is done before its refetch answers has to put what it saved on screen some
- * other way: by a patch of the cache, or by naming the only reads that show it.
- */
 type RefetchTiming<Input, Output, Failure, F extends WritableFamily> =
   | {
       readonly refetchBy?: undefined;

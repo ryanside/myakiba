@@ -572,7 +572,6 @@ export function fakeExtension(options: {
   readonly gatedPicture?: (url: string, signal: AbortSignal) => Promise<PictureAnswer>;
   readonly publicPicture?: (url: URL, signal: AbortSignal) => Promise<PictureAnswer>;
   readonly onTabsAnswer?: () => void;
-  /** Asked before each call the worker makes. A call it answers true for fails the way the browser's own would. */
   readonly fails?: (call: BrowserCall) => boolean;
 }) {
   const clock = options.clock ?? fakeClock();

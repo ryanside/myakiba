@@ -1,6 +1,6 @@
 /**
- * Rules for everything a web test renders, whatever the test is about. React reports each commit to
- * the devtools hook, so this also sees markup that one commit shows and the next takes away.
+ * React reports each commit to the devtools hook, so this also sees markup that one commit shows
+ * and the next takes away.
  */
 import type { FunctionComponent, HTMLProps } from "react";
 
@@ -80,7 +80,6 @@ function takesFocus(fiber: ElementFiber): boolean {
   return FIELDS.has(type) || isLink(fiber) || (props.tabIndex ?? -1) >= 0;
 }
 
-/** A test's stand-in for the router's Link that was given a name and dropped it. The real one keeps it. */
 function isNamelessStandIn({ _debugOwner: owner }: ElementFiber): boolean {
   if (!owner || componentOf(owner)?.name !== "Link") return false;
   return owner.memoizedProps?.["aria-label"] !== undefined;
@@ -105,7 +104,6 @@ function isUnnamed({ stateNode: element }: ElementFiber): boolean {
 const SIZE =
   /^(?:(?:min|max)?(?:width|height|inlineSize|blockSize)|padding\w*|border\w*Width|gap|rowGap|columnGap|flexBasis|flexGrow|flexShrink|fontSize)$/iu;
 
-/** A size a browser drops with its whole declaration, so the element falls back to its own size. */
 function droppedSize({ memoizedProps: { style } }: ElementFiber): string | undefined {
   const [name, value] =
     Object.entries(style ?? {}).find(
@@ -117,7 +115,6 @@ function droppedSize({ memoizedProps: { style } }: ElementFiber): string | undef
   return name && `${name}: ${String(value)}`;
 }
 
-/** Two functions from one place in the source: the later one was made by running that place again. */
 function isBuiltAgain(before: Fiber, after: Fiber): boolean {
   if (after.alternate !== null || before.key !== after.key) return false;
   if (before.key === null && before.index !== after.index) return false;
