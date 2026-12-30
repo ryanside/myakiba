@@ -3,10 +3,10 @@ import path from "node:path";
 import { Glob } from "bun";
 import { parseSync, Visitor } from "oxc-parser";
 import type { CallExpression, JSXElement, JSXOpeningElement, Node } from "oxc-parser";
+import { CODE_FILE, TEST_FILE } from "./code-files";
 
 // Pictures of the app and of a chart, which hold nothing a person can type in or open.
-const SKIPPED =
-  /\.test\.tsx$|^apps\/web\/src\/components\/(?:demos|evilcharts|showcase|stageshow)\//u;
+const PICTURES = /^apps\/web\/src\/components\/(?:demos|evilcharts|showcase|stageshow)\//u;
 
 type Callback = Extract<Node, { type: "ArrowFunctionExpression" | "FunctionExpression" }>;
 
@@ -117,8 +117,8 @@ test("every list keys its rows on what they are, not on where they are", async (
   const root = path.resolve(import.meta.dir, "..");
   const found: string[] = [];
   let seen = 0;
-  for (const file of new Glob("apps/web/src/**/*.tsx").scanSync({ cwd: root })) {
-    if (SKIPPED.test(file)) continue;
+  for (const file of new Glob(`apps/web/src/**/${CODE_FILE}`).scanSync({ cwd: root })) {
+    if (PICTURES.test(file) || TEST_FILE.test(file)) continue;
     seen += 1;
     found.push(...positionKeys(file, await Bun.file(path.join(root, file)).text()));
   }
