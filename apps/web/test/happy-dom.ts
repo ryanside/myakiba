@@ -2,6 +2,7 @@ import { afterEach, jest, setDefaultTimeout } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
 GlobalRegistrator.register();
+const { takeBrokenRules } = await import("./render-rules");
 
 declare global {
   interface Window {
@@ -37,6 +38,11 @@ Object.assign(jest, {
 
 afterEach(() => {
   localStorage.clear();
+});
+
+afterEach(() => {
+  const broken = takeBrokenRules();
+  if (broken.length > 0) throw new Error(`This test rendered:\n\n${broken.join("\n\n")}`);
 });
 
 // Bun prints a node in a failed expect by walking its properties, which reach the whole window and
