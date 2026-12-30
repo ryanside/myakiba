@@ -72,8 +72,11 @@ function widthNeededBy(cell: HTMLElement): number {
   const controls = [...cell.querySelectorAll("a, button, [role=checkbox]")];
   const row = controls[0]?.parentElement;
   const gap = controls.length > 1 && row ? px(getComputedStyle(row).gap) : 0;
+  const { paddingInline, paddingInlineStart, paddingInlineEnd, paddingLeft, paddingRight } =
+    getComputedStyle(cell);
+  const paddings = [paddingInline, paddingInlineStart, paddingInlineEnd, paddingLeft, paddingRight];
   return (
-    px(getComputedStyle(cell).paddingInline) +
+    Math.max(...paddings.filter(Boolean).map(px)) +
     sum(controls.map(widthOf)) +
     gap * Math.max(controls.length - 1, 0)
   );
@@ -94,7 +97,7 @@ function fixedColumnsOf(title: string) {
       const id = header.dataset["col"] ?? "";
       const cell = row.querySelector<HTMLElement>(`:scope > td[data-col="${id}"]`);
       if (!cell) throw new Error(`The row has no ${id} cell`);
-      return { id, width: Number.parseFloat(cell.style.width), needs: widthNeededBy(cell) };
+      return { id, width: px(getComputedStyle(header).width), needs: widthNeededBy(cell) };
     });
 }
 
