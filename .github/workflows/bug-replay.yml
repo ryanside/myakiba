@@ -2,7 +2,7 @@ name: Bug replay
 
 on:
   schedule:
-    - cron: "17 7 * * *"
+    - cron: "17 7 * * 1"
   workflow_dispatch:
 
 permissions:

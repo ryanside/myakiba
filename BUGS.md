@@ -55,7 +55,7 @@ bun scripts/replay-bugs.ts recorded 13f002c6c0be # one bug
 bun scripts/replay-bugs.ts score 13f002c6c0be    # one bug against all that CI runs, to find its check
 ```
 
-It needs the `TEST_*` variables of the [server and database tests](docs/rules/checks.md#running-the-checks). `.github/workflows/bug-replay.yml` runs the first command each night, and fails when a check no longer catches its bug.
+It needs the `TEST_*` variables of the [server and database tests](docs/rules/checks.md#running-the-checks). `.github/workflows/bug-replay.yml` runs the first command every Monday, and fails when a check no longer catches its bug.
 
 | Verdict    | What it means                                                                           |
 | ---------- | --------------------------------------------------------------------------------------- |
