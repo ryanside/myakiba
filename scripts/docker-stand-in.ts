@@ -30,7 +30,7 @@ type Container = Thing & {
 export type Trouble = {
   /** The server container dies once it has given this many answers. */
   readonly serverDiesAfter?: number;
-  /** The server answers this path only this long after it started. */
+  /** The server answers this path only this long after it is first asked, however late that is. */
   readonly late?: { readonly path: string; readonly ms: number };
   readonly dbPushFails?: true;
   /** The run gets this signal while Docker carries out its command of this number. */
@@ -176,7 +176,7 @@ export async function dockerStandIn() {
 
   function serve(started: Container, published: string): void {
     const by = runs.get(started.by);
-    const startedAt = Date.now();
+    let firstAskedAt: number | undefined;
     const [hostname = "", port = ""] = published.split(":");
     const reaches = (variable: string) => {
       const value = started.env.find((entry) => entry.startsWith(`${variable}=`)) ?? "";
@@ -193,7 +193,10 @@ export async function dockerStandIn() {
         port: Number(port),
         async fetch(request) {
           const { pathname } = new URL(request.url);
-          if (late?.path === pathname) await Bun.sleep(startedAt + late.ms - Date.now());
+          if (late?.path === pathname) {
+            firstAskedAt ??= Date.now();
+            await Bun.sleep(firstAskedAt + late.ms - Date.now());
+          }
           if (by && isServer && (by.answers += 1) === serverDiesAfter) stop(started, 1);
           const down = ["postgres", "redis"].find(
             (service) => !reaches(service === "redis" ? "REDIS_HOST" : "DATABASE_URL"),
