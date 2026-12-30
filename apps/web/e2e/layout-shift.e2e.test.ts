@@ -63,6 +63,7 @@ test.each([1440, 1280, 1024, 768, 390, 360, 320])(
   async (browser, width) => {
     const page = await browser.newPage({
       viewport: { width, height: 700 },
+      isMobile: width < 768,
       reducedMotion: "reduce",
     });
     await page.goto(`${server.href}dashboard?answersAfterMs=300`);
@@ -81,7 +82,13 @@ test.each([1440, 1280, 1024, 768, 390, 360, 320])(
       expect(await page.evaluate(() => window.scrollY)).toBe(SCROLLED);
     }
 
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    // The page keeps room for its scrollbar, so it is narrower than the window.
+    expect(
+      await page.evaluate(() => {
+        const root = document.documentElement;
+        return root.scrollWidth - root.getBoundingClientRect().width;
+      }),
+    ).toBe(0);
     const seen = await page.evaluate(() => window.places());
     expect(seen.map(([name]) => name).toSorted()).toEqual(Object.keys(LANDMARKS).toSorted());
     expect(seen.filter(([, at]) => at.length > 1 || at.includes("missing"))).toEqual([]);

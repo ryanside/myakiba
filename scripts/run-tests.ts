@@ -1,8 +1,11 @@
 import path from "node:path";
 import type { Suite, TestRun } from "./test-run";
 import {
+  BROWSER_DIR,
+  BROWSER_FILES,
   beginTestRun,
   cleanupTestRun,
+  defaultSuites,
   packageSuites,
   SLOW_FILE_TIMINGS,
   suites,
@@ -38,11 +41,12 @@ process.on("SIGTERM", () => interrupt("SIGTERM"));
 let run: TestRun | undefined;
 let code = 0;
 try {
-  run = await beginTestRun(root, suite === undefined ? suites : [suite]);
+  run = await beginTestRun(root, suite === undefined ? defaultSuites : [suite]);
   const reporter = ["--reporter=junit", `--reporter-outfile=${run.reportFile}`];
   const workers = process.env.TEST_WORKERS;
   const parallel = workers ? [`--parallel=${workers}`] : [];
   const packageTests = (...filters: string[]) => ({
+    cwd: root,
     name: "Turbo package tests",
     command: [
       path.join(root, "node_modules/.bin/turbo"),
@@ -55,6 +59,7 @@ try {
     ],
   });
   const tooling = {
+    cwd: root,
     name: "Tooling tests",
     command: [process.execPath, "run", "test:tooling", ...reporter],
   };
@@ -64,6 +69,12 @@ try {
     db: packageTests(`--filter=${packageSuites.db}`),
     packages: packageTests(...Object.values(packageSuites).map((name) => `--filter=!${name}`)),
     tooling,
+    browser: {
+      // In `apps/web` itself Bun would load the web suite's stand-in for a browser.
+      cwd: path.join(root, BROWSER_DIR),
+      name: "Browser tests",
+      command: [process.execPath, "test", ...BROWSER_FILES.map((file) => `./${file}`)],
+    },
   };
   const steps = suite === undefined ? [packageTests(), tooling] : [bySuite[suite]];
   const shard =
@@ -72,7 +83,7 @@ try {
   for (const step of steps) {
     if (interrupted) break;
     child = Bun.spawn(step.command, {
-      cwd: root,
+      cwd: step.cwd,
       detached: true,
       stdin: "inherit",
       stdout: "inherit",
@@ -85,7 +96,8 @@ try {
       break;
     }
   }
-  if (!interrupted && code === 0) await checkReplayCoverage(root, run, shard ?? undefined);
+  if (!interrupted && code === 0 && suite !== "browser")
+    await checkReplayCoverage(root, run, shard ?? undefined);
 } finally {
   try {
     if (run) await cleanupTestRun(run);

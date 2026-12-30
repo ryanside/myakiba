@@ -17,7 +17,7 @@ import { existsSync, readdirSync, rmSync } from "node:fs";
 import { appendFile, mkdtemp, readdir } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
 import path from "node:path";
-import { webShard } from "./test-run";
+import { BROWSER_DIR, webShard } from "./test-run";
 
 const STATIC = {
   deploy: ["bun", "scripts/check-deploy-config.ts"],
@@ -27,11 +27,13 @@ const STATIC = {
   audit: ["bun", "run", "audit"],
   types: ["bunx", "turbo", "run", "check-types"],
 } as const;
-const SUITES = ["tooling", "packages", "db", "server", "web"] as const;
+const SUITES = ["tooling", "packages", "db", "server", "browser", "web"] as const;
 const FORMAT = ["bunx", "oxfmt", "--check", "."];
 
 type StaticCheck = keyof typeof STATIC;
 type Suite = (typeof SUITES)[number];
+/** They share the machine with nothing else: a page waits for a frame, and the web suite is slow. */
+const RUN_ALONE = new Set<Suite>(["browser", "web"]);
 type CaughtBy = { check: StaticCheck } | { check: Suite; files: string[] };
 type Bug = {
   fix: string;
@@ -151,6 +153,8 @@ async function runTests(checkout: string, dir: string, args: readonly string[]) 
 }
 
 function runTestFile(checkout: string, file: string) {
+  if (file.startsWith(`${BROWSER_DIR}/`))
+    return run(["bun", "test", `./${path.basename(file)}`], path.join(checkout, BROWSER_DIR));
   const [dir = "."] = [...packageDirs.values()]
     .filter((candidate) => candidate !== "." && file.startsWith(`${candidate}/`))
     .toSorted((a, b) => b.length - a.length);
@@ -208,8 +212,11 @@ async function redTests(
 }
 
 async function redInSuite(checkout: string, suite: Suite) {
-  const { verdict } = await redTests(checkout, suite, () =>
-    run(["bun", "run", "test", suite], checkout),
+  const { verdict } = await redTests(
+    checkout,
+    suite,
+    () => run(["bun", "run", "test", suite], checkout),
+    suite === "browser" ? BROWSER_DIR : undefined,
   );
   return verdict;
 }
@@ -304,9 +311,12 @@ async function score(checkout: string, installs: boolean): Promise<Verdict> {
   if (nearby.verdict) return nearby.verdict;
   const [leftover, ...light] = await Promise.all([
     redStatic(checkout, LEFTOVERS),
-    ...SUITES.filter((suite) => suite !== "web").map((suite) => redInSuite(checkout, suite)),
+    ...SUITES.filter((suite) => !RUN_ALONE.has(suite)).map((suite) => redInSuite(checkout, suite)),
   ]);
-  const tested = light.find(Boolean) ?? (await redInRestOfWeb(checkout, nearby.green));
+  const tested =
+    light.find(Boolean) ??
+    (await redInSuite(checkout, "browser")) ??
+    (await redInRestOfWeb(checkout, nearby.green));
   if (tested) return tested;
   // No test saw what the bug does, so a person has to read why this check went red.
   return leftover ? { ...leftover, byLeftoversOnly: true } : { id: "", verdict: "missed" };

@@ -6,5 +6,8 @@
   "area": "web",
   "status": "replayable",
   "visual": true,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "browser",
+    "files": ["apps/web/e2e/page-audit.e2e.test.ts"]
+  }
 }

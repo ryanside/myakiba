@@ -12,7 +12,7 @@ Enforced by: `myakiba/require-suppression-reason` and `scripts/lint-budget.ts` (
 
 - Run the checks that `AGENTS.md` lists from the repo root.
 - CI runs the same checks. Its Static checks job runs every check but the tests, each as its own step, and one job per test suite runs that suite. The check named Validate passes only when all of those jobs pass.
-- `bun run test` runs every package's tests and the tooling tests. `bun run test <suite>` runs one suite: `web`, `server` and `db` run the tests of `apps/web`, `apps/server` and `packages/db`, `packages` every other package's, and `tooling` the tooling tests. The web and tooling suites need no `TEST_*` variables. Tests need `TEST_DATABASE_URL` and `TEST_REDIS_URL`; database tests create and drop their own database.
+- `bun run test` runs every package's tests and the tooling tests. `bun run test <suite>` runs one suite: `web`, `server` and `db` run the tests of `apps/web`, `apps/server` and `packages/db`, `packages` every other package's, `tooling` the tooling tests, and `browser` the browser checks CI runs. `bun run test` alone leaves out `browser`, which needs `bunx playwright install --only-shell chromium` in `apps/web` once. The web and tooling suites need no `TEST_*` variables. Tests need `TEST_DATABASE_URL` and `TEST_REDIS_URL`; database tests create and drop their own database.
 - `TEST_S3_URL` names an S3-compatible bucket, such as MinIO's, for `pictures:reconcile`'s tests; without it they skip outside CI and fail in CI.
 - CI sets `TEST_WORKERS` to run that many test files at once, against a Postgres that skips disk flushes. Without it `server` runs four files at a time and `db` three, and each package in `packages` runs one. A test file's admin pool opens one connection, and a hook that drops a database gets 60 seconds, because a drop is slow on a disk that flushes.
 
@@ -35,7 +35,7 @@ Enforced by: judgment, plus `scripts/replay.ts`, `scripts/replays.json`, `script
 
 ## Browser tests
 
-A browser check that launches many pages takes its `test` from `testIn` in `apps/web/e2e/browser-test.ts`, which runs four tests of a file at once, each with a browser that no other running test shares.
+A browser check that launches many pages takes its `test` from `testIn` in `apps/web/e2e/browser-test.ts`, which runs four tests of a file at once unless it asks for another number of `lanes`, each with a browser that no other running test shares.
 
 A test that fails or passes its time limit closes its browser and frees its place, so no other test waits for it or gets its browser. Give a test that misses more often beside others `alone: true`.
 
@@ -43,11 +43,24 @@ Enforced by: `apps/web/test/browser-lanes.test.ts` for the places, the browsers 
 
 ## Which browser check to run
 
-CI runs no browser check.
+CI runs one browser check, `bun run test browser`: `apps/web/e2e/page-audit.e2e.test.ts`. It loads every page of the built app on made-up data, once, and looks at it as a dark phone and as a light desktop. The others take too long for CI.
+
+At each width it holds the answers back and lets them go, selects a row, drags a tile, and opens one of each kind of menu, dialog and tooltip. It goes red when:
+
+- something that was on the page while it loaded moves,
+- text is hard to read on the surface it lies on but not on the page, or has a hue its own tint does not have,
+- the page scrolls sideways, or a control is cut off by the box it is in,
+- pictures of one stack, or the same part of two rows of a table, do not line up,
+- a corner does not follow the corner of the box around it,
+- a control looks the same with the focus as without it,
+- a field's suggestions lie over a button of its own panel, a drag shows its line on the wrong side, or a card held at the side of the board skips a column,
+- the browser or React reports an error.
+
+A new page needs an entry in its `PLACES`, and a new kind of data an answer in `apps/web/e2e/page-audit/backend.ts`. Each rule is one function in `apps/web/e2e/page-audit/rules.ts`. When a rule is wrong about a page, fix the rule for every page instead of naming that page in it.
 
 After a change to layout, scrolling, dragging, popups, focus or stylesheets, run `bun run e2e` in `apps/web`. After a change to the extension's Pick or page bridge, run it in `apps/extension`.
 
-Enforced by: judgment: `apps/web/e2e/ordered-list.e2e.test.ts` covers long lists, masonry and Back, `apps/web/e2e/manual-order.e2e.test.ts` dragging rows and tiles, `apps/web/e2e/board.e2e.test.ts` the Dashboard board at 360 px, `apps/web/e2e/layout-shift.e2e.test.ts` the Dashboard's tabs, which must not move the page, `apps/web/e2e/focus-rings.e2e.test.ts` clipped focus rings and the List form under a long description, `apps/web/e2e/text-edges.e2e.test.ts` table text that lines up with its header and stays in place when a cell opens, and clicks around the action bar's close button, `apps/web/e2e/late-stylesheet.e2e.test.ts` stylesheets that load late, `apps/web/e2e/small-screens.e2e.test.ts` pages, forms, popups and field sizes on phones and tablets under touch, `apps/web/e2e/loading-sign.e2e.test.ts` the loading sign of a cold visit, `apps/web/e2e/scroll-fade.e2e.test.ts` fades in Firefox, `apps/web/e2e/dead-gaps.e2e.test.ts` clicks in the gap between two links, tabs or toggles of one list, and `apps/extension/e2e/mfc-pick.e2e.test.ts` the Pick on an MFC page.
+Enforced by: `apps/web/e2e/page-audit.e2e.test.ts` for what it looks at. Running the others is judgment: `apps/web/e2e/ordered-list.e2e.test.ts` covers long lists, masonry and Back, `apps/web/e2e/manual-order.e2e.test.ts` dragging rows and tiles, `apps/web/e2e/board.e2e.test.ts` the Dashboard board at 360 px, `apps/web/e2e/layout-shift.e2e.test.ts` the Dashboard's tabs, which must not move the page, `apps/web/e2e/focus-rings.e2e.test.ts` clipped focus rings and the List form under a long description, `apps/web/e2e/text-edges.e2e.test.ts` table text that lines up with its header and stays in place when a cell opens, and clicks around the action bar's close button, `apps/web/e2e/late-stylesheet.e2e.test.ts` stylesheets that load late, `apps/web/e2e/small-screens.e2e.test.ts` pages, forms, popups and field sizes on phones and tablets under touch, `apps/web/e2e/loading-sign.e2e.test.ts` the loading sign of a cold visit, `apps/web/e2e/scroll-fade.e2e.test.ts` fades in Firefox, `apps/web/e2e/dead-gaps.e2e.test.ts` clicks in the gap between two links, tabs or toggles of one list, and `apps/extension/e2e/mfc-pick.e2e.test.ts` the Pick on an MFC page.
 
 ## Adding a rule
 

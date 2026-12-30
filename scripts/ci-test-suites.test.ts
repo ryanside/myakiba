@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import path from "node:path";
-import { suites } from "./test-run";
+import { defaultSuites, suites } from "./test-run";
 
 type Job = {
   name?: string;
@@ -19,7 +19,7 @@ function suitesRun(job: Job) {
     .flatMap((line) => {
       const match = /^bun run test(?: (\S+))?(?: --shard=.+)?$/.exec(line.trim());
       if (!match) return [];
-      return match[1] === undefined ? [...suites] : [match[1]];
+      return match[1] === undefined ? [...defaultSuites] : [match[1]];
     });
 }
 const suiteJobs = Object.keys(jobs).filter((id) => suitesRun(jobs[id] ?? {}).length > 0);
