@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from "bun:test";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import type { PutObjectCommand } from "@aws-sdk/client-s3";
-import { item, wishlistItem } from "@myakiba/db/schema/figure";
+import { collection, item, wishlistItem } from "@myakiba/db/schema/figure";
 import { ALICE, RELEASE, newOrder, trashApp } from "../../test/trash";
 import { MEETINGS, comparable, everyRow } from "../../test/twice";
 
@@ -256,6 +256,18 @@ const WRITES = {
           cascadeOptions: ["status", "shippingDate"],
         },
       }),
+    },
+    "with a blank payment date beside Paid, for an Order Item paid today": {
+      sent: async () => {
+        await db
+          .update(collection)
+          .set({ paymentDate: "2026-06-15" })
+          .where(eq(collection.id, "c-2"));
+        return {
+          to: `/orders/order-2${today}`,
+          body: { order: { paid: true, paymentDate: null }, cascadeOptions: ["paymentDate"] },
+        };
+      },
     },
   },
   "DELETE /api/orders": {

@@ -41,12 +41,14 @@ export function reachedDates(
   };
 }
 
-/** A blank date sent with the status the row already has is a repeat, which keeps the date. */
+/** A blank date sent with the status or Paid the row already has is a repeat, which keeps the date. */
 export function repeatsBlankDate(
   field: string,
   written: Written,
-  before: { readonly status: OrderStatus },
+  before: { readonly status: OrderStatus; readonly paid: boolean },
 ): boolean {
+  if (field === "paymentDate")
+    return written.paymentDate === null && written.paid === true && before.paid;
   if (field !== "shippingDate" && field !== "collectionDate") return false;
   const status = DATED_STATUS[field];
   return written[field] === null && written.status === status && before.status === status;
