@@ -32,11 +32,14 @@ type PickLocks = {
     ) => Promise<void>);
 };
 
+export type SettledCaptures = ReturnType<typeof settledCaptures>;
+
 type PickIntakeDeps = {
   readonly bridge: Pick<ExtensionBridge, "takePicks" | "picksSaved" | "picksDiscarded">;
   readonly locks: PickLocks | undefined;
   readonly visible: () => boolean;
   readonly account: AbortSignal;
+  readonly settled: SettledCaptures;
 };
 
 export type PickContext = {
@@ -55,7 +58,7 @@ type Settled = "saved" | "discarded";
 const settledAs = (value: string | null): Settled | undefined =>
   value === "saved" || value === "discarded" ? value : undefined;
 
-function settledCaptures() {
+export function settledCaptures() {
   const here = new Map<string, Settled>();
   return {
     get: (captureId: string): Settled | undefined =>
@@ -85,9 +88,8 @@ function settledCaptures() {
 }
 
 export function createPickIntake(deps: PickIntakeDeps) {
-  const { account } = deps;
+  const { account, settled } = deps;
   const held = new Map<MfcItemId, { readonly pick: TakenPick; readonly row: PickRow }>();
-  const settled = settledCaptures();
   const owned = new Map<MfcItemId, () => void>();
   const droppedWhileSaving = new Set<MfcItemId>();
   const listeners = new Set<() => void>();

@@ -1,5 +1,6 @@
 import type { MfcItemId } from "@myakiba/mfc/page";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
@@ -15,8 +16,8 @@ import { call } from "../api";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
 import { accountOf, defineCommand, rootedRead, useResourceMutation } from "../client";
-import { createPickIntake } from "../picks";
-import type { PickContext } from "../picks";
+import { createPickIntake, settledCaptures } from "../picks";
+import type { PickContext, SettledCaptures } from "../picks";
 import { inUploadSlot } from "../upload-slots";
 import { refreshWarning } from "./item";
 import { searches } from "./search";
@@ -161,7 +162,15 @@ const intakes = new WeakMap<
   }
 >();
 
-function intakeOf(account: AbortSignal) {
+const settledInTab = new WeakMap<QueryClient, SettledCaptures>();
+
+function settledOf(queryClient: QueryClient): SettledCaptures {
+  const settled = settledInTab.get(queryClient) ?? settledCaptures();
+  settledInTab.set(queryClient, settled);
+  return settled;
+}
+
+function intakeOf(queryClient: QueryClient, account: AbortSignal) {
   const kept = intakes.get(account);
   if (kept !== undefined) return kept;
   const intake = createPickIntake({
@@ -170,6 +179,7 @@ function intakeOf(account: AbortSignal) {
     locks: navigator.locks ?? undefined,
     visible: () => document.visibilityState === "visible",
     account,
+    settled: settledOf(queryClient),
   });
   const made = { intake, toDraft: savedItems() };
   intakes.set(account, made);
@@ -184,8 +194,9 @@ export function usePickIntake({
   readonly onSaved: (itemIds: readonly string[]) => void;
 }) {
   const savePick = useResourceMutation(savePickCommand);
-  const account = accountOf(useQueryClient());
-  const { intake, toDraft } = intakeOf(account);
+  const queryClient = useQueryClient();
+  const account = accountOf(queryClient);
+  const { intake, toDraft } = intakeOf(queryClient, account);
   const context: PickContext = {
     emailVerified,
     onSaved: toDraft.send,

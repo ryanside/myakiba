@@ -8,7 +8,7 @@ import type { PickFailure } from "@/lib/pick-failure";
 import { fakeExtension, captureIdOf, fakePick } from "../../test/fake-extension";
 import type { FakePick } from "../../test/fake-extension";
 import { fakeLocks } from "../../test/fake-locks";
-import { createPickIntake } from "./picks";
+import { createPickIntake, settledCaptures } from "./picks";
 
 type Saved = Result<{ readonly itemId: string }, PickFailure>;
 
@@ -77,6 +77,7 @@ function tab({
     locks: tabLocks,
     visible: () => shown.visible,
     account: new AbortController().signal,
+    settled: settledCaptures(),
   });
   const context = () => ({
     emailVerified: shown.verified,
