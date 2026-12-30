@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -245,4 +245,17 @@ test("the Tags of an Ordered or Shipped Collection Item are not links, since the
 
   expect(links().map(({ href }) => href)).toEqual(["/orders/order-alpha"]);
   expect(screen.getByText("grail").closest("a") === null).toBe(true);
+});
+
+// In an Order the item leaves it for another one. Outside an Order it only joins one.
+test.each([
+  { where: "in an Order", orderId: "order-alpha", says: /\bmove\b/iu, not: /\bassign\b/iu },
+  { where: "outside an Order", orderId: null, says: /\bassign\b/iu, not: /\bmove\b/iu },
+])("for a Collection Item $where the button and its dialog say what will happen", async (state) => {
+  await card(entry({ orderId: state.orderId, status: state.orderId ? "Ordered" : "Owned" }));
+
+  fireEvent.click(screen.getByRole("button", { name: state.says }));
+  const dialog = screen.getByRole("dialog", { name: state.says });
+  expect(within(dialog).getByRole("button", { name: state.says })).toBeTruthy();
+  expect(dialog.textContent).not.toMatch(state.not);
 });
