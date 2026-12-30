@@ -12,7 +12,9 @@ import { answerOrderItems, answerOrders, readsOrderItems } from "../../../test/o
 
 let utilities: Awaited<ReturnType<typeof compile>>;
 beforeAll(async () => {
-  utilities = await compile("@theme inline { --spacing: 4px; } @tailwind utilities;");
+  utilities = await compile(
+    "@theme inline { --spacing: 4px; } @custom-variant pointer-coarse (&); @tailwind utilities;",
+  );
 });
 
 const ITEMS = ["Alpha", "Beta"].map((itemTitle) => collectionItem({ id: itemTitle, itemTitle }));
@@ -42,18 +44,38 @@ afterEach(() => {
 });
 
 function px(length: string): number {
-  const [, unit, times] = /^calc\((\d+)px \* ([\d.]+)\)$/u.exec(length) ?? [];
-  if (!unit || !times) throw new Error(`"${length}" is not a width this test can measure`);
+  const [, unit, times = 1] = /^(?:calc\()?(-?[\d.]+)px(?: \* (-?[\d.]+)\))?$/u.exec(length) ?? [];
+  if (!unit) throw new Error(`"${length}" is not a width this test can measure`);
   return Number(unit) * Number(times);
 }
 
+const sum = (lengths: readonly number[]): number =>
+  lengths.reduce((total, length) => total + length, 0);
+
+function widthOf(control: Element): number {
+  const style = getComputedStyle(control);
+  const margins = [
+    style.marginInline,
+    style.marginInline,
+    style.marginInlineStart,
+    style.marginInlineEnd,
+    style.marginLeft,
+    style.marginRight,
+  ];
+  return (
+    Math.max(px(style.width), style.minWidth ? px(style.minWidth) : 0) +
+    sum(margins.filter(Boolean).map(px))
+  );
+}
+
 function widthNeededBy(cell: HTMLElement): number {
-  const controls = [...cell.querySelectorAll("button, [role=checkbox]")];
+  const controls = [...cell.querySelectorAll("a, button, [role=checkbox]")];
   const row = controls[0]?.parentElement;
-  const gaps = controls.length > 1 && row ? px(getComputedStyle(row).gap) : 0;
-  return controls.reduce(
-    (width, control) => width + px(getComputedStyle(control).width),
-    px(getComputedStyle(cell).paddingInline) + gaps * (controls.length - 1),
+  const gap = controls.length > 1 && row ? px(getComputedStyle(row).gap) : 0;
+  return (
+    px(getComputedStyle(cell).paddingInline) +
+    sum(controls.map(widthOf)) +
+    gap * Math.max(controls.length - 1, 0)
   );
 }
 
