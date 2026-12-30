@@ -9,11 +9,13 @@ export function readSearch<Schema extends z.ZodObject>(
   const read = filters.safeParse(search);
   if (read.success) return read.data;
   const readable = Object.entries(search).map(([key, value]) => {
-    const listed = [value]
-      .flat()
-      .map(String)
-      .filter((item) => filters.safeParse({ [key]: [item] }).success);
-    const spellings = [value, String(value), ...(listed.length > 0 ? [listed] : [])];
+    const items = [value].flat();
+    const listed = items.map(String).filter((item) => filters.safeParse({ [key]: [item] }).success);
+    const list = listed.length > 0 ? [listed] : [];
+    const single = [...items, ...items.map(String)];
+    const spellings = Array.isArray(value)
+      ? [value, ...list, ...single]
+      : [value, ...single, ...list];
     return [key, spellings.find((spelled) => filters.safeParse({ [key]: spelled }).success)];
   });
   return filters.parse(Object.fromEntries(readable));
