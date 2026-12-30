@@ -6,5 +6,8 @@
   "area": "extension",
   "status": "replayable",
   "visual": false,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "packages",
+    "files": ["apps/extension/lib/fetcher-faults.test.ts"]
+  }
 }

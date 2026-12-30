@@ -14,6 +14,7 @@ import { CollectorAnswerInvalid } from "../lib/errors/collector-answer-invalid";
 import { CollectorInjectionFailed } from "../lib/errors/collector-injection-failed";
 import { MfcPageFetchFailed } from "../lib/errors/mfc-page-fetch-failed";
 import { PictureFetchFailed } from "../lib/errors/picture-fetch-failed";
+import { SessionStorageUnavailable } from "../lib/errors/session-storage-unavailable";
 import { summarize } from "../lib/errors/summary";
 import { createFetcher } from "../lib/fetcher";
 import type { Fetcher } from "../lib/fetcher";
@@ -380,6 +381,12 @@ function fakeTabs(
     return tab;
   }
 
+  function vanish(tabId: number): void {
+    tabs.delete(tabId);
+    stopLoading(tabId);
+    removed.get(tabId)?.resolve(null);
+  }
+
   const api: TabsApi = {
     async get(tabId) {
       const tab = tabs.get(tabId);
@@ -418,10 +425,8 @@ function fakeTabs(
     },
     async remove(tabId) {
       if (dragged.size > 0) throw new Error(DRAGGING);
-      tabs.delete(tabId);
       log.push(`remove ${tabId}`);
-      stopLoading(tabId);
-      removed.get(tabId)?.resolve(null);
+      vanish(tabId);
     },
   };
 
@@ -451,6 +456,7 @@ function fakeTabs(
       if (tab) load(tab, change.url ?? tab.url, change.loadMs ?? 0, change.title, true);
     },
     activate,
+    vanish,
     drag(tabId: number, dragging: boolean): void {
       if (dragging) dragged.add(tabId);
       else dragged.delete(tabId);
@@ -462,6 +468,7 @@ function fakeTabs(
       return closing.promise;
     },
     get: (tabId: number): FakeTab | undefined => tabs.get(tabId),
+    ids: () => [...tabs.keys()],
     has: (tabId: number) => tabs.has(tabId),
     find: (url: string): number | undefined =>
       [...tabs.values()].find((tab) => tab.url === url)?.id,
@@ -545,6 +552,8 @@ export type PictureAnswer =
 
 export type PageAnswer = CollectedPage | Err<CollectedPage, PageCollectFailure>;
 
+export type BrowserCall = "storage" | "tabs" | "network";
+
 export function fakeExtension(options: {
   readonly pages: (
     request: PageRequest,
@@ -563,6 +572,8 @@ export function fakeExtension(options: {
   readonly gatedPicture?: (url: string, signal: AbortSignal) => Promise<PictureAnswer>;
   readonly publicPicture?: (url: URL, signal: AbortSignal) => Promise<PictureAnswer>;
   readonly onTabsAnswer?: () => void;
+  /** Asked before each call the worker makes. A call it answers true for fails the way the browser's own would. */
+  readonly fails?: (call: BrowserCall) => boolean;
 }) {
   const clock = options.clock ?? fakeClock();
   const throttleState = options.throttleState ?? memoryValue(OPEN_THROTTLE);
@@ -671,24 +682,56 @@ export function fakeExtension(options: {
         options.onTabsAnswer?.();
         return answer;
       };
+    const failing =
+      <Args extends unknown[], R>(
+        kind: BrowserCall,
+        call: (...args: Args) => Promise<R>,
+        failure: (first: Args[0]) => R | Promise<R>,
+      ) =>
+      async (...args: Args): Promise<R> =>
+        options.fails?.(kind) ? failure(args[0]) : call(...args);
+    const refused = () => Promise.reject(new Error("refused by the browser"));
+    const storage = <T>(value: SessionValue<T>): SessionValue<T> => {
+      const unavailable = (op: "get" | "set") => () =>
+        Result.err(new SessionStorageUnavailable({ key: "fake", op, cause: new Error("quota") }));
+      return mortalValue(
+        {
+          load: failing("storage", value.load, unavailable("get")),
+          save: failing("storage", value.save, unavailable("set")),
+        },
+        wrap,
+      );
+    };
+    const noCollector = (tabId: number, kind: "page" | "gated-picture" | "public-picture") =>
+      Result.err(new CollectorInjectionFailed({ tabId, kind, cause: new Error("no frame") }));
     const fetcher = createFetcher({
       tabs: {
-        get: wrap(browserCall(tabs.api.get)),
-        query: wrap(browserCall(tabs.api.query)),
-        create: wrap(browserCall(tabs.api.create)),
-        update: wrap(browserCall(tabs.api.update)),
-        remove: wrap(browserCall(tabs.api.remove)),
+        // The browser refuses to describe a tab only once that tab is gone.
+        get: wrap(
+          failing("tabs", browserCall(tabs.api.get), (tabId) => {
+            tabs.vanish(tabId);
+            return refused();
+          }),
+        ),
+        query: wrap(failing("tabs", browserCall(tabs.api.query), refused)),
+        create: wrap(failing("tabs", browserCall(tabs.api.create), refused)),
+        update: wrap(failing("tabs", browserCall(tabs.api.update), refused)),
+        remove: wrap(failing("tabs", browserCall(tabs.api.remove), refused)),
       },
-      windows: { update: wrap(browserCall(tabs.windows.update)) },
+      windows: { update: wrap(failing("tabs", browserCall(tabs.windows.update), refused)) },
       clock: { now: clock.now, sleep: wrap(clock.sleep) },
       random: () => 0.5,
       origins: ORIGINS,
-      throttleState: mortalValue(throttleState, wrap),
-      ownedTab: mortalValue(ownedTab, wrap),
-      ownedPictureTab: mortalValue(ownedPictureTab, wrap),
-      collectPage: wrap(collectPage),
-      fetchGatedPicture: wrap(readGatedPicture),
-      fetchPublicPicture: wrap(readPublicPicture),
+      throttleState: storage(throttleState),
+      ownedTab: storage(ownedTab),
+      ownedPictureTab: storage(ownedPictureTab),
+      collectPage: wrap(failing("network", collectPage, (tabId) => noCollector(tabId, "page"))),
+      fetchGatedPicture: wrap(
+        failing("network", readGatedPicture, (tabId) => noCollector(tabId, "gated-picture")),
+      ),
+      fetchPublicPicture: wrap(
+        failing("network", readPublicPicture, (tabId) => noCollector(tabId, "public-picture")),
+      ),
     });
     return {
       fetcher,
