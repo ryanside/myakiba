@@ -2,7 +2,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { OrderItem } from "@myakiba/contracts/orders/types";
 import { stubFetch } from "../../test/app-route";
 import { collectionItem } from "../../test/collection-item";
@@ -29,7 +29,11 @@ await mock.module("@tanstack/react-router", () => ({
   getRouteApi: () => ({
     useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
   }),
-  Link: ({ children }: { readonly children: ReactNode }) => <a href="#link">{children}</a>,
+  Link: (props: Pick<ComponentProps<"a">, "children" | "aria-label">) => (
+    <a href="#link" aria-label={props["aria-label"]}>
+      {props.children}
+    </a>
+  ),
 }));
 
 const { Route: itemRoute } = await import("@/routes/(app)/item_.$externalId");

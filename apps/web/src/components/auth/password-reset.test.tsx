@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import { PassingTurnstile } from "../../../test/turnstile";
@@ -12,7 +12,11 @@ const navigations: Navigation[] = [];
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
-  Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a>,
+  Link: (props: Pick<ComponentProps<"a">, "children" | "aria-label">) => (
+    <a href="/" aria-label={props["aria-label"]}>
+      {props.children}
+    </a>
+  ),
   useNavigate: () => async (navigation: Navigation) => {
     navigations.push(navigation);
   },

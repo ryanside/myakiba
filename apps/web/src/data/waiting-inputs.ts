@@ -53,6 +53,9 @@ export function useInputsSinceOldestWaiting<Input>(writes: string): readonly Inp
     useCallback(
       (changed) =>
         queryClient.getMutationCache().subscribe((event) => {
+          // A component that starts to use a mutation says so while it renders, when React allows no
+          // other component to update.
+          if (event.type.startsWith("observer")) return;
           if (event.type === "updated" && event.action.type === "success") {
             const { mutation } = event;
             justSaved.current.add(mutation);

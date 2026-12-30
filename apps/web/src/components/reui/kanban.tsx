@@ -519,6 +519,8 @@ function KanbanItemHandle({ className, render, ...props }: useRender.ComponentPr
     "data-dragging": isDragging,
     ref: setActivatorNodeRef,
     ...attributes,
+    // A card holds controls of its own, which a screen reader leaves out of a button.
+    role: "group",
     ...listeners,
     // Letting go of a held card ends in a click, which would follow a link under the finger. The
     // capture phase runs before dnd-kit ends the drag.

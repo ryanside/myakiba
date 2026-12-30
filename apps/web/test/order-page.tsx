@@ -1,5 +1,5 @@
 import { mock } from "bun:test";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { stillRouter } from "./still-router";
 
 export async function mockOrderPage() {
@@ -14,7 +14,11 @@ export async function mockOrderPage() {
     getRouteApi: () => ({
       useRouteContext: () => ({ session: { user: { currency: "USD", dateFormat: "MM/DD/YYYY" } } }),
     }),
-    Link: ({ children }: { readonly children: ReactNode }) => <a href="#link">{children}</a>,
+    Link: (props: Pick<ComponentProps<"a">, "children" | "aria-label">) => (
+      <a href="#link" aria-label={props["aria-label"]}>
+        {props.children}
+      </a>
+    ),
   }));
   const { Route } = await import("@/routes/(app)/orders_.$id");
   return Route.options.component as () => ReactNode;

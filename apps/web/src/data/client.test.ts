@@ -49,6 +49,27 @@ test("a write must name the cataloged families it refreshes", () => {
   wishlist.items.options({ releaseStatus: "all" });
 });
 
+test("a write that does not wait for its refetch says what else puts it on screen", () => {
+  const write = { invalidates: ["wishlist"], persist } as const;
+  const saved = async () => {};
+  const optimistic = async () => Result.ok(null);
+
+  // @ts-expect-error -- it would say it is done while the page still shows the old data.
+  defineCommand({ ...write, refetchBy: "background" });
+
+  // @ts-expect-error -- the same, after a failure too.
+  defineCommand({ ...write, refetchBy: "unawaited" });
+
+  // @ts-expect-error -- a caller that refetches later leaves the page old until then.
+  defineCommand({ ...write, refetchBy: "caller" });
+
+  defineCommand({ ...write });
+  defineCommand({ ...write, refetchBy: "settled" });
+  defineCommand({ ...write, refetchBy: "background", refetchKeys: () => [] });
+  defineCommand({ ...write, refetchBy: "unawaited", saved });
+  defineCommand({ ...write, refetchBy: "caller", optimistic });
+});
+
 test("a rooted read keeps its family's hand-built key", () => {
   expect([...orders.items.options({ orderId: "od-1", query: ITEMS_QUERY }).queryKey]).toEqual([
     "orderItems",
@@ -322,7 +343,12 @@ test("a write's refetch drops the answer of a load still running, unless its scr
   left.stop();
   expect(loads.map(({ month }) => month)).toEqual(["2026-10", "2026-11", "2026-12"]);
 
-  const write = defineCommand({ invalidates: ["dashboard"], refetchBy: "unawaited", persist });
+  const write = defineCommand({
+    invalidates: ["dashboard"],
+    refetchBy: "unawaited",
+    persist,
+    saved: async () => {},
+  });
   const { result } = renderHook(() => useResourceMutation(write), {
     wrapper: ({ children }: { readonly children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children),

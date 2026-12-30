@@ -9,7 +9,7 @@ type AuthHeadingProps = {
 export function AuthHeading({ title, subtitle }: AuthHeadingProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-2">
-      <Link to="/">
+      <Link to="/" aria-label="myakiba home">
         <MyAkibaLogo size="full" className="size-28" />
       </Link>
       <div className="text-center">
