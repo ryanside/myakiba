@@ -5,7 +5,7 @@ import { dockerStandIn } from "./docker-stand-in";
 import type { Trouble } from "./docker-stand-in";
 
 const root = path.resolve(import.meta.dir, "..");
-const SMOKE = ["bash", path.join(root, "scripts/image-smoke.sh")];
+const SMOKE = path.join(root, "scripts/image-smoke.sh");
 const VERIFY = ["bash", path.join(root, ".agents/skills/verify-myakiba/scripts/verify.sh")];
 const LIMIT_S = 0.5;
 const TAKEN_PREFIXES = ["myakiba", "image-smoke", "mine"];
@@ -14,6 +14,8 @@ const CI_IMAGE = "myakiba-server:ci";
 // Each test starts hundreds of processes.
 setDefaultTimeout(30_000);
 
+/** The smoke with its time limit cut to LIMIT_S, so the script needs no setting that only this test uses. */
+let quickSmoke: string;
 let docker: Awaited<ReturnType<typeof dockerStandIn>>;
 let before: string[];
 /** How often a smoke that passes asks Docker, and its server. */
@@ -21,6 +23,16 @@ let passing: { readonly commands: number; readonly answers: number };
 
 beforeAll(async () => {
   docker = await dockerStandIn();
+  const script = await Bun.file(SMOKE).text();
+  const quick = script
+    .replace(/^timeout=.*$/mu, `timeout=${LIMIT_S}`)
+    .replaceAll('$(dirname "$0")/..', root);
+  if (!quick.includes(`\ntimeout=${LIMIT_S}\n`))
+    throw new Error(
+      "image-smoke.sh has no line that starts with timeout=. Cut its new limit here.",
+    );
+  quickSmoke = path.join(docker.folder, "quick-smoke.sh");
+  await Bun.write(quickSmoke, quick);
   for (const prefix of TAKEN_PREFIXES) {
     for (const name of ["postgres", "redis", "server", "db-push"]) {
       docker.put("container", `${prefix}-${name}`);
@@ -45,8 +57,14 @@ function expectOthersUntouched() {
   expect(docker.madeBy()).toEqual(before);
 }
 
-async function smoke(name: string, args: readonly string[] = [], trouble: Trouble = {}, env = {}) {
-  const run = await docker.run(name, [...SMOKE, ...args], { trouble, env });
+async function smoke(
+  name: string,
+  args: readonly string[] = [],
+  trouble: Trouble = {},
+  env = {},
+  script = SMOKE,
+) {
+  const run = await docker.run(name, ["bash", script, ...args], { trouble, env });
   return { ...run, name, left: [...docker.madeBy(name), ...run.files] };
 }
 
@@ -80,7 +98,7 @@ test("an image smoke fails and cleans up when its server dies or is late", async
   }));
   const runs = await Promise.all(
     [...deaths, ...late, { dbPushFails: true } as const].map((trouble) =>
-      smoke(JSON.stringify(trouble), [], trouble, { SMOKE_TIMEOUT: String(LIMIT_S) }),
+      smoke(JSON.stringify(trouble), [], trouble, {}, quickSmoke),
     ),
   );
   for (const { name, passed, output, left } of runs) {

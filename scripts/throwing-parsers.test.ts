@@ -74,7 +74,13 @@ function unhandledParses(file: string, source: string): string[] {
       if (node.callee.type === "Identifier" && THROWING_FUNCTIONS.has(node.callee.name))
         parses.push(node);
     },
-    // Found without its call too: `validateSearch: schema.parse` throws as well.
+    // `validateSearch: schema` throws just as `schema.parse` does, and any-address.test.tsx opens
+    // every page with garbage in each search name, so that test judges both spellings.
+    Property({ key, value }) {
+      if (nameOf(key) === "validateSearch" && value.type === "MemberExpression")
+        handled.push(value);
+    },
+    // Found without its call too: `stored.map(schema.parse)` throws as well.
     MemberExpression(node) {
       if (!THROWING_METHODS.has(nameOf(node) ?? "")) return;
       if (!NEVER_THROW.has(nameOf(node.object) ?? "")) parses.push(node);
@@ -92,7 +98,6 @@ test.each([
   `const section = sectionSchema.parse(params.section);`,
   `const page = await pageSchema.parseAsync(message.data);`,
   `const page = z.parse(pageSchema, message.data);`,
-  `createFileRoute("/")({ validateSearch: searchSchema.parse });`,
   `const rows = stored.map(rowSchema.parse);`,
   `const { origin } = new URL(sender.url);`,
   `const name = decodeURIComponent(cookie);`,
@@ -104,6 +109,7 @@ test.each([
 
 test.each([
   `const section = sectionSchema.safeParse(params.section);`,
+  `createFileRoute("/")({ validateSearch: searchSchema.parse });`,
   `const url = URL.parse(sender.url); const time = Date.parse(text);`,
   `try { pageSchema.parse(message); } catch { return null; }`,
   `Result.try(() => pageSchema.parse(message));`,
@@ -133,7 +139,9 @@ test("a value from outside is never parsed by something that throws, or it ends 
     if (TRUSTED.has(file)) trusted.set(file, found.length);
     if (found.length > (TRUSTED.get(file) ?? 0)) unhandled.push(...found);
   }
-  // Use safeParse, URL.parse or parseJson and answer the failure, or do it inside Result.try.
-  expect(unhandled).toEqual([]);
+  if (unhandled.length > 0)
+    throw new Error(
+      `These parses throw on a value they cannot read, and nothing handles the throw. Use safeParse, URL.parse or parseJson and answer the failure, or do it inside Result.try. If the code made or checked the value itself, add the file to TRUSTED in this test with the reason:\n${unhandled.join("\n")}`,
+    );
   expect(Object.fromEntries(trusted)).toEqual(Object.fromEntries(TRUSTED));
 });

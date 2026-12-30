@@ -109,6 +109,8 @@ beforeAll(() => {
   Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() } });
   kaomoji = spyOn(Math, "random").mockReturnValue(0);
 });
+/** What the page on screen asked the server for. */
+const asked = new Set<string>();
 const queryClients = new Set<QueryClient>();
 function leavePage() {
   cleanup();
@@ -137,9 +139,11 @@ async function look<Seen>(
   see: () => Seen,
 ): Promise<Seen> {
   setSystemTime(new Date(now));
+  asked.clear();
   const unanswered = new Set<string>();
   stubFetch((request) => {
-    const { pathname } = new URL(request.url);
+    const { pathname, search } = new URL(request.url);
+    asked.add(`${pathname}${search}`);
     const answer = answers.get(pathname);
     if (!answer) unanswered.add(pathname);
     return new Response(JSON.stringify(answer ?? null, isEmpty ? emptied : undefined), {
@@ -176,13 +180,10 @@ function textAndLinks(): string[] {
 }
 
 describe("the same answers read the same, whatever month it is where the browser is", () => {
-  // What follows the collector's own calendar on purpose, not the day the server cut its data at.
+  /** A text that names a day, a month or a year. */
+  const PERIOD = /\b(?:Dec(?:ember)?|Jan(?:uary)?|202[67])\b|^\d+$/u;
+  // What follows the collector's own calendar without asking the server for that period.
   const OWN_CLOCK = new Map([
-    // The month a page opens on, which it asks the server for by name.
-    ["/calendar", /^\d+$/u],
-    ["/dashboard", /^(?:December 2026|January 2027)$/u],
-    ["/expenses", /(?:Start|End)=202[67]-\d\d-\d\d/u],
-    ["/dashboard?tab=monthly", /\b(?:Dec|January|December|Jan)\b|(?:Start|End)=202[67]-\d\d-\d\d/u],
     // Example dates in the chosen format.
     ["/settings", /^\d\d\/\d\d\/202[67]$/u],
     // Counted down from the time it was deleted.
@@ -190,15 +191,19 @@ describe("the same answers read the same, whatever month it is where the browser
   ]);
 
   test.each(pages)("$url", async (page) => {
-    const here = await look(page, { now: NEW_YEAR }, textAndLinks);
-    const yearBefore = await look(page, { now: "2026-12-31T20:00:00Z" }, textAndLinks);
-    const isServers = (said: string) => !OWN_CLOCK.get(page.url)?.test(said);
+    const see = () => ({ said: textAndLinks(), asked: [...asked].toSorted() });
+    const here = await look(page, { now: NEW_YEAR }, see);
+    const yearBefore = await look(page, { now: "2026-12-31T20:00:00Z" }, see);
+    // A page that asks for its own month or dates gets that period's data, so it may name the period.
+    const choosesPeriod = !Bun.deepEquals(here.asked, yearBefore.asked);
+    const isServers = (said: string) =>
+      !(choosesPeriod && PERIOD.test(said)) && !OWN_CLOCK.get(page.url)?.test(said);
     const only = (some: string[], others: string[]) =>
       some.filter((said) => isServers(said) && !others.includes(said));
-    const differs = [...only(here, yearBefore), ...only(yearBefore, here)];
+    const differs = [...only(here.said, yearBefore.said), ...only(yearBefore.said, here.said)];
     if (differs.length > 0)
       throw new Error(
-        `The server sent the same answer both times, but the page worked out part of it from the browser's own clock: ${differs.map((said) => `"${said}"`).join(", ")}. The server cut its data at its own date, so near midnight the two disagree. Send that date in the answer and show it.`,
+        `The server sent the same answer both times, but the page worked out part of it from the browser's own clock: ${differs.map((said) => `"${said}"`).join(", ")}. The server cut its data at its own date, so near midnight the two disagree. Send that date in the answer and show it. If the page follows the collector's own calendar on purpose, add its text to OWN_CLOCK in this test.`,
       );
   });
 });

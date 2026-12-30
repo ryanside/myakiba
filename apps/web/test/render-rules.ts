@@ -11,7 +11,9 @@ type Linked = {
   readonly sibling: Fiber | null;
   readonly alternate: Fiber | null;
   readonly deletions: readonly Fiber[] | null;
-  readonly _debugOwner?: Fiber | null;
+  readonly _debugOwner?:
+    | (Fiber & { readonly memoizedProps?: HTMLProps<HTMLElement> | null })
+    | null;
 };
 type ElementFiber = Linked & {
   readonly tag: 5;
@@ -78,6 +80,12 @@ function takesFocus(fiber: ElementFiber): boolean {
   return FIELDS.has(type) || isLink(fiber) || (props.tabIndex ?? -1) >= 0;
 }
 
+/** A test's stand-in for the router's Link that was given a name and dropped it. The real one keeps it. */
+function isNamelessStandIn({ _debugOwner: owner }: ElementFiber): boolean {
+  if (!owner || componentOf(owner)?.name !== "Link") return false;
+  return owner.memoizedProps?.["aria-label"] !== undefined;
+}
+
 function isUnnamed({ stateNode: element }: ElementFiber): boolean {
   return (
     element.matches("button, a[href]") &&
@@ -135,7 +143,7 @@ function checkElement(fiber: ElementFiber, outer: ElementFiber | undefined) {
     broken.add(
       `${nameOf(fiber)} is inside ${nameOf(outer)}. That is two Tab stops for one control, and a screen reader leaves the inner one out. Keep one control and style it, for example \`<Button render={<Link … />}>\`, or make the outer one a group.`,
     );
-  if (isUnnamed(fiber))
+  if (isUnnamed(fiber) && !isNamelessStandIn(fiber))
     broken.add(
       `${nameOf(fiber)} has no text, so a screen reader cannot say what it does. Give it an aria-label.`,
     );

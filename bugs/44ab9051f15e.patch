@@ -7,7 +7,7 @@ index 58286cb0fad5423dbe1e64fdbae4e8e6835a12e5..79a9268b58e958c6d3081ee2a1872f05
  
  prefix=${SMOKE_PREFIX:-image-smoke-$$}
 -label=image-smoke.run=$prefix-$$-$RANDOM
- timeout=${SMOKE_TIMEOUT:-10}
+ timeout=10
  network=$prefix-net
  postgres=$prefix-postgres
 @@ -25,9 +24,9 @@ fail() {
