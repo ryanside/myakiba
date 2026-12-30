@@ -111,7 +111,7 @@ const splitOnce = createOnce((split: Parameters<typeof app.api.orders.split.post
 );
 
 export function splitOrders(values: NewOrder, collectionIds: ReadonlySet<string>) {
-  return splitOnce({ collectionIds: [...collectionIds], newOrder: values });
+  return splitOnce({ collectionIds: [...collectionIds].toSorted(), newOrder: values });
 }
 
 export function editOrder({ orderId, ...edited }: OrderChange, cascadeOptions: CascadeOptions) {

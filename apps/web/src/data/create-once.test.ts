@@ -119,3 +119,18 @@ describe.each(Object.entries(creates))("%s", (_name, create) => {
     expect(new Set(commitIds).size).toBe(1);
   });
 });
+
+test.each([
+  ["Orders", splitOrdersCommand],
+  ["Collection", assignToNewOrderCommand],
+])(
+  "a new Order on the %s page keeps its commit id when its items are picked in another order",
+  async (_page, command) => {
+    const commitIds = serve(lost);
+
+    await runWrite(client, command, { values: newOrder, collectionIds: new Set(["c-1", "c-2"]) });
+    await runWrite(client, command, { values: newOrder, collectionIds: new Set(["c-2", "c-1"]) });
+
+    expect(commitIds).toEqual([expect.any(String), commitIds[0]]);
+  },
+);
