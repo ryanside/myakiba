@@ -115,7 +115,7 @@ export function createOrdersColumns({
   });
 
   return [
-    selectColumn({ size: 28, skeleton: <Skeleton className="size-4 rounded-xs" /> }),
+    selectColumn(),
     DRAG_COLUMN,
     {
       id: "expand",

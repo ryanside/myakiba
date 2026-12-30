@@ -142,7 +142,7 @@ export function createOrderItemSubColumns({
   );
 
   return [
-    selectColumn(),
+    selectColumn(isArranged ? {} : { size: 32 }),
     ...(isArranged ? [DRAG_COLUMN] : []),
     {
       accessorKey: "title",

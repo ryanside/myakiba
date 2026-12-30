@@ -497,6 +497,22 @@ describe.each<[string, BrowserType]>([
     },
   );
 
+  test.each<[string, List]>([
+    ["the Orders table", ordersIn("table")],
+    ["the compact Orders table", ordersIn("compact")],
+    ["the Collection table", collectionIn("table")],
+    ["the compact Collection table", collectionIn("compact")],
+    ["an Order's own page", ORDER_PAGE],
+  ])("the checkbox of %s is 12 px from the drag button", async (browser, _place, list) => {
+    const page = await open(browser, list);
+    const row = page.locator(`tr[data-row="${list.id}"]`);
+    const checkbox = await row.getByRole("checkbox", { name: "Select row" }).boundingBox();
+    const drag = await handle(page, list.title).boundingBox();
+    if (!checkbox || !drag) throw new Error("The row has no controls");
+    expect(drag.x - (checkbox.x + checkbox.width)).toBeCloseTo(12, 0);
+    await page.close();
+  });
+
   test("a selected row brings the whole selection, which stays selected", async (browser) => {
     const list = ordersIn("table");
     const page = await open(browser, list);

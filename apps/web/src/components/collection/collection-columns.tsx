@@ -156,7 +156,7 @@ export function createCollectionColumns({
       cell: editItem("shop", (item, edit) => (
         <InlineShopCell value={item.shop} {...edit} previewClassName="text-sm" />
       )),
-      size: 132,
+      size: 136,
       meta: {
         headerTitle: "Shop",
         skeleton: <Skeleton className="h-6" />,
