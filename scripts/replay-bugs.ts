@@ -5,7 +5,7 @@
  *   bun scripts/replay-bugs.ts score [options] [id...]     run all that CI runs until one goes red,
  *                                                          but the image smoke and the API answers
  *   bun scripts/replay-bugs.ts recorded [options] [id...]  run only the check each bug's `caughtBy` names,
- *                                                          once those checks pass without a bug
+ *                                                          if that check passes without the bug
  *
  *   --bugs=DIR   the bugs, `bugs` by default
  *   --out=FILE   write each verdict here as one JSON line, and skip bugs already in it
@@ -45,7 +45,7 @@ type Bug = {
 };
 type Verdict = {
   id: string;
-  verdict: "caught" | "missed" | "stale" | "unformatted";
+  verdict: "caught" | "missed" | "stale" | "unformatted" | "unproven";
   caughtBy?: CaughtBy;
   tests?: string[];
   output?: string;
@@ -336,7 +336,10 @@ const runRecorded = (checkout: string, check: string) =>
 
 async function checkRecorded(checkout: string, { caughtBy }: Bug): Promise<Verdict> {
   if (!caughtBy) throw new Error("a bug with no caughtBy has no check to run");
-  for (const check of recordedChecks(caughtBy)) {
+  const checks = recordedChecks(caughtBy);
+  if (checks.some((check) => redWithoutBug.has(check)))
+    return { id: "", verdict: "unproven", caughtBy };
+  for (const check of checks) {
     if (!isStatic(check) && !existsSync(path.join(checkout, check))) continue;
     const { green } = await runRecorded(checkout, check);
     if (!green) return { id: "", verdict: "caught", caughtBy };
@@ -364,7 +367,7 @@ if (total === 0) throw new Error(`no bug to replay in ${bugsDir}`);
 /** A check that is red with no bug in the code would count every one of its bugs as caught. */
 const recorded = queue.flatMap(({ bug }) => (bug.caughtBy ? recordedChecks(bug.caughtBy) : []));
 const unproven = mode === "recorded" ? [...new Set(recorded)] : [];
-const redWithoutBug: string[] = [];
+const redWithoutBug = new Map<string, string>();
 
 const verdicts: Verdict[] = [];
 const labDir = await mkdtemp(path.join(tmpdir(), "myakiba-bugs-"));
@@ -384,7 +387,7 @@ async function proveChecks(index: number) {
   await $`bun install --frozen-lockfile`.cwd(checkout).env(env).quiet();
   for (let check = unproven.pop(); check; check = unproven.pop()) {
     const { green, output } = await runRecorded(checkout, check);
-    if (!green) redWithoutBug.push(`${check}\n${lastLines(output)}`);
+    if (!green) redWithoutBug.set(check, lastLines(output));
   }
 }
 
@@ -423,10 +426,8 @@ try {
   for (const index of all)
     await $`git worktree add --quiet --detach ${checkoutOf(index)} ${revision}`.cwd(root).quiet();
   await Promise.all(all.map(proveChecks));
-  if (redWithoutBug.length > 0)
-    throw new Error(
-      `These checks are red with no bug in the code, so they cannot show that they catch one:\n\n${redWithoutBug.join("\n\n")}`,
-    );
+  for (const [check, output] of redWithoutBug)
+    console.error(`${check} is red with no bug in the code, so it cannot catch one:\n${output}\n`);
   await Promise.all(all.map(replayBugs));
 } finally {
   removeCheckouts();
@@ -437,7 +438,7 @@ const summary = [...counts].map(([verdict, bugs]) => `${bugs.length} ${verdict}`
 console.log(`${summary} of ${total} replayed at ${revision.slice(0, 12)}`);
 if (mode === "recorded" && verdicts.some(({ verdict }) => verdict !== "caught")) {
   console.error(
-    "A bug above is no longer caught, or its patch no longer applies. Repair the check that caught it, or port the patch to today's code.",
+    "A bug above is no longer caught, its patch no longer applies, or its check is red without it. Repair the check, or port the patch to today's code.",
   );
   process.exitCode = 1;
 }
