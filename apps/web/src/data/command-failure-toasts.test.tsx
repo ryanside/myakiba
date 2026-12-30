@@ -18,6 +18,7 @@ const { toast } = await import("@/components/ui/toast");
 const { defineCommand, useResourceMutation } = await import("./client");
 const { call } = await import("./api");
 const { updateKanbanOrderStatusCommand } = await import("./resources/dashboard");
+const { createListCommand } = await import("./resources/lists");
 const { useMoveListsMutation } = await import("@/hooks/use-lists");
 
 const requests: string[] = [];
@@ -143,4 +144,30 @@ test("a defect in a Kanban status write shows retry advice and the safe text, ne
     description: "Something went wrong. Reload the page and try again",
   });
   expect(error).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  [
+    "a full account",
+    409,
+    "You have reached the limit of 1,000 Lists.",
+    "You have reached the limit of 1,000 Lists.",
+  ],
+  [
+    "too many Lists in an hour",
+    429,
+    "Rate limit exceeded, try again in 1800 seconds",
+    "You've created a lot of Lists this hour. Try again later.",
+  ],
+  ["a server that failed", 500, "Failed to create list", "Failed to create list"],
+])("a new List refused for %s says why", async (_name, status, text, title) => {
+  answerWith(() => new Response(text, { status }));
+  const queryClient = new QueryClient();
+  const { result } = renderHook(() => useResourceMutation(createListCommand), {
+    wrapper: wrapperFor(queryClient),
+  });
+
+  expect(
+    await lastToastAfter(() => result.current.run({ title: "Grails", description: "" })),
+  ).toEqual({ type: "error", title });
 });
