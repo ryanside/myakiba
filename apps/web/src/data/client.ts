@@ -242,39 +242,58 @@ export type RefetchKey<F extends WritableFamily> = {
   readonly refetchType?: "none";
 };
 
-type RefetchTiming<Input, Output, F extends WritableFamily> =
+type CachePatches<Input, Output, Failure> = {
+  readonly optimistic: (
+    queryClient: QueryClient,
+    input: Input,
+  ) => Promise<Result<Rollback | null, Failure>>;
+  readonly saved: (queryClient: QueryClient, input: Input, output: Output) => Promise<void>;
+};
+
+type RefetchKeys<Input, Output, F extends WritableFamily> = (
+  input: Input,
+  output: Output,
+) => readonly RefetchKey<F>[] | undefined;
+
+/**
+ * A write that says it is done before its refetch answers has to put what it saved on screen some
+ * other way: by a patch of the cache, or by naming the only reads that show it.
+ */
+type RefetchTiming<Input, Output, Failure, F extends WritableFamily> =
   | {
-      readonly refetchKeys?: (input: Input, output: Output) => readonly RefetchKey<F>[] | undefined;
-      readonly refetchBy?: "background";
+      readonly refetchBy?: undefined;
+      readonly refetchKeys?: RefetchKeys<Input, Output, F>;
     }
-  | {
-      readonly refetchBy: "settled" | "unawaited" | "caller";
+  | { readonly refetchBy: "settled"; readonly refetchKeys?: never }
+  | { readonly refetchBy: "background"; readonly refetchKeys: RefetchKeys<Input, Output, F> }
+  | ({
+      readonly refetchBy: "background" | "unawaited" | "caller";
       readonly refetchKeys?: never;
-    };
+    } & (
+      | Pick<CachePatches<Input, Output, Failure>, "optimistic">
+      | Pick<CachePatches<Input, Output, Failure>, "saved">
+    ));
 
 type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily> = RefetchTiming<
   Input,
   Output,
+  Failure,
   F
-> & {
-  readonly queue?: string;
-  readonly name?: string;
-  readonly invalidates: readonly [F, ...F[]] | "nothing";
-  readonly sentOnce?: (queryClient: QueryClient) => (output: Output | null) => void;
-  readonly networkMode?: "always";
-  readonly persist: (input: Input) => Promise<Result<Output, Failure>>;
-  readonly optimistic?: (
-    queryClient: QueryClient,
-    input: Input,
-  ) => Promise<Result<Rollback | null, Failure>>;
-  readonly successTitle?: (input: Input, output: Output) => string | undefined;
-  readonly successDescription?: (input: Input, output: Output) => string;
-  readonly warningToast?: (input: Input, output: Output) => FailureToast | undefined;
-  readonly failureToast?: (input: Input, failure: Failure | null) => FailureToast | undefined;
-  readonly saved?: (queryClient: QueryClient, input: Input, output: Output) => Promise<void>;
-  readonly failed?: (queryClient: QueryClient, input: Input) => void;
-  readonly settled?: (queryClient: QueryClient, input: Input) => void;
-};
+> &
+  Partial<CachePatches<Input, Output, Failure>> & {
+    readonly queue?: string;
+    readonly name?: string;
+    readonly invalidates: readonly [F, ...F[]] | "nothing";
+    readonly sentOnce?: (queryClient: QueryClient) => (output: Output | null) => void;
+    readonly networkMode?: "always";
+    readonly persist: (input: Input) => Promise<Result<Output, Failure>>;
+    readonly successTitle?: (input: Input, output: Output) => string | undefined;
+    readonly successDescription?: (input: Input, output: Output) => string;
+    readonly warningToast?: (input: Input, output: Output) => FailureToast | undefined;
+    readonly failureToast?: (input: Input, failure: Failure | null) => FailureToast | undefined;
+    readonly failed?: (queryClient: QueryClient, input: Input) => void;
+    readonly settled?: (queryClient: QueryClient, input: Input) => void;
+  };
 
 const accounts = new WeakMap<QueryClient, object>();
 
