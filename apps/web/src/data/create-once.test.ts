@@ -3,7 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { parseJson } from "@myakiba/utils/parse-json";
 import * as z from "zod";
 import { answerFetch } from "../../test/fetch";
-import { runWrite } from "./client";
+import { forgetWrites, runWrite } from "./client";
 import { assignToNewOrderCommand } from "./resources/collection";
 import { createListCommand, createListQuietlyCommand } from "./resources/lists";
 import { splitOrdersCommand } from "./resources/orders";
@@ -90,6 +90,16 @@ describe.each(Object.entries(creates))("%s", (_name, create) => {
     await create("signed out");
 
     expect(new Set(commitIds).size).toBe(1);
+  });
+
+  test("does not go out under the last account's commit id", async () => {
+    const commitIds = serve(lost);
+
+    await create("shared");
+    forgetWrites(client);
+    await create("shared");
+
+    expect(new Set(commitIds).size).toBe(2);
   });
 
   test("made again after it was saved is a new one", async () => {
