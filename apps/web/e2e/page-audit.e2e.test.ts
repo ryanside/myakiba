@@ -429,6 +429,19 @@ test("a card held at a side of the board brings in one column at a time, and res
   await page.mouse.move(box.x + 30, y);
   await page.mouse.down();
   await page.mouse.move(195, y, { steps: 10 });
+  // A busy machine tells the page of a scroll late, and the pointer moves on in the meantime.
+  await page.evaluate(() => {
+    const LATE_MS = 50;
+    window.addEventListener(
+      "scroll",
+      (event) => {
+        if (!event.isTrusted) return;
+        event.stopImmediatePropagation();
+        setTimeout(() => event.target?.dispatchEvent(new Event("scroll")), LATE_MS);
+      },
+      { capture: true },
+    );
+  });
   const holdAt = (x: number) =>
     page.evaluate(
       async ([left, top, restsFor]) => {
@@ -442,8 +455,7 @@ test("a card held at a side of the board brings in one column at a time, and res
         // A column came into view between two looks at the board, however far apart they are.
         const shown = [{ column: inView(), after: performance.now(), by: performance.now() }];
         let looked = performance.now();
-        // A hand is never quite still. Moves sent from here also land between a step of the board
-        // and its scroll event, where a mouse's moves land only now and then.
+        // A hand is never quite still, so moves also land between a step and its late scroll event.
         for (let move = 0, still = 0; still * EVERY_MS < 2 * restsFor; move += 1, still += 1) {
           const at = { clientX: left, clientY: top + (move % 2) };
           const pointer = { bubbles: true, isPrimary: true, pointerId: 1, pointerType: "mouse" };
