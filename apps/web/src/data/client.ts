@@ -74,11 +74,11 @@ export function offsetAfterLoaded(lastPage: OffsetPage, allPages: readonly Offse
   return loadedCount < lastPage.totalCount ? loadedCount : undefined;
 }
 
-type ReadCache = {
-  readonly staleTime?: number;
-  readonly gcTime?: number;
-  readonly refetchInterval?: number;
-};
+/** A read that asks again on a timer is there to be new, so it may not also count as fresh for a while. */
+type ReadCache = { readonly gcTime?: number } & (
+  | { readonly staleTime?: number; readonly refetchInterval?: never }
+  | { readonly refetchInterval: number; readonly staleTime?: never }
+);
 
 type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
   readonly retry?: false | ((failures: number, error: ReadFailure<Failure>) => boolean);

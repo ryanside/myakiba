@@ -39,7 +39,7 @@ const TOKEN = "reset-token-that-must-not-be-logged";
 test("a password reset link's token reaches neither the log nor the drain", async () => {
   await app.handle(
     new Request(
-      `http://localhost/api/auth/reset-password/${TOKEN}?callbackURL=http://localhost:3001/reset-password`,
+      `http://localhost/api/auth/reset-password/${TOKEN}?callbackURL=https://second-site.test/reset-password`,
     ),
   );
   await app.handle(new Request("http://localhost/api/version"));

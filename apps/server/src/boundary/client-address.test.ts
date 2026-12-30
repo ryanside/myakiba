@@ -22,9 +22,13 @@ const WITHIN_LIMIT = 400;
 
 const signIn = async (headers: Record<string, string>) => {
   const response = await publicRoutes.handle(
-    new Request("http://localhost:3000/api/auth/sign-in/email", {
+    new Request("https://server-host.test/api/auth/sign-in/email", {
       method: "POST",
-      headers: { "content-type": "application/json", origin: "http://localhost:3001", ...headers },
+      headers: {
+        "content-type": "application/json",
+        origin: "https://second-site.test",
+        ...headers,
+      },
       body: JSON.stringify({ email: "collector@example.com", password: "wrong-password-1" }),
     }),
   );

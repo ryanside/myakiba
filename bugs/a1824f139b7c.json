@@ -6,5 +6,8 @@
   "area": "web",
   "status": "replayable",
   "visual": false,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "tooling",
+    "files": ["scripts/empty-messages.test.ts"]
+  }
 }

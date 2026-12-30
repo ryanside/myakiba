@@ -54,16 +54,20 @@ function decodeAuthAnswer<Answer extends AuthAnswer<unknown>>(
 ): Result<Extract<Answer, { readonly error: null }>["data"], AuthRequestFailed> {
   if (answer.error === null) return Result.ok(answer.data);
   const { code, message, status, statusText } = answer.error;
+  const shown = message || null;
   return Result.err(
     new AuthRequestFailed({
       code: code ?? null,
       status,
       statusText,
       cause: answer.error,
-      message: message ?? "",
+      shown,
+      message: shown ?? `Better Auth answered ${status} without a message`,
     }),
   );
 }
+
+const NO_CONNECTION = "Couldn't connect. Check your connection and try again.";
 
 export async function decodeAuth<Answer extends AuthAnswer<unknown>>(
   operation: () => PromiseLike<Answer>,
@@ -76,7 +80,8 @@ export async function decodeAuth<Answer extends AuthAnswer<unknown>>(
         status: null,
         statusText: "",
         cause,
-        message: "Couldn't connect. Check your connection and try again.",
+        shown: NO_CONNECTION,
+        message: NO_CONNECTION,
       }),
   });
   return answered.andThen(decodeAuthAnswer);

@@ -35,10 +35,10 @@ const app = new Elysia().use(evlog()).use(publicRoutes);
 const post = {
   method: "POST",
   body: "{}",
-  headers: { "content-type": "application/json", origin: "http://localhost:3001" },
+  headers: { "content-type": "application/json", origin: "https://second-site.test" },
 };
 const request = (path: string, init: RequestInit) =>
-  new Request(`http://localhost:3000${path}`, init);
+  new Request(`https://server-host.test${path}`, init);
 const plain = (init: RequestInit) => async (path: string) => request(path, init);
 
 async function deniedGoogleCallback(path: string) {

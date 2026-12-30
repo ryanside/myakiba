@@ -6,5 +6,8 @@
   "area": "server",
   "status": "replayable",
   "visual": false,
-  "caughtBy": null
+  "caughtBy": {
+    "check": "server",
+    "files": ["apps/server/src/boot-waits.test.ts"]
+  }
 }

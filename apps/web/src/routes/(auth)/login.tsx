@@ -2,10 +2,12 @@ import SignInForm from "@/components/auth/sign-in-form";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { VerifyEmailView } from "@/components/auth/verify-email-view";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import type { SearchSchemaInput } from "@tanstack/react-router";
 import * as z from "zod";
 import { useGoogleSignInError } from "@/hooks/use-google-error";
 import { resolvePostAuthRedirect } from "@/lib/auth-redirect-url";
 import { googleErrorSearch } from "@/lib/google-error-search";
+import { readSearch } from "@/lib/read-search";
 
 const loginSearchSchema = z.object({
   view: z.literal("verify-email").optional(),
@@ -16,7 +18,8 @@ const loginSearchSchema = z.object({
 
 export const Route = createFileRoute("/(auth)/login")({
   component: RouteComponent,
-  validateSearch: loginSearchSchema,
+  validateSearch: (search: z.input<typeof loginSearchSchema> & SearchSchemaInput) =>
+    readSearch(loginSearchSchema, search),
   head: () => ({
     meta: [
       {

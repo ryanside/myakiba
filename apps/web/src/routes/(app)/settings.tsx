@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import * as z from "zod";
 import { PageHeader } from "@/components/page-header";
+import { readSearch } from "@/lib/read-search";
 import { About } from "@/components/settings/about";
 import { Account } from "@/components/settings/account";
 import { Appearance } from "@/components/settings/appearance";
@@ -37,7 +38,7 @@ const settingsSearchSchema = z.object({
 
 export const Route = createFileRoute("/(app)/settings")({
   // A function keeps links typed by the parsed search, not by the unknown section it accepts.
-  validateSearch: settingsSearchSchema.parse,
+  validateSearch: (search) => readSearch(settingsSearchSchema, search),
   component: RouteComponent,
   head: ({ match }) => {
     const section = match.search.section;

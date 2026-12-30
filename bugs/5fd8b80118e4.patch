@@ -1,13 +1,56 @@
-diff --git a/apps/server/src/app.ts b/apps/server/src/app.ts
-index 6358fb97fd56cd2abaaeb56a62f8c5be64a96a17..624f308645c1a2032b849c5e9fbcd6250f81b7c5 100644
---- a/apps/server/src/app.ts
-+++ b/apps/server/src/app.ts
-@@ -120,7 +120,7 @@ export function createApp({ drain, authDocs }: AppOptions) {
-       )
-       .use(
-         cors({
--          origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
-+          origin: env.CORS_ORIGIN,
-           methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-           allowedHeaders: ["Content-Type", "Authorization", "x-captcha-response"],
-           exposeHeaders: ["Retry-After"],
+diff --git a/packages/auth/src/server.ts b/packages/auth/src/server.ts
+index 3a8bb7303dbc2a3cbf731bb541ae148a3320620d..1d51071d5ec0d7972f4cfa539123737d40b20f33 100644
+--- a/packages/auth/src/server.ts
++++ b/packages/auth/src/server.ts
+@@ -58,6 +58,8 @@ const USER_DELETION_PATHS: ReadonlySet<string> = new Set([
+   "/dash/delete-user",
+ ]);
+ 
++const webOrigins = env.CORS_ORIGIN.split(",").map((origin) => origin.trim());
++
+ export const auth = betterAuth({
+   appName: "myakiba",
+   secondaryStorage: {
+@@ -118,9 +120,9 @@ export const auth = betterAuth({
+   hooks: {
+     before: capProfileText,
+   },
+-  trustedOrigins: env.CORS_ORIGIN,
++  trustedOrigins: webOrigins,
+   // Better Auth sends a Google error here when it has forgotten the page the person started on.
+-  onAPIError: { errorURL: `${env.CORS_ORIGIN[0]}/login?forgotten=true` },
++  onAPIError: { errorURL: `${webOrigins[0]}/login?forgotten=true` },
+   rateLimit: {
+     enabled: true,
+     storage: "secondary-storage",
+diff --git a/packages/env/src/server.ts b/packages/env/src/server.ts
+index 2eecfabf2c0ba75ad07c82d4fc4fa215806dbd71..ffc8720a9ef82f15f0e2746d90bbe2de6e24e8f1 100644
+--- a/packages/env/src/server.ts
++++ b/packages/env/src/server.ts
+@@ -16,16 +16,11 @@ function corsOriginProblem(entry: string, allowLoopbackHttp: boolean): string |
+   return `${entry} must use https`;
+ }
+ 
+-const commaSeparated = z
+-  .string()
+-  .min(1)
+-  .transform((text) => text.split(",").map((entry) => entry.trim()));
+-
+ export const env = createEnv({
+   server: {
+     ...redisSchema,
+     ...itemPictureBucketSchema,
+-    CORS_ORIGIN: commaSeparated,
++    CORS_ORIGIN: z.string().min(1),
+     RESEND_API_KEY: z.string().min(1),
+     RESEND_FROM_EMAIL: z.string().min(1),
+     GOOGLE_CLIENT_ID: z.string().min(1),
+@@ -55,7 +50,7 @@ export const env = createEnv({
+       .superRefine((parsed, ctx) => {
+         const allowLoopbackHttp =
+           parsed.NODE_ENV !== "production" || isLoopback(new URL(parsed.BETTER_AUTH_URL));
+-        for (const entry of parsed.CORS_ORIGIN) {
++        for (const entry of parsed.CORS_ORIGIN.split(",").map((origin) => origin.trim())) {
+           const problem = corsOriginProblem(entry, allowLoopbackHttp);
+           if (problem) ctx.addIssue({ code: "custom", message: problem, path: ["CORS_ORIGIN"] });
+         }

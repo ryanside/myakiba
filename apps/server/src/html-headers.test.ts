@@ -86,7 +86,7 @@ describe.each(Object.entries(apps))("in %s mode", (_mode, app) => {
         "object-src": ["'none'"],
         "base-uri": ["'self'"],
         "img-src": ["'self'", "data:", "https:"],
-        "connect-src": ["'self'", "http://localhost:3000"],
+        "connect-src": ["'self'", "https://server-host.test"],
       });
     },
   );
