@@ -6542,15 +6542,30 @@
     },
     {
       "fix": "c4e9a92cc8d7eae1c75394f16dfa0e5b60ed6b02",
-      "bug": "A retry of a create after 9 minutes made a second record, and a List or Order made again after it was deleted answered with the deleted one.",
+      "bug": "A retry of a create sent 9 to 10 minutes after a lost answer went out under a new commit id and made a second record.",
       "test": "apps/web/src/data/create-once.test.ts",
       "fixed": [
         "a List > keeps its commit id however late the retry is, so the server decides",
         "a List from the Add to Lists dialog > keeps its commit id however late the retry is, so the server decides",
         "a new Order on the Orders page > keeps its commit id however late the retry is, so the server decides",
-        "a new Order on the Collection page > keeps its commit id however late the retry is, so the server decides",
-        "a List whose answer was lost is a new one after what it made was taken away",
-        "a new Order whose answer was lost is a new one after what it made was taken away"
+        "a new Order on the Collection page > keeps its commit id however late the retry is, so the server decides"
+      ]
+    },
+    {
+      "fix": "26c65df5322513dc12e68e83e7a02b25b80e3569",
+      "bug": "A Paid edit with a blank payment date, sent twice, erased the payment date of an Order Item paid that day.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": [
+        "two of the same write at once leave what one leaves > PUT /api/orders/:orderId with a blank payment date beside Paid, for an Order Item paid today"
+      ]
+    },
+    {
+      "fix": "4011bbf79e771038e1a670760ed4b17e5a225bca",
+      "bug": "A List or Order made again after a lost answer and a delete answered with the deleted one and made nothing.",
+      "test": "apps/server/src/lib/commit-record.test.ts",
+      "fixed": [
+        "a create sent again under its commit id > makes a new List after the first was deleted",
+        "a create sent again under its commit id > makes a new Order after its items were moved away and it was deleted"
       ]
     }
   ]
