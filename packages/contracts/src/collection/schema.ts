@@ -1,14 +1,14 @@
 import * as z from "zod";
 import { MAX_ADD_ROWS } from "../add/constants";
 import { itemIdField } from "../add/schema";
-import { CATEGORIES, CONDITIONS, SHIPPING_METHODS } from "../shared/constants";
+import { CATEGORIES, CONDITIONS, SEARCH_MAX_LENGTH, SHIPPING_METHODS } from "../shared/constants";
 import { sortDirectionSchema } from "../shared/pagination";
 import { collectionSearchSortSchema } from "../search/schema";
 
 export const collectionSearchSchema = z.object({
   sort: collectionSearchSortSchema.optional(),
   order: sortDirectionSchema.optional(),
-  search: z.string().optional(),
+  search: z.string().max(SEARCH_MAX_LENGTH).optional(),
   paidMin: z.coerce.number().int().optional(),
   paidMax: z.coerce.number().int().optional(),
   shop: z.array(z.string()).optional(),

@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { paginationLimitSchema, paginationOffsetSchema } from "../shared/pagination";
+import { SEARCH_MAX_LENGTH } from "../shared/constants";
 import { stringArraySchema } from "../search/query-params";
 import type { ReleaseDate } from "../shared/release-date";
 import type { ShippingMethod } from "../shared/types";
@@ -14,7 +15,7 @@ export const expenseFiltersSchema = z.object({
 
 export const expenseShopFiltersSchema = expenseFiltersSchema.extend({
   scope: z.enum(EXPENSE_SCOPES),
-  search: z.string().optional(),
+  search: z.string().max(SEARCH_MAX_LENGTH).optional(),
   limit: paginationLimitSchema.optional(),
   offset: paginationOffsetSchema.optional(),
 });
