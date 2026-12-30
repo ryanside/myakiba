@@ -105,10 +105,16 @@ function isRejection(failure: ApiFailure): failure is ApiNotFound | ApiInvalid |
 const NO_ANSWER_TEXT = "The server didn't answer.";
 const REJECTED_TEXT = "The server rejected this request.";
 
-export function shownMessageOf(error: Error | null, fallback?: string): string {
+export function shownMessageOf(
+  error: Error | null,
+  fallback?: string,
+  rateLimitedText?: string,
+): string {
   if (error === null) return fallback ?? NO_ANSWER_TEXT;
   if (isApiFailure(error)) {
     if (!isRejection(error)) return fallback ?? NO_ANSWER_TEXT;
+    if (rateLimitedText !== undefined && ApiRejected.is(error) && error.status === 429)
+      return rateLimitedText;
     return serverMessage.safeParse(error.body).data ?? fallback ?? REJECTED_TEXT;
   }
   if (isTaggedError(error) && !UnhandledException.is(error)) return error.message;
