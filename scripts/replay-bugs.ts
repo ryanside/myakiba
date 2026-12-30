@@ -3,7 +3,8 @@
  * go red. A bug is `<id>.patch`, which brings it back, beside `<id>.json`, which describes it.
  *
  *   bun scripts/replay-bugs.ts score [options] [id...]     run all that CI runs until one goes red,
- *                                                          but the image smoke and the API answers
+ *                                                          but the image smoke and the API answers,
+ *                                                          if all of that passes without a bug
  *   bun scripts/replay-bugs.ts recorded [options] [id...]  run only the check each bug's `caughtBy` names,
  *                                                          if that check passes without the bug
  *
@@ -12,7 +13,7 @@
  *   --lanes=N    bugs replayed at once
  *   --counts     print only counts, for a set of bugs nobody may see
  *
- * A test counts as red only when its file, run again on its own, is red again.
+ * A check counts as red only when it is red again on a second run, a test's file on its own.
  */
 import { $ } from "bun";
 import { existsSync, readdirSync, rmSync } from "node:fs";
@@ -283,11 +284,19 @@ async function redInRestOfWeb(checkout: string, passed: readonly string[]) {
   return verdict;
 }
 
+/** Runs a check that is red once more, since one that was killed or cut off shows no bug. */
+async function runTwiceIfRed(runIt: () => ReturnType<typeof run>) {
+  const first = await runIt();
+  return first.green ? first : await runIt();
+}
+
 async function redStatic(
   checkout: string,
   checks: readonly StaticCheck[],
 ): Promise<Verdict | undefined> {
-  const results = await Promise.all(checks.map((check) => run(STATIC[check], checkout)));
+  const results = await Promise.all(
+    checks.map((check) => runTwiceIfRed(() => run(STATIC[check], checkout))),
+  );
   const at = results.findIndex(({ green }) => !green);
   const check = checks[at];
   if (!check) return undefined;
@@ -341,7 +350,7 @@ async function checkRecorded(checkout: string, { caughtBy }: Bug): Promise<Verdi
     return { id: "", verdict: "unproven", caughtBy };
   for (const check of checks) {
     if (!isStatic(check) && !existsSync(path.join(checkout, check))) continue;
-    const { green } = await runRecorded(checkout, check);
+    const { green } = await runTwiceIfRed(() => runRecorded(checkout, check));
     if (!green) return { id: "", verdict: "caught", caughtBy };
   }
   return { id: "", verdict: "missed", caughtBy };
@@ -391,6 +400,22 @@ async function proveChecks(index: number) {
   }
 }
 
+/** What `score` runs has to pass without a bug, or each bug would count as caught by it. */
+async function proveScore(checkout: string) {
+  const checks = ["deploy", "types", "audit", ...LEFTOVERS] as const;
+  const inOrder = [
+    () => redStatic(checkout, checks),
+    ...SUITES.map((suite) => () => redInSuite(checkout, suite)),
+  ];
+  for (const redIn of inOrder) {
+    const red = await redIn();
+    if (red)
+      throw new Error(
+        `${red.caughtBy?.check} is red with no bug in the code, so no bug can be scored:\n${red.output}`,
+      );
+  }
+}
+
 async function replayBugs(index: number) {
   const checkout = checkoutOf(index);
   for (let replay = queue.shift(); replay; replay = queue.shift()) {
@@ -426,6 +451,7 @@ try {
   for (const index of all)
     await $`git worktree add --quiet --detach ${checkoutOf(index)} ${revision}`.cwd(root).quiet();
   await Promise.all(all.map(proveChecks));
+  if (mode === "score") await proveScore(checkoutOf(0));
   for (const [check, output] of redWithoutBug)
     console.error(`${check} is red with no bug in the code, so it cannot catch one:\n${output}\n`);
   await Promise.all(all.map(replayBugs));
