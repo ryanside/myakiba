@@ -12,7 +12,7 @@ export function useUsernameCheck() {
       setNotice(username);
       return checked.value.available === false ? "Username is already taken" : undefined;
     }
-    if (checked.error.status === 422 && checked.error.shown) return checked.error.shown;
+    if (checked.error.status === 422) return checked.error.shown ?? "Username is invalid";
     setNotice(username, checked.error.shown || "Couldn't check that username");
     return undefined;
   };
