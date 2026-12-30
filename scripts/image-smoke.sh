@@ -3,7 +3,7 @@ set -euo pipefail
 
 prefix=${SMOKE_PREFIX:-image-smoke-$$}
 label=image-smoke.run=$prefix-$$-$RANDOM
-timeout=10
+timeout=${SMOKE_TIMEOUT:-10}
 network=$prefix-net
 postgres=$prefix-postgres
 redis=$prefix-redis
