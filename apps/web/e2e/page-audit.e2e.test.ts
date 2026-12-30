@@ -12,13 +12,12 @@ import type { Rule } from "./page-audit/rules";
 setDefaultTimeout(120_000);
 
 const out = mkdtempSync(path.join(tmpdir(), "page-audit-"));
-let server: ReturnType<typeof Bun.serve>;
+const ORIGIN = "http://localhost:3000";
 let rules = "";
 
-async function respond(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  if (url.pathname === "/api/auth/get-session")
-    return Response.json(request.headers.has("x-signed-out") ? null : session);
+async function respond(url: URL, signedOut = false): Promise<Response> {
+  if (url.origin !== ORIGIN) return new Response("");
+  if (url.pathname === "/api/auth/get-session") return Response.json(signedOut ? null : session);
   if (url.pathname.startsWith("/api/auth/")) return Response.json([]);
   if (/^\/(?:api|pictures)\//u.test(url.pathname)) return await answer(url);
   const file = Bun.file(path.join(out, url.pathname));
@@ -27,8 +26,7 @@ async function respond(request: Request): Promise<Response> {
 }
 
 beforeAll(async () => {
-  server = Bun.serve({ port: 0, fetch: respond });
-  buildApp(out, server.url.origin);
+  buildApp(out, ORIGIN);
   const bundle = await Bun.build({
     entrypoints: [path.join(import.meta.dir, "page-audit/rules.ts")],
     format: "iife",
@@ -36,8 +34,7 @@ beforeAll(async () => {
   rules = (await bundle.outputs[0]?.text()) ?? "";
 });
 
-afterAll(async () => {
-  await server.stop(true);
+afterAll(() => {
   rmSync(out, { recursive: true, force: true });
 });
 
@@ -100,6 +97,23 @@ const LOOKS: readonly Rule[] = [
 const STILL_LOOKS = LOOKS.filter((rule) => rule !== "unseenFocus");
 
 const settle = (page: Page) => page.evaluate(() => window.audit.settled());
+
+/**
+ * Answers a page without a network. Chromium drops its connections whenever the machine gains or
+ * loses a network interface, as it does when a container starts.
+ */
+async function serve(page: Page, { signedOut }: Place, apiMayAnswer: Promise<unknown>) {
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (/^\/api\/(?!auth|version)/u.test(url.pathname)) await apiMayAnswer;
+    const response = await respond(url, signedOut);
+    await route.fulfill({
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+      body: Buffer.from(await response.arrayBuffer()),
+    });
+  });
+}
 
 const LAYER =
   ":is([role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-slot=popover-content]):not([data-closed])";
@@ -248,12 +262,14 @@ type Screen = { readonly width: number; readonly height: number; readonly dark: 
 const PHONE: Screen = { width: 390, height: 844, dark: true };
 const DESKTOP: Screen = { width: 1280, height: 900, dark: false };
 
-async function open(browser: Browser, { at, stored = {}, signedOut }: Place, screen: Screen) {
-  const context = await browser.newContext({
-    viewport: null,
-    reducedMotion: "reduce",
-    ...(signedOut && { extraHTTPHeaders: { "x-signed-out": "1" } }),
-  });
+async function open(
+  browser: Browser,
+  place: Place,
+  screen: Screen,
+  apiMayAnswer: Promise<unknown> = Promise.resolve(),
+) {
+  const { at, stored = {}, signedOut } = place;
+  const context = await browser.newContext({ viewport: null, reducedMotion: "reduce" });
   await context.clock.setFixedTime(TODAY);
   await context.addInitScript({ content: rules });
   await context.addInitScript((entries) => {
@@ -261,17 +277,14 @@ async function open(browser: Browser, { at, stored = {}, signedOut }: Place, scr
       localStorage.setItem(key, JSON.stringify(value));
   }, stored);
   const page = await context.newPage();
-  await page.route(
-    (url) => url.origin !== server.url.origin,
-    (route) => route.fulfill({ body: "" }),
-  );
+  await serve(page, place, apiMayAnswer);
   const device = await context.newCDPSession(page);
   await turnInto(page, device, screen);
   return {
     page,
     turnInto: (next: Screen) => turnInto(page, device, next),
     show: async () => {
-      await page.goto(new URL(at, server.url).href);
+      await page.goto(new URL(at, ORIGIN).href);
       await page
         .locator(signedOut ? "h1" : "#main-content > *")
         .first()
@@ -294,15 +307,11 @@ async function turnInto(page: Page, device: CDPSession, { width, height, dark }:
 }
 
 async function audit(browser: Browser, place: Place): Promise<string[]> {
-  const { page, show, turnInto: turn } = await open(browser, place, PHONE);
+  const held = Promise.withResolvers<undefined>();
+  const { page, show, turnInto: turn } = await open(browser, place, PHONE, held.promise);
   const found: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") found.push(`console: ${message.text().split("\n")[0]}`);
-  });
-  const held = Promise.withResolvers<null>();
-  await page.route(/\/api\/(?!auth|version)/u, async (route) => {
-    await held.promise;
-    await route.continue();
   });
   const at = async (screen: Screen, looks: readonly (() => Promise<readonly string[]>)[]) => {
     await page.evaluate(async () => {
@@ -337,7 +346,7 @@ async function audit(browser: Browser, place: Place): Promise<string[]> {
   if (place.signedOut) await page.evaluate(() => window.audit.scrollThrough());
   await at(PHONE, [keepPlaces]);
   await at(DESKTOP, [keepPlaces]);
-  held.resolve(null);
+  held.resolve();
   const uses = place.signedOut
     ? []
     : [lookAtSelection, lookAtDrag, lookInside].map((use) => () => use(page));
