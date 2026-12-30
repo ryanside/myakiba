@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Glob } from "bun";
@@ -27,7 +27,8 @@ const tracked = (...patterns: string[]) =>
     .filter(Boolean);
 
 beforeAll(async () => {
-  copy = await mkdtemp(path.join(tmpdir(), "test-files-"));
+  // Bun names files by their real path, and a Mac's temporary folder is a link.
+  copy = await realpath(await mkdtemp(path.join(tmpdir(), "test-files-")));
   const { workspaces }: { workspaces: { packages: string[] } } = await Bun.file(
     path.join(root, "package.json"),
   ).json();

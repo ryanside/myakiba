@@ -8,7 +8,7 @@ type Step = {
   readonly run?: string;
   readonly shell?: string;
   readonly env?: Readonly<Record<string, string>>;
-  readonly with?: { readonly tags?: string };
+  readonly with?: { readonly tags?: string; readonly push?: boolean };
   readonly "continue-on-error"?: boolean;
 };
 type Job = {
@@ -86,8 +86,9 @@ async function runJob(job: Job, secrets: Readonly<Record<string, string>> = {}) 
       ...Object.entries(matrix).map(([name, value]) => [`matrix.${name}`, value] as const),
     ]);
     for (const step of job.steps) {
-      const tags = step.with?.tags;
-      if (tags !== undefined) pushed.push(...filled(tags, context).trim().split(/\s+/));
+      const { tags, push } = step.with ?? {};
+      if (tags !== undefined && push === true)
+        pushed.push(...filled(tags, context).trim().split(/\s+/));
       if (step.run === undefined) continue;
       const outputs = path.join(folder, crypto.randomUUID());
       await Bun.write(outputs, "");
