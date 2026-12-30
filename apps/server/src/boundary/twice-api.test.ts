@@ -114,6 +114,12 @@ const WRITES = {
         body: { status: "Owned", count: 3, releaseId: RELEASE },
       }),
     },
+    "with a blank date beside its status": {
+      sent: () => ({
+        to: `/collection/c-ordered${today}`,
+        body: { status: "Owned", collectionDate: null },
+      }),
+    },
   },
   "DELETE /api/collection": {
     "": { sent: () => ({ body: { ids: ["c-owned", "c-loose"] } }), repeatStatus: 404 },
@@ -242,6 +248,15 @@ const WRITES = {
         },
       }),
     },
+    "with blank dates beside their status and Paid": {
+      sent: () => ({
+        to: `/orders/order-2${today}`,
+        body: {
+          order: { status: "Shipped", shippingDate: null, paid: true, paymentDate: null },
+          cascadeOptions: ["status", "shippingDate"],
+        },
+      }),
+    },
   },
   "DELETE /api/orders": {
     "": { sent: () => ({ body: { orderIds: ["order-2", "order-1"] } }), repeatStatus: 404 },
@@ -316,7 +331,7 @@ async function start(route: string, write: Write) {
   return {
     request: () => send(method, to ?? pattern.replace(/^\/api/u, ""), body),
     result: async () => ({
-      rows: comparable(await everyRow(), before, [RELEASE]),
+      rows: comparable(await everyRow(), before),
       bucket: [...bucket],
     }),
   };

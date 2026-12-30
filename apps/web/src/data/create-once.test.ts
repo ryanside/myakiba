@@ -1,10 +1,20 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
+import { parseJson } from "@myakiba/utils/parse-json";
+import * as z from "zod";
 import { answerFetch } from "../../test/fetch";
 import { runWrite } from "./client";
 import { assignToNewOrderCommand } from "./resources/collection";
 import { createListCommand, createListQuietlyCommand } from "./resources/lists";
 import { splitOrdersCommand } from "./resources/orders";
+import { deleteLists } from "@/queries/lists";
+import {
+  deleteOrderItem,
+  deleteOrderItems,
+  deleteOrders,
+  mergeOrders,
+  moveItem,
+} from "@/queries/orders";
 
 const newOrder = {
   status: "Ordered",
@@ -45,8 +55,9 @@ const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 function serve(...answers: readonly (() => Response | Promise<Response>)[]) {
   const commitIds: string[] = [];
   answerFetch(async (request) => {
-    const { commitId } = await request.json();
-    commitIds.push(commitId);
+    const text = await request.text();
+    const sent = parseJson(z.object({ commitId: z.string() }), text);
+    if (sent.isOk()) commitIds.push(sent.value.commitId);
     return (answers[commitIds.length - 1] ?? saved)();
   });
   return commitIds;
@@ -106,13 +117,35 @@ describe.each(Object.entries(creates))("%s", (_name, create) => {
     expect(new Set(commitIds).size).toBe(2);
   });
 
-  test("sent again once the server may have forgotten its answer is a new one", async () => {
+  test("keeps its commit id however late the retry is, so the server decides", async () => {
     const commitIds = serve(lost);
 
     await create("late");
-    setSystemTime(Date.now() + 10 * 60 * 1000);
+    setSystemTime(Date.now() + 9.5 * 60 * 1000);
     await create("late");
 
-    expect(new Set(commitIds).size).toBe(2);
+    expect(new Set(commitIds).size).toBe(1);
   });
 });
+
+const ids = new Set(["id-1"]);
+
+test.each([
+  ["a List", creates["a List"], () => deleteLists(["id-1"])],
+  ["a new Order", creates["a new Order on the Orders page"], () => deleteOrders(ids)],
+  ["a new Order", creates["a new Order on the Orders page"], () => deleteOrderItems(ids)],
+  ["a new Order", creates["a new Order on the Orders page"], () => deleteOrderItem("id-1", "id-2")],
+  ["a new Order", creates["a new Order on the Orders page"], () => moveItem("id-1", ids)],
+  ["a new Order", creates["a new Order on the Orders page"], () => mergeOrders(newOrder, ids)],
+])(
+  "%s whose answer was lost is a new one after what it made was taken away",
+  async (_name, create, takeAway) => {
+    const commitIds = serve(lost);
+
+    await create("found");
+    await takeAway();
+    await create("found");
+
+    expect(new Set(commitIds).size).toBe(2);
+  },
+);

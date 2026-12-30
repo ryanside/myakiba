@@ -67,7 +67,7 @@ spyOn(globalThis, "fetch").mockImplementation(
 );
 
 type Body = { readonly [field: string]: string | boolean | null | Body };
-type Call = { readonly method?: "GET"; readonly path: string; readonly body?: Body };
+type Call = { readonly method?: "GET" | "POST"; readonly path: string; readonly body?: Body };
 type Jar = { readonly cookie: string; readonly address: string };
 
 const newAddress = () => crypto.randomUUID();
@@ -122,7 +122,7 @@ async function backFromGoogle(email: string) {
   const state = new URL(url).searchParams.get("state");
   return {
     as: jarOf(started),
-    call: { method: "GET", path: `/callback/google?code=1&state=${state}` } as const,
+    call: { path: `/callback/google?code=1&state=${state}` },
   };
 }
 
@@ -228,13 +228,13 @@ const signedOut = (path: string, body: Body) => async (): Promise<Prepared> => (
 });
 const signUp = { name: "New", email: "new@example.com", password: PASSWORD, username: "newcomer" };
 
-type Writes = { readonly [path: string]: { readonly [name: string]: Write } };
+type Writes = { readonly [route: string]: { readonly [name: string]: Write } };
 
 const WRITES = {
-  "/sign-up/email": {
+  "POST /sign-up/email": {
     "": { prepare: signedOut("/sign-up/email", signUp), answers: 200, repeatStatuses: [400, 422] },
   },
-  "/sign-in/email": {
+  "POST /sign-in/email": {
     "": {
       prepare: signedOut("/sign-in/email", { email: "collector@example.com", password: PASSWORD }),
       answers: 200,
@@ -246,17 +246,17 @@ const WRITES = {
       perRequest: "mail",
     },
   },
-  "/sign-in/username": {
+  "POST /sign-in/username": {
     "": {
       prepare: signedOut("/sign-in/username", { username: "collector", password: PASSWORD }),
       answers: 200,
       perRequest: "session",
     },
   },
-  "/sign-in/social": {
+  "POST /sign-in/social": {
     "": { prepare: signedOut("/sign-in/social", { provider: "google" }), answers: 200 },
   },
-  "/callback/:id": {
+  "GET /callback/:id": {
     "replayed, of a new person": {
       prepare: () => backFromGoogle("google@example.com"),
       answers: 302,
@@ -296,13 +296,13 @@ const WRITES = {
       perRequest: "session",
     },
   },
-  "/link-social": {
+  "POST /link-social": {
     "": {
       prepare: as("collector", "/link-social", { provider: "google" }),
       answers: 200,
     },
   },
-  "/unlink-account": {
+  "POST /unlink-account": {
     "": {
       prepare: async () => {
         await linkGoogle();
@@ -312,7 +312,7 @@ const WRITES = {
       repeatStatuses: [400],
     },
   },
-  "/request-password-reset": {
+  "POST /request-password-reset": {
     "": {
       prepare: signedOut("/request-password-reset", {
         email: "collector@example.com",
@@ -322,7 +322,7 @@ const WRITES = {
       perRequest: "mail",
     },
   },
-  "/reset-password": {
+  "POST /reset-password": {
     "": {
       prepare: async () => {
         const link = await mailedLink("/request-password-reset", {
@@ -339,14 +339,14 @@ const WRITES = {
       repeatStatuses: [400],
     },
   },
-  "/send-verification-email": {
+  "POST /send-verification-email": {
     "": {
       prepare: signedOut("/send-verification-email", { email: "unverified@example.com" }),
       answers: 200,
       repeatStatuses: [429],
     },
   },
-  "/verify-email": {
+  "GET /verify-email": {
     "": {
       prepare: async () => {
         const link = await mailedLink("/send-verification-email", {
@@ -354,23 +354,23 @@ const WRITES = {
         });
         return {
           as: anonymous(),
-          call: { method: "GET", path: `/verify-email${link.search}` },
+          call: { path: `/verify-email${link.search}` },
         };
       },
       answers: 302,
       perRequest: "session",
     },
   },
-  "/sign-out": { "": { prepare: as("collector", "/sign-out"), answers: 200 } },
-  "/update-user": {
+  "POST /sign-out": { "": { prepare: as("collector", "/sign-out"), answers: 200 } },
+  "POST /update-user": {
     "": { prepare: as("collector", "/update-user", { currency: "JPY" }), answers: 200 },
     "to a new username": {
       prepare: as("collector", "/update-user", { username: "renamed" }),
       answers: 200,
     },
   },
-  "/update-session": { "": { prepare: as("collector", "/update-session"), answers: 400 } },
-  "/change-password": {
+  "POST /update-session": { "": { prepare: as("collector", "/update-session"), answers: 400 } },
+  "POST /change-password": {
     "": {
       prepare: as("collector", "/change-password", {
         currentPassword: PASSWORD,
@@ -382,38 +382,42 @@ const WRITES = {
       perRequest: "session",
     },
   },
-  "/change-email": {
+  "POST /change-email": {
     "": {
       prepare: as("collector", "/change-email", { newEmail: "moved@example.com" }),
       answers: 400,
     },
   },
-  "/delete-user": {
+  "POST /delete-user": {
     "": {
       prepare: as("collector", "/delete-user", { password: PASSWORD }),
       answers: 200,
       repeatStatuses: [401],
     },
   },
-  "/delete-user/callback": {
+  "GET /delete-user/callback": {
     "": {
       prepare: async () => ({
         as: await signedIn("collector"),
-        call: { method: "GET", path: "/delete-user/callback?token=unknown" },
+        call: { path: "/delete-user/callback?token=unknown" },
       }),
       answers: 404,
     },
   },
-  "/get-session": {
+  "POST /callback/:id": {
+    "": { prepare: () => backFromGoogle("google@example.com"), answers: 302 },
+  },
+  "POST /get-session": { "": { prepare: as("collector", "/get-session"), answers: 405 } },
+  "GET /get-session": {
     "": {
       prepare: async () => ({
         as: await signedIn("collector"),
-        call: { method: "GET", path: "/get-session" },
+        call: { path: "/get-session" },
       }),
       answers: 200,
     },
   },
-  "/revoke-session": {
+  "POST /revoke-session": {
     "": {
       prepare: async () => {
         const jar = await signedIn("collector");
@@ -424,10 +428,10 @@ const WRITES = {
       answers: 200,
     },
   },
-  "/revoke-sessions": {
+  "POST /revoke-sessions": {
     "": { prepare: as("collector", "/revoke-sessions"), answers: 200, repeatStatuses: [401] },
   },
-  "/revoke-other-sessions": {
+  "POST /revoke-other-sessions": {
     "": {
       prepare: async () => {
         await signedIn("collector");
@@ -436,7 +440,7 @@ const WRITES = {
       answers: 200,
     },
   },
-  "/get-access-token": {
+  "POST /get-access-token": {
     "": {
       prepare: async () => {
         await linkGoogle();
@@ -445,7 +449,7 @@ const WRITES = {
       answers: 200,
     },
   },
-  "/refresh-token": {
+  "POST /refresh-token": {
     "": {
       prepare: async () => {
         await linkGoogle();
@@ -454,7 +458,7 @@ const WRITES = {
       answers: 200,
     },
   },
-  "/admin/create-user": {
+  "POST /admin/create-user": {
     "": {
       prepare: as("admin", "/admin/create-user", {
         name: "New",
@@ -465,7 +469,7 @@ const WRITES = {
       repeatStatuses: [400],
     },
   },
-  "/admin/update-user": {
+  "POST /admin/update-user": {
     "": {
       prepare: as("admin", "/admin/update-user", {
         userId: "collector",
@@ -474,26 +478,26 @@ const WRITES = {
       answers: 200,
     },
   },
-  "/admin/set-role": {
+  "POST /admin/set-role": {
     "": {
       prepare: as("admin", "/admin/set-role", { userId: "collector", role: "admin" }),
       answers: 200,
     },
   },
-  "/admin/ban-user": {
+  "POST /admin/ban-user": {
     "": { prepare: as("admin", "/admin/ban-user", { userId: "collector" }), answers: 200 },
   },
-  "/admin/unban-user": {
+  "POST /admin/unban-user": {
     "": { prepare: as("admin", "/admin/unban-user", { userId: "collector" }), answers: 200 },
   },
-  "/admin/impersonate-user": {
+  "POST /admin/impersonate-user": {
     "": {
       prepare: as("admin", "/admin/impersonate-user", { userId: "collector" }),
       answers: 200,
       perRequest: "session",
     },
   },
-  "/admin/stop-impersonating": {
+  "POST /admin/stop-impersonating": {
     "": {
       prepare: async () => {
         const admin = await signedIn("admin");
@@ -510,7 +514,7 @@ const WRITES = {
       answers: 200,
     },
   },
-  "/admin/revoke-user-session": {
+  "POST /admin/revoke-user-session": {
     "": {
       prepare: async () => {
         const other = await signedIn("collector");
@@ -522,7 +526,7 @@ const WRITES = {
       answers: 200,
     },
   },
-  "/admin/revoke-user-sessions": {
+  "POST /admin/revoke-user-sessions": {
     "": {
       prepare: async () => {
         await signedIn("collector");
@@ -531,14 +535,14 @@ const WRITES = {
       answers: 200,
     },
   },
-  "/admin/remove-user": {
+  "POST /admin/remove-user": {
     "": {
       prepare: as("admin", "/admin/remove-user", { userId: "collector" }),
       answers: 200,
       repeatStatuses: [404],
     },
   },
-  "/admin/set-user-password": {
+  "POST /admin/set-user-password": {
     "": {
       prepare: as("admin", "/admin/set-user-password", {
         userId: "collector",
@@ -550,24 +554,26 @@ const WRITES = {
 } satisfies Writes;
 
 const READS = [
-  "/account-info",
-  "/admin/get-user",
-  "/admin/has-permission",
-  "/admin/list-user-sessions",
-  "/admin/list-users",
-  "/error",
-  "/is-username-available",
-  "/list-accounts",
-  "/list-sessions",
-  "/ok",
-  "/open-api/generate-schema",
-  "/reference",
-  "/reset-password/:token",
-  "/verify-password",
+  "GET /account-info",
+  "GET /admin/get-user",
+  "POST /admin/has-permission",
+  "POST /admin/list-user-sessions",
+  "GET /admin/list-users",
+  "GET /error",
+  "POST /is-username-available",
+  "GET /list-accounts",
+  "GET /list-sessions",
+  "GET /ok",
+  "GET /open-api/generate-schema",
+  "GET /reference",
+  "GET /reset-password/:token",
+  "POST /verify-password",
 ];
 
 const cases = Object.entries<Writes[string]>(WRITES).flatMap(([route, writes]) =>
-  Object.entries<Write>(writes).map(([name, write]) => [`${route} ${name}`.trim(), write] as const),
+  Object.entries<Write>(writes).map(
+    ([name, write]) => [`${route} ${name}`.trim(), route, write] as const,
+  ),
 );
 
 const personSchema = z.looseObject({ username: z.string() });
@@ -595,14 +601,15 @@ async function rowsNow(): Promise<Dump> {
 const withoutState = (location: string | null) =>
   location?.replaceAll(/(state|code_challenge)=[^&]+/gu, "$1=…") ?? null;
 
-async function start(write: Write) {
+async function start(route: string, write: Write) {
+  const method = route.startsWith("GET ") ? "GET" : "POST";
   await seed();
   const prepared = await write.prepare();
   const [first, second] = "call" in prepared ? [prepared, prepared] : prepared;
   mails.length = 0;
   const before = await everyRow();
   const request = (sent: Prepared) => async () => {
-    const response = await callAs(sent.as)(sent.call);
+    const response = await callAs(sent.as)({ ...sent.call, method });
     return { status: response.status, to: withoutState(response.headers.get("location")) };
   };
   return {
@@ -624,22 +631,24 @@ afterAll(async () => {
 });
 
 test("every Better Auth endpoint is sent twice below or named as a read", () => {
-  const paths = Object.values(auth.api).flatMap((endpoint) =>
-    "path" in endpoint && endpoint.path ? [endpoint.path] : [],
+  const routes = Object.values(auth.api).flatMap((endpoint) =>
+    "path" in endpoint && endpoint.path
+      ? [endpoint.options.method].flat().map((method) => `${method} ${endpoint.path}`)
+      : [],
   );
-  expect([...Object.keys(WRITES), ...READS].toSorted()).toEqual([...new Set(paths)].toSorted());
+  expect([...Object.keys(WRITES), ...READS].toSorted()).toEqual([...new Set(routes)].toSorted());
 });
 
 describe("two of the same auth write at once leave what one leaves", () => {
   test.each(cases)(
     "%s",
-    async (_, write) => {
-      const single = await start(write);
+    async (_, route, write) => {
+      const single = await start(route, write);
       const alone = await single.first();
       expect(alone.status).toBe(write.answers);
       const once = await single.left();
       for (const [how, meet] of MEETINGS) {
-        const twice = await start(write);
+        const twice = await start(route, write);
         const [first, second] = await meet(twice.first, twice.second);
         const left = await twice.left();
 

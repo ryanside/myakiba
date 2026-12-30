@@ -41,12 +41,14 @@ const GENERATED = [
   /\b[A-Za-z0-9]{32}\b/gu,
 ];
 
-export function comparable(after: Dump, before: Dump, fixedIds: readonly string[] = []): Dump {
+export function comparable(after: Dump, before: Dump): Dump {
   const earlier = JSON.stringify(before);
+  const earlierIds = [...new Set(GENERATED.flatMap((pattern) => earlier.match(pattern) ?? []))];
+  const idName = (id: string) =>
+    earlierIds.includes(id) ? `earlier id ${earlierIds.indexOf(id)}` : "a generated id";
   const nameless = (row: JsonValue) =>
     GENERATED.reduce(
-      (text, pattern) =>
-        text.replaceAll(pattern, (id) => (fixedIds.includes(id) ? id : "a generated id")),
+      (text, pattern) => text.replaceAll(pattern, idName),
       JSON.stringify(row).replaceAll(TIMESTAMP, (time) =>
         earlier.includes(time) ? "a time before" : "a new time",
       ),
