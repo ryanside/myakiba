@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { asc, eq, sql } from "drizzle-orm";
 import type { ItemFill } from "@myakiba/contracts/collection/fill";
@@ -10,6 +10,8 @@ import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
 import { newOrder } from "../../../test/trash";
 
 const { collection, item, order } = figureSchema;
+
+await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
 const db = await createTestDatabase();
 const { default: collectionRouter } = await import("./index");

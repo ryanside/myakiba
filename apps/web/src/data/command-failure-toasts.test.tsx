@@ -5,6 +5,7 @@ import { Panic } from "better-result";
 import type { Result } from "better-result";
 import type { ReactNode } from "react";
 import { answerFetch } from "../../test/fetch";
+import { order } from "../../test/order";
 
 const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
@@ -19,6 +20,7 @@ const { defineCommand, useResourceMutation } = await import("./client");
 const { call } = await import("./api");
 const { updateKanbanOrderStatusCommand } = await import("./resources/dashboard");
 const { createListCommand } = await import("./resources/lists");
+const { splitOrdersCommand } = await import("./resources/orders");
 const { useMoveListsMutation } = await import("@/hooks/use-lists");
 
 const requests: string[] = [];
@@ -170,4 +172,21 @@ test.each([
   expect(
     await lastToastAfter(() => result.current.run({ title: "Grails", description: "" })),
   ).toEqual({ type: "error", title });
+});
+
+test("a move to a new Order refused for too many in an hour says why", async () => {
+  answerWith(() => new Response("Rate limit exceeded, try again in 1800 seconds", { status: 429 }));
+  const queryClient = new QueryClient();
+  const { result } = renderHook(() => useResourceMutation(splitOrdersCommand), {
+    wrapper: wrapperFor(queryClient),
+  });
+
+  expect(
+    await lastToastAfter(() =>
+      result.current.run({ values: order, collectionIds: new Set(["c-1"]) }),
+    ),
+  ).toEqual({
+    type: "error",
+    title: "You've made a lot of new Orders this hour. Try again later.",
+  });
 });
