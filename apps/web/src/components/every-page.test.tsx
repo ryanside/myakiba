@@ -21,6 +21,7 @@ import { collectionItem } from "../../test/collection-item";
 import { countByStatus } from "../../test/kanban-columns";
 import { order } from "../../test/order";
 import { ANSWERS } from "../../test/page-answers";
+import { SEARCH_VALUES, searchNames } from "../../test/search-names";
 
 // A formatter keeps the time zone it was made in, so this comes before any page loads.
 const realTimeZone = process.env.TZ;
@@ -204,6 +205,24 @@ describe("the same answers read the same, whatever month it is where the browser
     if (differs.length > 0)
       throw new Error(
         `The server sent the same answer both times, but the page worked out part of it from the browser's own clock: ${differs.map((said) => `"${said}"`).join(", ")}. The server cut its data at its own date, so near midnight the two disagree. Send that date in the answer and show it. If the page follows the collector's own calendar on purpose, add its text to OWN_CLOCK in this test.`,
+      );
+  });
+});
+
+describe("a page shows no error screen, whatever its search holds", () => {
+  test.each(files.map((file) => ({ file, url: urlOf(file) })))("$url", async (page) => {
+    const { Route }: { Route: AnyRoute } = await import(path.join(PAGES, page.file));
+    const names = searchNames(Route.options.validateSearch);
+    const broken: string[] = [];
+    for (const value of names.length > 0 ? SEARCH_VALUES : []) {
+      const search = new URLSearchParams(names.map((name) => [name, value]));
+      const at = { file: page.file, url: `${page.url}?${search}` };
+      const said = await look(at, {}, () => document.body.textContent);
+      if (said.includes("Something went wrong!")) broken.push(`${at.url}: ${said.slice(0, 200)}`);
+    }
+    if (broken.length > 0)
+      throw new Error(
+        `The page crashes on what its address holds. Read the search with readSearch, and give each value it lets through an answer:\n${broken.join("\n")}`,
       );
   });
 });

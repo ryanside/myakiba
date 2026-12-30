@@ -135,7 +135,12 @@ export const ANSWERS = new Map<string, object>(
     },
     "/api/collection/rows": [collectionItem()],
     "/api/calendar": { view: "items", month: 1, year: 2026, items: [] },
+    "/api/calendar/wishlist": [],
     "/api/calendar/money": { orderCount: 1, orderTotal: 1000, unpaidCosts: 1000 },
+    "/api/add/items": { items: [] },
+    "/api/search/entries/names": {
+      entries: [{ id: "e-1", name: "Good Smile", category: "Companies" }],
+    },
     "/api/lists": { items: [], totalCount: 0 },
     "/api/lists/targets/holding": { lists: [] },
     "/api/orders/od-1/items": { items: [collectionItem()], totalCount: 1 },
