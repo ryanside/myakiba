@@ -97,8 +97,8 @@ describe.each(["light", "dark"] as const)("a fresh browser on a %s OS", (scheme)
       "true",
     );
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-    const systemTab = await screen.findByRole("tab", { name: "System" });
-    expect(systemTab.getAttribute("aria-selected")).toBe("true");
+    const systemOption = await screen.findByRole("menuitemradio", { name: "System" });
+    expect(systemOption.getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(shownScheme()).toEqual([scheme]));
   });
 

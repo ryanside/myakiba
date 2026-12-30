@@ -483,7 +483,7 @@ async function endCurrentSession() {
     fireEvent.click(screen.getByRole("button", { name: "Delete Account Permanently" }));
   } else {
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Sign Out" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
   }
 }
 
