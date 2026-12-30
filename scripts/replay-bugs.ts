@@ -3,7 +3,8 @@
  * go red. A bug is `<id>.patch`, which brings it back, beside `<id>.json`, which describes it.
  *
  *   bun scripts/replay-bugs.ts score [options] [id...]     run all that CI runs until one goes red
- *   bun scripts/replay-bugs.ts recorded [options] [id...]  run only the check each bug's `caughtBy` names
+ *   bun scripts/replay-bugs.ts recorded [options] [id...]  run only the check each bug's `caughtBy` names,
+ *                                                          once those checks pass without a bug
  *
  *   --bugs=DIR   the bugs, `bugs` by default
  *   --out=FILE   write each verdict here as one JSON line, and skip bugs already in it
@@ -26,6 +27,7 @@ const STATIC = {
   knip: ["bun", "scripts/knip-budget.ts"],
   audit: ["bun", "run", "audit"],
   types: ["bunx", "turbo", "run", "check-types"],
+  image: ["bash", "scripts/image-smoke.sh", "server"],
 } as const;
 const SUITES = ["tooling", "packages", "db", "server", "browser", "web"] as const;
 const FORMAT = ["bunx", "oxfmt", "--check", "."];
@@ -123,7 +125,7 @@ function failures(output: string) {
   let file = "";
   for (const raw of output.split("\n")) {
     const line = raw.replace(/^\S+:test: /, "");
-    file = /^(\S+\.test\.tsx?):$/.exec(line)?.[1] ?? file;
+    file = /^(\S+\.test\.[cm]?[jt]sx?):$/.exec(line)?.[1] ?? file;
     const name = /^\(fail\) (.+?)(?: \[[\d.]+m?s\])?$/.exec(line)?.[1];
     if (name) {
       const owner = /^(\S+):test: /.exec(raw)?.[1] ?? "";
@@ -191,7 +193,7 @@ async function redTests(
 ): Promise<{ verdict?: Verdict; green: string[] }> {
   const first = await runThem();
   if (first.green) {
-    const files = [...first.output.matchAll(/^(\S+\.test\.tsx?):$/gm)].map(
+    const files = [...first.output.matchAll(/^(\S+\.test\.[cm]?[jt]sx?):$/gm)].map(
       ([, file]) => file ?? "",
     );
     return { green: files };
@@ -316,22 +318,27 @@ async function score(checkout: string, installs: boolean): Promise<Verdict> {
   const tested =
     light.find(Boolean) ??
     (await redInSuite(checkout, "browser")) ??
-    (await redInRestOfWeb(checkout, nearby.green));
+    (await redInRestOfWeb(checkout, nearby.green)) ??
+    (await redStatic(checkout, ["image"]));
   if (tested) return tested;
   // No test saw what the bug does, so a person has to read why this check went red.
   return leftover ? { ...leftover, byLeftoversOnly: true } : { id: "", verdict: "missed" };
 }
 
+/** What a bug's `caughtBy` names: one static check, or each of its test files. */
+const recordedChecks = (caughtBy: CaughtBy): readonly string[] =>
+  "files" in caughtBy ? caughtBy.files : [caughtBy.check];
+
+const isStatic = (check: string): check is StaticCheck => Object.hasOwn(STATIC, check);
+
+const runRecorded = (checkout: string, check: string) =>
+  isStatic(check) ? run(STATIC[check], checkout) : runTestFile(checkout, check);
+
 async function checkRecorded(checkout: string, { caughtBy }: Bug): Promise<Verdict> {
   if (!caughtBy) throw new Error("a bug with no caughtBy has no check to run");
-  if (caughtBy.check in STATIC) {
-    const { green } = await run(STATIC[caughtBy.check as StaticCheck], checkout);
-    return { id: "", verdict: green ? "missed" : "caught", caughtBy };
-  }
-  const files = "files" in caughtBy ? caughtBy.files : [];
-  for (const file of files) {
-    if (!existsSync(path.join(checkout, file))) continue;
-    const { green } = await runTestFile(checkout, file);
+  for (const check of recordedChecks(caughtBy)) {
+    if (!isStatic(check) && !existsSync(path.join(checkout, check))) continue;
+    const { green } = await runRecorded(checkout, check);
     if (!green) return { id: "", verdict: "caught", caughtBy };
   }
   return { id: "", verdict: "missed", caughtBy };
@@ -354,6 +361,11 @@ for (const file of described.filter((name) => name.endsWith(".json")).toSorted()
 const total = queue.length;
 if (total === 0) throw new Error(`no bug to replay in ${bugsDir}`);
 
+/** A check that is red with no bug in the code would count every one of its bugs as caught. */
+const recorded = queue.flatMap(({ bug }) => (bug.caughtBy ? recordedChecks(bug.caughtBy) : []));
+const unproven = mode === "recorded" ? [...new Set(recorded)] : [];
+const redWithoutBug: string[] = [];
+
 const verdicts: Verdict[] = [];
 const labDir = await mkdtemp(path.join(tmpdir(), "myakiba-bugs-"));
 const head = await $`git rev-parse HEAD`.cwd(root).text();
@@ -365,10 +377,19 @@ function removeCheckouts() {
   rmSync(labDir, { recursive: true, force: true });
 }
 
-async function lane(index: number) {
-  const checkout = path.join(labDir, String(index));
-  await $`git worktree add --quiet --detach ${checkout} ${revision}`.cwd(root).quiet();
+const checkoutOf = (index: number) => path.join(labDir, String(index));
+
+async function proveChecks(index: number) {
+  const checkout = checkoutOf(index);
   await $`bun install --frozen-lockfile`.cwd(checkout).env(env).quiet();
+  for (let check = unproven.pop(); check; check = unproven.pop()) {
+    const { green, output } = await runRecorded(checkout, check);
+    if (!green) redWithoutBug.push(`${check}\n${lastLines(output)}`);
+  }
+}
+
+async function replayBugs(index: number) {
+  const checkout = checkoutOf(index);
   for (let replay = queue.shift(); replay; replay = queue.shift()) {
     await $`git reset --quiet --hard ${revision} && git clean -fdq`.cwd(checkout).quiet();
     const applied = await run(["git", "apply", "--3way", replay.patch], checkout);
@@ -397,13 +418,16 @@ async function lane(index: number) {
 }
 
 try {
-  // Git writes one worktree list, so the lanes are added one after another.
-  const started: Promise<void>[] = [];
-  for (let index = 0; index < Math.min(lanes, total); index++) {
-    started.push(lane(index));
-    while (!existsSync(path.join(labDir, String(index), "package.json"))) await Bun.sleep(50);
-  }
-  await Promise.all(started);
+  const all = Array.from({ length: Math.min(lanes, total) }, (_, index) => index);
+  // Git writes one worktree list, so the checkouts are added one after another.
+  for (const index of all)
+    await $`git worktree add --quiet --detach ${checkoutOf(index)} ${revision}`.cwd(root).quiet();
+  await Promise.all(all.map(proveChecks));
+  if (redWithoutBug.length > 0)
+    throw new Error(
+      `These checks are red with no bug in the code, so they cannot show that they catch one:\n\n${redWithoutBug.join("\n\n")}`,
+    );
+  await Promise.all(all.map(replayBugs));
 } finally {
   removeCheckouts();
 }
