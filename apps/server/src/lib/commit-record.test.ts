@@ -131,6 +131,25 @@ describe("a create sent again under its commit id", () => {
     ).toBe(2);
   });
 
+  test.each([
+    [
+      "moved to another Order",
+      () => send("PUT", "/orders/move-items", { targetOrderId: "order-1", collectionIds: ["c-2"] }),
+      [{ order_id: "order-1" }],
+    ],
+    ["deleted", () => send("DELETE", "/orders/items", { collectionIds: ["c-2"] }), []],
+  ])("stays a repeat after one of its items was %s", async (_how, takeAway, left) => {
+    const again = await firstOf(split);
+    expect(await takeAway()).toMatchObject({ status: 200 });
+
+    expect(await again()).toMatchObject({ status: 200 });
+
+    expect(await count(split.made)).toBe(1);
+    expect([...(await db.execute(sql`SELECT order_id FROM collection WHERE id = 'c-2'`))]).toEqual(
+      left,
+    );
+  });
+
   test("stays a repeat after other records were moved and deleted", async () => {
     const [againList, againSplit] = [await firstOf(list), await firstOf(split)];
     await remove("/lists", { listIds: ["list-1"] });

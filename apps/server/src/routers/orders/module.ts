@@ -652,7 +652,8 @@ export const Orders = {
             eq(collection.orderId, orderId),
             inArray(collection.id, choices.collectionIds),
           );
-          return foundAll(choices.collectionIds, await scope.tx.$count(collection, split));
+          const stillThere = await scope.tx.$count(collection, split);
+          return stillThere > 0;
         },
       );
       if (once.isErr()) return once;
