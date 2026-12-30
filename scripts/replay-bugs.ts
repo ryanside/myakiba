@@ -2,7 +2,8 @@
  * Puts bugs this repo once fixed back into today's code, one at a time, and reports which checks
  * go red. A bug is `<id>.patch`, which brings it back, beside `<id>.json`, which describes it.
  *
- *   bun scripts/replay-bugs.ts score [options] [id...]     run all that CI runs until one goes red
+ *   bun scripts/replay-bugs.ts score [options] [id...]     run all that CI runs until one goes red,
+ *                                                          but the image smoke and the API answers
  *   bun scripts/replay-bugs.ts recorded [options] [id...]  run only the check each bug's `caughtBy` names,
  *                                                          once those checks pass without a bug
  *
@@ -298,7 +299,7 @@ async function redStatic(
   };
 }
 
-/** Everything CI runs, in the order likeliest to go red soonest. A miss has run all of it. */
+/** The checks in the order likeliest to go red soonest. A miss has run all of them. */
 async function score(checkout: string, installs: boolean): Promise<Verdict> {
   const format = await run(FORMAT, checkout);
   if (!format.green) return { id: "", verdict: "unformatted", output: lastLines(format.output) };
@@ -318,8 +319,7 @@ async function score(checkout: string, installs: boolean): Promise<Verdict> {
   const tested =
     light.find(Boolean) ??
     (await redInSuite(checkout, "browser")) ??
-    (await redInRestOfWeb(checkout, nearby.green)) ??
-    (await redStatic(checkout, ["image"]));
+    (await redInRestOfWeb(checkout, nearby.green));
   if (tested) return tested;
   // No test saw what the bug does, so a person has to read why this check went red.
   return leftover ? { ...leftover, byLeftoversOnly: true } : { id: "", verdict: "missed" };
