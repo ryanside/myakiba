@@ -1,0 +1,109 @@
+import { afterAll, beforeEach, expect, mock, test } from "bun:test";
+import { Elysia } from "elysia";
+import { eq, sql } from "drizzle-orm";
+import Redis from "ioredis";
+import * as authSchema from "@myakiba/db/schema/auth";
+import { list } from "@myakiba/db/schema/figure";
+import * as z from "zod";
+import { createTestDatabase } from "../../../test/database";
+import "../../../test/session";
+
+const redisUrl = process.env.TEST_REDIS_URL;
+if (!redisUrl) throw new Error("TEST_REDIS_URL is required: creating Lists counts its limit there");
+const redis = new Redis(redisUrl);
+await mock.module("@myakiba/redis/client", () => ({ redis }));
+
+const db = await createTestDatabase();
+const { default: listsRouter } = await import("./index");
+const { default: trashRouter } = await import("../trash/index");
+const app = new Elysia({ prefix: "/api" }).use(listsRouter).use(trashRouter);
+
+const userId = `user-${crypto.randomUUID()}`;
+const otherUserId = `other-${crypto.randomUUID()}`;
+const attempts = `rl:list-create:${userId}`;
+
+const FULL = {
+  status: 409,
+  body: "You have reached the limit of 1,000 Lists. Delete one you no longer need, then try again.",
+};
+
+afterAll(async () => {
+  await redis.del(attempts);
+  redis.disconnect();
+});
+
+beforeEach(async () => {
+  await redis.del(attempts);
+  await db.execute('TRUNCATE "user" CASCADE');
+  await db.insert(authSchema.user).values([
+    { id: userId, name: "Ryan", email: "r@example.com", username: "ryan" },
+    { id: otherUserId, name: "Aki", email: "a@example.com", username: "aki" },
+  ]);
+});
+
+async function send(method: string, path: string, body: Record<string, string | string[]>) {
+  const response = await app.handle(
+    new Request(`http://localhost/api${path}`, {
+      method,
+      headers: { "x-test-user": userId, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  const json = response.headers.get("content-type")?.includes("json");
+  return { status: response.status, body: json ? await response.json() : await response.text() };
+}
+
+const create = () => send("POST", "/lists", { title: "Grails", description: "" });
+
+const holdLists = (count: number, owner = userId) =>
+  db.execute(sql`
+    INSERT INTO list (id, user_id, title, position)
+    SELECT ${owner} || '-' || n, ${owner}, 'Held ' || n, n
+    FROM generate_series(1, ${count}::int) AS n`);
+
+const listCount = () => db.$count(list, eq(list.userId, userId));
+
+test("the 1,000th List is created, and the next is refused with what to do about it", async () => {
+  await holdLists(999);
+
+  expect(await create()).toMatchObject({ status: 200 });
+  expect(await create()).toEqual(FULL);
+  expect(await listCount()).toBe(1000);
+});
+
+test("two Lists created at once at 999 make one", async () => {
+  await holdLists(999);
+
+  const answers = await Promise.all([create(), create()]);
+
+  expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 409]);
+  expect(await listCount()).toBe(1000);
+});
+
+test("another account's Lists count for that account alone", async () => {
+  await holdLists(1000, otherUserId);
+
+  expect(await create()).toMatchObject({ status: 200 });
+});
+
+test("an Undo brings a List back to an account that filled up since", async () => {
+  await holdLists(1000);
+  const deleted = await send("DELETE", "/lists", { listIds: [`${userId}-1`] });
+  const { batchId } = z.object({ batchId: z.string() }).parse(deleted.body);
+  expect(await create()).toMatchObject({ status: 200 });
+
+  expect(await send("POST", "/trash/restore", { batchId })).toMatchObject({
+    status: 200,
+    body: { restored: 1 },
+  });
+  expect(await listCount()).toBe(1001);
+  expect(await create()).toEqual(FULL);
+});
+
+test("the 120th List in an hour is created, and the 121st answers 429 and creates nothing", async () => {
+  await redis.set(attempts, "119", "EX", 3600);
+
+  expect(await create()).toMatchObject({ status: 200 });
+  expect(await create()).toMatchObject({ status: 429 });
+  expect(await listCount()).toBe(1);
+});

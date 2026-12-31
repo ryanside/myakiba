@@ -5,6 +5,7 @@ import { Panic } from "better-result";
 import type { Result } from "better-result";
 import type { ReactNode } from "react";
 import { answerFetch } from "../../test/fetch";
+import { order } from "../../test/order";
 
 const realOrders = await import("@/queries/orders");
 await mock.module("@/queries/orders", () => ({
@@ -18,6 +19,8 @@ const { toast } = await import("@/components/ui/toast");
 const { defineCommand, useResourceMutation } = await import("./client");
 const { call } = await import("./api");
 const { updateKanbanOrderStatusCommand } = await import("./resources/dashboard");
+const { createListCommand } = await import("./resources/lists");
+const { splitOrdersCommand } = await import("./resources/orders");
 const { useMoveListsMutation } = await import("@/hooks/use-lists");
 
 const requests: string[] = [];
@@ -143,4 +146,47 @@ test("a defect in a Kanban status write shows retry advice and the safe text, ne
     description: "Something went wrong. Reload the page and try again",
   });
   expect(error).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  [
+    "a full account",
+    409,
+    "You have reached the limit of 1,000 Lists.",
+    "You have reached the limit of 1,000 Lists.",
+  ],
+  [
+    "too many Lists in an hour",
+    429,
+    "Rate limit exceeded, try again in 1800 seconds",
+    "You've created a lot of Lists this hour. Try again later.",
+  ],
+  ["a server that failed", 500, "Failed to create list", "Failed to create list"],
+])("a new List refused for %s says why", async (_name, status, text, title) => {
+  answerWith(() => new Response(text, { status }));
+  const queryClient = new QueryClient();
+  const { result } = renderHook(() => useResourceMutation(createListCommand), {
+    wrapper: wrapperFor(queryClient),
+  });
+
+  expect(
+    await lastToastAfter(() => result.current.run({ title: "Grails", description: "" })),
+  ).toEqual({ type: "error", title });
+});
+
+test("a move to a new Order refused for too many in an hour says why", async () => {
+  answerWith(() => new Response("Rate limit exceeded, try again in 1800 seconds", { status: 429 }));
+  const queryClient = new QueryClient();
+  const { result } = renderHook(() => useResourceMutation(splitOrdersCommand), {
+    wrapper: wrapperFor(queryClient),
+  });
+
+  expect(
+    await lastToastAfter(() =>
+      result.current.run({ values: order, collectionIds: new Set(["c-1"]) }),
+    ),
+  ).toEqual({
+    type: "error",
+    title: "You've made a lot of new Orders this hour. Try again later.",
+  });
 });

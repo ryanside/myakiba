@@ -11,8 +11,18 @@ import {
 import * as z from "zod";
 import { ALICE, BOB, NOTHING_SKIPPED, RELEASE, newOrder, trashApp } from "../../../test/trash";
 
-const { db, send, remove, undo, inTrash, restoreFromPage, stored, trashCount, seed } =
-  await trashApp();
+const {
+  db,
+  send,
+  remove,
+  undo,
+  inTrash,
+  restoreFromPage,
+  stored,
+  trashCount,
+  removedListMembers,
+  seed,
+} = await trashApp();
 
 beforeEach(seed);
 
@@ -820,5 +830,63 @@ describe("Trash", () => {
     ["a user", { batchId: RELEASE, userId: ALICE }],
   ])("a restore that names %s answers 422", async (_, body) => {
     expect(await send("POST", "/trash/restore", body)).toMatchObject({ status: 422 });
+  });
+});
+
+describe("removals the Trash page does not show", () => {
+  const LOOSE = { ids: ["c-loose"] };
+
+  async function removedOwnedItems(count: number, daysAgo: number, userId = ALICE) {
+    const batchId = crypto.randomUUID();
+    await db.execute(sql`
+      INSERT INTO trash (user_id, batch_id, kind, title, order_id, version, snapshot, deleted_at)
+      SELECT ${userId}, ${batchId}::uuid, 'detachedItem', 'Held', 'order-1', 1,
+        jsonb_build_object('id', 'held-' || n, 'orderId', 'order-1', 'orderRank', NULL),
+        now() - make_interval(days => ${daysAgo}::int)
+      FROM generate_series(1, ${count}::int) n`);
+    return () => db.$count(trash, eq(trash.batchId, batchId));
+  }
+
+  test("a delete past 50,000 of them drops the oldest removals, each whole, and no newer one", async () => {
+    const oldest = await removedOwnedItems(3, 9);
+    const newer = await removedOwnedItems(49_997, 8);
+
+    const removal = await remove("/orders/order-1/items/c-owned");
+    expect(await Promise.all([oldest(), newer()])).toEqual([3, 49_997]);
+
+    await remove("/collection", LOOSE);
+    expect(await Promise.all([oldest(), newer()])).toEqual([0, 49_997]);
+    expect(await undo(removal)).toEqual(allBack(1));
+  });
+
+  test("each List Member of a removal counts", async () => {
+    const oldest = await removedOwnedItems(1, 9);
+    await removedListMembers(50_000);
+
+    await remove("/collection", LOOSE);
+
+    expect(await oldest()).toBe(0);
+  });
+
+  test("a dropped removal that also deleted items is no longer undone in part, and Trash still restores those items", async () => {
+    const order2 = await remove("/orders", { orderIds: ["order-2"] });
+    const removal = await remove("/orders/items", { collectionIds: ["c-owned", "c-ordered"] });
+    await removedListMembers(50_000);
+
+    await remove("/collection", LOOSE);
+
+    expect(await undo(removal)).toEqual(NOT_IN_TRASH);
+    expect(await placeOf("c-ordered")).toBeUndefined();
+    expect(await placeOf("c-owned")).toMatchObject({ orderId: null });
+    expect(await restoreFromPage("Miku")).toEqual(allBack(1));
+    expect(await undo(order2)).toEqual(allBack(1));
+  });
+
+  test("another account's removals stay", async () => {
+    const theirs = await removedOwnedItems(50_001, 9, BOB);
+
+    await remove("/collection", LOOSE);
+
+    expect(await theirs()).toBe(50_001);
   });
 });

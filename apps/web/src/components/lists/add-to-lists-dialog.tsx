@@ -54,6 +54,7 @@ import type { getListOptionsForTargets } from "@/queries/lists";
 import type { Saving } from "@/data/client";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { shownMessageOf } from "@/data/api";
+import { createListFailure } from "@/data/resources/lists";
 import { ExternalIcon } from "@/lib/icons";
 
 type ListOptionsForTargets = NonNullable<
@@ -69,7 +70,7 @@ function CreateListForm({
 }): React.JSX.Element {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [submitError, setSubmitError] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const { createList } = useListMutations({ showCreateErrorToast: false });
   const { status, run } = useButtonStatus();
   const form = useForm({
@@ -82,11 +83,11 @@ function CreateListForm({
         (result) => result.isOk(),
       );
       if (created.isErr()) {
-        setSubmitError(true);
+        setSubmitError(createListFailure(created.error.cause, "Couldn't create List. Try again."));
         return;
       }
       form.reset();
-      setSubmitError(false);
+      setSubmitError(null);
       onCreated(created.value.id);
     },
   });
@@ -96,14 +97,14 @@ function CreateListForm({
       onSubmit={formSubmitHandler({
         handleSubmit: async () => {
           if (disabled) return;
-          setSubmitError(false);
+          setSubmitError(null);
           await form.handleSubmit();
         },
       })}
     >
       <form.Field name="title">
         {(field) => {
-          const isInvalid = !field.state.meta.isValid || submitError;
+          const isInvalid = !field.state.meta.isValid || submitError !== null;
           return (
             <Field data-invalid={isInvalid ? true : undefined}>
               <FieldLabel htmlFor={inputId}>New List</FieldLabel>
@@ -118,7 +119,7 @@ function CreateListForm({
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(event) => {
-                          setSubmitError(false);
+                          setSubmitError(null);
                           field.handleChange(event.target.value);
                         }}
                         placeholder="List title"
@@ -147,7 +148,7 @@ function CreateListForm({
                 id={`${inputId}-error`}
                 errors={submitError ? undefined : field.state.meta.errors}
               >
-                {submitError ? "Couldn't create List. Try again." : null}
+                {submitError}
               </FieldError>
             </Field>
           );

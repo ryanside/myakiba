@@ -66,6 +66,32 @@ test("a List that fails to create shows the inline error and keeps the dialog op
   expect(screen.getByRole("dialog")).toBe(dialog);
 });
 
+test.each([
+  [
+    "a full account",
+    { status: 409, text: "You have reached the limit of 1,000 Lists." },
+    "You have reached the limit of 1,000 Lists.",
+  ],
+  [
+    "too many Lists in an hour",
+    { status: 429, text: "Rate limit exceeded, try again in 1800 seconds" },
+    "You've created a lot of Lists this hour. Try again later.",
+  ],
+])(
+  "a List refused for %s says why and keeps the typed title",
+  async (_, { status, text }, shown) => {
+    const dialog = await openAddToLists(() => new Response(text, { status }));
+    const user = userEvent.setup();
+    const title = within(dialog).getByPlaceholderText<HTMLInputElement>("List title");
+
+    await user.type(title, "Shelf");
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+
+    expect(await within(dialog).findByText(shown)).toBeTruthy();
+    expect(title.value).toBe("Shelf");
+  },
+);
+
 test("an add that fails keeps the dialog open with its inline error", async () => {
   const dialog = await openAddToLists(
     () => new Response("Failed to add to Lists", { status: 500 }),

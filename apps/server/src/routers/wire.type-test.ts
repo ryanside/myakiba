@@ -138,7 +138,9 @@ void (true satisfies Equal<
   Wire<typeof Lists>,
   {
     list: "500 Failed to get lists";
-    create: "500 Failed to create list";
+    create:
+      | "409 You have reached the limit of 1,000 Lists. Delete one you no longer need, then try again."
+      | "500 Failed to create list";
     move: "404 List not found" | "500 Failed to move lists" | "List order saved";
     targetOptions: "404 Selection not found" | "500 Failed to get List options";
     addTargets: "404 List or selection not found" | "500 Failed to add to Lists";
