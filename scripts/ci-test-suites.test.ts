@@ -34,8 +34,27 @@ test("the Validate check waits for the static checks and every suite, even one t
   const gates = Object.values(jobs).filter((job) => job.name === "Validate");
   expect(gates).toHaveLength(1);
   const [gate] = gates;
-  expect([gate?.needs ?? []].flat()).toEqual(expect.arrayContaining(["validate", ...suiteJobs]));
+  expect([gate?.needs ?? []].flat()).toEqual(
+    expect.arrayContaining(["validate", "lint", ...suiteJobs]),
+  );
   expect(gate?.if).toBe("always()");
+});
+
+test("CI runs every static check, in a job the Validate check waits for", () => {
+  const run = [jobs.validate, jobs.lint]
+    .flatMap((job) => job?.steps ?? [])
+    .flatMap((step) => [...(step.run ?? "").matchAll(/"([^"]+)"/g)].map(([, command]) => command));
+  expect(run.toSorted()).toEqual(
+    [
+      "bun run audit",
+      "bun scripts/check-deploy-config.ts",
+      "bun scripts/check-rule-table.ts",
+      "bun scripts/knip-budget.ts",
+      "bun scripts/lint-budget.ts",
+      "bunx oxfmt --check .",
+      "bunx turbo run check-types",
+    ].toSorted(),
+  );
 });
 
 test("CI runs every shard of a split suite, and nothing else splits one", () => {
