@@ -11,7 +11,7 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "test": "bun test --isolate"
+    "test": "bun test --isolate --max-concurrency=4"
   },
   "dependencies": {
     "@myakiba/contracts": "workspace:*",
