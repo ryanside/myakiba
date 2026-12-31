@@ -202,7 +202,7 @@ These change answers, so none was made.
 
 ### Run it yourself
 
-CI builds a pull request and its base and asks both the same 19,503 questions, as the signed-in user, as another user, without a session and with bad input. Three `API answers and load` jobs run at once. Each asks a third of the questions, then sends one of the three rounds of load, and fails when an answer changes. The base runs twice and the pull request once, each with a copy of the database of its own. They get the same load in turn, 200 requests a second for 15 seconds, so each request meets the same other requests on every server.
+CI builds a pull request and its base and asks both the same 19,503 questions, as the signed-in user, as another user, without a session and with bad input. Three `API answers and load` jobs run at once. Each asks all of the questions, fails when an answer changes, and then sends one of the three rounds of load. The base runs twice and the pull request once, each with a copy of the database of its own. They get the same load in turn, 100 requests a second for 30 seconds, so each request meets the same other requests on every server.
 
 The `API answers and p99` job takes the median of the three rounds. It fails when the p99 of all requests gets worse by a tenth, or an endpoint's p95 and p99 both get worse by a quarter, by at least 2 ms and by more than the noise. Run in reverse, with these changes undone, it failed as it should.
 

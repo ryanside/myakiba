@@ -4,8 +4,7 @@ import { cookies, k6 } from "./stack";
 import type { Sample, Scenario, Side } from "./stack";
 
 const WARMUP_SECONDS = 1;
-/** On CI's runners the p99 of all endpoints together is the same at 100 and at 200 a second. At 300 the noise grows. */
-const RATE = { alone: 50, together: Number(process.env.RATE ?? 200) } as const;
+const RATE = { alone: 50, together: 100 } as const;
 const SESSION_COPY_SECONDS = 5 * 60;
 const MAX_LOAD_SECONDS = SESSION_COPY_SECONDS - 60;
 
@@ -149,7 +148,10 @@ export type Sides = { readonly base: Side; readonly again: Side; readonly head: 
 /** One turn of each side. In CI it goes from the job that measured it to the one that judges all three rounds. */
 export type Round = Readonly<Record<keyof Sides, Turn>>;
 
-/** One side at a time, so that each request meets the same other requests on every side. */
+/**
+ * One side at a time and at 100 requests a second. With all sides at once, or at 200 a second, a request more often
+ * meets a slow one of another moment, and the noise of an endpoint's p99 doubles.
+ */
 export async function measure(
   sides: Sides,
   paths: readonly Path[],

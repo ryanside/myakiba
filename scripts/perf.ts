@@ -8,15 +8,15 @@
  *   bun scripts/perf.ts compare BASE HEAD [together|alone] [ROUNDS] [SECONDS]
  *   bun scripts/perf.ts ci BASE_CHECKOUT            all of it: this checkout against another, unless
  *                                                   both build the same server
- *   bun scripts/perf.ts round BASE_CHECKOUT NUMBER  a third of `ci`, for a machine of its own: one of the
- *                                                   3 rounds of load, and a third of the answers
+ *   bun scripts/perf.ts round BASE_CHECKOUT NUMBER  the same with only one of the 3 rounds of load, because CI
+ *                                                   runs each on a machine of its own
  *   bun scripts/perf.ts judge                       the verdict on the latency those 3 rounds found, a JSON
  *                                                   array on standard input
  *   bun scripts/perf.ts down                        remove the containers
  */
 import { appendFile } from "node:fs/promises";
 import path from "node:path";
-import { brokenKeys, lockedRequests, takeLock } from "./perf/lock";
+import { brokenKeys, takeLock } from "./perf/lock";
 import type { Lock } from "./perf/lock";
 import { compare, isWorse, loadOf, measure, report } from "./perf/measure";
 import type { Mode, Round, Sides } from "./perf/measure";
@@ -40,7 +40,7 @@ const DATABASE = "perf";
 const AGAIN_DATABASE = "perf_again";
 const HEAD_DATABASE = "perf_head";
 const ROUNDS = [0, 1, 2] as const;
-const ROUND_SECONDS = 15;
+const ROUND_SECONDS = 30;
 const PATHS_PER_ENDPOINT = 200;
 const LOCK = Bun.file(path.join(STATE, "lock.json"));
 
@@ -65,7 +65,7 @@ async function record(label: string): Promise<void> {
   if (await LOCK.exists()) {
     throw new Error(`${LOCK.name} exists. The lock is recorded once, before the first change`);
   }
-  const lock = await takeLock(await serve(label, DATABASE, "asked"), lockedRequests(await paths()));
+  const lock = await takeLock(await serve(label, DATABASE, "asked"), await paths());
   await Bun.write(LOCK, JSON.stringify(lock));
   console.log(`${Object.keys(lock).length} answers recorded`);
 }
@@ -74,7 +74,7 @@ async function check(label: string, underLoad: boolean): Promise<boolean> {
   const side = await serve(label, DATABASE, "asked");
   const all = await paths();
   const load = underLoad ? loadOf(side, all).together(30, 0) : undefined;
-  const now = await takeLock(side, lockedRequests(all));
+  const now = await takeLock(side, all);
   if ((await load) === "late") {
     throw new Error(
       "k6 fell behind, so the answers were not checked under the full load. Run it again",
@@ -116,9 +116,6 @@ async function compareLabels(
   return judge(found);
 }
 
-/** A round's number depends on the question alone, so two machines never both leave one out. */
-const roundOf = (key: string) => Number(Bun.hash(key) % BigInt(ROUNDS.length));
-
 async function measureRounds(
   baseCheckout: string,
   rounds: readonly number[],
@@ -134,13 +131,13 @@ async function measureRounds(
     paths(),
     push(ROOT, HEAD_DATABASE).then(() => serveSides("base", "head")),
   ]);
-  const asked = lockedRequests(all).filter(({ key }) => rounds.includes(roundOf(key)));
-  // All three servers have run every statement as often once the load starts, because Postgres plans a statement
-  // differently once a connection has run it five times. The answers also warm the servers up.
+  // The answers also warm the servers up, so a machine that runs one round still asks for all of them. All three
+  // servers have then run every statement as often, and Postgres plans a statement differently once a connection has
+  // run it five times. After a third of the answers, the noise of an endpoint's p99 was half as large again.
   const [recorded, again, head] = await Promise.all([
-    takeLock(sides.base, asked),
-    takeLock(sides.again, asked),
-    takeLock(sides.head, asked),
+    takeLock(sides.base, all),
+    takeLock(sides.again, all),
+    takeLock(sides.head, all),
   ]);
   if (!reportLock(recorded, again)) {
     throw new Error("the base answers differently from itself, so the lock cannot judge the head");
