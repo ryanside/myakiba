@@ -648,6 +648,64 @@ describe("a dialog taller than a landscape phone stays in the window and scrolls
   });
 });
 
+const toolbar = (main: Locator) => ({
+  Filters: main.getByRole("button", { name: "Filters", exact: true }),
+  Sort: main.getByRole("combobox", { name: "Sorted by Manual" }),
+  "Reset Filters": main.getByRole("button", { name: "Reset Filters" }),
+  Add: main.getByRole("link", { name: "Add", exact: true }),
+});
+type IconOnly = readonly [
+  place: string,
+  width: number,
+  controls: (main: Locator) => Readonly<Record<string, Locator>>,
+];
+const ICON_ONLY: readonly IconOnly[] = [
+  ["collection", 390, toolbar],
+  [
+    "collection",
+    1024,
+    (main) => ({
+      ...toolbar(main),
+      Columns: main.getByRole("combobox").filter({ hasText: "Columns" }),
+    }),
+  ],
+  ["orders/order-1", 390, (main) => ({ Sort: toolbar(main).Sort })],
+  [
+    "expenses?shop=%5B%22AmiAmi%22%5D",
+    390,
+    (main) => ({ "Reset Filters": toolbar(main)["Reset Filters"] }),
+  ],
+  ["add", 390, (main) => ({ Lists: main.getByRole("button", { name: "Lists", exact: true }) })],
+  ["add", 320, (main) => ({ Lists: main.getByRole("button", { name: "Wishlist and Lists" }) })],
+];
+
+const iconInsets = async (control: Locator) => {
+  const { left, right } = await boxOf(control);
+  const shown = await control.locator("svg:visible").all();
+  const icons = await Promise.all(shown.map(boxOf));
+  expect(icons.length).toBeGreaterThan(0);
+  return {
+    left: Math.min(...icons.map((icon) => icon.left)) - left,
+    right: right - Math.max(...icons.map((icon) => icon.right)),
+  };
+};
+
+test.each(ICON_ONLY)(
+  "on /%s at %d px a button that shows only its icon has it in the middle",
+  async (browser, place, width, controls) => {
+    const page = await open(browser, place, {
+      width,
+      before: hold("**/api/expenses/**", Promise.withResolvers<true>().promise),
+    });
+    const offCenter: string[] = [];
+    for (const [name, control] of Object.entries(controls(page.locator("#main-content")))) {
+      const { left, right } = await iconInsets(control);
+      if (Math.abs(left - right) / 2 > 0.5) offCenter.push(`${name}: ${left} left, ${right} right`);
+    }
+    expect(offCenter).toEqual([]);
+  },
+);
+
 test("a long List title in the Add to List dialog ends in an ellipsis", async (browser) => {
   const page = await open(browser, "orders/order-1", { width: 390 });
   await button(page, "Add to List").click();
