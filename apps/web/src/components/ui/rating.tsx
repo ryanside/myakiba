@@ -31,17 +31,7 @@ function Rating({
       const fillPercentage = partiallyFilled ? (displayRating - (i - 1)) * 100 : 0;
 
       stars.push(
-        <button
-          key={i}
-          type="button"
-          tabIndex={0}
-          aria-label={i === 1 ? "1 star" : `${i} stars`}
-          aria-pressed={rating === i}
-          className="relative cursor-pointer after:absolute after:-inset-0.5"
-          onClick={() => onRatingChange(i)}
-          onMouseEnter={() => setHoveredRating(i)}
-          onMouseLeave={() => setHoveredRating(null)}
-        >
+        <div key={i} className="relative">
           <StarIcon data-slot="rating-star-empty" className="h-5 w-5 text-muted-foreground/30" />
 
           <span
@@ -52,7 +42,24 @@ function Rating({
           >
             <StarIcon data-slot="rating-star-filled" className="h-5 w-5 text-yellow-400" />
           </span>
-        </button>,
+
+          {[i - 0.5, i].map((score) => (
+            <button
+              key={score}
+              type="button"
+              tabIndex={0}
+              aria-label={score === 1 ? "1 star" : `${score} stars`}
+              aria-pressed={rating === score}
+              className={cn(
+                "absolute -inset-y-0.5 cursor-pointer",
+                score === i ? "-right-0.5 left-1/2" : "right-1/2 -left-0.5",
+              )}
+              onClick={() => onRatingChange(score)}
+              onMouseEnter={() => setHoveredRating(score)}
+              onMouseLeave={() => setHoveredRating(null)}
+            />
+          ))}
+        </div>,
       );
     }
 

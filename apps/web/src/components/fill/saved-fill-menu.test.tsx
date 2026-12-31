@@ -181,10 +181,10 @@ test("a score is sent as text", async () => {
 
   await choose(user, "Score");
   const stars = within(screen.getByRole("group", { name: "Score for every selected item" }));
-  await user.click(stars.getAllByRole("button")[6] as HTMLElement);
+  await user.click(stars.getByRole("button", { name: "7.5 stars" }));
   await submit(user);
 
-  expect(sent).toEqual(filled({ field: "score", value: "7" }));
+  expect(sent).toEqual(filled({ field: "score", value: "7.5" }));
 });
 
 test("tags are added, and an empty list is refused", async () => {
