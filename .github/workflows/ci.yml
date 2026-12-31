@@ -187,6 +187,9 @@ jobs:
           bun-version: 1.5.0
           no-cache: true
 
+      - name: Keep Docker in memory
+        run: bash scripts/ci-docker-in-memory.sh
+
       - name: Install dependencies and start services
         run: |
           bun install --frozen-lockfile &
