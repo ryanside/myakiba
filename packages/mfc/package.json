@@ -10,7 +10,7 @@
     "./parse": "./src/parse.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "check-types": "bun check",
     "test": "bun test --isolate"
   },
   "dependencies": {
