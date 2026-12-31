@@ -288,7 +288,18 @@
         "Items waiting past the row cap survive a reload, before and after a commit"
       ],
       "testAt": "926741710d51bba456a577e77139f0a93e28b022",
-      "reason": "This PR made the head's test send release dates as date-and-precision pairs, which this fix's Add page cannot read, so the test file and harness stay at 926741710, which added the last of the three tests this entry names."
+      "reason": "This PR made the head's test send release dates as date-and-precision pairs, which this fix's Add page cannot read, so the test file and harness stay at 926741710, which added the last of the three tests this entry names.",
+      "renamedHeadCoverage": [
+        {
+          "test": "apps/web/src/components/add/add-picks.test.tsx",
+          "fixed": [
+            "picks past the row cap wait on the page and come in as rows are committed",
+            "a full page says how many wait, in a status region too, and a removed row lets one in",
+            "Items waiting past the row cap survive a reload, before and after a commit"
+          ],
+          "reason": "The Add page's tests are split by what they cover."
+        }
+      ]
     },
     {
       "fix": "2e4ade88934f0061fe1d3da17df295b2689b12cc",
@@ -482,7 +493,14 @@
       "test": "apps/web/src/components/add/add-flow.test.tsx",
       "fixed": ["Enter and Escape in the Order title keep focus on it, without reopening it"],
       "testAt": "bb7e128f1d1ec9fefc6fd9bae90feb7276851ead",
-      "reason": "Pinned at its fix because the merge with main changed this test file for the other side's code, so HEAD's copy no longer loads at the fix's revisions."
+      "reason": "Pinned at its fix because the merge with main changed this test file for the other side's code, so HEAD's copy no longer loads at the fix's revisions.",
+      "renamedHeadCoverage": [
+        {
+          "test": "apps/web/src/components/add/add-order.test.tsx",
+          "fixed": ["Enter and Escape in the Order title keep focus on it, without reopening it"],
+          "reason": "The Add page's tests are split by what they cover."
+        }
+      ]
     },
     {
       "fix": "647c0633a07b47c67111e362a18c82ed5072dbd3",
@@ -544,7 +562,16 @@
       "test": "apps/web/src/components/add/add-flow.test.tsx",
       "fixed": ["typing on the prefilled Order title replaces it, and a cleared one falls back"],
       "testAt": "1e6e08095c7d073210534c7c4582adc7fec8eb0f",
-      "reason": "Its test now also expects the toast's later wording, which this fix never had, so its harness stays at the build before that change."
+      "reason": "Its test now also expects the toast's later wording, which this fix never had, so its harness stays at the build before that change.",
+      "renamedHeadCoverage": [
+        {
+          "test": "apps/web/src/components/add/add-order.test.tsx",
+          "fixed": [
+            "typing on the prefilled Order title replaces it, and a cleared one falls back"
+          ],
+          "reason": "The Add page's tests are split by what they cover."
+        }
+      ]
     },
     {
       "fix": "718a83051ffce7c899354d3868a65ec930475053",
@@ -555,7 +582,7 @@
     {
       "fix": "35f26da6aa73f7fbe15497181740f6ce8d48d5eb",
       "bug": "A new Order on the Add page took Notes longer than the server saves, so the whole commit failed.",
-      "test": "apps/web/src/components/add/add-flow.test.tsx",
+      "test": "apps/web/src/components/add/add-order.test.tsx",
       "fixed": ["New Order's own fields hold to their limits and defaults"]
     },
     {
@@ -569,13 +596,13 @@
     {
       "fix": "b1a8a608a86c2d7adab191bf611c8963e9b27525",
       "bug": "When several picks landed on the Add page, a screen reader heard only the first.",
-      "test": "apps/web/src/components/add/add-flow.test.tsx",
+      "test": "apps/web/src/components/add/add-picks.test.tsx",
       "fixed": ["each pick that lands is announced, though several land in a row"]
     },
     {
       "fix": "c303f738beb18ae6efacacea8e8cf696602d1c02",
       "bug": "a pick that landed after a commit repeated the announcement still on the page, so a screen reader stayed silent",
-      "test": "apps/web/src/components/add/add-flow.test.tsx",
+      "test": "apps/web/src/components/add/add-picks.test.tsx",
       "fixed": ["a commit clears the picks' announcement, so the next pick is announced again"]
     },
     {
@@ -5840,7 +5867,60 @@
         "a Paid click shows everywhere at once, and a second click undoes it"
       ],
       "testAt": "e870503ec55caecb7a63af0c19ef09fad3b39cce",
-      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e870503ec, the last commit before it."
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e870503ec, the last commit before it.",
+      "renamedHeadCoverage": [
+        {
+          "test": "apps/web/src/components/order-edits.test.tsx",
+          "fixed": [
+            "a list filtered while a fee saves shows the right fee before the new list answers, when the save fails",
+            "on the whole list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch succeeds",
+            "on the whole list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch fails",
+            "on the whole list and the Order's page, already open: the first edit succeeds, the second fails and the refetch succeeds",
+            "on the whole list and the Order's page, already open: the first edit succeeds, the second fails and the refetch fails",
+            "on the whole list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch fails",
+            "on the whole list and the Order's page, already open: the first edit fails, the second succeeds and the refetch succeeds",
+            "on the whole list and the Order's page, already open: the first edit fails, the second succeeds and the refetch fails",
+            "on the whole list and the Order's page, already open: the first edit fails, the second fails and the refetch succeeds",
+            "on the whole list and the Order's page, already open: the first edit fails, the second fails and the refetch fails",
+            "on the whole list and the Order's page, already open: the first edit fails, the second is not made and the refetch fails",
+            "on the whole list and the Order's page, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+            "on the whole list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+            "the Total's popover and the Edit Order sheet open on the fee being saved, and can set it back",
+            "a Paid click shows everywhere at once, and a second click undoes it"
+          ],
+          "reason": "The filtered list's cases have their own file."
+        },
+        {
+          "test": "apps/web/src/components/order-edits-filtered.test.tsx",
+          "fixed": [
+            "on the filtered list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch succeeds",
+            "on the filtered list and the Order's page, already open: the first edit succeeds, the second succeeds and the refetch fails",
+            "on the filtered list and the Order's page, already open: the first edit succeeds, the second fails and the refetch succeeds",
+            "on the filtered list and the Order's page, already open: the first edit succeeds, the second fails and the refetch fails",
+            "on the filtered list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch succeeds",
+            "on the filtered list and the Order's page, already open: the first edit succeeds, the second is not made and the refetch fails",
+            "on the filtered list and the Order's page, already open: the first edit fails, the second succeeds and the refetch succeeds",
+            "on the filtered list and the Order's page, already open: the first edit fails, the second succeeds and the refetch fails",
+            "on the filtered list and the Order's page, already open: the first edit fails, the second fails and the refetch succeeds",
+            "on the filtered list and the Order's page, already open: the first edit fails, the second fails and the refetch fails",
+            "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch succeeds",
+            "on the filtered list and the Order's page, already open: the first edit fails, the second is not made and the refetch fails",
+            "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second succeeds and the refetch succeeds",
+            "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second fails and the refetch succeeds",
+            "on the filtered list and the Order's page, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+            "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second succeeds and the refetch succeeds",
+            "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second fails and the refetch succeeds",
+            "on the filtered list and the Order's page, opened while the first edit saves: the first edit fails, the second is not made and the refetch succeeds",
+            "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second succeeds and the refetch succeeds",
+            "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second fails and the refetch succeeds",
+            "on the filtered list and another filtered list, opened while the first edit saves: the first edit succeeds, the second is not made and the refetch succeeds",
+            "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second succeeds and the refetch succeeds",
+            "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second fails and the refetch succeeds",
+            "on the filtered list and another filtered list, opened while the first edit saves: the first edit fails, the second is not made and the refetch succeeds"
+          ],
+          "reason": "The filtered list's cases have their own file."
+        }
+      ]
     },
     {
       "fix": "4cf086da21e239046dc9232c408feae92b7eb9b4",
@@ -5875,7 +5955,37 @@
         "a failed item edit puts back its own field alone > on an Order's page, a price read since the edit stays before the refetch answers"
       ],
       "testAt": "41acfc0e025d29969e1b10401e4608855d4813d1",
-      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at 41acfc0e0, the last commit before it."
+      "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at 41acfc0e0, the last commit before it.",
+      "renamedHeadCoverage": [
+        {
+          "test": "apps/web/src/components/item-edit.test.tsx",
+          "fixed": [
+            "an item cell sends the field it edits and no other > on /collection, Shop",
+            "an item cell sends the field it edits and no other > on /collection, Price",
+            "an item cell sends the field it edits and no other > on /orders_/od-alpha, Count",
+            "an item cell sends the field it edits and no other > on /orders_/od-alpha, Price",
+            "the Edit Item sheet on /collection > sends what the collector changed, not what the page read again meanwhile",
+            "the Edit Item sheet on /collection > closes without a request when nothing changed, a tag added and removed included",
+            "the Edit Item sheet on /orders_/od-alpha > sends what the collector changed, not what the page read again meanwhile",
+            "the Edit Item sheet on /orders_/od-alpha > closes without a request when nothing changed, a tag added and removed included",
+            "the Edit Item sheet on /item_/1006 > sends what the collector changed, not what the page read again meanwhile",
+            "the Edit Item sheet on /item_/1006 > closes without a request when nothing changed, a tag added and removed included",
+            "an Order's Shop and then an item's Count, saved before the page refreshes, both stay"
+          ],
+          "reason": "The tests of late and refused answers have their own file."
+        },
+        {
+          "test": "apps/web/src/components/item-edit-answers.test.tsx",
+          "fixed": [
+            "a failed item edit puts back its own field alone > on an Order's page, a title saved meanwhile stays before the refetch answers",
+            "a failed item edit puts back its own field alone > on an Order's page, the total keeps a price saved meanwhile before the refetch answers",
+            "a failed item edit puts back its own field alone > in the Collection table, a price saved meanwhile stays when the refetch fails",
+            "a failed item edit puts back its own field alone > in the Collection table, a Shop read since the edit stays when the refetch fails",
+            "a failed item edit puts back its own field alone > on an Order's page, a price read since the edit stays before the refetch answers"
+          ],
+          "reason": "The tests of late and refused answers have their own file."
+        }
+      ]
     },
     {
       "fix": "8d54017e642aace67edd6d09083585954a2430ab",
@@ -6176,7 +6286,17 @@
         "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both refused, and every read after it"
       ],
       "testAt": "a24a6c4ef62e5e43806fb38b454ed381bc23f697",
-      "reason": "Undo retired the question this test answers before a removal, so the test file and harness stay at the fix."
+      "reason": "Undo retired the question this test answers before a removal, so the test file and harness stay at the fix.",
+      "renamedHeadCoverage": [
+        {
+          "test": "apps/web/src/components/item-edit-answers.test.tsx",
+          "fixed": [
+            "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both saved",
+            "a failed item edit puts back its own field alone > on an Order's page, a removal takes out only the price its total counted, not one waiting on Collection: both refused, and every read after it"
+          ],
+          "reason": "The tests of late and refused answers have their own file."
+        }
+      ]
     },
     {
       "fix": "7a2c41a385cc43ecfa74ff48cb78364a4f349338",
@@ -6495,7 +6615,7 @@
     {
       "fix": "16b78d78ef51fa551bcf32d7b0a25f84c0878b92",
       "bug": "A drag's label stayed off the pointer for the whole drag, by as far as the pointer had moved again before the label first rendered.",
-      "test": "apps/web/src/components/manual-order.test.tsx",
+      "test": "apps/web/src/components/manual-order-handles.test.tsx",
       "fixed": [
         "dragging an Order > keeps the label on a mouse that moves on before the label first renders"
       ]
@@ -6531,7 +6651,7 @@
     {
       "fix": "adcc98d6f09c8735de000dd0a223e6fb9943c92c",
       "bug": "with overdue=false or undated=false in the address, a row moved by hand jumped back until the list was read again",
-      "test": "apps/web/src/components/manual-order.test.tsx",
+      "test": "apps/web/src/components/manual-order-handles.test.tsx",
       "fixed": [
         "a saved move on /orders?overdue=false&undated=false stays while the list is read again",
         "a saved move on /collection?undated=false stays while the list is read again"
