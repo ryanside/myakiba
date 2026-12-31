@@ -145,7 +145,7 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
           TEST_S3_URL: http://test:test-password@localhost:9000/myakiba-test
-          TEST_WORKERS: "3"
+          TEST_WORKERS: "4"
 
   test-packages:
     name: Test packages

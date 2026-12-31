@@ -20,7 +20,7 @@ const createdAt = new Date("2026-01-05T10:20:30.456Z");
 const FILLED = { status: 200, body: "Orders filled successfully" };
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db
     .insert(authSchema.user)
     .values({ id: userId, name: "Ryan", email: "r@example.com", username: "ryan" });

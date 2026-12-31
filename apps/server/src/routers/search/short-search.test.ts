@@ -4,7 +4,7 @@ import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, entry, entry_to_item, item } from "@myakiba/db/schema/figure";
-import { createTestDatabase } from "../../../test/database";
+import { createTestDatabase, withoutTriggers } from "../../../test/database";
 import { recordStatements } from "../../../test/statements";
 
 initLogger({ enabled: false });
@@ -25,6 +25,24 @@ const { statements, routers } = await recordStatements(db, () =>
 const [{ default: searchRouter }, { default: analyticsRouter }] = routers;
 const app = new Elysia({ prefix: "/api" }).use(searchRouter).use(analyticsRouter);
 const planner = new SQL({ url: process.env.DATABASE_URL, max: 1 });
+
+async function seedOtherUsers() {
+  await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
+    SELECT 'u' || u, 'u', 'u' || u || '@example.com', 'u' || u, true, now(), now()
+    FROM generate_series(1, 20) u`;
+  await planner`INSERT INTO item (id, owner_id, external_id, title)
+    SELECT 'i' || u || 'x' || n, 'u' || u, n, 'Saber 初音ミク... ' || md5(u || 'x' || n)
+    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
+  await planner`INSERT INTO entry (id, owner_id, external_id, name, category)
+    SELECT 'e' || u || 'x' || n, 'u' || u, n, 'Saber 初音ミク... ' || md5(n || 'x' || u), 'Characters'
+    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
+  await planner`INSERT INTO entry_to_item (owner_id, entry_id, item_id)
+    SELECT 'u' || u, 'e' || u || 'x' || n, 'i' || u || 'x' || n
+    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
+  await planner`INSERT INTO collection (id, user_id, item_id, tags)
+    SELECT 'c' || u || 'x' || n, 'u' || u, 'i' || u || 'x' || n, '{}'
+    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
+}
 
 beforeAll(async () => {
   await db
@@ -52,21 +70,7 @@ beforeAll(async () => {
     { id: "c-miku", userId, itemId: "miku" },
     { id: "c-marks", userId, itemId: "marks" },
   ]);
-  await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
-    SELECT 'u' || u, 'u', 'u' || u || '@example.com', 'u' || u, true, now(), now()
-    FROM generate_series(1, 20) u`;
-  await planner`INSERT INTO item (id, owner_id, external_id, title)
-    SELECT 'i' || u || 'x' || n, 'u' || u, n, 'Saber 初音ミク... ' || md5(u || 'x' || n)
-    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
-  await planner`INSERT INTO entry (id, owner_id, external_id, name, category)
-    SELECT 'e' || u || 'x' || n, 'u' || u, n, 'Saber 初音ミク... ' || md5(n || 'x' || u), 'Characters'
-    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
-  await planner`INSERT INTO entry_to_item (owner_id, entry_id, item_id)
-    SELECT 'u' || u, 'e' || u || 'x' || n, 'i' || u || 'x' || n
-    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
-  await planner`INSERT INTO collection (id, user_id, item_id, tags)
-    SELECT 'c' || u || 'x' || n, 'u' || u, 'i' || u || 'x' || n, '{}'
-    FROM generate_series(1, 20) u, generate_series(1, 500) n`;
+  await withoutTriggers(planner, seedOtherUsers);
   await planner`VACUUM ANALYZE item, entry, entry_to_item, collection`;
 });
 

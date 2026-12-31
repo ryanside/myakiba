@@ -3078,7 +3078,8 @@
       "fixed": [
         "removals the Trash page does not show > a delete past 50,000 of them drops the oldest removals, each whole, and no newer one",
         "removals the Trash page does not show > each List Member of a removal counts",
-        "removals the Trash page does not show > a dropped removal that also deleted items is no longer undone in part, and Trash still restores those items"
+        "removals the Trash page does not show > a dropped removal that also deleted items is no longer undone in part, and Trash still restores those items",
+        "removals the Trash page does not show > while Postgres's row counts for Trash are out of date > a delete stays fast on a connection that deleted while Trash was nearly empty"
       ]
     },
     {

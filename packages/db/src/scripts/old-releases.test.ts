@@ -108,9 +108,8 @@ const catalogOf = async (sql: SQL) => {
 test(
   "db-push takes a v0.7.0 database to today's schema with every Order and Collection Item, and a second run changes nothing",
   async () => {
-    const fresh = await databases.create();
-    const pushed = await dbPush(fresh.url);
-    expect(pushed.exitCode).toBe(0);
+    const fresh = await databases.createPushed();
+    expect(fresh.push.exitCode).toBe(0);
     const { sql, url } = await v070Database();
 
     const first = await dbPush(url);

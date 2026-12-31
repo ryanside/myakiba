@@ -64,9 +64,8 @@ const catalog = async (sql: SQL) => {
 };
 
 async function freshlyPushed() {
-  const database = await databases.create();
-  const pushed = await dbPush(database.url);
-  expect(pushed.exitCode).toBe(0);
+  const database = await databases.createPushed();
+  expect(database.push.exitCode).toBe(0);
   return database;
 }
 
@@ -155,8 +154,7 @@ test(
 test(
   "a brand-new database is marked by its first db-push, so a rollback's item Paid column is only dropped",
   async () => {
-    const { sql, url } = await databases.create();
-    const first = await dbPush(url);
+    const { sql, url, push: first } = await databases.createPushed();
     expect(first.exitCode).toBe(0);
     expect(first.output).toContain('Paid-on-Order migration: {"status":"fresh-database"}');
 
@@ -187,8 +185,7 @@ test(
 test(
   "a db-push with nothing to convert takes no lock on collection, so it does not wait behind a reader",
   async () => {
-    const { sql, url } = await databases.create();
-    const first = await dbPush(url);
+    const { sql, url, push: first } = await databases.createPushed();
     expect(first.exitCode).toBe(0);
 
     const release = Promise.withResolvers<null>();
@@ -217,8 +214,7 @@ test(
 test(
   "drizzle-kit push alone leaves the mark on order.paid, so it outlives a push that does not write it",
   async () => {
-    const { sql, url } = await databases.create();
-    const pushed = await dbPush(url);
+    const { sql, url, push: pushed } = await databases.createPushed();
     expect(pushed.exitCode).toBe(0);
     const mark = () =>
       sql`SELECT col_description('public.order'::regclass, attnum) AS comment FROM pg_attribute
