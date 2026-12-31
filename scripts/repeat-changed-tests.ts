@@ -8,7 +8,7 @@ import { $ } from "bun";
 import type { SplitSuite } from "./test-run";
 import { shardOf, splitSuites, suiteOf, suites } from "./test-run";
 
-const RUNS = 10;
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const LANES = 4;
 const TEST_FILE = /[._](?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/i;
 
@@ -36,20 +36,14 @@ export async function commandFor(root: string, file: string): Promise<TestComman
   };
 }
 
-/** One run after another, because two copies of a file could share a bucket or a Redis key. */
-async function repeat(root: string, file: string): Promise<boolean> {
+async function passes(root: string, file: string, seed: number): Promise<boolean> {
   const { directory, command } = await commandFor(root, file);
-  const failed: string[] = [];
-  for (let seed = 1; seed <= RUNS; seed++) {
-    const seeded = [...command, `--seed=${seed}`];
-    const run = await $`${seeded}`.cwd(path.join(root, directory)).quiet().nothrow();
-    if (run.exitCode === 0) continue;
-    if (failed.length === 0) console.error(`${run.stdout.toString()}${run.stderr.toString()}`);
-    failed.push(`(cd ./${directory} && ${seeded.join(" ")})`);
-  }
-  console.log(`${file}: ${RUNS - failed.length} of ${RUNS} runs passed`);
-  if (failed[0]) console.error(`Run it again: ${failed[0]}`);
-  return failed.length === 0;
+  const seeded = [...command, `--seed=${seed}`];
+  const run = await $`${seeded}`.cwd(path.join(root, directory)).quiet().nothrow();
+  if (run.exitCode === 0) return true;
+  console.error(`${run.stdout.toString()}${run.stderr.toString()}`);
+  console.error(`Run it again: (cd ./${directory} && ${seeded.join(" ")})`);
+  return false;
 }
 
 async function main([suite, since, shardOption]: readonly string[]) {
@@ -74,14 +68,28 @@ async function main([suite, since, shardOption]: readonly string[]) {
   }
   if (files.length === 0) return console.log("No changed test files in this part.");
 
-  let passed = true;
+  const queue: (() => Promise<void>)[] = [];
+  const failures = new Map(files.map((file) => [file, 0]));
+  for (const file of files) {
+    const run = async (seed: number) => {
+      if (!(await passes(root, file, seed))) failures.set(file, (failures.get(file) ?? 0) + 1);
+    };
+    const source = await Bun.file(path.join(root, file)).text();
+    // Every copy of such a file empties the same bucket, so its runs go one after another.
+    if (source.includes("TEST_S3_URL"))
+      queue.push(async () => {
+        for (const seed of SEEDS) await run(seed);
+      });
+    else queue.push(...SEEDS.map((seed) => () => run(seed)));
+  }
   await Promise.all(
     Array.from({ length: LANES }, async () => {
-      for (let file = files.shift(); file; file = files.shift())
-        if (!(await repeat(root, file))) passed = false;
+      for (let job = queue.shift(); job; job = queue.shift()) await job();
     }),
   );
-  if (passed) return;
+  for (const [file, failed] of failures)
+    console.log(`${file}: ${SEEDS.length - failed} of ${SEEDS.length} runs passed`);
+  if ([...failures.values()].every((failed) => failed === 0)) return;
   console.error("A test must pass every time and in any order. Fix the cause, do not retry it.");
   process.exitCode = 1;
 }
