@@ -3,8 +3,9 @@ import { initLogger } from "evlog";
 
 initLogger({ enabled: false });
 const { createApp } = await import("./app");
-const app = createApp({ drain: undefined, authDocs: undefined });
-const server = createApp({ drain: undefined, authDocs: undefined }).listen({
+const app = await createApp({ drain: undefined, authDocs: undefined });
+const listening = await createApp({ drain: undefined, authDocs: undefined });
+const server = listening.listen({
   hostname: "127.0.0.1",
   port: 0,
 });
