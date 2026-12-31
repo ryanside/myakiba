@@ -321,9 +321,9 @@ jobs:
           context: .
           file: packages/db/Dockerfile
           platforms: linux/amd64
-          push: false
           pull: true
-          tags: myakiba-db-push:ci
+          # Compressing the layers took 3 to 5 s, and this image never leaves the runner.
+          outputs: type=image,name=myakiba-db-push:ci,compression=uncompressed,push=false
 
       - name: Smoke-test the image
         run: bash scripts/image-smoke.sh db-push=myakiba-db-push:ci
@@ -358,9 +358,9 @@ jobs:
           context: .
           file: apps/server/Dockerfile
           platforms: linux/amd64
-          push: false
           pull: true
-          tags: myakiba-server:ci
+          # Compressing the layers took 3 to 5 s, and this image never leaves the runner.
+          outputs: type=image,name=myakiba-server:ci,compression=uncompressed,push=false
           build-args: |
             SOURCE_COMMIT=${{ github.sha }}
             VITE_SERVER_URL=http://vite-server-url.image-smoke.invalid
