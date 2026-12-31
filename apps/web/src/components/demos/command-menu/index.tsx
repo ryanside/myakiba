@@ -11,6 +11,7 @@ import { Collapse, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
 import type { AppNavigationItem } from "@/lib/app-navigation";
+import { getCategoryColor } from "@/lib/category-colors";
 import { BackIcon, NavigateIcon } from "@/lib/icons";
 import type { IconComponent } from "@/lib/icons";
 import { Thumbs } from "../app-parts";
@@ -34,7 +35,10 @@ const cls = (name: string) => `mk-command-menu-${name}`;
 
 type NavItem = Pick<AppNavigationItem, "title" | "icon">;
 
-const ADD_ITEMS: NavItem = { title: "Add items", icon: PlusIcon };
+const PAGES: readonly NavItem[] = [
+  ...APP_COMMAND_NAVIGATION_ITEMS,
+  { title: "Add items", icon: PlusIcon },
+];
 
 const ORDER = {
   title: "Miku preorders",
@@ -45,31 +49,6 @@ const ORDER = {
 } as const;
 
 const ITEM = MIKU_SHAOHUA;
-
-function matches(item: NavItem, query: string): boolean {
-  return item.title.toLowerCase().startsWith(query.toLowerCase());
-}
-
-const ROW = 52;
-const LOADING_ROW = 48;
-const GROUP_WITHOUT_ROWS = 8 + 28;
-const LIST_MAX = { wide: 281, compact: 233 } as const;
-
-function listHeight(s: S, compact: boolean): number {
-  const nav = APP_COMMAND_NAVIGATION_ITEMS.filter((item) => matches(item, s.query)).length;
-  const navigate = nav > 0 ? GROUP_WITHOUT_ROWS + nav * ROW : 0;
-  const actions = matches(ADD_ITEMS, s.query) ? GROUP_WITHOUT_ROWS + ROW : 0;
-  const results = 2 * GROUP_WITHOUT_ROWS + (compact ? 3 : 4) * ROW;
-  const typed = s.searched ? results : LOADING_ROW;
-  const search = s.query ? typed : 0;
-  return navigate + actions + search;
-}
-
-function selectedRow(s: S): string {
-  const first = APP_COMMAND_NAVIGATION_ITEMS.find((item) => matches(item, s.query));
-  if (first) return `nav-${first.title}`;
-  return "order";
-}
 
 async function script(a: Act<S>) {
   await a.wait(800);
@@ -290,46 +269,47 @@ function OrderPage({ compact }: { readonly compact: boolean }) {
 }
 
 function CommandRow({
-  value,
-  selected,
+  selected = false,
   lead,
   title,
-  subtitle,
+  detail,
 }: {
-  readonly value: string;
-  readonly selected: string;
+  readonly selected?: boolean;
   readonly lead: ReactNode;
-  readonly title: ReactNode;
-  readonly subtitle?: ReactNode;
+  readonly title: string;
+  readonly detail?: ReactNode;
 }) {
   return (
-    <div className={cls("item")} data-selected={value === selected || undefined}>
+    <div className={cls("item")} data-selected={selected || undefined}>
       {lead}
       <span className={cls("item-text")}>
         <span className={cls("item-title")}>{title}</span>
-        {subtitle ? <span className={cls("item-subtitle")}>{subtitle}</span> : null}
+        {detail ? <span className={cls("item-detail")}>{detail}</span> : null}
       </span>
     </div>
   );
 }
 
-function LeadIcon({ icon }: { readonly icon: IconComponent }) {
+function ViewAllRow({ title }: { readonly title: string }) {
   return (
-    <span className={cls("lead")}>
-      <Icon icon={icon} />
-    </span>
+    <CommandRow
+      lead={
+        <span className={`${cls("lead")} ${cls("lead-wide")}`}>
+          <Icon icon={NavigateIcon} />
+        </span>
+      }
+      title={title}
+    />
   );
 }
 
 function LoadingRow({ label }: { readonly label: string }) {
   return (
     <div className={`${cls("item")} ${cls("loading")}`}>
-      <span className={`${cls("lead")} ${cls("lead-muted")}`}>
-        <span className={cls("spinner")}>
-          <Icon icon={Loader3Icon} />
-        </span>
+      <span className={cls("spinner")}>
+        <Icon icon={Loader3Icon} />
       </span>
-      <span className={cls("loading-label")}>{label}</span>
+      {label}
     </div>
   );
 }
@@ -350,10 +330,7 @@ function SearchGroup({
 }
 
 function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolean }) {
-  const selected = selectedRow(s);
-  const navOpen = APP_COMMAND_NAVIGATION_ITEMS.some((item) => matches(item, s.query));
-  const overflow = listHeight(s, compact) > (compact ? LIST_MAX.compact : LIST_MAX.wide);
-  const quoted = `“${s.query}”`;
+  const browsing = s.query === "";
   return (
     <div
       className={`${cls("dialog")} mk-steady-text`}
@@ -361,55 +338,32 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
       data-target="dialog"
     >
       <div className={cls("input")}>
-        <span className={cls("search-icon")}>
-          <SearchIcon width={18} height={18} />
-        </span>
-        <span className={cls("field")}>
-          {s.query ? (
-            <span className={cls("query")} data-typing>
-              {s.query}
-            </span>
-          ) : null}
-          <span key={s.query} className={cls("caret")} />
-          <span
-            className={cls("placeholder")}
-            data-hidden={s.query.length > 0 || undefined}
-            data-typing
-          >
-            Search items, orders, characters, shops, or pages…
+        {browsing ? null : (
+          <span className={cls("query")} data-typing>
+            {s.query}
           </span>
+        )}
+        <span key={s.query} className={cls("caret")} />
+        <span className={cls("placeholder")} data-hidden={!browsing || undefined} data-typing>
+          Search…
         </span>
       </div>
-      <div className={cls("list")} data-overflow={overflow || undefined}>
-        <Collapse className={cls("collapse")} open={navOpen}>
-          <div className={cls("group")}>
-            <div className={cls("heading")}>Navigate</div>
-            {APP_COMMAND_NAVIGATION_ITEMS.map((item) => (
-              <Collapse key={item.title} className={cls("collapse")} open={matches(item, s.query)}>
-                <CommandRow
-                  value={`nav-${item.title}`}
-                  selected={selected}
-                  lead={<LeadIcon icon={item.icon} />}
-                  title={item.title}
-                  subtitle={`Open ${item.title}`}
-                />
-              </Collapse>
-            ))}
-          </div>
-        </Collapse>
-        <Collapse className={cls("collapse")} open={matches(ADD_ITEMS, s.query)}>
-          <div className={cls("group")}>
-            <div className={cls("heading")}>Actions</div>
+      <div className={cls("list")} data-overflow={browsing || undefined}>
+        <Collapse className={cls("collapse")} open={browsing}>
+          {PAGES.map(({ title, icon }, index) => (
             <CommandRow
-              value="add-items"
-              selected={selected}
-              lead={<LeadIcon icon={ADD_ITEMS.icon} />}
-              title={ADD_ITEMS.title}
-              subtitle="Open the Add page to review your picks or search myakiba"
+              key={title}
+              selected={browsing && index === 0}
+              lead={
+                <span className={cls("lead")}>
+                  <Icon icon={icon} />
+                </span>
+              }
+              title={title}
             />
-          </div>
+          ))}
         </Collapse>
-        <Collapse className={cls("collapse")} open={s.query.length > 0} solid>
+        <Collapse className={cls("collapse")} open={!browsing} solid>
           <div className={cls("slot")} data-searched={s.searched || undefined}>
             <div className={cls("slot-loading")}>
               <LoadingRow label="Searching…" />
@@ -417,51 +371,31 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
             <div className={cls("slot-result")}>
               <SearchGroup heading="Orders">
                 <CommandRow
-                  value="order"
-                  selected={selected}
+                  selected
                   lead={<Thumbs images={ORDER.images} className={cls("thumbs")} />}
                   title={ORDER.title}
-                  subtitle={
-                    <span className={cls("row-facts")}>
+                  detail={
+                    <>
                       {ORDER.shop}
-                      <span className={cls("badge")} data-status="ordered">
-                        <StatusIcon status="Ordered" className="size-3" />
+                      <span className={cls("item-status")}>
+                        <StatusIcon status="Ordered" />
                         Ordered
                       </span>
                       <span className={cls("badge")}>Paid</span>
-                    </span>
+                    </>
                   }
                 />
-                <CommandRow
-                  value="orders-all"
-                  selected={selected}
-                  lead={<LeadIcon icon={NavigateIcon} />}
-                  title={<span data-typing>{`View all orders for ${quoted}`}</span>}
-                />
+                <ViewAllRow title="View all orders" />
               </SearchGroup>
               <SearchGroup heading="Items">
                 <CommandRow
-                  value="item"
-                  selected={selected}
                   lead={<img className={cls("thumb")} src={ITEM.src} alt="" draggable={false} />}
                   title={ITEM.title}
-                  subtitle={
-                    <span className={cls("row-facts")}>
-                      {ITEM.category}
-                      <span className={cls("badge")} data-status="held">
-                        On order
-                      </span>
-                    </span>
+                  detail={
+                    <span style={{ color: getCategoryColor(ITEM.category) }}>{ITEM.category}</span>
                   }
                 />
-                {compact ? null : (
-                  <CommandRow
-                    value="items-all"
-                    selected={selected}
-                    lead={<LeadIcon icon={NavigateIcon} />}
-                    title={<span data-typing>{`View all items for ${quoted}`}</span>}
-                  />
-                )}
+                {compact ? null : <ViewAllRow title="View all items" />}
               </SearchGroup>
             </div>
           </div>
