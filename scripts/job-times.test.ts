@@ -80,7 +80,7 @@ const check = (...answers: Job[][]) =>
   checkPages(
     answers.map((jobs) => [{ total_count: jobs.length, jobs: jobs.map(asGitHubListsIt) }]),
   );
-type Page = { total_count: number; jobs: ReturnType<typeof asGitHubListsIt>[] };
+type Page = { total_count?: number; jobs: ReturnType<typeof asGitHubListsIt>[] };
 async function checkPages(answers: Page[][] | "nothing", request = "1") {
   const file = path.join(bin, `answers-${(runs += 1)}.json`);
   await Bun.write(file, answers === "nothing" ? "" : JSON.stringify(answers));
@@ -255,6 +255,15 @@ test("a list that lacks a shard fails", async () => {
   const jobs = everyJob.map(asGitHubListsIt);
   const { exitCode, output } = await checkPages([[{ total_count: jobs.length + 1, jobs }]]);
   expect(output).toContain(`GitHub listed ${jobs.length} of this run's ${jobs.length + 1} jobs`);
+  expect(exitCode).toBe(1);
+  const withoutTotal = await checkPages([[{ jobs }]]);
+  expect(withoutTotal.exitCode).toBe(1);
+});
+
+test("every step counts, not only the slowest", async () => {
+  const steps = Array.from({ length: 10 }, (_, i) => ({ name: `Part ${i}`, seconds: 10 }));
+  const { exitCode, output } = await check(withJob({ name: "Test web 2", steps }));
+  expect(output).toContain("Test web 2 took 100 s");
   expect(exitCode).toBe(1);
 });
 

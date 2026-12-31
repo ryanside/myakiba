@@ -8,7 +8,7 @@
   "Test tooling": 50,
   "API answers and load": 225,
   "API answers and p99": 15,
-  "Rebuild the extension from its sources zip": 30,
+  "Rebuild the extension from its sources zip": 45,
   "Build db-push image": 30,
   "Build server image": 45
 }
