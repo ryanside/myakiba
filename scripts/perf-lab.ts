@@ -5,7 +5,7 @@ import path from "node:path";
 import { $ } from "bun";
 import { takeLock } from "./perf/lock";
 import { loadOf, stepReachingAll } from "./perf/measure";
-import { readPaths,clientAddress } from "./perf/paths";
+import { readPaths, clientAddress } from "./perf/paths";
 import type { Path } from "./perf/paths";
 import * as stack from "./perf/stack";
 import type { Side } from "./perf/stack";
@@ -77,7 +77,7 @@ export async function atOnce(
           rate,
           timeUnit: "1s" as const,
           duration: `${seconds + warmup}s`,
-          startTime: `${stagger ? ((1000 / rate / sides.length) * at).toFixed(3) : 0}ms`,
+          startTime: `${(at * ((stagger ? 1000 : 0) + 1000 / rate / sides.length)).toFixed(3)}ms`,
           preAllocatedVUs: 200,
           maxVUs: 200,
           gracefulStop: "10s",
@@ -125,162 +125,129 @@ export const brief = (turn: Turn | "late") => {
   return `n ${all.length} p50 ${p(all, 0.5)} p95 ${p(all, 0.95)} p99 ${p(all, 0.99)}`;
 };
 
-if (import.meta.main && process.argv[2] === "timing") {
-  for (const image of [
-    "postgres:18.6",
-    "redis:8.8.0",
-    "grafana/k6:2.4.0",
-    "gcr.io/distroless/base-debian12:nonroot",
-  ])
-    await timed(`pull ${image}`, () => $`docker pull -q ${image}`.quiet());
+const one = (match: string, rest: object) => ({ match: `^/api/${match}$`, ...rest });
+const PLANTS: Record<string, readonly object[]> = {
+  null: [],
+  multi: [
+    one("orders/ids", { ms: 3 }),
+    one("lists", { ms: 3 }),
+    one("orders/(?!ids$|rows$)[^/]+", { ms: 3 }),
+    one("item/[^/]+", { ms: 3 }),
+    one("collection/rows", { ms: 3 }),
+    one("vocabulary", { ms: 3, busy: true }),
+    one("analytics", { factor: 0.25 }),
+    one("search/items", { factor: 0.25 }),
+    one("calendar", { factor: 0.25 }),
+    one("expenses/collection", { factor: 0.4 }),
+    one("dashboard", { factor: 0.4 }),
+    one("search/entries/suggested", { factor: 0.4 }),
+    one("lists/[^/]+", { ms: 60, chance: 0.02 }),
+    one("wishlist", { ms: 60, chance: 0.05 }),
+    one("trash", { ms: 60, chance: 0.1 }),
+  ],
+  all3ms: [{ match: "^/api/", ms: 3 }],
+  all25: [{ match: "^/api/", factor: 0.25 }],
+};
+
+async function database() {
   await timed("up", () => stack.up());
-  await timed("db:push on an empty database", () => stack.push(stack.ROOT, "perf"));
+  await timed("push", () => stack.push(stack.ROOT, "perf"));
   await timed("seed", () => stack.seed(stack.ROOT, "perf"));
-  console.log(
-    await stack.psql(
-      "perf",
-      "SELECT pg_size_pretty(pg_database_size('perf')), current_setting('shared_buffers')",
-    ),
-  );
-  console.log(
-    await stack.psql(
-      "perf",
-      "SELECT relname, pg_size_pretty(pg_total_relation_size(oid)) FROM pg_class WHERE relkind='r' ORDER BY pg_total_relation_size(oid) DESC LIMIT 8",
-    ),
-  );
-  await timed("copy, WAL_LOG", async () => {
-    await stack.psql("postgres", "CREATE DATABASE perf_head TEMPLATE perf");
-  });
-  await timed("copy, FILE_COPY", async () => {
-    await stack.psql("postgres", "CREATE DATABASE perf_copy TEMPLATE perf STRATEGY FILE_COPY");
-  });
-  await timed("vacuum analyze the copy", () => stack.psql("perf_head", "VACUUM ANALYZE"));
-  await timed("db:push on the copy", () => stack.push(stack.ROOT, "perf_head"));
-  await timed("one build", () => stack.build(stack.ROOT, "base"));
-  await timed("two builds at once", () =>
+  await timed("builds", () =>
     Promise.all([stack.build(stack.ROOT, "base"), stack.build(stack.ROOT, "head")]),
   );
-  const all = await timed("read paths", async () =>
-    readPaths(await stack.databaseUrl("perf"), 200),
-  );
-  const base = await timed("serve base", () => stack.serve("base", "perf", "base-1"));
-  const again = await stack.serve("base", "perf", "base-2");
-  const head = await stack.serve("head", "perf_head", "head-1");
-  await timed("lock base", () => takeLock(base, all));
-  await timed("lock again and head at once", () =>
-    Promise.all([takeLock(again, all), takeLock(head, all)]),
-  );
-  await timed("lock all three at once", () =>
-    Promise.all([base, again, head].map((s) => takeLock(s, all))),
-  );
-  const sides = await timed("cookies, three sides at once", () =>
-    Promise.all(
-      [base, again, head].map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
-    ),
-  );
-  await timed("turn of one side, 10 s", async () =>
-    console.log(brief(await inTurn(base, all, 10, 0))),
-  );
-  for (const rate of [100, 150, 200, 250, 300])
-    await timed(`three sides at once, ${rate}/s each, 20 s`, async () => {
-      const turns = await atOnce(sides, all, {
-        rate,
-        seconds: 20,
-        warmup: 1,
-        skip: 0,
-        stagger: true,
-      });
-      console.log(turns === "late" ? "LATE" : turns.map(brief).join(" | "));
-    });
-  await stack.down();
+  for (const name of ["perf_again", "perf_head"])
+    await timed("copy", () =>
+      stack.psql("postgres", `CREATE DATABASE ${name} TEMPLATE perf STRATEGY FILE_COPY`),
+    );
 }
+const label = process.argv[4] ?? "";
+const until = Date.now() + Number(process.argv[3]) * 60_000;
+const cycle = (process.argv[5] ?? "null").split(",");
+const servers = (plan: string, own: boolean) =>
+  Promise.all([
+    stack.serve("base", "perf", "base-1"),
+    stack.serve("base", own ? "perf_again" : "perf", "base-2"),
+    stack.serve("head", "perf_head", "head-1", { PLANTS: JSON.stringify(PLANTS[plan]) }),
+  ]);
 
-if (import.meta.main && process.argv[2] === "seed") {
+if (import.meta.main && process.argv[2] === "seedcheck") {
   await stack.up();
   await stack.push(stack.ROOT, "perf");
-  for (const jit of ["on", "off"]) {
-    await stack.psql("postgres", "CREATE DATABASE try TEMPLATE perf");
-    const sql = await Bun.file("scripts/perf/seed.sql").text();
-    await timed(`seed, jit ${jit}`, async () => {
-      const out =
-        await $`docker exec -i ${stack.NAME}-postgres psql -U perf -d try -v ON_ERROR_STOP=1 < ${new Response(`\\timing on\nSET jit=${jit};\n${sql}`)}`
-          .quiet()
-          .text();
-      console.log(out);
-    });
-    await stack.psql("postgres", "DROP DATABASE try");
+  await stack.psql("postgres", "CREATE DATABASE old TEMPLATE perf");
+  await timed("new seed", () => stack.seed(stack.ROOT, "perf"));
+  await timed("old seed", async () => {
+    await stack.psql("old", await Bun.file("scripts/perf/seed-old.sql").text());
+  });
+  const tables = (
+    await stack.psql(
+      "perf",
+      "SELECT relname FROM pg_class WHERE relkind='r' AND relnamespace='public'::regnamespace ORDER BY 1",
+    )
+  )
+    .trim()
+    .split("\n");
+  for (const table of tables) {
+    const sum = (db: string) =>
+      stack.psql(db, `SELECT count(*), sum(hashtextextended(t::text, 0)) FROM "${table}" t`);
+    const [now, then] = await Promise.all([sum("perf"), sum("old")]);
+    console.log(
+      `TIME seed rows ${table} ${now.trim()} ${now === then ? "same" : `DIFFERENT ${then.trim()}`}`,
+    );
   }
-  await stack.down();
 }
 
-if (import.meta.main && process.argv[2] === "bias") {
-  await stack.up();
-  await stack.push(stack.ROOT, "perf");
-  await stack.seed(stack.ROOT, "perf");
-  await Promise.all([stack.build(stack.ROOT, "base"), stack.build(stack.ROOT, "head")]);
-  for (const name of ["perf_again", "perf_head"]) await stack.copyDatabase("perf", name);
+if (import.meta.main && process.argv[2] === "new") {
+  await database();
   const all = await readPaths(await stack.databaseUrl("perf"), 200);
-  const own = process.argv[3] === "own";
-  const servers = [
-    await stack.serve("base", "perf", "base-1"),
-    await stack.serve("base", own ? "perf_again" : "perf", "base-2"),
-    await stack.serve("head", "perf_head", "head-1"),
-  ];
-  const names = servers.map(({ host }) => new URL(host).hostname);
-  const usage = async () => {
-    const pids = await $`docker inspect -f {{.Id}} ${[...names, `${stack.NAME}-postgres`]}`.text();
-    return pids
-      .trim()
-      .split("\n")
-      .map(
-        (id) =>
-          Number(
-            /usage_usec (\d+)/u.exec(
-              readFileSync(`/sys/fs/cgroup/system.slice/docker-${id}.scope/cpu.stat`, "utf-8"),
-            )?.[1],
-          ) / 1e6,
-      );
-  };
-  const self = () => {
-    const { user, system } = process.cpuUsage();
-    return (user + system) / 1e6;
-  };
-  const [before, mine] = [await usage(), self()];
-  await timed("lock all three", () => Promise.all(servers.map((s) => takeLock(s, all))));
-  console.log(
-    "TIME cpu seconds of base, again, head, postgres, this process",
-    (await usage()).map((v, at) => (v - before[at]!).toFixed(1)).join(" "),
-    (self() - mine).toFixed(1),
-  );
-  console.log(
-    `TIME ${(await $`ps -eo comm,time --sort=-time | head -14`.text()).replaceAll("\n", "; ")}`,
-  );
-  const direct = await Promise.all(
-    names.map(async (name, at) => ({
-      ...servers[at]!,
-      url: `http://${(await $`docker inspect -f ${"{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"} ${name}`.text()).trim()}:3000`,
-    })),
-  );
-  await timed("lock all three, past the port proxy", () =>
-    Promise.all(direct.map((s) => takeLock(s, all))),
-  );
-  const sides = await Promise.all(
-    servers.map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
-  );
-  for (const round of [0, 1, 2])
-    for (const apart of [false, true]) {
-      const turns = await atOnce(sides, all, {
-        rate: 100,
-        seconds: 30,
-        warmup: 1,
-        skip: round * 3000,
-        stagger: true,
-        apart,
-      });
-      console.log(
-        `TIME apart ${apart} ${turns === "late" ? "LATE" : turns.map(brief).join(" | ")}`,
-      );
-      await save({ design: `own ${own} apart ${apart}`, round, turns });
-    }
-  await stack.down();
+  const rates = (process.argv[6] ?? "100").split(",").map(Number);
+  for (let n = 0; Date.now() < until; n++) {
+    const plan = cycle[n % cycle.length] ?? "null";
+    const rate = rates[Math.floor(n / cycle.length) % rates.length] ?? 100;
+    const round = Math.floor(n / cycle.length / rates.length) % 3;
+    const three = await servers(plan, true);
+    await Promise.all(
+      three.map((side) =>
+        takeLock(
+          side,
+          all.filter((_, at) => at % 3 === round),
+        ),
+      ),
+    );
+    const sides = await Promise.all(
+      three.map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
+    );
+    const before = cpu();
+    const turns = await atOnce(sides, all, {
+      rate,
+      seconds: 3000 / rate,
+      warmup: 1,
+      skip: round * 3000,
+      stagger: true,
+    });
+    const after = cpu();
+    console.log(
+      `TIME ${n} ${plan} ${rate}/s round ${round} cpu ${((100 * (after.busy - before.busy)) / (after.all - before.all)).toFixed(0)}% ${turns === "late" ? "LATE" : turns.map(brief).join(" | ")}`,
+    );
+    await save({ design: "new", label, plan, rate, round, turns });
+  }
 }
+
+if (import.meta.main && process.argv[2] === "old") {
+  await database();
+  const all = await readPaths(await stack.databaseUrl("perf"), 200);
+  for (let n = 0; n === 0 || Date.now() < until; n++) {
+    const plan = cycle[n % cycle.length] ?? "null";
+    const three = await servers(plan, false);
+    await Promise.all(three.map((side) => takeLock(side, all)));
+    for (const side of three) await inTurn(side, all, 10, 0);
+    for (const round of [0, 1, 2]) {
+      const turns: (Turn | "late")[] = ["late", "late", "late"];
+      for (const at of round % 2 === 0 ? [0, 1, 2] : [2, 1, 0])
+        while (turns[at] === "late") turns[at] = await inTurn(three[at]!, all, 30, round);
+      console.log(`TIME ${n} old ${plan} round ${round} ${turns.map(brief).join(" | ")}`);
+      await save({ design: "old", label, plan, n, round, turns });
+    }
+  }
+}
+await stack.down();

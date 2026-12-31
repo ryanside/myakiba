@@ -71,7 +71,9 @@ export async function push(checkout: string, database: string): Promise<void> {
 export async function seed(checkout: string, database: string): Promise<void> {
   const own = Bun.file(path.join(checkout, "scripts/perf/seed.sql"));
   const script = (await own.exists()) ? own : Bun.file(path.join(import.meta.dir, "seed.sql"));
-  await psql(database, await script.text());
+  const [setUp = "", ...parts] = (await script.text()).split("-- part\n");
+  await Promise.all((parts.length > 0 ? parts : [""]).map((part) => psql(database, setUp + part)));
+  await psql(database, "VACUUM ANALYZE;");
 }
 
 export async function copyDatabase(from: string, to: string): Promise<void> {
