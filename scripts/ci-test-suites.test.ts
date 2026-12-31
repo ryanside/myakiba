@@ -2,7 +2,13 @@ import { expect, test } from "bun:test";
 import path from "node:path";
 import { splitSuites, suites } from "./test-run";
 
-type Step = { name?: string; run?: string; if?: string; env?: Record<string, string> };
+type Step = {
+  name?: string;
+  run?: string;
+  if?: string;
+  env?: Record<string, string>;
+  with?: Record<string, string | number | boolean>;
+};
 type Job = {
   name?: string;
   needs?: string | string[];
@@ -44,6 +50,18 @@ test("a suite's step runs that suite and nothing else, and is never skipped", ()
     const step = jobs[id]?.steps?.find((each) => suitesRun({ steps: [each] }).length > 0) ?? {};
     expect(Object.keys(step).filter((key) => key !== "env")).toEqual(["name", "run"]);
     expect(step.run?.trim()).not.toContain("\n");
+  }
+});
+
+test("every suite's job then repeats the test files that the PR changes, compared with its base", () => {
+  for (const id of suiteJobs) {
+    const steps = jobs[id]?.steps ?? [];
+    const { run, if: condition } = steps.at(-1) ?? {};
+    const [suite = ""] = suitesRun(jobs[id] ?? {});
+    expect(run).toStartWith(`bun scripts/repeat-changed-tests.ts ${suite} HEAD^1`);
+    expect(condition).toBeUndefined();
+    // The base is the merge commit's first parent, which a depth of 1 leaves out.
+    expect(steps[0]?.with?.["fetch-depth"]).toBe(2);
   }
 });
 
@@ -94,10 +112,12 @@ test("CI runs every shard of a split suite, and nothing else splits one", () => 
   const split = Object.values(jobs).filter(({ steps }) =>
     steps?.some(({ run }) => run?.includes("--shard")),
   );
-  expect(split.map((job) => job.steps?.at(-1)?.run)).toEqual(
-    Object.keys(splitSuites).map(
-      (suite) => `bun run test ${suite} --shard=\${{ matrix.shard }}/\${{ strategy.job-total }}`,
-    ),
+  const shard = `--shard=\${{ matrix.shard }}/\${{ strategy.job-total }}`;
+  expect(split.map((job) => job.steps?.slice(-2).map(({ run }) => run))).toEqual(
+    Object.keys(splitSuites).map((suite) => [
+      `bun run test ${suite} ${shard}`,
+      `bun scripts/repeat-changed-tests.ts ${suite} HEAD^1 ${shard}`,
+    ]),
   );
   for (const { strategy } of split) {
     const shards = strategy?.matrix?.shard ?? [];
