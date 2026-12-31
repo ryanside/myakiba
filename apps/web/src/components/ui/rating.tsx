@@ -33,7 +33,7 @@ function Rating({
       stars.push(
         <div
           key={i}
-          className="relative rounded-sm has-focus-visible:ring-2 has-focus-visible:ring-ring"
+          className="relative rounded-sm has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:outline-hidden"
         >
           <StarIcon data-slot="rating-star-empty" className="h-5 w-5 text-muted-foreground/30" />
 
