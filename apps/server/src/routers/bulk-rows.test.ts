@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { collection, listMember } from "@myakiba/db/schema/figure";
 import { writeUnguarded } from "../../test/database";
+import { holdOpen, waitForLockWaits } from "../../test/lock-waits";
 import { ALICE, BOB, trashApp } from "../../test/trash";
 
 const { db, send, remove, undo, trashCount, seed } = await trashApp();
@@ -126,6 +127,23 @@ describe("one request takes at most 5,000 items out of Orders or Trash", () => {
     const deleted = await remove("/orders", { orderIds: ["order-2"] });
     expect(await undo(deleted)).toMatchObject({ status: 200, body: { restored: 1 } });
     expect(await itemCount()).toBe(before);
+  });
+
+  test("an item that joins a 5,000 item Order while its delete waits is counted", async () => {
+    await fillTo5000("order-2");
+    const before = await itemCount();
+    const commitAdd = await holdOpen(async (tx) => {
+      await tx.execute(sql`SELECT id FROM "order" WHERE id = 'order-2' FOR UPDATE`);
+      return tx.execute(sql`
+        INSERT INTO collection (id, user_id, item_id, order_id, status, tags)
+        VALUES ('late', ${ALICE}, 'item-1', 'order-2', 'Ordered', '{}')`);
+    });
+    const deleted = send("DELETE", "/orders", { orderIds: ["order-2"] });
+    await waitForLockWaits(1);
+    await commitAdd();
+
+    expect(await deleted).toEqual(TOO_MANY_ITEMS);
+    expect(await itemCount()).toBe(before + 1);
   });
 
   test("Orders deleted apart that hold more than 5,000 items are not restored together", async () => {
