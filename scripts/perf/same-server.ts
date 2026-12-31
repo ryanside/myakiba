@@ -3,11 +3,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
 
-/** Every program the comparison runs. A bundle holds all it imports, wherever the file is. */
+/**
+ * Every program the comparison runs, with the NODE_ENV it runs under, because Bun leaves out code for any other.
+ * A bundle holds all the program imports, wherever the file is.
+ */
 const PROGRAMS = [
-  "apps/server/src/index.ts",
-  "packages/db/src/scripts/push-schema.ts",
-  "scripts/perf.ts",
+  { entry: "apps/server/src/index.ts", nodeEnv: "production" },
+  { entry: "packages/db/src/scripts/push-schema.ts", nodeEnv: undefined },
+  { entry: "scripts/perf.ts", nodeEnv: undefined },
 ];
 /**
  * Files that reach the comparison only through a bundle. Any other file that differs counts as a difference:
@@ -16,12 +19,15 @@ const PROGRAMS = [
 const ONLY_THROUGH_A_BUNDLE =
   /^(?:apps\/(?!.*\/(?:\.env|package\.json$))|docs\/|tools\/|scripts\/(?!perf)|readme-assets\/|store-assets\/|\.github\/(?!workflows\/ci\.yml$)|\.(?:agents|claude|husky)\/|[^/]+\.md$)/;
 
-async function bundle(checkout: string, entry: string): Promise<ReadonlyMap<string, string>> {
+async function bundle(
+  checkout: string,
+  { entry, nodeEnv }: (typeof PROGRAMS)[number],
+): Promise<ReadonlyMap<string, string>> {
   const out = await mkdtemp(path.join(tmpdir(), "same-server-"));
   try {
-    await $`bun build --minify --target=bun ${`./${entry}`} --outdir ${out}`
+    await $`bun build --minify --target=bun --define process.env.NODE_ENV=${JSON.stringify(nodeEnv) ?? "undefined"} ${`./${entry}`} --outdir ${out}`
       .cwd(checkout)
-      .env({ ...process.env, NODE_ENV: "production" })
+      .env({ ...process.env, NODE_ENV: nodeEnv })
       .quiet();
     const files = await readdir(out, { recursive: true, withFileTypes: true });
     const bytes = files
@@ -65,9 +71,9 @@ export async function serverDifference(base: string, head: string): Promise<stri
   const [ofBase, ofHead] = await Promise.all([committedFiles(base), committedFiles(head)]);
   for (const name of new Set([...ofBase.keys(), ...ofHead.keys()]))
     if (ofBase.get(name) !== ofHead.get(name) && !ONLY_THROUGH_A_BUNDLE.test(name)) return name;
-  for (const entry of PROGRAMS) {
-    const [inBase, inHead] = await Promise.all([bundle(base, entry), bundle(head, entry)]);
-    if (!Bun.deepEquals(inBase, inHead)) return `the bundle of ${entry}`;
+  for (const program of PROGRAMS) {
+    const [inBase, inHead] = await Promise.all([bundle(base, program), bundle(head, program)]);
+    if (!Bun.deepEquals(inBase, inHead)) return `the bundle of ${program.entry}`;
   }
   return undefined;
 }

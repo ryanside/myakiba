@@ -94,6 +94,20 @@ describe("the API comparison is skipped only when nothing it runs can differ", (
     expect(await differenceAfter(name, CHANGED)).toBe(difference);
   });
 
+  test.each(["production", "development"])(
+    "code the job runs without NODE_ENV is compared, whatever it does in %s",
+    async (mode) => {
+      const text = `export const limit = process.env.NODE_ENV === "${mode}" ? 1 : 2;`;
+      const withLimit = await editedCopy("scripts/limit.ts", text);
+      await commit(withLimit);
+      const head = path.join(await mkdtemp(path.join(root, "head-")), "checkout");
+      await cp(withLimit, head, { recursive: true });
+      await Bun.write(path.join(head, "scripts/limit.ts"), text.replace(": 2", ": 3"));
+      await commit(head);
+      expect(await serverDifference(withLimit, head)).toBe("the bundle of scripts/perf.ts");
+    },
+  );
+
   test("an installed package that differs is compared", async () => {
     expect(await differenceAfter("node_modules/old/index.js", "module.exports = 2;")).toBe(
       "the bundle of apps/server/src/index.ts",
