@@ -6049,6 +6049,75 @@
       "reason": "The lists that load by id came to main after this fix, whose code still reads pages, so the test file and harness stay at 8b1d9b846, the last commit of Undo before the two met."
     },
     {
+      "fix": "071604602f20f6d101cf488e5c31d1b12808e0bf",
+      "bug": "One add to Lists capped its targets and its Lists but not their product, so one request could insert 250,000 List Members.",
+      "test": "apps/server/src/routers/lists/routes.test.ts",
+      "fixed": [
+        "an add of 500 targets to 11 Lists passes validation: false",
+        "an add of 11 targets to 500 Lists passes validation: false",
+        "an add of 82 targets to 61 Lists passes validation: false",
+        "an add of over 5,000 List Members answers 422 and adds none, and a smaller one adds all"
+      ]
+    },
+    {
+      "fix": "071604602f20f6d101cf488e5c31d1b12808e0bf",
+      "bug": "The Add to List dialog let a collector save a selection to more Lists than one add may write.",
+      "test": "apps/web/src/components/lists/add-to-lists-cap.test.tsx",
+      "fixed": ["Save shows how many Lists 500 items fit in and is off above it"]
+    },
+    {
+      "fix": "bd2e0428ea70026f9edd8a32326dfa9d0f82486d",
+      "bug": "Lists filled over many adds, Orders with many items and many Trash rows were loaded into the server whole by one request.",
+      "test": "apps/server/src/routers/bulk-rows.test.ts",
+      "fixed": [
+        "an account's Lists hold 50,000 List Members > the 50,000th is added, and an add past it adds nothing",
+        "an account's Lists hold 50,000 List Members > two adds to different Lists at once at 49,999 add one",
+        "an account's Lists hold 50,000 List Members > an Undo that no longer fits is refused and keeps the List in Trash",
+        "one request takes at most 5,000 items out of Orders or Trash > Orders with 5,000 items are deleted and undone, and with one more nothing is deleted",
+        "one request takes at most 5,000 items out of Orders or Trash > Orders deleted apart that hold more than 5,000 items are not restored together",
+        "one request takes at most 5,000 items out of Orders or Trash > Trash rows with more than 50,000 List Members are not restored together"
+      ],
+      "testAt": "bd2e0428ea70026f9edd8a32326dfa9d0f82486d",
+      "reason": "The message for full Lists was reworded after this fix, so the harness stays at the fix."
+    },
+    {
+      "fix": "bd2e0428ea70026f9edd8a32326dfa9d0f82486d",
+      "bug": "Adds to Lists and restores from Trash had no hourly limit.",
+      "test": "apps/server/src/routers/lists/create.test.ts",
+      "fixed": [
+        "the 601st List add in an hour answers 429",
+        "the 601st restore in an hour answers 429"
+      ]
+    },
+    {
+      "fix": "bd2e0428ea70026f9edd8a32326dfa9d0f82486d",
+      "bug": "The Add to List dialog did not say why an add was refused.",
+      "test": "apps/web/src/components/lists/add-to-lists-failure.test.tsx",
+      "fixed": [
+        "an add refused for Lists that are full says why and keeps the choice",
+        "an add refused for too many adds in an hour says why and keeps the choice"
+      ]
+    },
+    {
+      "fix": "bd2e0428ea70026f9edd8a32326dfa9d0f82486d",
+      "bug": "A refused delete of Orders gave no reason, and a refused restore counted seconds.",
+      "test": "apps/web/src/data/command-failure-toasts.test.tsx",
+      "fixed": [
+        "a delete of Orders refused for too many items says why",
+        "a restore refused for too many in an hour says why"
+      ]
+    },
+    {
+      "fix": "b2d5acb7e063d58524239e867129cff873c7590a",
+      "bug": "An Order with more than 5,000 items that was deleted before the limit could not be restored, and an add that did not fit was told the Lists were already full.",
+      "test": "apps/server/src/routers/bulk-rows.test.ts",
+      "fixed": [
+        "one request takes at most 5,000 items out of Orders or Trash > an Order with more than 5,000 items that was deleted before the limit is restored",
+        "an account's Lists hold 50,000 List Members > the 50,000th is added, and an add past it adds nothing",
+        "an account's Lists hold 50,000 List Members > an Undo that no longer fits is refused and keeps the List in Trash"
+      ]
+    },
+    {
       "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
       "bug": "The Orders page removed selected items a second time while their Orders were being deleted.",
       "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
