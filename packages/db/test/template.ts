@@ -1,0 +1,56 @@
+import path from "node:path";
+import type { SQL } from "bun";
+
+const ROOT = path.join(import.meta.dir, "../../..");
+const SCHEMA_INPUTS = [
+  "bun.lock",
+  "packages/db/{src,test}/**/*.ts",
+  "packages/contracts/src/**/*.ts",
+  "apps/server/test/database.ts",
+];
+
+async function hashOfInputs(): Promise<string> {
+  const files = SCHEMA_INPUTS.flatMap((pattern) => [...new Bun.Glob(pattern).scanSync(ROOT)]);
+  const hasher = new Bun.CryptoHasher("sha256").update(Bun.version);
+  for (const file of files.toSorted()) {
+    hasher.update(`\0${file}\0`).update(await Bun.file(path.join(ROOT, file)).bytes());
+  }
+  return hasher.digest("hex").slice(0, 32);
+}
+
+const exists = async (server: SQL, name: string) => {
+  const found = await server`SELECT 1 FROM pg_database WHERE datname = ${name}`;
+  return found.length > 0;
+};
+
+/**
+ * A database that every test file running now clones, so one file fills it and the rest copy it.
+ * Files hold a shared lock on it while they run, and the last one to let go drops it. Its name is
+ * a hash of what fills it, so checkouts that share a server never share a template.
+ */
+export async function sharedTemplate(server: SQL, fill: (databaseName: string) => Promise<void>) {
+  const name = `test_template_${await hashOfInputs()}`;
+  await server`SELECT pg_advisory_lock_shared(hashtextextended(${name}, 0))`;
+  if (!(await exists(server, name))) {
+    await server`SELECT pg_advisory_unlock_shared(hashtextextended(${name}, 0))`;
+    await server`SELECT pg_advisory_lock(hashtextextended(${name}, 0))`;
+    if (!(await exists(server, name))) {
+      const unfinished = `test_${crypto.randomUUID().replaceAll("-", "")}`;
+      await server.unsafe(`CREATE DATABASE ${unfinished}`);
+      await fill(unfinished);
+      await server.unsafe(`ALTER DATABASE ${unfinished} RENAME TO ${name}`);
+    }
+    await server`SELECT pg_advisory_lock_shared(hashtextextended(${name}, 0))`;
+    await server`SELECT pg_advisory_unlock(hashtextextended(${name}, 0))`;
+  }
+  return {
+    name,
+    async release() {
+      await server`SELECT pg_advisory_unlock_shared(hashtextextended(${name}, 0))`;
+      const [last] = await server<{ locked: boolean }[]>`
+        SELECT pg_try_advisory_lock(hashtextextended(${name}, 0)) AS locked
+      `;
+      if (last?.locked) await server.unsafe(`DROP DATABASE IF EXISTS ${name}`);
+    },
+  };
+}

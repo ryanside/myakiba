@@ -19,6 +19,9 @@
     "./tx": {
       "default": "./src/tx.ts"
     },
+    "./test/template": {
+      "default": "./test/template.ts"
+    },
     "./schema/*": {
       "default": "./src/schema/*.ts"
     }
