@@ -67,6 +67,7 @@ describe("the API comparison is skipped only when nothing it runs can differ", (
     "README.md",
     "docs/rules/web.md",
     "scripts/other.ts",
+    ".github/workflows/deploy-production.yml",
   ])("a change to %s leaves nothing to compare", async (name) => {
     expect(await differenceAfter(name, CHANGED)).toBeUndefined();
   });
@@ -82,6 +83,8 @@ describe("the API comparison is skipped only when nothing it runs can differ", (
     ["packages/contracts/package.json", "packages/contracts/package.json"],
     ["packages/utils/src/date-only.tsx", "packages/utils/src/date-only.tsx"],
     ["apps/server/.env", "apps/server/.env"],
+    ["apps/web/package.json", "apps/web/package.json"],
+    [".github/workflows/ci.yml", ".github/workflows/ci.yml"],
     ["bunfig.toml", "bunfig.toml"],
     ["bun.lock", "bun.lock"],
     ["package.json", "package.json"],

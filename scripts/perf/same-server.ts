@@ -9,9 +9,12 @@ const PROGRAMS = [
   "packages/db/src/scripts/push-schema.ts",
   "scripts/perf.ts",
 ];
-/** Files that reach the comparison only through a bundle. Any other file that differs counts as a difference. */
+/**
+ * Files that reach the comparison only through a bundle. Any other file that differs counts as a difference:
+ * ci.yml defines the job, and a package.json under apps/ can name a script that `bun install` runs.
+ */
 const ONLY_THROUGH_A_BUNDLE =
-  /^(?:apps\/(?!.*\/\.env)|docs\/|tools\/|scripts\/(?!perf)|readme-assets\/|store-assets\/|\.(?:agents|claude|github|husky)\/|[^/]+\.md$)/;
+  /^(?:apps\/(?!.*\/(?:\.env|package\.json$))|docs\/|tools\/|scripts\/(?!perf)|readme-assets\/|store-assets\/|\.github\/(?!workflows\/ci\.yml$)|\.(?:agents|claude|husky)\/|[^/]+\.md$)/;
 
 async function bundle(checkout: string, entry: string): Promise<ReadonlyMap<string, string>> {
   const out = await mkdtemp(path.join(tmpdir(), "same-server-"));
