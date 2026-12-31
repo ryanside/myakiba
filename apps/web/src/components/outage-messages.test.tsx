@@ -303,10 +303,7 @@ const SURFACES: readonly Surface[] = [
     ui: () => <AppCommand />,
     open: async (user) => {
       await user.keyboard("{Control>}k{/Control}");
-      await user.type(
-        await screen.findByPlaceholderText("Search items, orders, characters, shops, or pages…"),
-        "miku",
-      );
+      await user.type(await screen.findByRole("combobox"), "miku");
     },
   },
 ];

@@ -20,8 +20,7 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
       data-slot="command"
       className={cn(
         "flex size-full flex-col overflow-hidden rounded-(--radius-outer)! bg-popover p-1 text-popover-foreground",
-        "[--inset:--spacing(2)] [--radius-outer:var(--radius-lg)] in-data-[slot=dialog-content]:[--radius-outer:var(--radius-xl)]",
-        "in-data-[slot=dialog-content]:bg-transparent in-data-[slot=dialog-content]:p-0",
+        "[--inset:--spacing(2)] [--radius-outer:var(--radius-lg)]",
         className,
       )}
       {...props}
@@ -45,8 +44,8 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "top-1/2 -translate-y-1/2 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl! p-0",
-          "bg-background/80 ring-1 ring-foreground/10 backdrop-blur-sm",
+          "[--palette-top:1rem] sm:[--palette-top:14dvh]",
+          "top-(--palette-top) max-h-[calc(100dvh-var(--palette-top)-1rem)] translate-y-0 grid-rows-[minmax(0,1fr)] overflow-hidden bg-popover p-0 shadow-2xl",
           className,
         )}
         showCloseButton={false}
@@ -67,29 +66,45 @@ function CommandInput({
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
-    <div data-slot="command-input-wrapper" className="p-1 pb-0 in-data-[slot=dialog-content]:p-0">
+    <div data-slot="command-input-wrapper" className="p-1 pb-0">
       <InputGroup
         className={cn(
           "h-8! rounded-inner! border-border/40 bg-background/90 shadow-none! *:data-[slot=input-group-addon]:pl-2!",
           "has-[[data-slot=command-input]:focus-visible]:border-ring has-[[data-slot=command-input]:focus-visible]:ring-2 has-[[data-slot=command-input]:focus-visible]:ring-ring",
-          "in-data-[slot=dialog-content]:has-[[data-slot=command-input]:focus-visible]:border-foreground/10 in-data-[slot=dialog-content]:has-[[data-slot=command-input]:focus-visible]:ring-0",
-          "in-data-[slot=dialog-content]:h-12! in-data-[slot=dialog-content]:rounded-none! in-data-[slot=dialog-content]:border-0 in-data-[slot=dialog-content]:border-b in-data-[slot=dialog-content]:border-foreground/10 in-data-[slot=dialog-content]:bg-transparent! in-data-[slot=dialog-content]:has-[[data-slot=input-group-control]:focus-visible]:border-foreground/10 in-data-[slot=dialog-content]:has-[[data-slot=input-group-control]:focus-visible]:ring-0 in-data-[slot=dialog-content]:*:data-[slot=input-group-addon]:pl-4!",
         )}
       >
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
             "w-full text-sm pointer-coarse:text-base outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
-            "in-data-[slot=dialog-content]:pr-4 in-data-[slot=dialog-content]:text-[15px] in-data-[slot=dialog-content]:pointer-coarse:text-base in-data-[slot=dialog-content]:placeholder:text-muted-foreground",
             className,
           )}
           {...props}
         />
         <InputGroupAddon>
-          <SearchIcon className="size-4 shrink-0 opacity-50 in-data-[slot=dialog-content]:size-[1.1rem] in-data-[slot=dialog-content]:opacity-60" />
+          <SearchIcon className="size-4 shrink-0 opacity-50" />
         </InputGroupAddon>
       </InputGroup>
     </div>
+  );
+}
+
+function CommandDialogInput({
+  className,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+  return (
+    <>
+      <CommandPrimitive.Input
+        data-slot="command-input"
+        className={cn(
+          "h-13 w-full shrink-0 bg-transparent px-5 text-base outline-none placeholder:text-muted-foreground",
+          className,
+        )}
+        {...props}
+      />
+      <div className="mx-2 h-px shrink-0 bg-foreground/8" />
+    </>
   );
 }
 
@@ -155,7 +170,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2 rounded-inner px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-muted data-selected:inset-ring-1 data-selected:inset-ring-ring data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
+        "group/command-item relative flex cursor-default items-center gap-2 rounded-inner px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-muted data-selected:inset-ring-1 data-selected:inset-ring-ring data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
         className,
       )}
       {...props}
@@ -163,44 +178,6 @@ function CommandItem({
       {children}
       <CheckIcon className="ml-auto opacity-0 group-data-[checked=true]/command-item:opacity-100" />
     </CommandPrimitive.Item>
-  );
-}
-
-function CommandFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="command-footer"
-      className={cn(
-        "flex h-12 items-center gap-5 border-t border-foreground/10 px-4 text-xs text-muted-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-function CommandFooterHint({
-  className,
-  keys,
-  label,
-  ...props
-}: React.ComponentProps<"div"> & {
-  readonly keys: readonly string[];
-  readonly label: string;
-}) {
-  return (
-    <div
-      data-slot="command-footer-hint"
-      className={cn("flex items-center gap-1.5", className)}
-      {...props}
-    >
-      <span className="flex items-center gap-0.5">
-        {keys.map((key) => (
-          <CommandKey key={key}>{key}</CommandKey>
-        ))}
-      </span>
-      <span>{label}</span>
-    </div>
   );
 }
 
@@ -220,13 +197,12 @@ function CommandKey({ className, ...props }: React.ComponentProps<"kbd">) {
 export {
   Command,
   CommandDialog,
+  CommandDialogInput,
   CommandInput,
   CommandPageInput,
   CommandList,
   CommandEmpty,
   CommandGroup,
   CommandItem,
-  CommandFooter,
-  CommandFooterHint,
   CommandKey,
 };
