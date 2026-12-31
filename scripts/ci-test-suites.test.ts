@@ -63,6 +63,7 @@ test("every suite's job then repeats the test files that the PR changes, compare
     const { run, if: condition } = steps.at(-1) ?? {};
     const [suite = ""] = suitesRun(jobs[id] ?? {});
     expect(run).toStartWith(`bun scripts/repeat-changed-tests.ts ${suite} HEAD^1`);
+    expect(run?.trim()).not.toContain("\n");
     expect(condition).toBeUndefined();
     // The base is the merge commit's first parent, which a depth of 1 leaves out.
     expect(steps[0]?.with?.["fetch-depth"]).toBe(2);
@@ -86,6 +87,7 @@ test("the Validate check waits for every other job, even one that was skipped, a
   expect([gate?.needs ?? []].flat().toSorted()).toEqual(others.toSorted());
   expect(gate?.if).toBe("always()");
   expect(gate?.permissions).toEqual({ contents: "read", actions: "read" });
+  expect(gate?.steps?.[1]?.uses).toStartWith("actions/checkout@");
   expect(gate?.steps?.map(({ uses: _uses, ...step }) => step)).toEqual([
     {
       name: "Require every check to pass",

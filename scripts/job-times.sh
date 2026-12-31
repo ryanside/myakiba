@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compares how long this run's jobs took with scripts/job-times.json. Time spent waiting for a runner does not count.
+# Compares how long the steps of this run's jobs took with scripts/job-times.json.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -14,4 +14,4 @@ for _ in {1..30}; do
 done
 [ -z "$running" ] || { echo "GitHub still lists these jobs as running: $running"; exit 1; }
 
-jq -nr --argjson budgets "$budgets" --arg repeat "Run changed tests ten times in random order" -f job-times.jq <<< "$jobs"
+jq -nr --argjson budgets "$budgets" -f job-times.jq <<< "$jobs"

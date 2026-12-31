@@ -8,8 +8,11 @@ type Step = { name: string; seconds: number };
 type Job = { name: string; steps: Step[]; running?: boolean; conclusion?: string | null };
 
 const REPEAT = "Run changed tests ten times in random order";
-const workflow: { jobs: Record<string, { name: string; steps: { name?: string }[] }> } =
-  Bun.YAML.parse(await Bun.file(path.join(import.meta.dir, "../.github/workflows/ci.yml")).text());
+const workflow: {
+  jobs: Record<string, { name: string; steps: { name: string; uses?: string }[] }>;
+} = Bun.YAML.parse(
+  await Bun.file(path.join(import.meta.dir, "../.github/workflows/ci.yml")).text(),
+);
 const jobNames = Object.values(workflow.jobs).map(({ name }) => name.replace(/ \$\{\{.*$/u, ""));
 
 const bin = await mkdtemp(path.join(tmpdir(), "job-times-"));
@@ -48,15 +51,18 @@ function asGitHubListsIt({ name, steps, running, conclusion = "success" }: Job) 
     steps: [
       ...listed,
       { name: "Skipped", conclusion: "skipped", started_at: at(0), completed_at: at(9000) },
-      { name: "Never ended", conclusion: null, started_at: at(0), completed_at: null },
     ],
   };
 }
 
-const everyJob: Job[] = Object.keys(budgets).map((name) => ({
-  name: name.startsWith("Test web") ? "Test web 1" : name,
-  steps: [{ name: "Work", seconds: 5 }],
-}));
+// The check itself is still running when it asks.
+const everyJob: Job[] = [
+  { name: "Validate", steps: [], running: true },
+  ...Object.keys(budgets).map((name) => ({
+    name: name === "Test web" ? "Test web 1" : name,
+    steps: [{ name: "Work", seconds: 5 }],
+  })),
+];
 const withJob = (job: Job) => [...everyJob, job];
 
 let runs = 0;
@@ -108,7 +114,6 @@ test("a job over its budget fails, and the message names the job, the budget and
   expect(output).toContain(
     `Test web 2 took ${budget + 1} s, over its budget of ${budget} s in scripts/job-times.json. Slowest steps: Test ${budget - 2} s, Install dependencies 3 s.`,
   );
-  expect(output).toContain("re-run Test web 2 itself");
   expect(exitCode).toBe(1);
 });
 
@@ -118,16 +123,60 @@ test("a job that takes exactly its budget passes", async () => {
   expect(exitCode).toBe(0);
 });
 
-test("the ten repeats of the tests a PR changes do not count, because their time depends on the PR", async () => {
-  const steps = [
-    { name: "Test", seconds: 10 },
-    { name: REPEAT, seconds: 500 },
+test("only GitHub's own steps and the repeats of a suite do not count, whatever job they are in", async () => {
+  const steps = Object.values(workflow.jobs)
+    .filter(({ name }) => name !== "Validate")
+    .flatMap(({ name, steps: all }) =>
+      all.map((step) => ({
+        name: step.name,
+        free:
+          /^(?:actions\/(?:checkout|setup-node)|oven-sh\/setup-bun)@/u.test(step.uses ?? "") ||
+          (name.startsWith("Test ") && step === all.at(-1)),
+      })),
+    );
+  const everyStep = [
+    ...steps,
+    { name: "Set up job", free: true },
+    { name: "Complete job", free: true },
+    { name: "Post Set up Bun", free: true },
+    { name: "Post the results", free: false },
   ];
-  const { exitCode } = await check(withJob({ name: "Test web 2", steps }));
+  const { output } = await check([
+    ...everyJob,
+    ...everyStep.map(({ name }, i) => ({
+      name: `Test web ${i + 2}`,
+      steps: [{ name, seconds: 500 }],
+    })),
+  ]);
+  const wrong = everyStep.filter(
+    ({ free }, i) => !output.includes(`${free ? "ok    " : "FAILED"} Test web ${i + 2}: `),
+  );
+  expect(wrong).toEqual([]);
+  expect(steps.filter(({ name }) => name === REPEAT).length).toBeGreaterThan(0);
+});
+
+test("the time of GitHub's own steps is shown", async () => {
+  const steps = [
+    { name: "Check out repository", seconds: 146 },
+    { name: "Test", seconds: 10 },
+  ];
+  const { exitCode, output } = await check(withJob({ name: "Test web 2", steps }));
+  expect(output).toContain(
+    `Test web 2: 10 s of ${budgets["Test web"]} s, plus 146 s of GitHub's own steps`,
+  );
   expect(exitCode).toBe(0);
-  const suites = Object.values(workflow.jobs).filter(({ name }) => name.startsWith("Test "));
-  expect(suites.length).toBeGreaterThan(0);
-  for (const suite of suites) expect(suite.steps.at(-1)?.name).toBe(REPEAT);
+});
+
+test("a finished job with a step that has no end fails", async () => {
+  const pages = [{ total_count: everyJob.length, jobs: everyJob.map(asGitHubListsIt) }];
+  pages[0]?.jobs.at(-1)?.steps.push({
+    name: "Test",
+    conclusion: "success",
+    started_at: at(0),
+    completed_at: null,
+  });
+  const { exitCode } = await checkPages([pages]);
+  expect(exitCode).not.toBe(0);
 });
 
 test("a budget whose job is gone fails", async () => {
