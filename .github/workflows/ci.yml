@@ -18,36 +18,50 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          # Both budgets read every commit since the merge base. The lint budget takes a file it cannot read for an empty
+          # one, so a clone that fetches file contents later could pass when that fetch fails.
           fetch-depth: 0
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+          no-cache: true
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Check deploy config
-        run: bun scripts/check-deploy-config.ts
-
-      - name: Audit dependencies
-        run: bun run audit
-
-      - name: Check formatting
-        run: bunx oxfmt --check .
-
-      - name: Check the rule table
-        run: bun scripts/check-rule-table.ts
-
       - name: Check the lint budget
         run: bun scripts/lint-budget.ts
 
-      - name: Check dependencies and dead exports
+      - name: Check the knip budget
+        if: ${{ !cancelled() }}
         run: bun scripts/knip-budget.ts
 
-      - name: Check types
-        run: bunx turbo run check-types
+  types-and-config:
+    name: Types, format and config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+          no-cache: true
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run the checks at once
+        run: |
+          bun scripts/run-checks.ts \
+            "bun scripts/check-deploy-config.ts" \
+            "bun run audit" \
+            "bunx oxfmt --check ." \
+            "bun scripts/check-rule-table.ts" \
+            "bunx turbo run check-types"
 
   test-web:
     name: Test web ${{ matrix.shard }}
@@ -64,6 +78,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+          no-cache: true
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -82,6 +97,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+          no-cache: true
 
       - name: Keep Docker in memory
         run: bash scripts/ci-docker-in-memory.sh
@@ -112,6 +128,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+          no-cache: true
 
       - name: Keep Docker in memory
         run: bash scripts/ci-docker-in-memory.sh
@@ -141,6 +158,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+          no-cache: true
 
       - name: Install dependencies and start services
         run: |
@@ -165,6 +183,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+          no-cache: true
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -203,6 +222,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+          no-cache: true
 
       - name: Install dependencies
         if: steps.approval.outputs.compare == 'true'
@@ -216,9 +236,19 @@ jobs:
 
   ruleset-required-check:
     name: Validate
-    needs: [validate, test-web, test-server, test-db, test-packages, test-tooling, api-performance]
+    needs:
+      [
+        validate,
+        types-and-config,
+        test-web,
+        test-server,
+        test-db,
+        test-packages,
+        test-tooling,
+        api-performance,
+      ]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - name: Require every check to pass
         env:
@@ -248,9 +278,9 @@ jobs:
           context: .
           file: packages/db/Dockerfile
           platforms: linux/amd64
-          push: false
           pull: true
-          tags: myakiba-db-push:ci
+          # Compressing the layers took 3 to 5 s, and this image never leaves the runner.
+          outputs: type=image,name=myakiba-db-push:ci,compression=uncompressed,push=false
 
       - name: Smoke-test the image
         run: bash scripts/image-smoke.sh db-push=myakiba-db-push:ci
@@ -266,6 +296,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+          no-cache: true
 
       - name: Keep Docker in memory
         run: bash scripts/ci-docker-in-memory.sh
@@ -285,9 +316,9 @@ jobs:
           context: .
           file: apps/server/Dockerfile
           platforms: linux/amd64
-          push: false
           pull: true
-          tags: myakiba-server:ci
+          # Compressing the layers took 3 to 5 s, and this image never leaves the runner.
+          outputs: type=image,name=myakiba-server:ci,compression=uncompressed,push=false
           build-args: |
             SOURCE_COMMIT=${{ github.sha }}
             VITE_SERVER_URL=http://vite-server-url.image-smoke.invalid

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { eq, isNotNull, sql } from "drizzle-orm";
 import {
   collection,
@@ -23,6 +23,7 @@ const {
   removedListMembers,
   seed,
 } = await trashApp();
+const { moveToTrash } = await import("../../lib/trash/trash");
 
 beforeEach(seed);
 
@@ -888,5 +889,73 @@ describe("removals the Trash page does not show", () => {
     await remove("/collection", LOOSE);
 
     expect(await theirs()).toBe(50_001);
+  });
+
+  describe("while Postgres's row counts for Trash are out of date", () => {
+    beforeAll(async () => {
+      await db.execute(sql`ALTER TABLE trash SET (autovacuum_enabled = false)`);
+    });
+    afterAll(async () => {
+      await db.execute(sql`ALTER TABLE trash RESET (autovacuum_enabled)`);
+    });
+
+    async function removals(count: number, daysAgo: number, members = 0) {
+      await db.execute(sql`
+        INSERT INTO trash (user_id, batch_id, kind, title, version, snapshot, deleted_at)
+        SELECT ${ALICE}, gen_random_uuid(), ${members ? "listMembers" : "detachedItem"}, 'Held', 1,
+          jsonb_build_object('members', to_jsonb(array_fill(0, ARRAY[${members}::int]))),
+          now() - make_interval(days => ${daysAgo}::int)
+        FROM generate_series(1, ${count}::int)`);
+    }
+
+    const counted = [
+      ["one row", () => removals(1, 9), 1],
+      ["only expired rows", () => removals(20_000, 31), 0],
+      ["one large removal", () => removedOwnedItems(5000, 9), 5000],
+    ] as const;
+    const added = [
+      ["10,000 removals", () => removals(10_000, 8), (older: number) => older + 10_000],
+      ["10,000 removals, half of them past the limit", () => removals(10_000, 8, 10), () => 5000],
+      ["10,000 expired removals", () => removals(10_000, 31), (older: number) => older],
+      [
+        "one removal of 10,000 Order Items",
+        () => removedOwnedItems(10_000, 8),
+        (older: number) => older + 10_000,
+      ],
+    ] as const;
+
+    test.each(
+      counted.flatMap(([before, count, older]) =>
+        added.map(([after, add, left]) => [before, after, count, add, left(older)] as const),
+      ),
+    )("a delete stays fast when they show %s, then come %s", async (_, __, count, add, left) => {
+      await count();
+      await db.execute(sql`ANALYZE trash`);
+      await add();
+
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL statement_timeout = '4s'`);
+        await moveToTrash(tx, ALICE, { records: [], deletes: [] });
+      });
+
+      expect(await db.$count(trash)).toBe(left);
+    });
+
+    test("a delete stays fast on a connection that deleted while Trash was nearly empty", async () => {
+      const deleteNothing = (tx: Parameters<typeof moveToTrash>[0]) =>
+        moveToTrash(tx, ALICE, { records: [], deletes: [] });
+      await removals(100, 9);
+      await db.execute(sql`ANALYZE trash`);
+
+      await db.transaction(async (tx) => {
+        for (let run = 0; run < 6; run++) await deleteNothing(tx);
+        await removedOwnedItems(40_000, 8);
+        await removedListMembers(50_000);
+        await tx.execute(sql`SET LOCAL statement_timeout = '2s'`);
+        await deleteNothing(tx);
+      });
+
+      expect(await db.$count(trash)).toBe(1);
+    });
   });
 });

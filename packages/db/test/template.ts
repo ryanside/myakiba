@@ -4,15 +4,18 @@ import type { SQL } from "bun";
 const ROOT = path.join(import.meta.dir, "../../..");
 const SCHEMA_INPUTS = [
   "bun.lock",
+  "package.json",
   "packages/db/*.{ts,json}",
-  "packages/db/{src,test}/**/*.ts",
-  "packages/contracts/src/**/*.ts",
+  "packages/db/{src,test}/**/*.{ts,sql}",
+  "packages/db/test/bun-as-node/node",
+  "packages/{contracts,env}/src/**/*.ts",
   "apps/server/test/database.ts",
 ];
 
-async function hashOfInputs(): Promise<string> {
+async function hashOfInputs(server: SQL): Promise<string> {
+  const [connected] = await server`SELECT current_database() AS name`;
   const files = SCHEMA_INPUTS.flatMap((pattern) => [...new Bun.Glob(pattern).scanSync(ROOT)]);
-  const hasher = new Bun.CryptoHasher("sha256").update(Bun.version);
+  const hasher = new Bun.CryptoHasher("sha256").update(`${Bun.version}\0${connected.name}`);
   for (const file of files.toSorted()) {
     hasher.update(`\0${file}\0`).update(await Bun.file(path.join(ROOT, file)).bytes());
   }
@@ -41,15 +44,15 @@ export async function disconnect(server: SQL, name: string) {
 /**
  * A database that every test file running now clones, so one file fills it and the rest copy it.
  * Files hold a shared lock on it while they run, and the last one to let go drops it. Its name is
- * its kind and a hash of what fills it, so suites and checkouts that share a server never share a
- * template.
+ * its kind and a hash of what fills it, so suites and checkouts with other code never share one. The
+ * database this connection is on counts too, because an advisory lock holds only within one.
  */
 export async function sharedTemplate(
   server: SQL,
   kind: string,
   fill: (databaseName: string) => Promise<string>,
 ) {
-  const name = `test_template_${kind}_${await hashOfInputs()}`;
+  const name = `test_template_${kind}_${await hashOfInputs(server)}`;
   await server`SELECT pg_advisory_lock_shared(hashtextextended(${name}, 0))`;
   if (!(await exists(server, name))) {
     await server`SELECT pg_advisory_unlock_shared(hashtextextended(${name}, 0))`;

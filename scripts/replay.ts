@@ -206,6 +206,10 @@ async function harnessOf(testFile: string, at?: string): Promise<Harness> {
     `${packageDir}/bunfig.toml`,
     `${packageDir}/test.env`,
     `${packageDir}/test`,
+    // What apps/server/test/database.ts imports, with the package.json that exports it.
+    ...(packageDir === "apps/server"
+      ? ["packages/db/test/template.ts", "packages/db/package.json"]
+      : []),
   ];
   const files = at
     ? await $`git ls-tree -r --name-only ${at} -- ${paths}`.cwd(root).text()
