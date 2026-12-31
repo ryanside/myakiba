@@ -183,5 +183,6 @@ try {
   await addWhatPushCannotDeclare(afterPush);
 } finally {
   await afterPush.close();
-  await lockHolder.close();
+  // Without the timeout, Bun can hold the process open for 10 s after a wait for the lock.
+  await lockHolder.close({ timeout: 0 });
 }
