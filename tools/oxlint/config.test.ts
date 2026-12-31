@@ -13,12 +13,14 @@ type PrintedConfig = {
 };
 
 test("the type-aware pass runs typescript/no-floating-promises and no other type-aware rule", async () => {
-  const rules: { scope: string; value: string; type_aware: boolean }[] =
-    await $`${oxlint} --rules -f json`.cwd(repoRoot).json();
+  const [rules, config]: [{ scope: string; value: string; type_aware: boolean }[], PrintedConfig] =
+    await Promise.all([
+      $`${oxlint} --rules -f json`.cwd(repoRoot).json(),
+      $`${oxlint} --print-config`.cwd(repoRoot).json(),
+    ]);
   const typeAware = new Set(
     rules.filter((rule) => rule.type_aware).map((rule) => `${rule.scope}/${rule.value}`),
   );
-  const config: PrintedConfig = await $`${oxlint} --print-config`.cwd(repoRoot).json();
   const enabled = [config, ...config.overrides]
     .flatMap((block) => Object.entries(block.rules ?? {}))
     .filter(([name, setting]) => typeAware.has(name) && [setting].flat()[0] !== "allow")
