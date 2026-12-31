@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --port=3001",
     "build": "vite build --manifest && bun scripts/prerender.ts",
-    "check-types": "tsc --noEmit",
+    "check-types": "bun check --no-script",
     "test": "bun test --parallel=$(bun -e 'process.stdout.write(String(Math.min(6, navigator.hardwareConcurrency)))') --env-file=test.env",
     "e2e": "cd e2e && bun test",
     "e2e:build:sentence": "vite build --config e2e/sentence/vite.config.ts",

@@ -511,7 +511,7 @@ async function timeParse(html: string): Promise<z.infer<typeof timedParse> | "to
   return timed.value;
 }
 
-describe("parseMfcItemPage on adversarial pages at the upload limit", () => {
+describe.concurrent("parseMfcItemPage on adversarial pages at the upload limit", () => {
   test.each(ADVERSARIAL_PAGES)(
     `%s answers %s within ${BOUND_MS} ms`,
     async (_name, outcome, build) => {
@@ -527,7 +527,7 @@ describe("parseMfcItemPage on adversarial pages at the upload limit", () => {
   );
 });
 
-describe("parseMfcItemPage on pages at the nesting limits", () => {
+describe.concurrent("parseMfcItemPage on pages at the nesting limits", () => {
   test.each(AT_LIMIT_PAGES)(
     `%s parses within ${BOUND_MS} ms`,
     async (_name, build) => {

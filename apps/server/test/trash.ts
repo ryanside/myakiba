@@ -53,6 +53,24 @@ type JsonObject = { readonly [key: string]: Json };
 
 const micros = (text: string) => sql`${text}::timestamp`;
 
+async function keepSeed(db: Awaited<ReturnType<typeof createTestDatabase>>) {
+  const tables = await db.execute<{ name: string }>(
+    "SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public'",
+  );
+  const names = tables.map(({ name }) => name);
+  await db.execute("CREATE SCHEMA seeded");
+  for (const name of names) {
+    await db.execute(`CREATE TABLE seeded.${name} AS TABLE public.${name}`);
+  }
+  await db.execute(`
+    CREATE FUNCTION seeded.restore() RETURNS void LANGUAGE plpgsql
+    SET session_replication_role = replica AS $$ BEGIN
+      ${names.map((name) => `DELETE FROM public.${name};`).join("\n      ")}
+      ${names.map((name) => `INSERT INTO public.${name} SELECT * FROM seeded.${name};`).join("\n      ")}
+    END $$
+  `);
+}
+
 export async function trashApp() {
   await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
@@ -122,7 +140,7 @@ export async function trashApp() {
       FROM generate_series(1, ${count}::int) n`);
   }
 
-  async function seed() {
+  async function insertSeed() {
     await db.delete(authSchema.user);
     await db.insert(authSchema.user).values([
       { id: ALICE, name: "Alice", email: "alice@example.com", username: "alice" },
@@ -251,6 +269,19 @@ export async function trashApp() {
         { id: "m-other-order", listId: "list-2", orderId: "order-2", position: 2 },
       ].map((member) => ({ ...member, userId: ALICE })),
     );
+  }
+
+  // The race tests seed hundreds of times. The rows are written once, through every guard and key
+  // check, and each later seed puts copies of them back in one statement.
+  let seeded = false;
+  async function seed() {
+    if (seeded) {
+      await db.execute("SELECT seeded.restore()");
+      return;
+    }
+    await insertSeed();
+    await keepSeed(db);
+    seeded = true;
   }
 
   return {

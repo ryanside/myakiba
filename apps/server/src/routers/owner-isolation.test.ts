@@ -260,7 +260,7 @@ async function aliceSees(held: Held) {
 }
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item, entry CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db.insert(authSchema.user).values([
     { id: ALICE, name: "Alice", email: "alice@example.com", username: "alice" },
     { id: BOB, name: "Bob", email: "bob@example.com", username: "bob" },

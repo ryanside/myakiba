@@ -61,7 +61,22 @@ export async function cleanupTestRun({ reports }: TestRun) {
   );
 }
 
-export const SLOW_FILE_TIMINGS = "test/slow-files.json";
+interface SplitTests {
+  readonly directory: string;
+  readonly within: readonly string[];
+  readonly timings: string;
+}
+/** The suites that CI can run in parts: where Bun runs, where it looks for tests, and how long the slow files take. */
+export const splitSuites = {
+  web: { directory: "apps/web", within: [""], timings: "test/slow-files.json" },
+  server: { directory: "apps/server", within: ["src/"], timings: "test/slow-files.json" },
+  tooling: {
+    directory: "",
+    within: ["scripts/", "tools/oxlint/"],
+    timings: "scripts/slow-files.json",
+  },
+} as const satisfies Partial<Record<Suite, SplitTests>>;
+export type SplitSuite = keyof typeof splitSuites;
 const OTHER_FILE_MS = 1000;
 
 export interface Shard {
@@ -85,30 +100,44 @@ export function splitFiles(
   return shards.map((shard) => shard.files);
 }
 
-export async function webShard(root: string, index: number, count: number): Promise<Shard> {
-  const web = path.join(root, "apps/web");
-  const { test } = Bun.TOML.parse(await Bun.file(path.join(web, "bunfig.toml")).text()) as {
-    test: { pathIgnorePatterns: string[] };
+async function ignoredTests(directory: string): Promise<readonly string[]> {
+  const config = Bun.file(path.join(directory, "bunfig.toml"));
+  if (!(await config.exists())) return [];
+  const { test } = Bun.TOML.parse(await config.text()) as {
+    test?: { pathIgnorePatterns?: string[] };
   };
-  const ignored = ["**/node_modules/**", ...test.pathIgnorePatterns].map(
+  return test?.pathIgnorePatterns ?? [];
+}
+
+export async function shardOf(
+  root: string,
+  suite: SplitSuite,
+  index: number,
+  count: number,
+): Promise<Shard> {
+  const { within, timings: timingsFile, ...split } = splitSuites[suite];
+  const directory = path.join(root, split.directory);
+  const ignored = ["**/node_modules/**", ...(await ignoredTests(directory))].map(
     (pattern) => new Bun.Glob(pattern),
   );
-  const files = [
-    ...new Bun.Glob("**/*{.test,_test,.spec,_spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}").scanSync({
-      cwd: web,
-    }),
-  ].filter((file) => !ignored.some((glob) => glob.match(file)));
+  const files = within
+    .flatMap((parent) => [
+      ...new Bun.Glob(
+        `${parent}**/*{.test,_test,.spec,_spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`,
+      ).scanSync({ cwd: directory }),
+    ])
+    .filter((file) => !ignored.some((glob) => glob.match(file)));
   const { files: timings }: { files: Record<string, number> } = await Bun.file(
-    path.join(web, SLOW_FILE_TIMINGS),
+    path.join(directory, timingsFile),
   ).json();
   const mine = splitFiles(files, timings, count)[index - 1];
-  if (!mine?.length) throw new Error(`Shard ${index}/${count} of the web tests has no files.`);
+  if (!mine?.length) throw new Error(`Shard ${index}/${count} of the ${suite} tests has no files.`);
   const taken = new Set(mine);
   return {
-    files: new Set(mine.map((file) => path.join(web, file))),
+    files: new Set(mine.map((file) => path.join(directory, file))),
     otherFiles: new Set(
-      files.filter((file) => !taken.has(file)).map((file) => path.join(web, file)),
+      files.filter((file) => !taken.has(file)).map((file) => path.join(directory, file)),
     ),
-    arguments: mine.map((file) => `./${file}`),
+    arguments: [`--timings=${timingsFile}`, ...mine.map((file) => `./${file}`)],
   };
 }

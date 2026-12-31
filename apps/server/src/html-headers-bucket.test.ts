@@ -26,7 +26,7 @@ initLogger({ enabled: false });
 const { createApp } = await import("./app");
 
 test("the web app may show pictures from the bucket's public URL, even on http", async () => {
-  const app = createApp({ drain: undefined, authDocs: undefined });
+  const app = await createApp({ drain: undefined, authDocs: undefined });
   const response = await app.handle(
     new Request("http://localhost/", { headers: { accept: "text/html" } }),
   );

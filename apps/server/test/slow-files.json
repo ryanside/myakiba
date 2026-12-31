@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "files": {
+    "src/routers/bulk-rows.test.ts": 15000,
+    "src/routers/trash/undo-races/lists.test.ts": 14000,
+    "src/routers/trash/restore.test.ts": 12000,
+    "src/routers/trash/undo-races/order-items.test.ts": 10000,
+    "src/routers/owner-isolation.test.ts": 9000,
+    "src/routers/trash/undo-races/orders.test.ts": 8000,
+    "src/routers/trash/locks.test.ts": 8000,
+    "src/routers/mfc-items/routes.test.ts": 5000,
+    "src/routers/orders/routes.test.ts": 3000,
+    "src/routers/item/resync.test.ts": 3000,
+    "src/lib/health.test.ts": 2000,
+    "src/routers/add/commit.test.ts": 2000,
+    "src/routers/orders/merge-split.test.ts": 2000,
+    "src/lib/readiness.test.ts": 2000,
+    "src/boundary/account-deletion.test.ts": 2000
+  }
+}

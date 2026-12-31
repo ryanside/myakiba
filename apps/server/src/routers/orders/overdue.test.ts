@@ -1,4 +1,4 @@
-import { beforeAll, expect, test } from "bun:test";
+import { beforeAll, beforeEach, expect, test } from "bun:test";
 import { Elysia } from "elysia";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { order } from "@myakiba/db/schema/figure";
@@ -17,6 +17,10 @@ beforeAll(async () => {
     { id: OWNER, name: "Overdue", email: "overdue@example.com", username: "overdue" },
     { id: OTHER, name: "Other", email: "overdue-other@example.com", username: "overdueother" },
   ]);
+});
+
+beforeEach(async () => {
+  await db.delete(order);
   await db.insert(order).values([
     {
       id: "order-day",

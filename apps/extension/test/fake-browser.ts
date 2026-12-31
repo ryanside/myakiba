@@ -48,11 +48,26 @@ export function itemId(value: number): MfcItemId {
   return id;
 }
 
-async function flushMicrotasks(rounds: number): Promise<void> {
-  for (let round = 0; round < rounds; round++) {
-    await new Promise((resolve) => {
-      setImmediate(resolve);
-    });
+let answersOnTheirWay = 0;
+
+/** How the fake browser answers a storage call: on a later turn of the event loop. */
+async function later(): Promise<void> {
+  answersOnTheirWay += 1;
+  await nextTurn();
+  answersOnTheirWay -= 1;
+}
+
+const nextTurn = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+
+const QUIET_TURNS = 10;
+
+/** Runs the event loop until no fake answer has been on its way for QUIET_TURNS turns in a row. */
+async function runUntilQuiet(): Promise<void> {
+  for (let quiet = 0; quiet < QUIET_TURNS; quiet = answersOnTheirWay === 0 ? quiet + 1 : 0) {
+    await nextTurn();
   }
 }
 
@@ -91,7 +106,7 @@ export function fakeClock(start = 1_000_000): FakeClock {
       }),
     async runUntil(done) {
       for (let step = 0; step < 100_000; step++) {
-        await flushMicrotasks(100);
+        await runUntilQuiet();
         if (done()) return;
         if (!fireNext()) throw new Error("nothing left to run, and the condition never held");
       }
@@ -99,7 +114,7 @@ export function fakeClock(start = 1_000_000): FakeClock {
     },
     async runUntilIdle() {
       for (let step = 0; step < 100_000; step++) {
-        await flushMicrotasks(100);
+        await runUntilQuiet();
         if (!fireNext()) return;
       }
       throw new Error("the clock never went idle");
@@ -116,10 +131,6 @@ export async function advance(clock: FakeClock, ms: number): Promise<void> {
 
 export function memoryValue<T>(initial: T): SessionValue<T> & { readonly peek: () => T } {
   let value = initial;
-  const later = () =>
-    new Promise((resolve) => {
-      setImmediate(resolve);
-    });
   return {
     load: async () => {
       await later();
@@ -146,10 +157,6 @@ export function fakeStorageArea(quotaBytes = Number.POSITIVE_INFINITY) {
   const refuseOnce = (op: "set" | "remove") => {
     if (refused.delete(op)) throw new Error(`storage ${op} failed`);
   };
-  const later = () =>
-    new Promise((resolve) => {
-      setImmediate(resolve);
-    });
   const size = (entries: Iterable<[string, Stored]>) =>
     [...entries].reduce((sum, [key, value]) => sum + approximateStoredBytes(key, value), 0);
   const area: PickArea = {

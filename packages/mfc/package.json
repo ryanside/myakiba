@@ -10,8 +10,8 @@
     "./parse": "./src/parse.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
-    "test": "bun test --isolate"
+    "check-types": "bun check --no-script",
+    "test": "bun test --isolate --max-concurrency=4"
   },
   "dependencies": {
     "@myakiba/contracts": "workspace:*",

@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import path from "node:path";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { manifestSchema } from "./manifest-policy";
 import type { Manifest } from "./manifest-policy";
 import { firefoxMatches } from "../test/firefox-match";
-import { BUILD_TIMEOUT_MS, buildForTest, testOutput } from "../test/test-build";
+import { BUILD_TIMEOUT_MS, buildForTest, removeTestOutput, testOutput } from "../test/test-build";
 
 const ORIGINS = {
   WXT_WEB_ORIGIN: "http://localhost:3001",
@@ -19,6 +19,7 @@ beforeAll(async () => {
   const built = await Bun.file(path.join(testOutput("firefox"), "manifest.json")).text();
   manifest = parseJson(manifestSchema, built).unwrap();
 }, BUILD_TIMEOUT_MS);
+afterAll(removeTestOutput);
 
 describe("a Firefox build for origins with ports", () => {
   const scriptsOn = (url: string) =>

@@ -19,10 +19,7 @@ async function fixture(action: string, check: (root: string) => Promise<void>) {
         packageManager: "bun@1.4.4",
         workspaces: { packages: ["apps/*"] },
         devDependencies: { turbo: devDependencies.turbo },
-        scripts: {
-          test: "bun scripts/run-tests.ts",
-          "test:tooling": "bun test ./scripts/tooling.test.ts",
-        },
+        scripts: { test: "bun scripts/run-tests.ts" },
       }),
     );
     await Bun.write(
@@ -117,17 +114,17 @@ for (const outcome of ["pass", "package failure", "tooling failure"] as const) {
     await fixture(
       outcome === "package failure" ? 'throw new Error("package failed");' : "",
       async (root) => {
-        if (outcome === "tooling failure") {
-          const manifest = await Bun.file(path.join(root, "package.json")).json();
-          manifest.scripts["test:tooling"] = "sh -c 'exit 7' sh";
-          await Bun.write(path.join(root, "package.json"), JSON.stringify(manifest));
-        }
+        if (outcome === "tooling failure")
+          await Bun.write(
+            path.join(root, "scripts/tooling.test.ts"),
+            'import {test} from "bun:test"; test("tooling",()=>{throw new Error("failed")});',
+          );
         const result = await start(root).result;
-        expect(result.code).toBe({ pass: 0, "package failure": 1, "tooling failure": 7 }[outcome]);
+        expect(result.code).toBe(outcome === "pass" ? 0 : 1);
         if (outcome === "package failure")
           expect(result.output).toContain("Turbo package tests failed with exit code 1");
         if (outcome === "tooling failure")
-          expect(result.output).toContain("Tooling tests failed with exit code 7");
+          expect(result.output).toContain("Tooling tests failed with exit code 1");
         expect(await namespaces(root)).toEqual([]);
       },
     );

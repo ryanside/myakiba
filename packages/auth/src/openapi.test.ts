@@ -1,4 +1,4 @@
-import { expect, mock, test } from "bun:test";
+import { beforeAll, expect, mock, test } from "bun:test";
 
 process.env.REDIS_HOST = "127.0.0.1";
 process.env.REDIS_PORT = "1";
@@ -18,9 +18,14 @@ await mock.module("better-auth", () => ({
   }),
 }));
 const { OpenAPI } = await import("./server");
+// A hook runs later than this file's own code, so it also counts a generation the import started and did not wait for.
+let generatedByImport = -1;
+beforeAll(() => {
+  generatedByImport = generations;
+});
 
 test("importing auth does not generate OpenAPI", () => {
-  expect(generations).toBe(0);
+  expect(generatedByImport).toBe(0);
 });
 
 test("OpenAPI requests share one generated schema", async () => {
