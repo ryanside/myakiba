@@ -30,7 +30,7 @@ export const listInputSchema = z.object({
   description: z.string().trim().max(WRITE_LIMITS.notes),
 });
 
-export const newListSchema = listInputSchema.extend({ commitId: z.uuid().optional() });
+export const newListSchema = listInputSchema.extend({ commitId: z.uuid().optional() }).strict();
 
 export const listIdsSchema = z
   .array(z.string().trim().min(1).max(WRITE_LIMITS.id))
