@@ -9,7 +9,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { InvalidateQueryFilters, QueryFunctionContext } from "@tanstack/react-query";
+import type {
+  InfiniteData,
+  InvalidateQueryFilters,
+  QueryFunctionContext,
+} from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
 import { useRef } from "react";
 import { toast } from "@/components/ui/toast";
@@ -81,6 +85,18 @@ type ReadCache = {
   readonly refetchInterval?: number;
 };
 
+type KeepPrevious<Data, Input> = (previousData: Data, input: Input) => boolean;
+
+// This must be a new function on each render. Given the same one again, react-query shows the
+// copy it took when the input changed, without what a save has since written into that data.
+const placeholderOf = <Data, Input, Shown extends Data>(
+  keepPrevious: KeepPrevious<Data, Input> | undefined,
+  input: Input,
+) =>
+  keepPrevious &&
+  ((previousData: Shown | undefined) =>
+    previousData !== undefined && keepPrevious(previousData, input) ? previousData : undefined);
+
 type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
   readonly retry?: false | ((failures: number, error: ReadFailure<Failure>) => boolean);
   readonly key: (input: Input) => readonly [RootOf<F>, ...unknown[]];
@@ -88,7 +104,7 @@ type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
     input: Input,
     context: Pick<QueryFunctionContext, "client" | "signal">,
   ) => Promise<Result<Data, Failure>>;
-  readonly keepPrevious?: (previousData: Data, input: Input) => boolean;
+  readonly keepPrevious?: KeepPrevious<Data, Input>;
 };
 
 export function rootedRead<F extends Family, Input, Data, Failure>(
@@ -98,14 +114,7 @@ export function rootedRead<F extends Family, Input, Data, Failure>(
   const options = (input: Input) =>
     queryOptions<Data, ReadFailure<Failure>, Data, ReturnType<typeof key>>({
       ...cache,
-      // This must be a new function on each render. Given the same one again, react-query shows the
-      // copy it took when the input changed, without what a save has since written into that data.
-      placeholderData:
-        keepPrevious &&
-        ((previousData) =>
-          previousData !== undefined && keepPrevious(previousData, input)
-            ? previousData
-            : undefined),
+      placeholderData: placeholderOf(keepPrevious, input),
       queryKey: key(input),
       queryFn: (context) => settle(() => load(input, context)),
     });
@@ -152,16 +161,25 @@ type RootedInfiniteReadSpec<F extends Family, Input, Page, Failure> = {
     lastOffset: number,
   ) => number | undefined;
   readonly staleTime?: number;
+  readonly gcTime?: number;
   readonly retry?: false;
+  readonly keepPrevious?: KeepPrevious<InfiniteData<Page, number>, Input>;
 };
 
 export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
   family: F,
-  { key, loadPage, nextOffset, ...cache }: RootedInfiniteReadSpec<F, Input, Page, Failure>,
+  {
+    key,
+    loadPage,
+    nextOffset,
+    keepPrevious,
+    ...cache
+  }: RootedInfiniteReadSpec<F, Input, Page, Failure>,
 ) {
   const options = (input: Input) =>
     infiniteQueryOptions({
       ...cache,
+      placeholderData: placeholderOf(keepPrevious, input),
       queryKey: key(input),
       queryFn: ({ pageParam }): Promise<Page> => settle(() => loadPage(input, pageParam)),
       initialPageParam: 0,
