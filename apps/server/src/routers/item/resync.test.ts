@@ -165,7 +165,7 @@ function memoryStore() {
 let store = memoryStore();
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item, entry CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db
     .insert(authSchema.user)
     .values({ id: userId, name: "Ryan", email: "r@example.com", username: "ryan" });

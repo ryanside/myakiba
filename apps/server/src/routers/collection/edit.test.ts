@@ -20,7 +20,7 @@ const APRIL = "00000000-0000-0000-0000-000000000002";
 const FOREIGN = "00000000-0000-0000-0000-000000000003";
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db
     .insert(authSchema.user)
     .values({ id: userId, name: "Ryan", email: "r@example.com", username: "ryan" });
