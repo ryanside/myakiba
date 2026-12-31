@@ -188,7 +188,7 @@ export async function k6(
   await Bun.write(path.join(work, "load.js"), Bun.file(path.join(import.meta.dir, "load.k6")));
   const user = `${process.getuid?.() ?? 0}:${process.getgid?.() ?? 0}`;
   const run =
-    await $`docker run --rm --label ${LABEL} --network ${NAME} --cpus 3 --user ${user} -v ${work}:/work -w /work ${K6_IMAGE} run --quiet --no-usage-report --config config.json --out csv=samples.csv load.js`
+    await $`docker run --rm --label ${LABEL} --network ${NAME} --cpus 3 ${process.env.K6_CPUS ? ["--cpuset-cpus", process.env.K6_CPUS] : []} --user ${user} -v ${work}:/work -w /work ${K6_IMAGE} run --quiet --no-usage-report --config config.json --out csv=samples.csv load.js`
       .quiet()
       .nothrow();
   if (run.exitCode !== 0) throw new Error(`k6 failed:\n${run.stderr.toString().slice(-3000)}`);

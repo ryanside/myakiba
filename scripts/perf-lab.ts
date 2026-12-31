@@ -149,14 +149,45 @@ const PLANTS: Record<string, readonly object[]> = {
   all25: [{ match: "^/api/", factor: 0.25 }],
 };
 
-async function database() {
+/** A Postgres and a server of its own for each side, both on one core that nothing else uses. */
+async function pinned(plan: string): Promise<Side[]> {
+  return Promise.all(
+    ["base", "base", "head"].map(async (name, core) => {
+      const side = await stack.serve(name, "perf", `pinned-${core}`, {
+        DATABASE_URL: `postgres://perf:perf@${stack.NAME}-pg-${core}:5432/perf`,
+        PLANTS: JSON.stringify(core === 2 ? PLANTS[plan] : []),
+      });
+      await $`docker update --cpuset-cpus ${core} ${new URL(side.host).hostname}`.quiet();
+      return side;
+    }),
+  );
+}
+async function pinnedDatabases() {
+  await $`docker stop ${stack.NAME}-postgres`.quiet();
+  await Promise.all(
+    [0, 1, 2].map(async (core) => {
+      const pg = `${stack.NAME}-pg-${core}`;
+      await $`docker run --rm --volumes-from ${stack.NAME}-postgres -v ${pg}:/copy --entrypoint cp postgres:18.6 -a /var/lib/postgresql/. /copy/`.quiet();
+      await $`docker run -d --label ${stack.NAME}.run=1 --name ${pg} --network ${stack.NAME} --cpuset-cpus ${core} -v ${pg}:/var/lib/postgresql -e POSTGRES_PASSWORD=perf postgres:18.6`.quiet();
+      while (
+        (await $`docker exec ${pg} pg_isready -h 127.0.0.1 -U perf`.quiet().nothrow()).exitCode !==
+        0
+      )
+        await Bun.sleep(100);
+    }),
+  );
+  await $`docker update --cpuset-cpus 3 ${stack.NAME}-redis`.quiet();
+  process.env.K6_CPUS = "3";
+}
+
+async function database(copies = true) {
   await timed("up", () => stack.up());
   await timed("push", () => stack.push(stack.ROOT, "perf"));
   await timed("seed", () => stack.seed(stack.ROOT, "perf"));
   await timed("builds", () =>
     Promise.all([stack.build(stack.ROOT, "base"), stack.build(stack.ROOT, "head")]),
   );
-  for (const name of ["perf_again", "perf_head"])
+  for (const name of copies ? ["perf_again", "perf_head"] : [])
     await timed("copy", () =>
       stack.psql("postgres", `CREATE DATABASE ${name} TEMPLATE perf STRATEGY FILE_COPY`),
     );
@@ -208,7 +239,10 @@ if (import.meta.main && process.argv[2] === "new") {
     const three = await servers(plan, true);
     await Promise.all(
       three.map((side) =>
-        takeLock(side, lockedRequests(all).filter(({ key }) => Number(Bun.hash(key) % 3n) === round)),
+        takeLock(
+          side,
+          lockedRequests(all).filter(({ key }) => Number(Bun.hash(key) % 3n) === round),
+        ),
       ),
     );
     const sides = await Promise.all(
@@ -244,6 +278,49 @@ if (import.meta.main && process.argv[2] === "old") {
         while (turns[at] === "late") turns[at] = await inTurn(three[at]!, all, 30, round);
       console.log(`TIME ${n} old ${plan} round ${round} ${turns.map(brief).join(" | ")}`);
       await save({ design: "old", label, plan, n, round, turns });
+    }
+  }
+}
+if (import.meta.main && (process.argv[2] === "pinned" || process.argv[2] === "turns")) {
+  const alone = process.argv[2] === "turns";
+  await database(alone);
+  const all = await readPaths(await stack.databaseUrl("perf"), 200);
+  if (!alone) await timed("three databases", pinnedDatabases);
+  for (let n = 0; Date.now() < until; n++) {
+    const plan = cycle[n % cycle.length] ?? "null";
+    const round = Math.floor(n / cycle.length) % 3;
+    const three = alone ? await servers(plan, true) : await pinned(plan);
+    await timed("a third of the answers", () =>
+      Promise.all(
+        three.map((side) =>
+          takeLock(
+            side,
+            lockedRequests(all).filter(({ key }) => Number(Bun.hash(key) % 3n) === round),
+          ),
+        ),
+      ),
+    );
+    const sides = await Promise.all(
+      three.map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
+    );
+    for (const rate of alone ? [200, 300] : [100]) {
+      const load = { rate, seconds: 3000 / rate, warmup: 1, skip: round * 3000, stagger: true };
+      let turns: Turn[] | "late" = [];
+      const from = performance.now();
+      if (alone) {
+        for (const at of n % 4 < 2 ? [0, 1, 2] : [2, 1, 0]) {
+          const turn: Turn[] | "late" = await atOnce([sides[at]!], all, load);
+          if (turn === "late") {
+            turns = "late";
+            break;
+          }
+          turns[at] = turn[0]!;
+        }
+      } else turns = await atOnce(sides, all, load);
+      console.log(
+        `TIME ${n} ${plan} ${rate}/s round ${round} ${((performance.now() - from) / 1000).toFixed(0)} s ${turns === "late" ? "LATE" : turns.map(brief).join(" | ")}`,
+      );
+      await save({ design: alone ? `turns${rate}` : "pinned", label, plan, rate, round, turns });
     }
   }
 }
