@@ -106,7 +106,8 @@ const post = (url: string, body: DraftBody) =>
   );
 
 const MONTH_PAIR = /"start":"(\d{4}-\d{2}-01)","precision":"month"/gu;
-const BARE_FIRST = new RegExp(`"(${JUNE}|${THIS_MONTH})"`, "gu");
+// On the 31st the Dashboard's `ownedSince`, a real day 30 days back, is the first of this month.
+const BARE_FIRST = new RegExp(`(?<!"ownedSince":)"(${JUNE}|${THIS_MONTH})"`, "gu");
 
 const shownAsMonths = ({ status, text }: { readonly status: number; readonly text: string }) => {
   expect(status).toBe(200);
