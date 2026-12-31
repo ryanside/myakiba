@@ -830,6 +830,17 @@
       "reason": "Keep the harness from before R2, because it runs the fix through the retired sync job status stream or wording."
     },
     {
+      "fix": "309aa819ed77abf9340b555202cc8e725f77e3be",
+      "bug": "A private route that means to take JSON also read a form body and expanded a key such as movedIds[3] into a list before the session check.",
+      "test": "apps/server/src/boundary/form-bodies.test.ts",
+      "fixed": [
+        "a private route reads a form only when it takes uploads > a multipart form is refused unread by every other route",
+        "a private route reads a form only when it takes uploads > a urlencoded form is refused unread by every other route",
+        "POST /api/item/:id/resync reads a form flat > a key with brackets or dots stays one key",
+        "POST /api/mfc-items/ reads a form flat > a key with brackets or dots stays one key"
+      ]
+    },
+    {
       "fix": "4adf7f61f7be812b36511ca57cc35e4fd3308d01",
       "bug": "the grid stayed busy until the refetch after a save returned, and two saves that finished together both skipped it",
       "test": "apps/web/src/hooks/use-wishlist.test.tsx",
