@@ -48,7 +48,7 @@ export async function up(): Promise<void> {
   await down();
   await mkdir(STATE, { recursive: true });
   await $`docker network create ${NAME}`.quiet();
-  await $`docker run -d --label ${LABEL} --name ${NAME}-postgres --network ${NAME} --cpus 4 -p 127.0.0.1::5432 -e POSTGRES_USER=perf -e POSTGRES_PASSWORD=perf -e POSTGRES_DB=perf postgres:18.6`.quiet();
+  await $`docker run -d --label ${LABEL} --name ${NAME}-postgres --network ${NAME} --cpus 4 -p 127.0.0.1::5432 -e POSTGRES_USER=perf -e POSTGRES_PASSWORD=perf -e POSTGRES_DB=perf postgres:18.6 ${(process.env.PGFLAGS ?? "").split(" ").filter(Boolean)}`.quiet();
   await $`docker run -d --label ${LABEL} --name ${NAME}-redis --network ${NAME} redis:8.8.0`.quiet();
   await until("Postgres", async () => {
     const asked = await $`docker exec ${NAME}-postgres pg_isready -h 127.0.0.1 -U perf`.quiet();

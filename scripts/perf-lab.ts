@@ -57,7 +57,14 @@ export async function atOnce(
     warmup,
     skip,
     stagger,
-  }: { rate: number; seconds: number; warmup: number; skip: number; stagger: boolean },
+  }: {
+    rate: number;
+    seconds: number;
+    warmup: number;
+    skip: number;
+    stagger: boolean;
+    apart?: boolean;
+  },
 ): Promise<Turn[] | "late"> {
   const endpoints = new Set(paths.map(({ endpoint }) => endpoint));
   const step = stepReachingAll(paths.length / endpoints.size, paths.length);
@@ -78,7 +85,7 @@ export async function atOnce(
             FROM: String(at * paths.length),
             COUNT: String(paths.length),
             STEP: String(step),
-            SKIP: String(skip),
+            SKIP: String(skip + (apart ? Math.round((at * paths.length) / sides.length) : 0)),
             WARMUP: String(rate * warmup),
           },
         },
@@ -185,5 +192,95 @@ if (import.meta.main && process.argv[2] === "timing") {
       });
       console.log(turns === "late" ? "LATE" : turns.map(brief).join(" | "));
     });
+  await stack.down();
+}
+
+if (import.meta.main && process.argv[2] === "seed") {
+  await stack.up();
+  await stack.push(stack.ROOT, "perf");
+  for (const jit of ["on", "off"]) {
+    await stack.psql("postgres", "CREATE DATABASE try TEMPLATE perf");
+    const sql = await Bun.file("scripts/perf/seed.sql").text();
+    await timed(`seed, jit ${jit}`, async () => {
+      const out =
+        await $`docker exec -i ${stack.NAME}-postgres psql -U perf -d try -v ON_ERROR_STOP=1 < ${new Response(`\\timing on\nSET jit=${jit};\n${sql}`)}`
+          .quiet()
+          .text();
+      console.log(out);
+    });
+    await stack.psql("postgres", "DROP DATABASE try");
+  }
+  await stack.down();
+}
+
+if (import.meta.main && process.argv[2] === "bias") {
+  await stack.up();
+  await stack.push(stack.ROOT, "perf");
+  await stack.seed(stack.ROOT, "perf");
+  await Promise.all([stack.build(stack.ROOT, "base"), stack.build(stack.ROOT, "head")]);
+  for (const name of ["perf_again", "perf_head"]) await stack.copyDatabase("perf", name);
+  const all = await readPaths(await stack.databaseUrl("perf"), 200);
+  const own = process.argv[3] === "own";
+  const servers = [
+    await stack.serve("base", "perf", "base-1"),
+    await stack.serve("base", own ? "perf_again" : "perf", "base-2"),
+    await stack.serve("head", "perf_head", "head-1"),
+  ];
+  const names = servers.map(({ host }) => new URL(host).hostname);
+  const usage = async () => {
+    const pids = await $`docker inspect -f {{.Id}} ${[...names, `${stack.NAME}-postgres`]}`.text();
+    return pids
+      .trim()
+      .split("\n")
+      .map(
+        (id) =>
+          Number(
+            /usage_usec (\d+)/u.exec(
+              readFileSync(`/sys/fs/cgroup/system.slice/docker-${id}.scope/cpu.stat`, "utf8"),
+            )?.[1],
+          ) / 1e6,
+      );
+  };
+  const self = () => {
+    const { user, system } = process.cpuUsage();
+    return (user + system) / 1e6;
+  };
+  const [before, mine] = [await usage(), self()];
+  await timed("lock all three", () => Promise.all(servers.map((s) => takeLock(s, all))));
+  console.log(
+    "TIME cpu seconds of base, again, head, postgres, this process",
+    (await usage()).map((v, at) => (v - before[at]!).toFixed(1)).join(" "),
+    (self() - mine).toFixed(1),
+  );
+  console.log(
+    `TIME ${(await $`ps -eo comm,time --sort=-time | head -14`.text()).replaceAll("\n", "; ")}`,
+  );
+  const direct = await Promise.all(
+    names.map(async (name, at) => ({
+      ...servers[at]!,
+      url: `http://${(await $`docker inspect -f ${"{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"} ${name}`.text()).trim()}:3000`,
+    })),
+  );
+  await timed("lock all three, past the port proxy", () =>
+    Promise.all(direct.map((s) => takeLock(s, all))),
+  );
+  const sides = await Promise.all(
+    servers.map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
+  );
+  for (const round of [0, 1, 2])
+    for (const apart of [false, true]) {
+      const turns = await atOnce(sides, all, {
+        rate: 100,
+        seconds: 30,
+        warmup: 1,
+        skip: round * 3000,
+        stagger: true,
+        apart,
+      });
+      console.log(
+        `TIME apart ${apart} ${turns === "late" ? "LATE" : turns.map(brief).join(" | ")}`,
+      );
+      await save({ design: `own ${own} apart ${apart}`, round, turns });
+    }
   await stack.down();
 }
