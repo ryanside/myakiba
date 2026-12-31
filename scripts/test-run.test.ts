@@ -11,8 +11,9 @@ test("a missing task report cannot borrow another run's report", async () => {
     const {
       scripts,
       devDependencies,
-    }: { scripts: { test: string; "test:tooling"?: string }; devDependencies: { turbo: string } } =
-      await Bun.file(path.join(import.meta.dir, "../package.json")).json();
+    }: { scripts: { test: string }; devDependencies: { turbo: string } } = await Bun.file(
+      path.join(import.meta.dir, "../package.json"),
+    ).json();
     await Bun.write(
       path.join(root, "package.json"),
       JSON.stringify({
