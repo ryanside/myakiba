@@ -8,7 +8,12 @@ type Job = {
   if?: string;
   strategy?: { matrix?: { shard?: number[] } };
   "continue-on-error"?: boolean | string;
-  steps?: { run?: string; if?: string; "continue-on-error"?: boolean | string }[];
+  steps?: {
+    run?: string;
+    if?: string;
+    with?: Record<string, string | number | boolean>;
+    "continue-on-error"?: boolean | string;
+  }[];
 };
 const { jobs }: { jobs: Record<string, Job> } = Bun.YAML.parse(
   await Bun.file(path.join(import.meta.dir, "../.github/workflows/ci.yml")).text(),
@@ -43,6 +48,18 @@ test("no failed check passes for a green one, and no test step is skipped", () =
       undefined,
       undefined,
     ]);
+  }
+});
+
+test("every suite's job then repeats the tests that the PR adds, compared with its base", () => {
+  for (const id of suiteJobs) {
+    const steps = jobs[id]?.steps ?? [];
+    const { run, if: condition } = steps.at(-1) ?? {};
+    const [suite = ""] = suitesRun(jobs[id] ?? {});
+    expect(run).toStartWith(`bun scripts/repeat-new-tests.ts ${suite} HEAD^1`);
+    expect(condition).toBeUndefined();
+    // The base is the merge commit's first parent, which a depth of 1 leaves out.
+    expect(steps[0]?.with?.["fetch-depth"]).toBe(2);
   }
 });
 
@@ -82,10 +99,12 @@ test("CI runs every shard of a split suite, and nothing else splits one", () => 
   const split = Object.values(jobs).filter(({ steps }) =>
     steps?.some(({ run }) => run?.includes("--shard")),
   );
-  expect(split.map((job) => job.steps?.at(-1)?.run)).toEqual(
-    Object.keys(splitSuites).map(
-      (suite) => `bun run test ${suite} --shard=\${{ matrix.shard }}/\${{ strategy.job-total }}`,
-    ),
+  const shard = `--shard=\${{ matrix.shard }}/\${{ strategy.job-total }}`;
+  expect(split.map((job) => job.steps?.slice(-2).map(({ run }) => run))).toEqual(
+    Object.keys(splitSuites).map((suite) => [
+      `bun run test ${suite} ${shard}`,
+      `bun scripts/repeat-new-tests.ts ${suite} HEAD^1 ${shard}`,
+    ]),
   );
   for (const { strategy } of split) {
     const shards = strategy?.matrix?.shard ?? [];

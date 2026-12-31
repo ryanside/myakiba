@@ -73,6 +73,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The repeat step compares with the PR's base, the first parent.
+          fetch-depth: 2
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -86,6 +89,9 @@ jobs:
       - name: Test
         run: bun run test web --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
+      - name: Run new tests ten times in random order
+        run: bun scripts/repeat-new-tests.ts web HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
   test-server:
     name: Test server ${{ matrix.shard }}
     runs-on: ubuntu-24.04-arm
@@ -93,9 +99,17 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2]
+    env:
+      TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
+      TEST_REDIS_URL: redis://localhost:6379
+      TEST_S3_URL: http://test:test-password@localhost:9000/myakiba-test
+      TEST_WORKERS: "4"
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The repeat step compares with the PR's base, the first parent.
+          fetch-depth: 2
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -115,18 +129,23 @@ jobs:
 
       - name: Test
         run: bun run test server --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        env:
-          TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
-          TEST_REDIS_URL: redis://localhost:6379
-          TEST_S3_URL: http://test:test-password@localhost:9000/myakiba-test
-          TEST_WORKERS: "4"
+
+      - name: Run new tests ten times in random order
+        run: bun scripts/repeat-new-tests.ts server HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   test-db:
     name: Test db
     runs-on: ubuntu-24.04-arm
+    env:
+      TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
+      TEST_S3_URL: http://test:test-password@localhost:9000/myakiba-test
+      TEST_WORKERS: "4"
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The repeat step compares with the PR's base, the first parent.
+          fetch-depth: 2
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -146,17 +165,21 @@ jobs:
 
       - name: Test
         run: bun run test db
-        env:
-          TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
-          TEST_S3_URL: http://test:test-password@localhost:9000/myakiba-test
-          TEST_WORKERS: "4"
+
+      - name: Run new tests ten times in random order
+        run: bun scripts/repeat-new-tests.ts db HEAD^1
 
   test-packages:
     name: Test packages
     runs-on: ubuntu-latest
+    env:
+      TEST_REDIS_URL: redis://localhost:6379
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The repeat step compares with the PR's base, the first parent.
+          fetch-depth: 2
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -173,8 +196,9 @@ jobs:
 
       - name: Test
         run: bun run test packages
-        env:
-          TEST_REDIS_URL: redis://localhost:6379
+
+      - name: Run new tests ten times in random order
+        run: bun scripts/repeat-new-tests.ts packages HEAD^1
 
   test-tooling:
     name: Test tooling ${{ matrix.shard }}
@@ -186,6 +210,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The repeat step compares with the PR's base, the first parent.
+          fetch-depth: 2
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -198,6 +225,9 @@ jobs:
 
       - name: Test
         run: bun run test tooling --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Run new tests ten times in random order
+        run: bun scripts/repeat-new-tests.ts tooling HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   api-performance:
     name: API answers and p99
