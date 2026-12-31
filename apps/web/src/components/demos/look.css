@@ -14,10 +14,6 @@
   --ss-radius-lg: 12px;
   --ss-radius-window: 14px;
   --ss-row: 28px;
-
-  --mk-ordered: var(--info);
-  --mk-shipped: var(--color-violet-500);
-  --mk-owned: var(--success);
 }
 
 @property --mk-command-menu-fade {

@@ -6,6 +6,7 @@ import { FolderPlusIcon } from "@/components/icons/folder-plus-icon";
 import { Loader3Icon } from "@/components/icons/loader-3-icon";
 import { SidebarIcon } from "@/components/icons/sidebar-icon";
 import { SearchIcon } from "@/components/icons/search-icon";
+import { StatusIcon } from "@/components/order-status";
 import { Collapse, Stage, Window } from "@/components/stageshow/kit";
 import type { Act } from "@/components/stageshow/kit";
 import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
@@ -233,7 +234,7 @@ function OrderPage({ compact }: { readonly compact: boolean }) {
           <div className={cls("hero-title-row")}>
             <span className={cls("hero-title")}>{ORDER.title}</span>
             <span className={cls("status")}>
-              <span className={cls("dot")} />
+              <StatusIcon status="Ordered" />
               Ordered
               <span className={cls("badge")}>Paid</span>
             </span>
@@ -424,6 +425,7 @@ function CommandDialog({ s, compact }: { readonly s: S; readonly compact: boolea
                     <span className={cls("row-facts")}>
                       {ORDER.shop}
                       <span className={cls("badge")} data-status="ordered">
+                        <StatusIcon status="Ordered" className="size-3" />
                         Ordered
                       </span>
                       <span className={cls("badge")}>Paid</span>

@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/icons/check-icon";
+import { StatusIcon } from "@/components/order-status";
 import { Bar } from "@/components/stageshow/kit";
 import { ExpandIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 import "./app-parts.css";
 
 export function Thumbs({
@@ -37,20 +39,16 @@ export function OrderTitle({
   );
 }
 
-export function StatusDot({ status }: { readonly status: string }) {
-  return <span className="mk-app-dot" data-status={status} />;
-}
-
 export function StatusValue({
   status,
   children = status,
 }: {
-  readonly status: string;
+  readonly status: OrderStatus;
   readonly children?: ReactNode;
 }) {
   return (
     <span className="mk-app-status">
-      <StatusDot status={status} />
+      <StatusIcon status={status} />
       {children}
     </span>
   );

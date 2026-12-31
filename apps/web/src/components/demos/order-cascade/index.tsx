@@ -1,9 +1,10 @@
 import { MoreHorizontalIcon } from "@/components/icons/more-horizontal-icon";
 import { CheckIcon } from "@/components/icons/check-icon";
+import { StatusIcon } from "@/components/order-status";
 import { Menu, Popover, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon } from "@/lib/icons";
-import { Expand, OrderTitle, Paid, StatusDot, StatusValue } from "../app-parts";
+import { Expand, OrderTitle, Paid, StatusValue } from "../app-parts";
 import type { DemoProps } from "../demo-props";
 import { KURISU, MIKU_SHAOHUA, MIKU_V3, SAYA, SOEJIMA, TETO, priceOf } from "../items";
 import "./order-cascade.css";
@@ -292,7 +293,7 @@ export function OrderCascadeDemo({ theme }: DemoProps) {
                 targets={STATUSES.map((status) => `opt-${status}`)}
                 items={STATUSES.map((status) => (
                   <span key={status} className={cls("option")}>
-                    <StatusDot status={status} />
+                    <StatusIcon status={status} />
                     <span>{status}</span>
                     {status === s.order ? (
                       <span className={cls("tick")}>

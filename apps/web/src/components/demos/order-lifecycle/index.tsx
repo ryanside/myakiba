@@ -3,6 +3,7 @@ import { CalendarIcon } from "@/components/icons/calendar-icon";
 import { XIcon } from "@/components/icons/x-icon";
 import { PencilIcon } from "@/components/icons/pencil-icon";
 import { CheckIcon } from "@/components/icons/check-icon";
+import { StatusIcon } from "@/components/order-status";
 import { Count, Roll, Stage, Window } from "@/components/stageshow/kit";
 import type { Act, Layout, Point, Rect } from "@/components/stageshow/kit";
 import { DisclosureIcon, ExpandIcon, NextIcon, PreviousIcon } from "@/lib/icons";
@@ -170,10 +171,6 @@ async function script(a: Act<S>) {
   await a.wait(2400);
 }
 
-function StatusDot({ status }: { readonly status: Status }) {
-  return <span className="mk-order-lifecycle-dot" data-status={status} />;
-}
-
 function StatusText({
   status,
   className,
@@ -183,7 +180,7 @@ function StatusText({
 }) {
   return (
     <span className={`mk-order-lifecycle-status${className ? ` ${className}` : ""}`}>
-      <StatusDot status={status} />
+      <StatusIcon status={status} />
       <Roll className="mk-order-lifecycle-status-label">{status}</Roll>
     </span>
   );
