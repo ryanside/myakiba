@@ -79,7 +79,7 @@
       "bun x oxfmt --write"
     ]
   },
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "patchedDependencies": {
     "domutils@4.1.0": "patches/domutils@4.1.0.patch"
   }
