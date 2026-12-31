@@ -55,8 +55,8 @@ export async function sharedTemplate(
   const name = `test_template_${kind}_${await hashOfInputs(server)}`;
   await server`SELECT pg_advisory_lock_shared(hashtextextended(${name}, 0))`;
   if (!(await exists(server, name))) {
-    await server`SELECT pg_advisory_unlock_shared(hashtextextended(${name}, 0))`;
-    await server`SELECT pg_advisory_lock(hashtextextended(${name}, 0))`;
+    // A lock of its own, so the files that wait for the fill go on once it is done, not once its file is.
+    await server`SELECT pg_advisory_lock(hashtextextended(${name}, 1))`;
     if (!(await exists(server, name))) {
       const unfinished = `test_${crypto.randomUUID().replaceAll("-", "")}`;
       await server.unsafe(`CREATE DATABASE ${unfinished}`);
@@ -65,8 +65,7 @@ export async function sharedTemplate(
       await server.unsafe(`COMMENT ON DATABASE ${unfinished} IS '${report.replaceAll("'", "''")}'`);
       await server.unsafe(`ALTER DATABASE ${unfinished} RENAME TO ${name}`);
     }
-    await server`SELECT pg_advisory_lock_shared(hashtextextended(${name}, 0))`;
-    await server`SELECT pg_advisory_unlock(hashtextextended(${name}, 0))`;
+    await server`SELECT pg_advisory_unlock(hashtextextended(${name}, 1))`;
   }
   const [filled] = await server<{ report: string | null }[]>`
     SELECT shobj_description(oid, 'pg_database') AS report FROM pg_database WHERE datname = ${name}
