@@ -8,7 +8,7 @@ import { ALICE, BOB, trashApp } from "../../test/trash";
 const { db, send, remove, undo, trashCount, seed } = await trashApp();
 
 beforeEach(async () => {
-  await db.execute(sql`TRUNCATE "user" CASCADE`);
+  await db.execute(sql`DELETE FROM "user"`);
   await seed();
 });
 
