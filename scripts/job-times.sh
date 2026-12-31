@@ -14,4 +14,4 @@ for _ in {1..30}; do
 done
 [ -z "$running" ] || { echo "GitHub still lists these jobs as running: $running"; exit 1; }
 
-jq -r --argjson budgets "$budgets" --arg repeat "Run changed tests ten times in random order" -f job-times.jq <<< "$jobs"
+jq -nr --argjson budgets "$budgets" --arg repeat "Run changed tests ten times in random order" -f job-times.jq <<< "$jobs"

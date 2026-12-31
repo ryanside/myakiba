@@ -5,7 +5,7 @@ import path from "node:path";
 import budgets from "./job-times.json";
 
 type Step = { name: string; seconds: number };
-type Job = { name: string; steps: Step[]; running?: boolean };
+type Job = { name: string; steps: Step[]; running?: boolean; conclusion?: string | null };
 
 const REPEAT = "Run changed tests ten times in random order";
 const workflow: { jobs: Record<string, { name: string; steps: { name?: string }[] }> } =
@@ -14,19 +14,25 @@ const jobNames = Object.values(workflow.jobs).map(({ name }) => name.replace(/ \
 
 const bin = await mkdtemp(path.join(tmpdir(), "job-times-"));
 afterAll(() => rm(bin, { recursive: true, force: true }));
-// Answers like GitHub: the jobs of answers.json, one answer per call, and the last one again after that.
+// Answers like GitHub: the pages of answers.json, one answer per call, and the last one again after that. It answers
+// only the exact request for every page of this run's jobs.
+const REQUEST = "api --paginate --slurp repos/owner/repo/actions/runs/1/jobs?per_page=100";
 await Bun.write(
   path.join(bin, "gh"),
   `#!/usr/bin/env bash
+[ "$*" = "${REQUEST}" ] || { echo "unexpected request: $*" >&2; exit 1; }
+[ -s "$ANSWERS" ] || exit 0
 calls=$(cat "$ANSWERS.calls" 2>/dev/null || echo 0)
 echo $((calls + 1)) > "$ANSWERS.calls"
 jq --argjson call "$calls" '.[[$call, length - 1] | min]' "$ANSWERS"
 `,
 );
-await chmod(path.join(bin, "gh"), 0o755);
+// The script waits a second between two questions. The tests do not.
+await Bun.write(path.join(bin, "sleep"), "#!/usr/bin/env bash\n");
+for (const command of ["gh", "sleep"]) await chmod(path.join(bin, command), 0o755);
 
 const at = (seconds: number) => new Date(seconds * 1000).toISOString().replace(".000", "");
-function asGitHubListsIt({ name, steps, running }: Job) {
+function asGitHubListsIt({ name, steps, running, conclusion = "success" }: Job) {
   let now = 0;
   const listed = steps.map((step) => ({
     name: step.name,
@@ -36,10 +42,14 @@ function asGitHubListsIt({ name, steps, running }: Job) {
   }));
   return {
     name,
-    conclusion: running ? null : "success",
+    conclusion: running ? null : conclusion,
     started_at: at(0),
     completed_at: running ? null : at(now),
-    steps: listed,
+    steps: [
+      ...listed,
+      { name: "Skipped", conclusion: "skipped", started_at: at(0), completed_at: at(9000) },
+      { name: "Never ended", conclusion: null, started_at: at(0), completed_at: null },
+    ],
   };
 }
 
@@ -50,12 +60,14 @@ const everyJob: Job[] = Object.keys(budgets).map((name) => ({
 const withJob = (job: Job) => [...everyJob, job];
 
 let runs = 0;
-async function check(...answers: Job[][]) {
-  const file = path.join(bin, `answers-${(runs += 1)}.json`);
-  await Bun.write(
-    file,
-    JSON.stringify(answers.map((jobs) => [{ jobs: jobs.map(asGitHubListsIt) }])),
+const check = (...answers: Job[][]) =>
+  checkPages(
+    answers.map((jobs) => [{ total_count: jobs.length, jobs: jobs.map(asGitHubListsIt) }]),
   );
+type Page = { total_count: number; jobs: ReturnType<typeof asGitHubListsIt>[] };
+async function checkPages(answers: Page[][] | "nothing", request = "1") {
+  const file = path.join(bin, `answers-${(runs += 1)}.json`);
+  await Bun.write(file, answers === "nothing" ? "" : JSON.stringify(answers));
   const { exitCode, stdout, stderr } = Bun.spawnSync(
     ["bash", path.join(import.meta.dir, "job-times.sh")],
     {
@@ -63,7 +75,7 @@ async function check(...answers: Job[][]) {
         PATH: `${bin}:${process.env.PATH}`,
         ANSWERS: file,
         GITHUB_REPOSITORY: "owner/repo",
-        GITHUB_RUN_ID: "1",
+        GITHUB_RUN_ID: request,
       },
     },
   );
@@ -96,6 +108,7 @@ test("a job over its budget fails, and the message names the job, the budget and
   expect(output).toContain(
     `Test web 2 took ${budget + 1} s, over its budget of ${budget} s in scripts/job-times.json. Slowest steps: Test ${budget - 2} s, Install dependencies 3 s.`,
   );
+  expect(output).toContain("re-run Test web 2 itself");
   expect(exitCode).toBe(1);
 });
 
@@ -123,13 +136,58 @@ test("a budget whose job is gone fails", async () => {
   expect(exitCode).toBe(1);
 });
 
-test("a job GitHub still lists as running is measured once it has finished", async () => {
+test("a job GitHub still lists as running is measured once it has finished, up to 25 seconds later", async () => {
   const slow = { name: "Test db", steps: [{ name: "Test", seconds: 999 }] };
   const others = everyJob.filter(({ name }) => name !== "Test db");
   const { exitCode, output } = await check(
-    [...others, { ...slow, running: true }],
+    ...Array.from({ length: 25 }, () => [...others, { ...slow, running: true }]),
     [...others, slow],
   );
   expect(output).toContain("Test db took 999 s");
   expect(exitCode).toBe(1);
+});
+
+test("a shard GitHub never lists as finished fails", async () => {
+  const { exitCode, output } = await check(
+    withJob({ name: "Test web 2", steps: [{ name: "Test", seconds: 5 }], running: true }),
+  );
+  expect(output).toContain("GitHub still lists these jobs as running: Test web 2");
+  expect(exitCode).toBe(1);
+});
+
+test("a slow job fails when GitHub lists no result for it", async () => {
+  const steps = [{ name: "Test", seconds: 999 }];
+  const { exitCode, output } = await check(
+    withJob({ name: "Test web 2", steps, conclusion: null }),
+  );
+  expect(output).toContain("Test web 2 took 999 s");
+  expect(exitCode).toBe(1);
+});
+
+test("the jobs of every page are measured", async () => {
+  const slow = asGitHubListsIt({ name: "Test web 2", steps: [{ name: "Test", seconds: 999 }] });
+  const total_count = everyJob.length + 1;
+  const { exitCode, output } = await checkPages([
+    [
+      { total_count, jobs: everyJob.map(asGitHubListsIt) },
+      { total_count, jobs: [slow] },
+    ],
+  ]);
+  expect(output).toContain("Test web 2 took 999 s");
+  expect(exitCode).toBe(1);
+});
+
+test("a list that lacks a shard fails", async () => {
+  const jobs = everyJob.map(asGitHubListsIt);
+  const { exitCode, output } = await checkPages([[{ total_count: jobs.length + 1, jobs }]]);
+  expect(output).toContain(`GitHub listed ${jobs.length} of this run's ${jobs.length + 1} jobs`);
+  expect(exitCode).toBe(1);
+});
+
+test("an empty answer and a request that fails both fail", async () => {
+  const empty = await checkPages("nothing");
+  expect(empty.exitCode).not.toBe(0);
+  const { exitCode, output } = await checkPages([[]], "2");
+  expect(output).toContain("unexpected request");
+  expect(exitCode).not.toBe(0);
 });

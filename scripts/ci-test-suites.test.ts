@@ -15,6 +15,7 @@ type Job = {
   name?: string;
   needs?: string | string[];
   if?: string;
+  permissions?: Record<string, string>;
   strategy?: { matrix?: { shard?: number[]; round?: number[] } };
   outputs?: Record<string, string>;
   steps?: Step[];
@@ -84,6 +85,7 @@ test("the Validate check waits for every other job, even one that was skipped, a
   );
   expect([gate?.needs ?? []].flat().toSorted()).toEqual(others.toSorted());
   expect(gate?.if).toBe("always()");
+  expect(gate?.permissions).toEqual({ contents: "read", actions: "read" });
   expect(gate?.steps?.map(({ uses: _uses, ...step }) => step)).toEqual([
     {
       name: "Require every check to pass",

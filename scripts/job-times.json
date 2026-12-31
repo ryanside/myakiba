@@ -5,7 +5,7 @@
   "Test server": 55,
   "Test db": 45,
   "Test packages": 45,
-  "Test tooling": 50,
+  "Test tooling": 60,
   "API answers and load": 240,
   "API answers and p99": 40,
   "Rebuild the extension from its sources zip": 40,
