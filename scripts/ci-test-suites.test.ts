@@ -4,6 +4,7 @@ import { splitSuites, suites } from "./test-run";
 
 type Step = {
   name?: string;
+  uses?: string;
   id?: string;
   run?: string;
   if?: string;
@@ -67,11 +68,12 @@ test("every suite's job then repeats the test files that the PR changes, compare
   }
 });
 
-test("the Validate check waits for the static checks, the API comparison and every suite, even one that was skipped", () => {
+test("the Validate check waits for every other job, even one that was skipped, and checks how long each took", () => {
   const gates = Object.values(jobs).filter((job) => job.name === "Validate");
   expect(gates).toHaveLength(1);
   const [gate] = gates;
-  expect([gate?.needs ?? []].flat()).toEqual(
+  const others = Object.keys(jobs).filter((id) => jobs[id] !== gate);
+  expect(others).toEqual(
     expect.arrayContaining([
       "validate",
       "types-and-config",
@@ -80,14 +82,21 @@ test("the Validate check waits for the static checks, the API comparison and eve
       ...suiteJobs,
     ]),
   );
+  expect([gate?.needs ?? []].flat().toSorted()).toEqual(others.toSorted());
   expect(gate?.if).toBe("always()");
-  expect(gate?.steps).toEqual([
+  expect(gate?.steps?.map(({ uses: _uses, ...step }) => step)).toEqual([
     {
       name: "Require every check to pass",
       env: { NEEDS: `\${{ toJSON(needs) }}` },
       run: `jq -r 'to_entries[] | "\\(.key): \\(.value.result)"' <<< "$NEEDS"
 jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
 `,
+    },
+    { name: "Check out the time budgets", with: { "sparse-checkout": "scripts" } },
+    {
+      name: "Compare each job's time with its budget",
+      env: { GH_TOKEN: `\${{ github.token }}` },
+      run: "bash scripts/job-times.sh",
     },
   ]);
 });

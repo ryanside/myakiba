@@ -398,9 +398,14 @@ jobs:
         api-round,
         api-performance,
         extension-sources,
+        build-db-push-image,
+        build-server-image,
       ]
     if: always()
     runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Require every check to pass
         env:
@@ -408,6 +413,16 @@ jobs:
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
+
+      - name: Check out the time budgets
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: scripts
+
+      - name: Compare each job's time with its budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/job-times.sh
 
   build-db-push-image:
     name: Build db-push image
