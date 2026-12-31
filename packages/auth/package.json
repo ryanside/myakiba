@@ -9,7 +9,7 @@
     }
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "check-types": "bun check --no-script",
     "test": "bun test --isolate --env-file=../../apps/server/test.env"
   },
   "dependencies": {

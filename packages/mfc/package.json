@@ -10,7 +10,7 @@
     "./parse": "./src/parse.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "check-types": "bun check --no-script",
     "test": "bun test --isolate --max-concurrency=4"
   },
   "dependencies": {

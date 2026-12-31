@@ -3,7 +3,7 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "check-types": "tsc -b",
+    "check-types": "bun check --no-script",
     "dev": "bun run --hot src/index.ts",
     "test": "bun test --parallel=4 --env-file=test.env"
   },
