@@ -382,4 +382,30 @@ if (import.meta.main && process.argv[2] === "halves") {
     await save({ design: "halves", label, plan, rate: 100, round, turns: late ? "late" : turns });
   }
 }
+/** Which warm-up makes a round as quiet as today's? */
+if (import.meta.main && process.argv[2] === "warm") {
+  await database();
+  const all = await readPaths(await stack.databaseUrl("perf"), 200);
+  for (let n = 0; Date.now() < until; n++) {
+    const [warm = "", plan = ""] = (cycle[n % cycle.length] ?? "").split("+");
+    const round = (Math.floor(n / cycle.length) + n + Number(process.argv[6])) % 3;
+    const three = await servers(plan, true);
+    const asked = lockedRequests(all).filter(
+      ({ key }) => warm === "full" || Number(Bun.hash(key) % 3n) === round,
+    );
+    await timed(`answers ${warm}`, () => Promise.all(three.map((side) => takeLock(side, asked))));
+    const sides = await Promise.all(
+      three.map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
+    );
+    const load = { rate: 100, seconds: 30, warmup: 1, skip: round * 3000, stagger: true };
+    if (warm === "load") await atOnce(sides, all, { ...load, seconds: 10, skip: 0 });
+    const turns: (Turn | "late")[] = [];
+    for (const at of n % 2 === 0 ? [0, 1, 2] : [2, 1, 0]) {
+      const turn: Turn[] | "late" = await atOnce([sides[at]!], all, load);
+      turns[at] = turn === "late" ? turn : turn[0]!;
+    }
+    console.log(`TIME ${n} warm ${warm} ${plan} round ${round} ${turns.map(brief).join(" | ")}`);
+    await save({ design: `warm-${warm}`, label, plan, rate: 100, round, turns });
+  }
+}
 await stack.down();
