@@ -10,7 +10,7 @@ type Outcome = { readonly command: string; readonly code: number; readonly outpu
 
 async function run(command: string): Promise<Outcome> {
   const started = performance.now();
-  const child = Bun.spawn(["bash", "-o", "pipefail", "-c", `{ ${command}\n} 2>&1`], {
+  const child = Bun.spawn(["bash", "-e", "-o", "pipefail", "-c", `{ ${command}\n} 2>&1`], {
     env: { ...process.env, NO_COLOR: "1" },
     stdin: "ignore",
     stdout: "pipe",

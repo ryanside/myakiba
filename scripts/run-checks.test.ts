@@ -47,7 +47,7 @@ test("every failure is printed with its output and its command, whatever finishe
   );
 });
 
-test.each(["no-such-command-here", "kill -9 $$", "false; ", "false | true"])(
+test.each(["no-such-command-here", "kill -9 $$", "false; ", "false | true", "false; true"])(
   "%p counts as a failure",
   async (command) => {
     const { code } = await runChecks("true", command);
