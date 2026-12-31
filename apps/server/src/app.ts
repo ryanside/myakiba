@@ -153,6 +153,7 @@ export async function createApp({ drain, authDocs }: AppOptions) {
           }),
     )
     .use(routes)
+    .get("/seed-experiment", () => "experiment")
     .get("/", () => serveIndexHtml(serverDistPath, homeFile))
     .get("/index.html", () => serveIndexHtml(serverDistPath))
     .use(
