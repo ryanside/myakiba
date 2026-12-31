@@ -103,6 +103,14 @@ function acceptsHtml(accept: string | null): boolean {
   });
 }
 
+/**
+ * The static plugin fails on a folder that is not there. Elysia waits for its plugins in turn, so when a later one
+ * fails first, its error is unhandled.
+ */
+const serveFolder = async (
+  options: NonNullable<Parameters<typeof staticPlugin>[0]> & { readonly assets: string },
+): Promise<Elysia> => (existsSync(options.assets) ? staticPlugin(options) : new Elysia());
+
 export async function createApp({ drain, authDocs }: AppOptions) {
   const serverDistPath = resolveServerDistPath();
   const hashedFiles = path.resolve(serverDistPath, "assets");
@@ -148,14 +156,14 @@ export async function createApp({ drain, authDocs }: AppOptions) {
     .get("/", () => serveIndexHtml(serverDistPath, homeFile))
     .get("/index.html", () => serveIndexHtml(serverDistPath))
     .use(
-      staticPlugin({
+      serveFolder({
         assets: serverDistPath,
         prefix: "/",
         ignorePatterns: [HTML_FILE, new RegExp(`^${RegExp.escape(hashedFiles + path.sep)}`, "u")],
       }),
     )
     .use(
-      staticPlugin({
+      serveFolder({
         assets: hashedFiles,
         prefix: "/assets",
         ignorePatterns: [HTML_FILE],
