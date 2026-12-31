@@ -6,7 +6,8 @@
  *   bun scripts/perf.ts record LABEL                record every answer, once
  *   bun scripts/perf.ts check LABEL [load]          compare every answer with the recorded ones
  *   bun scripts/perf.ts compare BASE HEAD [together|alone] [ROUNDS] [SECONDS]
- *   bun scripts/perf.ts ci BASE_CHECKOUT            all of it: this checkout against another
+ *   bun scripts/perf.ts ci BASE_CHECKOUT            all of it: this checkout against another, unless
+ *                                                   both build the same server
  *   bun scripts/perf.ts down                        remove the containers
  */
 import path from "node:path";
@@ -15,6 +16,7 @@ import type { Lock } from "./perf/lock";
 import { compare, isWorse, loadOf, report } from "./perf/measure";
 import type { Mode } from "./perf/measure";
 import { readPaths } from "./perf/paths";
+import { serverDifference } from "./perf/same-server";
 import {
   build,
   copyDatabase,
@@ -89,6 +91,12 @@ async function compareLabels(
 }
 
 async function ci(baseCheckout: string): Promise<boolean> {
+  const difference = await serverDifference(baseCheckout, ROOT);
+  if (difference === undefined) {
+    console.log("The base and this checkout build the same server and push the same schema.");
+    return true;
+  }
+  console.log(`Comparing the answers and the latency, because this differs: ${difference}`);
   await Promise.all([start(baseCheckout), build(baseCheckout, "base"), build(ROOT, "head")]);
   await copyDatabase(DATABASE, HEAD_DATABASE);
   await push(ROOT, HEAD_DATABASE);

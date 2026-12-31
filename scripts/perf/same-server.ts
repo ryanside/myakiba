@@ -1,0 +1,70 @@
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { $ } from "bun";
+
+/** Every program the comparison runs. A bundle holds all it imports, wherever the file is. */
+const PROGRAMS = [
+  "apps/server/src/index.ts",
+  "packages/db/src/scripts/push-schema.ts",
+  "scripts/perf.ts",
+];
+/** Files that reach the comparison only through a bundle. Any other file that differs counts as a difference. */
+const ONLY_THROUGH_A_BUNDLE =
+  /^(?:apps\/(?!.*\/\.env)|docs\/|tools\/|scripts\/(?!perf)|readme-assets\/|store-assets\/|\.(?:agents|claude|github|husky)\/|[^/]+\.md$)/;
+
+async function bundle(checkout: string, entry: string): Promise<ReadonlyMap<string, string>> {
+  const out = await mkdtemp(path.join(tmpdir(), "same-server-"));
+  try {
+    await $`bun build --minify --target=bun ${`./${entry}`} --outdir ${out}`
+      .cwd(checkout)
+      .env({ ...process.env, NODE_ENV: "production" })
+      .quiet();
+    const files = await readdir(out, { recursive: true, withFileTypes: true });
+    const bytes = files
+      .filter((file) => file.isFile())
+      .map(async (file) => {
+        const name = path.join(file.parentPath, file.name);
+        const content = Buffer.from(await Bun.file(name).arrayBuffer()).toString("latin1");
+        // Bun writes a CommonJS module's __dirname into the bundle, which names the checkout it was built in.
+        return [
+          path.relative(out, name),
+          content.replaceAll(`${checkout}/`, "<checkout>/"),
+        ] as const;
+      });
+    const contents = new Map(await Promise.all(bytes));
+    if (contents.size === 0) throw new Error(`${entry} in ${checkout} bundled to no file`);
+    return contents;
+  } finally {
+    await rm(out, { recursive: true });
+  }
+}
+
+/** Each committed file with its mode and the hash of its contents. */
+async function committedFiles(checkout: string): Promise<ReadonlyMap<string, string>> {
+  const listed = await $`git ls-tree -r -z HEAD`.cwd(checkout).quiet().text();
+  const files = listed.split("\0").filter(Boolean);
+  if (files.length === 0) throw new Error(`${checkout} has no committed file`);
+  return new Map(
+    files.map((line) => {
+      const [contents = "", name = ""] = line.split("\t");
+      return [name, contents];
+    }),
+  );
+}
+
+/** The first thing that could make the two checkouts answer differently, or undefined when nothing can. */
+export async function serverDifference(base: string, head: string): Promise<string | undefined> {
+  for (const checkout of [base, head]) {
+    const uncommitted = await $`git status --porcelain`.cwd(checkout).quiet().text();
+    if (uncommitted) return `uncommitted changes in ${checkout}`;
+  }
+  const [ofBase, ofHead] = await Promise.all([committedFiles(base), committedFiles(head)]);
+  for (const name of new Set([...ofBase.keys(), ...ofHead.keys()]))
+    if (ofBase.get(name) !== ofHead.get(name) && !ONLY_THROUGH_A_BUNDLE.test(name)) return name;
+  for (const entry of PROGRAMS) {
+    const [inBase, inHead] = await Promise.all([bundle(base, entry), bundle(head, entry)]);
+    if (!Bun.deepEquals(inBase, inHead)) return `the bundle of ${entry}`;
+  }
+  return undefined;
+}
