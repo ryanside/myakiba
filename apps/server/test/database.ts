@@ -43,7 +43,13 @@ export async function createTestDatabase() {
   // Bun opens all of a pool's connections at once, ten by default. Four of these files run beside
   // three of packages/db's on a server that takes 100, so this pool opens only the one it needs.
   const server = new SQL({ url: serverUrl, max: 1 });
-  const template = await sharedTemplate(server, "migrated", (name) => applySchema(urlOf(name)));
+  let template: Awaited<ReturnType<typeof sharedTemplate>>;
+  try {
+    template = await sharedTemplate(server, "migrated", (name) => applySchema(urlOf(name)));
+  } catch (error) {
+    await server.close();
+    throw error;
+  }
   await server.unsafe(
     `CREATE DATABASE ${databaseName} TEMPLATE ${template.name} STRATEGY FILE_COPY`,
   );

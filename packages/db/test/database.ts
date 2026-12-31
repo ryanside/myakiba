@@ -55,9 +55,12 @@ export function testDatabases() {
   afterAll(async () => {
     await dropOpen();
     for (const name of templates.splice(0)) await drop(name);
-    const template = await pushed;
-    await template?.release();
-    await server.close();
+    try {
+      const template = await pushed;
+      await template?.release();
+    } finally {
+      await server.close();
+    }
   }, DATABASE_HOOK_TIMEOUT);
 
   const createDatabase = async (template?: string): Promise<TestDatabase> => {

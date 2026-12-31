@@ -57,15 +57,25 @@ export async function sharedTemplate(
   if (!(await exists(server, name))) {
     // A lock of its own, so the files that wait for the fill go on once it is done, not once its file is.
     await server`SELECT pg_advisory_lock(hashtextextended(${name}, 1))`;
-    if (!(await exists(server, name))) {
-      const unfinished = `test_${crypto.randomUUID().replaceAll("-", "")}`;
-      await server.unsafe(`CREATE DATABASE ${unfinished}`);
-      const report = await fill(unfinished);
-      await disconnect(server, unfinished);
-      await server.unsafe(`COMMENT ON DATABASE ${unfinished} IS '${report.replaceAll("'", "''")}'`);
-      await server.unsafe(`ALTER DATABASE ${unfinished} RENAME TO ${name}`);
+    const unfinished = `test_${crypto.randomUUID().replaceAll("-", "")}`;
+    try {
+      if (!(await exists(server, name))) {
+        await server.unsafe(`CREATE DATABASE ${unfinished}`);
+        const report = await fill(unfinished);
+        await disconnect(server, unfinished);
+        await server.unsafe(
+          `COMMENT ON DATABASE ${unfinished} IS '${report.replaceAll("'", "''")}'`,
+        );
+        await server.unsafe(`ALTER DATABASE ${unfinished} RENAME TO ${name}`);
+      }
+    } catch (error) {
+      // The worker runs its other files on after this one fails, so its locks would keep every other file waiting.
+      await server.unsafe(`DROP DATABASE IF EXISTS ${unfinished} WITH (FORCE)`);
+      await server`SELECT pg_advisory_unlock_shared(hashtextextended(${name}, 0))`;
+      throw error;
+    } finally {
+      await server`SELECT pg_advisory_unlock(hashtextextended(${name}, 1))`;
     }
-    await server`SELECT pg_advisory_unlock(hashtextextended(${name}, 1))`;
   }
   const [filled] = await server<{ report: string | null }[]>`
     SELECT shobj_description(oid, 'pg_database') AS report FROM pg_database WHERE datname = ${name}
