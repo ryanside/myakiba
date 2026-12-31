@@ -73,7 +73,7 @@ jobs:
         id: compare
         if: steps.approval.outputs.approved != 'true'
         env:
-          PLANTS: ''
+          PLANTS: '[{"match": "^/api/", "ms": 3}]'
         run: |
           touch uncommitted-so-that-both-sides-count-as-different
           bun scripts/perf.ts round .perf/base-checkout ${{ matrix.round }}
