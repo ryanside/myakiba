@@ -7112,6 +7112,12 @@
       "bug": "A db-push that had waited over a second for another one did its work, then kept running until 10 s after its wait began.",
       "test": "packages/db/src/scripts/push-schema.test.ts",
       "fixed": ["a db-push that waited for another one ends with its last step"]
+    },
+    {
+      "fix": "1e6ced2aca5fb12c9e85d398314799fa60445a2c",
+      "bug": "A new List with a field the route does not know was saved without it, so a misspelled commitId went unnoticed and a repeat made a second List.",
+      "test": "apps/server/src/routers/lists/create.test.ts",
+      "fixed": ["a List with a field the route does not know answers 422 and creates nothing"]
     }
   ]
 }
