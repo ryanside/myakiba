@@ -14,7 +14,7 @@ test("a deploy started by hand from another branch publishes no image and calls 
   );
   expect(releases.map(([name]) => name)).toEqual(["build-images", "deploy"]);
   expect(releases.map(([, job]) => job.if ?? "runs from any branch")).toEqual([
-    expect.stringContaining("github.ref == 'refs/heads/main'"),
-    expect.stringContaining("github.ref == 'refs/heads/main'"),
+    `\${{ github.ref == 'refs/heads/main' }}`,
+    `\${{ vars.COOLIFY_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' }}`,
   ]);
 });
