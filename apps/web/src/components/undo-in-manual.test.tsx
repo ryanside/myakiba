@@ -14,6 +14,9 @@ import { ALL_BACK, movedToTrash } from "../../test/deleted";
 import { frame } from "../../test/kanban-drag";
 import { order } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
+import { elapse, runOnFakeTime } from "../../test/fake-time";
+
+runOnFakeTime();
 
 let layout: ReturnType<typeof stubRowLayout>;
 let queryClient: QueryClient;
@@ -86,11 +89,10 @@ function fakeServer() {
       return new Promise((resolve) => {
         writes.push({
           kind,
-          answer: () =>
-            act(async () => {
-              resolve(await write(kind, request));
-              await Bun.sleep(20);
-            }),
+          answer: async () => {
+            resolve(await write(kind, request));
+            await elapse(20);
+          },
         });
       });
     }

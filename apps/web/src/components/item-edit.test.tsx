@@ -16,8 +16,11 @@ import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { ORDER_PAGES } from "../../test/arranged-pages";
 import { collectionItem } from "../../test/collection-item";
 import { answerCollection } from "../../test/collection-list";
+import { elapse, elapseDuring, runOnFakeTime } from "../../test/fake-time";
 import { order as baseOrder } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
+
+runOnFakeTime();
 
 let queryClient = new QueryClient();
 
@@ -112,12 +115,11 @@ function fakeServer() {
         writes.push({
           path,
           body,
-          answer: (status = 200) =>
-            act(async () => {
-              if (status === 200) save(path, body);
-              resolve(new Response("Answered", { status }));
-              await Bun.sleep(20);
-            }),
+          answer: (status = 200) => {
+            if (status === 200) save(path, body);
+            resolve(new Response("Answered", { status }));
+            return elapse(20);
+          },
         });
       });
     }
@@ -178,9 +180,9 @@ async function open(url: string) {
 }
 
 async function everyReadLands() {
-  await act(() => Bun.sleep(20));
+  await elapse(20);
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-  await act(() => Bun.sleep(20));
+  await elapse(20);
 }
 
 async function openScreen(url: string) {
@@ -213,10 +215,7 @@ async function openScreen(url: string) {
 }
 
 const readAgain = (queryKey: readonly string[] = []) =>
-  act(async () => {
-    await queryClient.invalidateQueries({ queryKey });
-    await Bun.sleep(20);
-  });
+  elapseDuring(20, () => queryClient.invalidateQueries({ queryKey }));
 
 const press = (user: UserEvent, name: string | RegExp) =>
   user.click(screen.getByRole("button", { name }));
@@ -503,7 +502,7 @@ test("a refetch that fails keeps the Item page and the open sheet's draft on scr
   await act(async () => {
     await queryClient.invalidateQueries();
   });
-  await act(() => Bun.sleep(10));
+  await elapse(10);
 
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Price" }).value).toBe("$12.50");
   expect(screen.getByRole("heading", { name: "Hatsune Miku", hidden: true })).toBeTruthy();
@@ -602,7 +601,7 @@ describe("a failed item edit puts back its own field alone", () => {
       await removal.answer(status);
       expect(total()).toBe(`Total${settled}`);
       await onCollection.answer(status);
-      await act(() => Bun.sleep(50));
+      await elapse(50);
       expect(total()).toBe(`Total${settled}`);
     },
   );

@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, expect, jest, spyOn, test } from "bun:test";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -7,6 +7,9 @@ import {
   listIn,
   browseWith,
 } from "../../../test/extension-browser";
+import { elapse, runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 const [CHROME] = SUPPORTED_BROWSERS;
 browseWith(CHROME.userAgent);
@@ -80,16 +83,14 @@ test("an update keeps reading as update needed until the page reloads", async ()
   render(<ExtensionStep />);
 
   await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Update needed"));
-  await new Promise((resolve) => {
-    setTimeout(resolve, 600);
-  });
+  await elapse(600);
   expect(screen.getByRole("status").textContent).toBe("Update needed");
 });
 
 test("a new install shows after the reload, and onboarding reopens at the extension step", async () => {
   const reload = spyOn(window.location, "reload").mockImplementation(() => {});
   loadExtension({ installed: false });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   renderOnboarding();
   await openExtensionStep(user);
   expect(await screen.findByText("Not installed")).toBeDefined();
@@ -105,7 +106,7 @@ test("a new install shows after the reload, and onboarding reopens at the extens
 
 test("onboarding closed at the extension step stays closed after a reload", async () => {
   loadExtension({ installed: false });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   renderOnboarding();
   await openExtensionStep(user);
 
@@ -113,15 +114,13 @@ test("onboarding closed at the extension step stays closed after a reload", asyn
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   reloadWith({ installed: false });
 
-  await new Promise((resolve) => {
-    setTimeout(resolve, 600);
-  });
+  await elapse(600);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("onboarding moved past the extension step does not reopen there after a reload", async () => {
   loadExtension({ installed: false });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   renderOnboarding();
   await openExtensionStep(user);
 
@@ -129,15 +128,13 @@ test("onboarding moved past the extension step does not reopen there after a rel
   await screen.findByRole("dialog", { name: "Pick your first items." });
   reloadWith({ installed: false });
 
-  await new Promise((resolve) => {
-    setTimeout(resolve, 600);
-  });
+  await elapse(600);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("onboarding opened in a second tab leaves the first tab's extension step to reopen", async () => {
   loadExtension({ installed: false });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   renderOnboarding();
   localStorage.setItem(ONBOARDING_KEY, JSON.stringify({ extensionStepOpen: true }));
   window.dispatchEvent(new StorageEvent("storage", { key: ONBOARDING_KEY }));

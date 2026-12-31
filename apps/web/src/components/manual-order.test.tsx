@@ -9,7 +9,8 @@ import { ARRANGED_PAGES, stubRowLayout } from "../../test/arranged-pages";
 import { collectionItem } from "../../test/collection-item";
 import { answerCollection } from "../../test/collection-list";
 import { order as baseOrder } from "../../test/order";
-import { frame } from "../../test/kanban-drag";
+import { elapseDuring, runOnFakeTime } from "../../test/fake-time";
+import { frame, pass } from "../../test/kanban-drag";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
 let queryClient = new QueryClient();
@@ -101,18 +102,17 @@ function fakeServer(orderCount: number) {
         moves.push({
           path: url.pathname,
           move,
-          answer: (status = 200) =>
-            act(async () => {
-              if (status === 200 && url.pathname === ORDERS.move)
-                orders = moved(orders, ({ orderId }) => orderId, move);
-              else if (status === 200 && ITEM_PATH.test(url.pathname))
-                items = items.map((item) =>
-                  url.pathname.endsWith(`/${item.id}`) ? { ...item, ...move } : item,
-                );
-              else if (status === 200) items = moved(items, ({ id }) => id, move);
-              resolve(new Response("The server refused the move", { status }));
-              await Bun.sleep(20);
-            }),
+          answer: (status = 200) => {
+            if (status === 200 && url.pathname === ORDERS.move)
+              orders = moved(orders, ({ orderId }) => orderId, move);
+            else if (status === 200 && ITEM_PATH.test(url.pathname))
+              items = items.map((item) =>
+                url.pathname.endsWith(`/${item.id}`) ? { ...item, ...move } : item,
+              );
+            else if (status === 200) items = moved(items, ({ id }) => id, move);
+            resolve(new Response("The server refused the move", { status }));
+            return pass(20);
+          },
         });
       });
     }
@@ -167,6 +167,8 @@ async function open(url: string, orderCount = TITLES.length) {
 const EVERY_HANDLE = ["Reorder Alpha", "Reorder Beta", "Reorder Gamma"];
 
 describe.each(EVERY_PAGE)("%s", (_name, page) => {
+  runOnFakeTime();
+
   test("has a handle on every row until another sort is picked, says why in the Sort menu, and gets them back with Manual", async () => {
     const list = await open(page.url);
     expect(list.handles()).toEqual(EVERY_HANDLE);
@@ -257,7 +259,7 @@ describe.each(EVERY_PAGE)("%s", (_name, page) => {
     await list.user.click(await screen.findByRole("menuitem", { name: "Move to bottom" }));
     await waitFor(() => expect(list.server.moves).toHaveLength(1));
     const readsBefore = list.server.reads.length;
-    await act(() => queryClient.refetchQueries({ type: "active" }));
+    await elapseDuring(20, () => queryClient.refetchQueries({ type: "active" }));
     expect(list.server.reads.length).toBeGreaterThan(readsBefore);
     expect(list.shown()).toEqual(["Beta", "Gamma", "Alpha"]);
     await list.server.moves[0]?.answer();

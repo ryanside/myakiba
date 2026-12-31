@@ -10,6 +10,9 @@ import { createOrdersColumns } from "@/components/orders/orders-columns";
 import { DataGrid } from "@/components/reui/data-grid/data-grid";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { DataGridColumnCombobox } from "./data-grid-column-combobox";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 const saved = async () => Result.ok();
 const formats = { currency: "USD", locale: "en-US", dateFormat: "MM/DD/YYYY" } as const;

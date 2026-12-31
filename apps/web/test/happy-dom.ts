@@ -50,6 +50,16 @@ afterEach(() => {
   localStorage.clear();
 });
 
+// No server runs behind a test. A request no test answers fails at once, as it does without a
+// connection, and never dials the address in test.env.
+globalThis.fetch = Object.assign(
+  async (input: RequestInfo | URL): Promise<Response> => {
+    const url = input instanceof Request ? input.url : input;
+    throw new TypeError(`Failed to fetch ${url}: no test answers it`);
+  },
+  { preconnect: () => {} },
+);
+
 // Bun prints a node in a failed expect by walking its properties, which reach the whole window and
 // React's fiber tree, so one failed poll in `waitFor` took 40 s. Print a node as its markup instead.
 Object.defineProperty(Node.prototype, Symbol.for("nodejs.util.inspect.custom"), {

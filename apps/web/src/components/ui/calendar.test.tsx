@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, setSystemTime, test } from "bun:test";
 import { Result } from "better-result";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,6 +7,9 @@ import type { ReactElement } from "react";
 import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-cell";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { DatePicker } from "./date-picker";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 type Picker = (props: {
   readonly value: string | null;
@@ -51,7 +54,7 @@ afterEach(() => {
 });
 
 async function open(Picker: Picker, saved: string | null) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const picked: (string | null)[] = [];
   function Field() {
     const [value, setValue] = useState(saved);

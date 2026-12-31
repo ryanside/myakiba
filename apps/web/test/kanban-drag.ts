@@ -39,7 +39,7 @@ const DRAG_FRAME_MS = 20;
 // dnd-kit swallows every click for this long after a drop.
 const CLICKS_SWALLOWED_MS = 50;
 
-const pass = (ms: number) =>
+export const pass = (ms: number) =>
   jest.isFakeTimers()
     ? elapse(ms)
     : act(

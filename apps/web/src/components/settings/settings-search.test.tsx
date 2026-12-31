@@ -10,6 +10,9 @@ import {
 } from "@tanstack/react-router";
 import * as z from "zod";
 import { SettingsSearchField, SettingsSearchResults } from "./settings-search";
+import { elapse, runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 function openSearch(query: string) {
   const root = createRootRoute();
@@ -51,7 +54,7 @@ async function typeQuickly(text: string) {
   return field;
 }
 
-const waitPastDebounce = () => act(() => Bun.sleep(SEARCH_DEBOUNCE_MS * 2));
+const waitPastDebounce = () => elapse(SEARCH_DEBOUNCE_MS * 2);
 
 test("the arrow keys move from the search field through the results and back", async () => {
   openSearch("table");

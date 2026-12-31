@@ -4,8 +4,11 @@ import { QueryClient } from "@tanstack/react-query";
 import type { Order } from "@myakiba/contracts/orders/types";
 import { renderAppRoute, stubFetch } from "../../test/app-route";
 import { ORDER_PAGES } from "../../test/arranged-pages";
+import { elapse, runOnFakeTime } from "../../test/fake-time";
 import { order as baseOrder } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
+
+runOnFakeTime();
 
 let queryClient = new QueryClient();
 
@@ -14,7 +17,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const settle = () => act(() => Bun.sleep(10));
+const settle = () => elapse(10);
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 function fakeServer() {

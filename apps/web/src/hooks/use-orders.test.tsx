@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 import type { Saving } from "@/data/client";
 import { ApiServerError } from "@/lib/errors/api-server-error";
 import { Result } from "better-result";
+import { elapse, runOnFakeTime } from "../../test/fake-time";
+
+runOnFakeTime();
 
 type Write = { readonly name: string; finish: () => void; fail: () => void };
 const server = { inFlight: [] as Write[], finished: [] as string[] };
@@ -112,13 +115,7 @@ const HANDLERS: readonly (readonly [string, (h: Handlers) => Saving])[] = [
   ["handleFillItems", (h) => h.handleFillItems(ids, { field: "count", value: 2 })],
 ];
 
-const settle = (ms: number) =>
-  act(
-    () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, ms);
-      }),
-  );
+const settle = elapse;
 
 function serverWrite(): Write {
   const [pending] = server.inFlight;

@@ -1,10 +1,13 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, jest, mock, test } from "bun:test";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import { PassingTurnstile } from "../../../test/turnstile";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
 type Navigation = { readonly to: string; readonly search?: Record<string, string> };
@@ -107,7 +110,7 @@ test("a password reset goes to login", async () => {
 function openReset() {
   window.location.href = "http://localhost:3001/reset-password?token=reset-token";
   renderPage(ResetPassword);
-  return userEvent.setup();
+  return userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 }
 
 test.each([

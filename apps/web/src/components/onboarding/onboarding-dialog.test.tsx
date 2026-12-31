@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -10,6 +10,11 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { answerFetch } from "../../../test/fetch";
+import { elapse, runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
+
+const USERNAME_CHECK_MS = 1000;
 
 type UserUpdate = {
   readonly username?: string;
@@ -93,7 +98,7 @@ async function openDashboard(hasSeenOnboarding?: boolean, { username = "collecto
 
 test("an onboarded account on a new browser keeps the welcome dialog closed", async () => {
   await openDashboard(true);
-  await act(() => Bun.sleep(500));
+  await elapse(500);
 
   expect(
     screen.queryByRole("dialog") !== null,
@@ -104,7 +109,7 @@ test("an onboarded account on a new browser keeps the welcome dialog closed", as
 
 test("an account signed in before the deploy keeps the welcome dialog closed", async () => {
   await openDashboard();
-  await act(() => Bun.sleep(500));
+  await elapse(500);
 
   expect(
     screen.queryByRole("dialog") !== null,
@@ -292,7 +297,7 @@ test("a new account that saved preferences and left at the extension step sees n
   await savePreferencesThenLeave();
   localStorage.clear();
   await openDashboard(false);
-  await act(() => Bun.sleep(500));
+  await elapse(500);
 
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -307,7 +312,7 @@ test("a new account that saved preferences and reloads at Pick your first items 
   cleanup();
 
   await openDashboard(false);
-  await act(() => Bun.sleep(500));
+  await elapse(500);
 
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -322,6 +327,7 @@ test("a generated-name account that pressed Continue empty can type a name and s
   await waitFor(() =>
     expect(screen.queryByText("Username must be at least 3 characters")).toBeNull(),
   );
+  await elapse(USERNAME_CHECK_MS);
   const next = screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement;
   await waitFor(() => expect(next.disabled).toBe(false));
   fireEvent.click(next);

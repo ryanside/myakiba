@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -13,6 +13,9 @@ import {
   rowsLoaded,
 } from "../../../test/add-app";
 import { forgetLastKeyPress } from "../../../test/key-press";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -50,7 +53,7 @@ test("the sentence holds every word a width may hide, and each control its whole
     expect(text).toContain(words);
   }
   expect(within(sentence()).getByRole("checkbox", { name: "Wishlist" })).toBeDefined();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(within(sentence()).getByRole("button", { name: "Lists" }));
   await user.click(await screen.findByRole("checkbox", { name: "Display shelf" }));
   await user.keyboard("{Escape}");
@@ -77,7 +80,7 @@ test("folded, the Lists control names what it holds, and its popup holds the sen
     }
   };
   try {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     openAddPage("/add?to=collection");
     await rowsLoaded();
 
@@ -115,7 +118,7 @@ test("folded, the Lists control names what it holds, and its popup holds the sen
 
 test("a control whose words are cut shows its whole name in a tooltip, by pointer and by keyboard", async () => {
   cutEveryWord();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await rowsLoaded();
 
@@ -140,7 +143,7 @@ test("a control whose words are cut shows its whole name in a tooltip, by pointe
 });
 
 test("a control whose words show whole has no tooltip", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await rowsLoaded();
 
@@ -150,7 +153,7 @@ test("a control whose words show whole has no tooltip", async () => {
 });
 
 test("the destination menu opens without motion from the keyboard, and with it from a pointer", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await rowsLoaded();
   const destination = within(sentence()).getByRole("combobox", { name: "Where these go" });

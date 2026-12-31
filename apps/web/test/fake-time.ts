@@ -1,4 +1,4 @@
-import { jest } from "bun:test";
+import { afterEach, beforeEach, jest } from "bun:test";
 import { act } from "@testing-library/react";
 
 const STEP_MS = 10;
@@ -31,4 +31,12 @@ export function stopFakeTime() {
   } finally {
     jest.useRealTimers();
   }
+}
+
+/** Every key and click waits on a timer. Fake time spares a file full of them those waits. */
+export function runOnFakeTime() {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(stopFakeTime);
 }

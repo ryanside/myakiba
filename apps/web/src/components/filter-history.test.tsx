@@ -8,6 +8,9 @@ import { Route as itemsRoute } from "@/routes/(app)/items";
 import { Route as ordersRoute } from "@/routes/(app)/orders";
 import { Route as wishlistRoute } from "@/routes/(app)/wishlist";
 import { openFileRoutes, stubFetch } from "../../test/app-route";
+import { runOnFakeTime } from "../../test/fake-time";
+
+runOnFakeTime();
 
 beforeEach(() => stubFetch(() => new Promise<Response>(() => {})));
 
