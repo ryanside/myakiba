@@ -27,6 +27,7 @@ const listsRouter = privateApi("/lists")
   })
   .put("/targets", (ctx) => serve(ctx, Lists.addTargets, ctx.body), {
     body: addTargetsToListsSchema,
+    rateLimit: "listAdd",
   })
   .delete("/targets", (ctx) => serve(ctx, Lists.removeTargets, ctx.body), {
     body: removeTargetsFromListSchema,

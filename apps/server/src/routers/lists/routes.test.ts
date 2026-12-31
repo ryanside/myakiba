@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { eq, sql } from "drizzle-orm";
 import * as authSchema from "@myakiba/db/schema/auth";
@@ -10,8 +10,11 @@ import { newOrder } from "../../../test/trash";
 
 const { collection, item, list, listMember } = figureSchema;
 
+await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 3600] } }));
+
 const db = await createTestDatabase();
 const { default: listsRouter } = await import("./index");
+const { addTargetsToListsSchema } = await import("./model");
 const app = new Elysia({ prefix: "/api" }).use(listsRouter);
 
 const userId = "user-1";
@@ -402,3 +405,36 @@ test.each([
     expect({ first: first.status, second }).toEqual({ first: 200, second: answer });
   },
 );
+
+const everyItemInEveryList = (itemCount: number, listCount: number) => ({
+  targets: Array.from({ length: itemCount }, (_, index) => ({ type: "item", id: `many-${index}` })),
+  listIds: Array.from({ length: listCount }, (_, index) => `many-${index}`),
+});
+
+test.each([
+  [500, 10, true],
+  [10, 500, true],
+  [500, 11, false],
+  [11, 500, false],
+  [82, 61, false],
+])("an add of %i targets to %i Lists passes validation: %p", (itemCount, listCount, passes) => {
+  const add = everyItemInEveryList(itemCount, listCount);
+  expect(addTargetsToListsSchema.safeParse(add).success).toBe(passes);
+});
+
+test("an add of over 5,000 List Members answers 422 and adds none, and a smaller one adds all", async () => {
+  const { targets, listIds } = everyItemInEveryList(82, 61);
+  await db
+    .insert(item)
+    .values(targets.map(({ id }) => ({ id, ownerId: userId, title: "Nendoroid Hatsune Miku" })));
+  await db.insert(list).values(listIds.map((id) => ({ id, userId, title: "Shelf" })));
+
+  const refused = await send("PUT", "/lists/targets", { targets, listIds });
+  expect(refused.status).toBe(422);
+  expect(await ids(listMember)).toEqual(["member-1", "member-2"]);
+
+  expect(await send("PUT", "/lists/targets", everyItemInEveryList(3, 2))).toEqual({
+    status: 200,
+    body: JSON.stringify({ listIds: ["many-0", "many-1"], addedCount: 6 }),
+  });
+});

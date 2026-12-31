@@ -41,7 +41,11 @@ beforeEach(async () => {
   ]);
 });
 
-async function send(method: string, path: string, body: Record<string, string | string[]>) {
+type JsonBody = Readonly<
+  Record<string, string | readonly string[] | readonly Readonly<Record<string, string>>[]>
+>;
+
+async function send(method: string, path: string, body: JsonBody) {
   const response = await app.handle(
     new Request(`http://localhost/api${path}`, {
       method,
@@ -106,4 +110,24 @@ test("the 120th List in an hour is created, and the 121st answers 429 and create
   expect(await create()).toMatchObject({ status: 200 });
   expect(await create()).toMatchObject({ status: 429 });
   expect(await listCount()).toBe(1);
+});
+
+test.each([
+  [
+    "List add",
+    "list-add",
+    "PUT",
+    "/lists/targets",
+    { targets: [{ type: "item", id: "none" }], listIds: ["none"] },
+  ],
+  ["restore", "trash-restore", "POST", "/trash/restore", { batchId: crypto.randomUUID() }],
+] as const)("the 601st %s in an hour answers 429", async (_, prefix, method, path, body) => {
+  const key = `rl:${prefix}:${userId}`;
+  await redis.set(key, "599", "EX", 3600);
+  try {
+    expect(await send(method, path, body)).toMatchObject({ status: 404 });
+    expect(await send(method, path, body)).toMatchObject({ status: 429 });
+  } finally {
+    await redis.del(key);
+  }
 });

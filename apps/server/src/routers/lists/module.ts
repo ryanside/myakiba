@@ -230,9 +230,10 @@ export const Lists = {
       const locked = await lockListsAndTargets(scope.tx, userId, listIds, targets);
       if (locked.isErr()) return locked;
 
-      const addedCount = await addListMembers(scope.tx, locked.value);
-      scope.log.set({ addedCount });
-      return Result.ok({ listIds: [...listIds], addedCount });
+      const added = await addListMembers(scope.tx, locked.value);
+      if (added.isErr()) return added;
+      scope.log.set({ addedCount: added.value });
+      return Result.ok({ listIds: [...listIds], addedCount: added.value });
     },
   ),
 

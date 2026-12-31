@@ -111,7 +111,11 @@ export const restoreTrashCommand = defineCommand({
   },
   failureToast: (_input, failure) => ({
     title: "Couldn't restore",
-    description: shownMessageOf(failure),
+    description: shownMessageOf(
+      failure,
+      undefined,
+      "You've restored a lot this hour. Try again later.",
+    ),
   }),
 });
 

@@ -14,6 +14,7 @@ import { appendToWishlist } from "@/lib/wishlist-append";
 import { OrderNotFound } from "@/routers/orders/errors/order-not-found";
 import { ItemsMissing } from "./errors/items-missing";
 import { ReleaseNotOfItem } from "@/lib/errors/release-not-of-item";
+import type { TooManyListMembers } from "@/lib/errors/too-many-list-members";
 import { guardedWrite } from "@/lib/owner-guard";
 import type { AddChoices, AddOwnership, AddRow } from "./model";
 import { itemImageSql } from "@/lib/item-image-url";
@@ -110,7 +111,7 @@ export async function writeCommit(
 ): Promise<
   Result<
     AddCommitResponse,
-    ItemsMissing | ReleaseNotOfItem | OrderNotFound | ListOrSelectionNotFound
+    ItemsMissing | ReleaseNotOfItem | OrderNotFound | ListOrSelectionNotFound | TooManyListMembers
   >
 > {
   const itemIds = choices.rows.map((row) => row.itemId);
@@ -223,7 +224,8 @@ export async function writeCommit(
     );
     const locked = await lockListsAndTargets(tx, userId, choices.listIds, targets);
     if (locked.isErr()) return locked;
-    await addListMembers(tx, locked.value);
+    const added = await addListMembers(tx, locked.value);
+    if (added.isErr()) return added;
   }
 
   return Result.ok({
