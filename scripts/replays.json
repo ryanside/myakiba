@@ -1514,6 +1514,27 @@
       "reason": "Keep the recorded extension lifecycle harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
     },
     {
+      "fix": "b35ac11838847bdbb271d3530057ddb608553dcd",
+      "bug": "Expenses added a row for every month between two dates with no maximum, so a mistyped year or a wide range filled thousands of months.",
+      "test": "apps/server/src/routers/expenses/month-series.test.ts",
+      "fixed": [
+        "collection answers only the months with Spend for a longer range",
+        "orders answers only the months with Spend for a longer range",
+        "shipping answers only the months with Spend for a longer range",
+        "collection keeps the Spend of a mistyped year without filling up to it",
+        "orders keeps the Spend of a mistyped year without filling up to it",
+        "shipping keeps the Spend of a mistyped year without filling up to it"
+      ]
+    },
+    {
+      "fix": "b35ac11838847bdbb271d3530057ddb608553dcd",
+      "bug": "The Spend chart chose year bars by counting rows, so a long history with few paid months drew month bars.",
+      "test": "apps/web/src/components/expenses/monthly-spend-chart.test.tsx",
+      "fixed": [
+        "All time draws a bar per year when a mistyped year leaves the months between unfilled"
+      ]
+    },
+    {
       "fix": "a2ec7b6df36bb0bf1c5c54046048ab2066d42e83",
       "bug": "a load the user took over outlived its throttle turn, so the next MFC load overlapped it",
       "test": "apps/extension/lib/fetcher.test.ts",
