@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { Result } from "better-result";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
@@ -249,10 +249,14 @@ export async function restoreRows(
     "batchId" in which ? eq(trash.batchId, which.batchId) : inArray(trash.id, which.ids);
   const selected = and(eq(trash.userId, userId), asked, stillInTrash);
   const [size] = await tx
-    .select({ members: heldMembers, items: heldItems })
+    .select({ records: count(), members: heldMembers, items: heldItems })
     .from(trash)
     .where(selected);
-  if (size && (size.members > MAX_LIST_MEMBERS_PER_ACCOUNT || size.items > WRITE_LIMITS.ids)) {
+  if (
+    size &&
+    size.records > 1 &&
+    (size.members > MAX_LIST_MEMBERS_PER_ACCOUNT || size.items > WRITE_LIMITS.ids)
+  ) {
     return Result.err(new RestoreTooLarge());
   }
   const rows = await tx

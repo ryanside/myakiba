@@ -51,7 +51,7 @@ void (true satisfies Equal<
       | "404 Order not found"
       | "404 Some items are no longer in the item database"
       | "409 These items were already added with different choices"
-      | "409 Your Lists already hold as much as they can, 50,000 entries in all. Remove some, then try again."
+      | "409 That would put more than 50,000 entries in your Lists. Remove some, then try again."
       | "500 Failed to add the items";
   }
 >);
@@ -146,7 +146,7 @@ void (true satisfies Equal<
     targetOptions: "404 Selection not found" | "500 Failed to get List options";
     addTargets:
       | "404 List or selection not found"
-      | "409 Your Lists already hold as much as they can, 50,000 entries in all. Remove some, then try again."
+      | "409 That would put more than 50,000 entries in your Lists. Remove some, then try again."
       | "500 Failed to add to Lists";
     removeTargets: "404 List not found" | "500 Failed to remove from List";
     get: "404 List not found" | "500 Failed to get list";
@@ -249,7 +249,7 @@ void (true satisfies Equal<
       | "409 This can't be restored."
       | "409 This is too much to restore at once. Restore fewer things at a time."
       | "409 What you removed was deleted too. Restore that first."
-      | "409 Your Lists already hold as much as they can, 50,000 entries in all. Remove some, then try again."
+      | "409 That would put more than 50,000 entries in your Lists. Remove some, then try again."
       | "500 Failed to restore";
     purge: "404 This is no longer in Trash" | "500 Failed to delete from Trash";
   }
