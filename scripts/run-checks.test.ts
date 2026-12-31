@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
+
+async function tempDir() {
+  const dir = await mkdtemp(path.join(tmpdir(), "run-checks-"));
+  return { path: dir, [Symbol.asyncDispose]: () => rm(dir, { recursive: true }) };
+}
 
 async function runChecks(...commands: string[]) {
   const child = Bun.spawn(
@@ -49,11 +56,12 @@ test.each(["no-such-command-here", "kill -9 $$", "false; ", "false | true"])(
 );
 
 test("the checks run at the same time", async () => {
-  const started = performance.now();
-  const { code } = await runChecks(...Array.from({ length: 6 }, () => "sleep 0.5"));
+  await using dir = await tempDir();
+  const waitForAll = (name: number) =>
+    `touch ${dir.path}/${name}; for _ in $(seq 200); do [ $(ls ${dir.path} | wc -l) -eq 4 ] && exit 0; sleep 0.05; done; exit 1`;
+  const { code } = await runChecks(...[1, 2, 3, 4].map(waitForAll));
   expect(code).toBe(0);
-  expect(performance.now() - started).toBeLessThan(2500);
-});
+}, 30_000);
 
 test("no command at all fails", async () => {
   const { code } = await runChecks();
