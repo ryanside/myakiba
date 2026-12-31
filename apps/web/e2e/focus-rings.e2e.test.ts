@@ -111,6 +111,28 @@ test("neither a container nor the window cuts off the focus ring of a field, cel
   await page.close();
 });
 
+test("in forced colors, which drop box shadows, an outline shows which star has keyboard focus", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto(server.href);
+  await page.getByRole("button", { name: "7.5", exact: true }).first().focus();
+  await page.keyboard.press("Enter");
+  const rating = page.getByRole("group", { name: "Rating" });
+  await rating.waitFor();
+  await rating.getByRole("button", { name: "2 stars" }).focus();
+  await page.keyboard.press("Tab");
+
+  const outlined = await rating.evaluate((group) =>
+    [...group.querySelectorAll("*")]
+      .filter((element) => getComputedStyle(element).outlineStyle !== "none")
+      .map((element) =>
+        [...element.querySelectorAll("button")].map((half) => half.getAttribute("aria-label")),
+      ),
+  );
+  expect(outlined).toEqual([["2.5 stars", "3 stars"]]);
+  await page.close();
+});
+
 test.each([
   ["Edit Order", ["orderDate", "releaseDate", "paymentDate", "shippingDate", "collectionDate"]],
   ["Edit Item", ["orderDate", "paymentDate", "shippingDate", "collectionDate"]],

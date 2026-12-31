@@ -662,10 +662,8 @@ test("a score sends, and clicking it again clears it to nothing", async () => {
   openAddPage("/add?to=collection");
   await openDetails(user, "Hatsune Miku");
   const score = () => within(screen.getByRole("group", { name: "Score for Hatsune Miku" }));
-  const [, second] = score().getAllByRole("button");
-  if (second === undefined) throw new Error("no stars to click");
 
-  await user.click(second);
+  await user.click(score().getByRole("button", { name: "2 stars" }));
   await user.click(score().getByRole("button", { name: "2 stars" }));
   await click(user, "Add 1 to collection");
   await waitFor(() => expect(server.commits).toHaveLength(1));
@@ -1590,7 +1588,7 @@ test("Fill all writes Price, Score and a row's date to the selected rows only", 
 
   await fill(user, "Score");
   const stars = within(await screen.findByRole("group", { name: "Score for every selected row" }));
-  await user.click(stars.getAllByRole("button")[7] as HTMLElement);
+  await user.click(stars.getByRole("button", { name: "8 stars" }));
   await click(user, "Fill 1 selected");
 
   await fill(user, "Order Date");
