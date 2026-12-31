@@ -19,7 +19,7 @@ afterAll(() => Object.assign(process.env, saved));
 
 initLogger({ enabled: false });
 const { createApp } = await import("./app");
-const app = createApp({ drain: undefined, authDocs: undefined });
+const app = await createApp({ drain: undefined, authDocs: undefined });
 
 test.each([
   "/openapi",
