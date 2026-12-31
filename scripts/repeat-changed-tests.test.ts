@@ -24,6 +24,17 @@ test.each([
   });
 });
 
+/** Fails when another copy of it runs at the same time, as one that empties the shared bucket would. */
+const ALONE = `
+  import { test } from "bun:test";
+  import { mkdir, rmdir } from "node:fs/promises";
+  test("has the bucket of TEST_S3_URL to itself", async () => {
+    await mkdir("in-use");
+    await Bun.sleep(20);
+    await rmdir("in-use");
+  });
+`;
+
 test("a changed test that depends on another one fails the check, and an unchanged one is left alone", async () => {
   const copy = await mkdtemp(path.join(tmpdir(), "repeat-changed-tests-"));
   const write = (file: string, text: string) => Bun.write(path.join(copy, file), text);
@@ -58,11 +69,12 @@ test("a changed test that depends on another one fails the check, and an unchang
     expect(failed.stderr.toString()).toContain("--randomize ./scripts/new.test.ts --seed=");
 
     await write("scripts/new.test.ts", dependent.replace("= false", "= true"));
+    await write("scripts/bucket.test.ts", ALONE);
     await commit();
     const passed = await check();
     expect([passed.exitCode, passed.stdout.toString()]).toEqual([
       0,
-      "scripts/new.test.ts: 10 of 10 runs passed\n",
+      "scripts/bucket.test.ts: 10 of 10 runs passed\nscripts/new.test.ts: 10 of 10 runs passed\n",
     ]);
   } finally {
     await rm(copy, { recursive: true, force: true });

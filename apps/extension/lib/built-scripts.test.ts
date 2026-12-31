@@ -1,7 +1,12 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import path from "node:path";
 import vm from "node:vm";
-import { BUILD_TIMEOUT_MS, buildForTest, testOutput as output } from "../test/test-build";
+import {
+  BUILD_TIMEOUT_MS,
+  buildForTest,
+  removeTestOutput,
+  testOutput as output,
+} from "../test/test-build";
 import { pictureAnswerCodec, readAnswer } from "./collect";
 
 const ORIGINS = {
@@ -26,6 +31,7 @@ async function builtScripts(browser: (typeof BROWSERS)[number]) {
 beforeAll(async () => {
   for (const browser of BROWSERS) await buildForTest(browser, ORIGINS);
 }, BUILD_TIMEOUT_MS);
+afterAll(removeTestOutput);
 
 describe.each(BROWSERS)("a %s build", (browser) => {
   test("turns off zod's eval probe in every script before zod sets up its config", async () => {
