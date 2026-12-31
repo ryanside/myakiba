@@ -5405,6 +5405,14 @@
       "reason": "An item edit at this fix takes every field, and HEAD's test sends only the changed ones, so the test file stays at the last commit that sent the whole row."
     },
     {
+      "fix": "a25cce027b428c37c778eca369eb1e06cf1ffd32",
+      "bug": "A deploy started by hand published and deployed any branch to production.",
+      "test": "scripts/deploy-branch.test.ts",
+      "fixed": [
+        "a deploy started by hand from another branch publishes no image and calls no webhook"
+      ]
+    },
+    {
       "fix": "16df719b6a615381bcd20a7d903ce51bd62ac738",
       "bug": "A today in year zero, which Postgres has no date for, passed the four write routes' query check and failed at the SQL date cast, so the request answered 500 instead of 422.",
       "test": "apps/server/src/routers/reached-dates.test.ts",
