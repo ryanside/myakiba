@@ -18,9 +18,10 @@ await mock.module("better-auth", () => ({
   }),
 }));
 const { OpenAPI } = await import("./server");
+const generatedByImport = generations;
 
 test("importing auth does not generate OpenAPI", () => {
-  expect(generations).toBe(0);
+  expect(generatedByImport).toBe(0);
 });
 
 test("OpenAPI requests share one generated schema", async () => {
