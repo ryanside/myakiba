@@ -202,8 +202,10 @@ These change answers, so none was made.
 
 ### Run it yourself
 
-The `API answers and p99` job in CI builds a pull request and its base and asks both the same 19,503 questions, as the signed-in user, as another user, without a session and with bad input. It fails when an answer changes. It also fails when the p99 of all requests gets worse by a tenth, or an endpoint's p95 and p99 both get worse by a quarter, by at least 2 ms and by more than the noise. Run in reverse, with these changes undone, it failed as it should.
+CI builds a pull request and its base and asks both the same 19,503 questions, as the signed-in user, as another user, without a session and with bad input. Three `API answers and load` jobs run at once. Each asks a third of the questions, then sends one of the three rounds of load, and fails when an answer changes. The base runs twice and the pull request once, each with a copy of the database of its own, and all three get the same load at the same time. That way a slow moment of the runner hits all three alike.
 
-The job stops early when nothing it runs can differ. That takes the same bundle of the server, of the schema push and of the load test on both sides, and no other difference in a file that could reach the job another way. [scripts/perf/same-server.ts](scripts/perf/same-server.ts) decides it.
+The `API answers and p99` job takes the median of the three rounds. It fails when the p99 of all requests gets worse by a tenth, or an endpoint's p95 and p99 both get worse by a quarter, by at least 2 ms and by more than the noise. Run in reverse, with these changes undone, it failed as it should.
 
-You need Docker. `bun scripts/perf.ts ci <checkout of the base>` runs the same job on your machine. The top of [scripts/perf.ts](scripts/perf.ts) lists the other commands.
+The jobs stop early when nothing they run can differ. That takes the same bundle of the server, of the schema push and of the load test on both sides, and no other difference in a file that could reach the job another way. [scripts/perf/same-server.ts](scripts/perf/same-server.ts) decides it.
+
+You need Docker. `bun scripts/perf.ts ci <checkout of the base>` does the work of all four jobs on your machine. The top of [scripts/perf.ts](scripts/perf.ts) lists the other commands.

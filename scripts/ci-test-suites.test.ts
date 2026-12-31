@@ -30,12 +30,18 @@ test("CI runs every test suite exactly once, each in a job of its own", () => {
   expect(suiteJobs).toHaveLength(suites.length);
 });
 
-test("the Validate check waits for the static checks and every suite, even one that was skipped", () => {
+test("the Validate check waits for the static checks, the API comparison and every suite, even one that was skipped", () => {
   const gates = Object.values(jobs).filter((job) => job.name === "Validate");
   expect(gates).toHaveLength(1);
   const [gate] = gates;
   expect([gate?.needs ?? []].flat()).toEqual(
-    expect.arrayContaining(["validate", "types-and-config", ...suiteJobs]),
+    expect.arrayContaining([
+      "validate",
+      "types-and-config",
+      "api-round",
+      "api-performance",
+      ...suiteJobs,
+    ]),
   );
   expect(gate?.if).toBe("always()");
 });
