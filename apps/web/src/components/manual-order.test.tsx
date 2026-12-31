@@ -10,7 +10,7 @@ import { collectionItem } from "../../test/collection-item";
 import { answerCollection } from "../../test/collection-list";
 import { order as baseOrder } from "../../test/order";
 import { elapseDuring, runOnFakeTime } from "../../test/fake-time";
-import { frame, pass } from "../../test/kanban-drag";
+import { frame, pass, untilClicksLandAfterDrop } from "../../test/kanban-drag";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
 
 let queryClient = new QueryClient();
@@ -379,7 +379,10 @@ describe("dragging an Order", () => {
   beforeEach(() => {
     layout = stubRowLayout();
   });
-  afterEach(() => layout.mockRestore());
+  afterEach(async () => {
+    layout.mockRestore();
+    await untilClicksLandAfterDrop();
+  });
 
   const select = (list: Awaited<ReturnType<typeof open>>, title: string) => {
     const row = screen.getByText(title).closest("tr");

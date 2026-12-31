@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, jest } from "bun:test";
-import { act } from "@testing-library/react";
+import { act, configure, getConfig } from "@testing-library/react";
 
 const STEP_MS = 10;
 const FRAME_MS = 20;
+const SETTLE_MS = 50;
 
 export async function elapse(ms: number) {
   await act(async () => {});
@@ -33,10 +34,33 @@ export function stopFakeTime() {
   }
 }
 
-/** Every key and click waits on a timer. Fake time spares a file full of them those waits. */
+/**
+ * Every key and click waits on a timer. Fake time spares a file full of them those waits.
+ *
+ * On the real clock a wait or a click also gave what follows it time to happen, such as a second toast or a write
+ * sent twice. Fake time stands still, so each wait and click here lets that much time pass once it is done.
+ */
 export function runOnFakeTime() {
+  const { asyncWrapper } = getConfig();
+  // Two waits at once share one, because React breaks when two `act` calls overlap.
+  let settling: Promise<void> | undefined;
+  const settle = async () => {
+    settling ??= elapse(SETTLE_MS);
+    await settling;
+    settling = undefined;
+  };
   beforeEach(() => {
     jest.useFakeTimers();
+    configure({
+      asyncWrapper: async (work) => {
+        const result = await asyncWrapper(work);
+        if (jest.isFakeTimers()) await settle();
+        return result;
+      },
+    });
   });
-  afterEach(stopFakeTime);
+  afterEach(() => {
+    configure({ asyncWrapper });
+    stopFakeTime();
+  });
 }
