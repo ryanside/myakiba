@@ -5,9 +5,8 @@ import path from "node:path";
 import { $ } from "bun";
 import { takeLock } from "./perf/lock";
 import { loadOf, stepReachingAll } from "./perf/measure";
-import { readPaths } from "./perf/paths";
+import { readPaths,clientAddress } from "./perf/paths";
 import type { Path } from "./perf/paths";
-import { clientAddress } from "./perf/paths";
 import * as stack from "./perf/stack";
 import type { Side } from "./perf/stack";
 
@@ -16,7 +15,7 @@ await mkdir(OUT, { recursive: true });
 
 export function cpu() {
   const [, user = 0, nice = 0, system = 0, idle = 0, iowait = 0, irq = 0, soft = 0, steal = 0] =
-    readFileSync("/proc/stat", "utf8").split("\n")[0]!.split(/\s+/u).map(Number);
+    readFileSync("/proc/stat", "utf-8").split("\n")[0]!.split(/\s+/u).map(Number);
   return {
     busy: user + nice + system + irq + soft,
     steal,
@@ -57,6 +56,7 @@ export async function atOnce(
     warmup,
     skip,
     stagger,
+    apart,
   }: {
     rate: number;
     seconds: number;
@@ -236,7 +236,7 @@ if (import.meta.main && process.argv[2] === "bias") {
         (id) =>
           Number(
             /usage_usec (\d+)/u.exec(
-              readFileSync(`/sys/fs/cgroup/system.slice/docker-${id}.scope/cpu.stat`, "utf8"),
+              readFileSync(`/sys/fs/cgroup/system.slice/docker-${id}.scope/cpu.stat`, "utf-8"),
             )?.[1],
           ) / 1e6,
       );

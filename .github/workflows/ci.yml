@@ -18,7 +18,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: seed, args: seed }
           - { name: shared database, args: bias shared }
           - { name: own database, args: bias own }
           - { name: own database and cache, args: bias own, pg: "-c shared_buffers=384MB" }
