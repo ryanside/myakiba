@@ -47,7 +47,7 @@ function repositoryIn(dir: string) {
   const run = async (...args: string[]) => {
     const result = await $`bun ${path.join(dir, "scripts/knip-budget.ts")} ${args}`
       .cwd(dir)
-      .env(GIT_ENV)
+      .env({ ...GIT_ENV, PATH: `${bunAsNode.dir}:${process.env.PATH}` })
       .nothrow()
       .quiet();
     return { exitCode: result.exitCode, output: `${result.stdout}${result.stderr}` };
@@ -57,8 +57,13 @@ function repositoryIn(dir: string) {
 }
 
 let trunk: Awaited<ReturnType<typeof temporaryDirectory>>;
+// knip starts three times faster on Bun than on Node. These tests are about what the script makes of
+// its report, and CI's knip job runs the same script with the Node of the machine.
+let bunAsNode: Awaited<ReturnType<typeof temporaryDirectory>>;
 
 beforeAll(async () => {
+  bunAsNode = await temporaryDirectory("knip-budget-bin-");
+  await symlink(process.execPath, path.join(bunAsNode.dir, "node"));
   trunk = await temporaryDirectory("knip-budget-trunk-");
   const { dir, git, write, setBudget, writeManifest, commit } = repositoryIn(trunk.dir);
   await Promise.all(COPIED.map((file) => write(file, Bun.file(path.join(repoRoot, file)))));
@@ -74,7 +79,10 @@ beforeAll(async () => {
   await git("checkout", "-q", "-b", "pr");
 }, 30_000);
 
-afterAll(() => trunk[Symbol.asyncDispose]());
+afterAll(async () => {
+  await trunk[Symbol.asyncDispose]();
+  await bunAsNode[Symbol.asyncDispose]();
+});
 
 async function fixture() {
   await using setup = new AsyncDisposableStack();
