@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+import type { SQL } from "bun";
 import { snapshot, testDatabases } from "../../test/database";
 import { ownerGuardsInstalled } from "../../test/ownership";
 import { PUSH_TIMEOUT, dbPush } from "../../test/push";
@@ -25,9 +26,15 @@ INSERT INTO collection (id, user_id, item_id, order_id, status, release_id, pric
 const emptyDatabase = () => databases.create();
 
 async function pushedDatabase() {
-  const database = await databases.create();
-  expect(await dbPush(database.url)).toMatchObject({ exitCode: 0 });
+  const database = await databases.createPushed();
+  expect(database.push).toMatchObject({ exitCode: 0 });
   return database;
+}
+
+async function pushedOnce(create: () => Promise<{ readonly url: string; readonly sql: SQL }>) {
+  const once = await create();
+  expect(await dbPush(once.url)).toMatchObject({ exitCode: 0 });
+  return once;
 }
 
 let v070Template: Promise<string> | undefined;
@@ -51,17 +58,18 @@ test("every job in this folder is run twice below", async () => {
 
 describe("two db-push runs at once both finish and leave what one leaves", () => {
   test.each([
-    ["an empty database", emptyDatabase],
-    ["a database pushed before", pushedDatabase],
-    ["a v0.7.0 database", v070Database],
+    ["an empty database", emptyDatabase, pushedDatabase],
+    ["a database pushed before", pushedDatabase, () => pushedOnce(pushedDatabase)],
+    ["a v0.7.0 database", v070Database, () => pushedOnce(v070Database)],
   ])(
     "%s",
-    async (_, create) => {
-      const once = await create();
-      expect(await dbPush(once.url)).toMatchObject({ exitCode: 0 });
-
+    async (_, create, createOnce) => {
       const twice = await create();
-      const runs = await Promise.all([dbPush(twice.url), dbPush(twice.url)]);
+      const [once, ...runs] = await Promise.all([
+        createOnce(),
+        dbPush(twice.url),
+        dbPush(twice.url),
+      ]);
 
       for (const { exitCode, output } of runs) {
         expect({ exitCode, output }).toEqual({ exitCode: 0, output });

@@ -33,32 +33,57 @@ test(
   PUSH_TIMEOUT * 2,
 );
 
+async function pushThatWaits() {
+  const { sql, url } = await databases.create();
+  const other = await sql.reserve();
+  await other`SELECT pg_advisory_lock(hashtext('myakiba db-push'))`;
+  const before = await snapshot(sql);
+
+  const push = dbPush(url);
+  for (;;) {
+    const waiting = await sql`
+      SELECT pid FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event = 'advisory'
+    `;
+    if (waiting.length > 0) break;
+    const ended = await Promise.race([push, Bun.sleep(20)]);
+    if (ended) throw new Error(`db-push did not wait: ${ended.output}`);
+  }
+  const letItGo = async () => {
+    await other`SELECT pg_advisory_unlock(hashtext('myakiba db-push'))`;
+    await other.release();
+  };
+  return { sql, before, push, letItGo };
+}
+
 test(
   "db-push waits for another one before it reads or changes anything",
   async () => {
-    const { sql, url } = await databases.create();
-    const other = await sql.reserve();
-    await other`SELECT pg_advisory_lock(hashtext('myakiba db-push'))`;
-    const before = await snapshot(sql);
-
-    const push = dbPush(url);
-    for (;;) {
-      const waiting = await sql`
-        SELECT pid FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event = 'advisory'
-      `;
-      if (waiting.length > 0) break;
-      const ended = await Promise.race([push, Bun.sleep(20)]);
-      if (ended) throw new Error(`db-push did not wait: ${ended.output}`);
-    }
+    const { sql, before, push, letItGo } = await pushThatWaits();
     expect(await snapshot(sql)).toEqual(before);
-    await other`SELECT pg_advisory_unlock(hashtext('myakiba db-push'))`;
-    await other.release();
+    await letItGo();
 
     const { exitCode, output } = await push;
     expect(exitCode).toBe(0);
     expect(output).toContain("Another db-push is running on this database. Waiting for it");
     expect(await ownerGuardsInstalled(sql)).toBe(true);
+  },
+  PUSH_TIMEOUT,
+);
+
+test(
+  "a db-push that waited for another one ends with its last step",
+  async () => {
+    const { sql, push, letItGo } = await pushThatWaits();
+    // Bun is slow to close only a connection that waited for more than a second.
+    await Bun.sleep(1200);
+    await letItGo();
+    while (!(await ownerGuardsInstalled(sql))) {
+      if (await Promise.race([push, Bun.sleep(20)])) break;
+    }
+
+    const ended = await Promise.race([push, Bun.sleep(3000)]);
+    expect(ended).toMatchObject({ exitCode: 0 });
   },
   PUSH_TIMEOUT,
 );
