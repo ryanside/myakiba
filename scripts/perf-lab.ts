@@ -48,7 +48,7 @@ export type Cookies = Awaited<ReturnType<typeof stack.cookies>>;
 
 /** All sides at the same moment, from one k6. */
 export async function atOnce(
-  sides: readonly { side: Side; cookieOf: Cookies }[],
+  sides: readonly { side: Side; cookieOf: Cookies; skip?: number }[],
   paths: readonly Path[],
   {
     rate,
@@ -70,7 +70,7 @@ export async function atOnce(
   const step = stepReachingAll(paths.length / endpoints.size, paths.length);
   const samples = await stack.k6(
     Object.fromEntries(
-      sides.map((_, at) => [
+      sides.map(({ skip: own = 0 }, at) => [
         `side${at}`,
         {
           executor: "constant-arrival-rate" as const,
@@ -85,7 +85,7 @@ export async function atOnce(
             FROM: String(at * paths.length),
             COUNT: String(paths.length),
             STEP: String(step),
-            SKIP: String(skip + (apart ? Math.round((at * paths.length) / sides.length) : 0)),
+            SKIP: String(skip + own + (apart ? Math.round((at * paths.length) / sides.length) : 0)),
             WARMUP: String(rate * warmup),
           },
         },
@@ -283,6 +283,7 @@ if (import.meta.main && process.argv[2] === "old") {
 }
 if (import.meta.main && (process.argv[2] === "pinned" || process.argv[2] === "turns")) {
   const alone = process.argv[2] === "turns";
+  const RATES = (process.argv[6] ?? "100").split(",").map(Number);
   await database(alone);
   const all = await readPaths(await stack.databaseUrl("perf"), 200);
   if (!alone) await timed("three databases", pinnedDatabases);
@@ -303,7 +304,7 @@ if (import.meta.main && (process.argv[2] === "pinned" || process.argv[2] === "tu
     const sides = await Promise.all(
       three.map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
     );
-    for (const rate of alone ? [200, 300] : [100]) {
+    for (const rate of alone ? RATES : [100]) {
       const load = { rate, seconds: 3000 / rate, warmup: 1, skip: round * 3000, stagger: true };
       let turns: Turn[] | "late" = [];
       const from = performance.now();
@@ -322,6 +323,63 @@ if (import.meta.main && (process.argv[2] === "pinned" || process.argv[2] === "tu
       );
       await save({ design: alone ? `turns${rate}` : "pinned", label, plan, rate, round, turns });
     }
+  }
+}
+/** Two sides at once, each on a pair of cores with a Postgres of its own. Three slots of 15 s give each side 30 s. */
+if (import.meta.main && process.argv[2] === "halves") {
+  await database(false);
+  const all = await readPaths(await stack.databaseUrl("perf"), 200);
+  await pinnedDatabases();
+  delete process.env.K6_CPUS;
+  const HALVES = ["0,1", "2,3"];
+  const pin = async (at: number, cpus: string) => {
+    await $`docker update --cpuset-cpus ${cpus} ${stack.NAME}-pg-${at} ${stack.NAME}-server-pinned-${at}`.quiet();
+  };
+  for (let n = 0; Date.now() < until; n++) {
+    const plan = cycle[n % cycle.length] ?? "null";
+    const round = Math.floor(n / cycle.length) % 3;
+    const three = await pinned(plan);
+    for (const at of [0, 1, 2]) await pin(at, "0-3");
+    await Promise.all(
+      three.map((side) =>
+        takeLock(
+          side,
+          lockedRequests(all).filter(({ key }) => Number(Bun.hash(key) % 3n) === round),
+        ),
+      ),
+    );
+    const sides = await Promise.all(
+      three.map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
+    );
+    const turns: Turn[] = [{}, {}, {}];
+    let late = false;
+    const from = performance.now();
+    const sent = [0, 0, 0];
+    for (const pair of [
+      [0, 1],
+      [2, 0],
+      [1, 2],
+    ]) {
+      await Promise.all(pair.map((at, half) => pin(at, HALVES[half]!)));
+      const found = await atOnce(
+        pair.map((at) => ({ ...sides[at]!, skip: sent[at]! * 1500 })),
+        all,
+        { rate: 100, seconds: 15, warmup: 1, skip: round * 3000, stagger: false },
+      );
+      if (found === "late") {
+        late = true;
+        break;
+      }
+      for (const [nth, at] of pair.entries()) {
+        sent[at]!++;
+        for (const [endpoint, times] of Object.entries(found[nth]!))
+          (turns[at]![endpoint] ??= []).push(...times);
+      }
+    }
+    console.log(
+      `TIME ${n} halves ${plan} round ${round} ${((performance.now() - from) / 1000).toFixed(0)} s ${late ? "LATE" : turns.map(brief).join(" | ")}`,
+    );
+    await save({ design: "halves", label, plan, rate: 100, round, turns: late ? "late" : turns });
   }
 }
 await stack.down();
