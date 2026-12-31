@@ -388,7 +388,7 @@ if (import.meta.main && process.argv[2] === "warm") {
   const all = await readPaths(await stack.databaseUrl("perf"), 200);
   for (let n = 0; Date.now() < until; n++) {
     const [warm = "", plan = ""] = (cycle[n % cycle.length] ?? "").split("+");
-    const round = (Math.floor(n / cycle.length) + n + Number(process.argv[6])) % 3;
+    const round = (Math.floor(n / cycle.length) + Number(process.argv[6])) % 3;
     const three = await servers(plan, true);
     const asked = lockedRequests(all).filter(
       ({ key }) => warm === "full" || Number(Bun.hash(key) % 3n) === round,
