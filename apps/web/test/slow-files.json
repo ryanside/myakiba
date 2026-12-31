@@ -157,6 +157,7 @@
     "src/components/settings/settings-search.test.tsx": 198,
     "src/components/sidebar/app-sidebar-mobile.test.tsx": 197,
     "src/components/homepage/demo-stage.test.tsx": 194,
+    "test/fake-time.test.tsx": 188,
     "src/components/homepage/showcase/items/cast.test.ts": 187,
     "src/components/field-trigger-press.test.tsx": 183,
     "src/components/calendar/calendar-release-list.test.tsx": 179,
