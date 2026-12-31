@@ -59,7 +59,7 @@ function RouteComponent() {
     if (requested.isErr()) {
       toast.add({
         type: "error",
-        title: requested.error.message || "Failed to send password reset email",
+        title: requested.error.shown || "Failed to send password reset email",
       });
       return;
     }

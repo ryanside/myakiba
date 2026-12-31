@@ -343,7 +343,7 @@ function GoogleRow({ linkError }: { readonly linkError: string | undefined }) {
       setIsConnecting(false);
       toast.add({
         type: "error",
-        title: linked.error.message || "Couldn't connect Google",
+        title: linked.error.shown || "Couldn't connect Google",
       });
     }
   };

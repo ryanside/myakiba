@@ -5,5 +5,6 @@ export class AuthRequestFailed extends tagged("AuthRequestFailed")<{
   readonly status: number | null;
   readonly statusText: string;
   readonly cause: unknown;
+  readonly shown: string | null;
   readonly message: string;
 }> {}

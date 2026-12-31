@@ -13,6 +13,15 @@ test("an auth transport rejection answers an Err with its cause and no server st
     status: null,
     statusText: "",
     cause,
+    shown: "Couldn't connect. Check your connection and try again.",
     message: "Couldn't connect. Check your connection and try again.",
   });
+});
+
+test("a refusal without text leaves the words to the page, and its error still says what failed", async () => {
+  const refusal = { status: 502, statusText: "Bad Gateway" };
+  const answer = await decodeAuth(async () => ({ data: null, error: refusal }));
+  if (answer.isOk()) throw new Error("Expected auth failure");
+  expect(answer.error.shown).toBeNull();
+  expect(answer.error.message).toContain("502");
 });

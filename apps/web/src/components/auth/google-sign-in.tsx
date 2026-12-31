@@ -21,7 +21,7 @@ export function GoogleSignIn({ redirectTo, failureTitle }: GoogleSignInProps) {
     if (started.isErr()) {
       toast.add({
         type: "error",
-        title: started.error.message || started.error.statusText || failureTitle,
+        title: started.error.shown || started.error.statusText || failureTitle,
       });
     }
   };

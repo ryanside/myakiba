@@ -43,7 +43,7 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
     if (result.isErr()) {
       toast.add({
         type: "error",
-        title: result.error.message || "Couldn't sign out. Try again.",
+        title: result.error.shown || "Couldn't sign out. Try again.",
       });
       return;
     }

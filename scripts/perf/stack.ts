@@ -5,7 +5,8 @@ import { AUTH_SECRET, clientAddress, sessionCookie, signInCommands, userId } fro
 
 export const ROOT = path.resolve(import.meta.dir, "../..");
 export const STATE = path.join(ROOT, ".perf");
-const NAME = "myakiba-perf";
+/** One machine can load-test two checkouts at once, so each has containers of its own. */
+const NAME = `myakiba-perf-${Bun.hash(ROOT).toString(36)}`;
 const LABEL = `${NAME}.run=1`;
 const USERS = Array.from({ length: 413 }, (_, n) => userId(n + 1));
 const K6_IMAGE = "grafana/k6:2.4.0";

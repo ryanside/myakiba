@@ -44,7 +44,7 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
           title:
             signedIn.error.code === "EMAIL_NOT_VERIFIED"
               ? "Please verify your email address. Check your inbox for a verification email."
-              : signedIn.error.message || signedIn.error.statusText || "Couldn't sign in",
+              : signedIn.error.shown || signedIn.error.statusText || "Couldn't sign in",
         });
         return;
       }

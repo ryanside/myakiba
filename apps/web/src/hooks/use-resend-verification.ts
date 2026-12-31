@@ -48,7 +48,7 @@ export function useResendVerification(email: string, returnTo: string) {
         title:
           sent.error.status === 429
             ? "You just asked for one. Try again in a minute."
-            : sent.error.message || "Couldn't send the email. Try again.",
+            : sent.error.shown || "Couldn't send the email. Try again.",
       });
       return;
     }

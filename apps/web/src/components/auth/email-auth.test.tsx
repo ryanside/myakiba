@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
@@ -13,11 +13,16 @@ const navigations: Navigation[] = [];
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
-  Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a>,
+  Link: (props: Pick<ComponentProps<"a">, "children" | "aria-label">) => (
+    <a href="/" aria-label={props["aria-label"]}>
+      {props.children}
+    </a>
+  ),
   useNavigate: () => async (navigation: Navigation) => {
     navigations.push(navigation);
   },
 }));
+const { AuthHeading } = await import("./auth-heading");
 const { default: SignInForm } = await import("./sign-in-form");
 const { default: SignUpForm } = await import("./sign-up-form");
 
@@ -256,10 +261,11 @@ test("a taken username says so while signing up", async () => {
   expect(await screen.findByText("Username is already taken")).toBeTruthy();
 });
 
-test("a username the check refuses says why and Register sends nothing", async () => {
-  const requests = serve(() =>
-    refuse(422, "Unprocessable Entity", { message: "Username is invalid" }),
-  );
+test.each([
+  ["with its reason", { message: "Username is invalid" }],
+  ["without a reason", undefined],
+])("a username the check refuses %s says so and Register sends nothing", async (_, reason) => {
+  const requests = serve(() => refuse(422, "Unprocessable Entity", reason));
   const person = await fillSignUp({ Username: "bad name" });
   expect(await screen.findByText("Username is invalid")).toBeTruthy();
 
@@ -506,4 +512,9 @@ test("the password button says what it does next, with no pressed state to contr
 
   expect(button.getAttribute("aria-label")).toBe("Hide password");
   expect(button.getAttribute("aria-pressed")).toBeNull();
+});
+
+test("a screen reader can name the logo link above the sign-in forms", () => {
+  render(<AuthHeading title="login" subtitle="welcome back" />);
+  expect(screen.getByRole("link", { name: "myakiba home" })).toBeTruthy();
 });

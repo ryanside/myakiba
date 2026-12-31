@@ -6441,6 +6441,90 @@
         "a column that cannot be resized has room for its padding and its controls > in the Collection compact view",
         "a column that cannot be resized has room for its padding and its controls > on an Order's own page"
       ]
+    },
+    {
+      "fix": "dfde45eb005b06016fce8b4dad5c0eaeedec9d6c",
+      "bug": "A screen reader read the logo link on the sign-in, sign-up and password pages as a link without a name.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": ["a screen reader can name the logo link above the sign-in forms"]
+    },
+    {
+      "fix": "87912b6910ca7e70900d9a8ee5fa26264b813714",
+      "bug": "Sign-up took a username as fine when the server refused it without giving a reason.",
+      "test": "apps/web/src/components/auth/email-auth.test.tsx",
+      "fixed": ["a username the check refuses without a reason says so and Register sends nothing"]
+    },
+    {
+      "fix": "87912b6910ca7e70900d9a8ee5fa26264b813714",
+      "bug": "An auth answer without text left the error's message empty, so a log said nothing.",
+      "test": "apps/web/src/lib/auth-network.test.ts",
+      "fixed": [
+        "an auth transport rejection answers an Err with its cause and no server status",
+        "a refusal without text leaves the words to the page, and its error still says what failed"
+      ]
+    },
+    {
+      "fix": "4799080d33ade5595b8c4a05c0bca1e6f3440289",
+      "bug": "The sign-in pages showed the error screen for an address they could not read, and a value given twice was joined into one, so a repeated redirect led to a missing page.",
+      "test": "apps/web/src/lib/read-search.test.tsx",
+      "fixed": [
+        "/login?redirect=/orders&redirect=/items opens with the values it can read",
+        "/login?email=not-an-email&redirect=/orders opens with the values it can read",
+        "/signup?redirect=/orders&redirect=/items opens with the values it can read",
+        "/orders?search=miku&search=rin opens with the values it can read"
+      ]
+    },
+    {
+      "fix": "716d498f283781dd86a2d417dff16438b94adfd8",
+      "bug": "With all rows on one page and an address like ?offset=3, a table hid its pager, so the rows before the offset could not be reached.",
+      "test": "apps/web/src/components/data-table/data-table-pagination.test.tsx",
+      "fixed": [
+        "a list that starts past its first row keeps its pager when every row fits on one page"
+      ]
+    },
+    {
+      "fix": "59849a9391a44cbc0923539f7af64f671d18d9e9",
+      "bug": "Hiding or showing a column of a table closed an open editor to its right and lost what was typed in it.",
+      "test": "apps/web/src/components/reui/data-grid/data-grid-table.test.tsx",
+      "fixed": ["hiding a column keeps the open editor to its right and what was typed there"]
+    },
+    {
+      "fix": "207d855097de61b92134e89d9995e6ff9dc79288",
+      "bug": "A screen reader read a Dashboard board card as one button, so the link, checkbox and date buttons inside it could not be found.",
+      "test": "apps/web/src/components/reui/kanban.test.tsx",
+      "fixed": [
+        "dragging a card with the keyboard > Space, ArrowRight, Space moves the focused card to the next column"
+      ]
+    },
+    {
+      "fix": "786e8bac200db8c053b9f3c39067a83bec33d4fd",
+      "bug": "A dialog that opened just as an edit was sent updated the list of waiting edits in the middle of its own render.",
+      "test": "apps/web/src/data/waiting-inputs.test.tsx",
+      "fixed": [
+        "a dialog that opens as an edit is sent updates no list of waiting edits while it renders"
+      ]
+    },
+    {
+      "fix": "7836daa739a37698892c011bda06952440fb5d75",
+      "bug": "A figure on an Analytics section page put its loading bar, a div, inside a paragraph, so React logged an error on each load.",
+      "test": "apps/web/src/components/analytics-section-loading.test.tsx",
+      "fixed": [
+        "a figure that still loads puts no div inside a paragraph, which HTML does not allow"
+      ]
+    },
+    {
+      "fix": "12d464466b5f91ab3efbb4ed64e37ae920e3682f",
+      "bug": "The health check sent no Cache-Control, so a proxy could keep an ok answer after Postgres or Redis had gone.",
+      "test": "apps/server/src/lib/health.test.ts",
+      "fixed": ["no cache may keep a health answer, whether the server is ready or not"]
+    },
+    {
+      "fix": "fa295b3340be0b7f6c21a7a98b3cd1b0cf7ec1fe",
+      "bug": "When the browser's storage refused the write that forgets the MFC tab, the extension left its picture tab open in the collector's window.",
+      "test": "apps/extension/lib/fetcher.test.ts",
+      "fixed": [
+        "the MFC tab > closes the picture tab too when storage refuses to forget the MFC tab"
+      ]
     }
   ]
 }

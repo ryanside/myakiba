@@ -222,7 +222,7 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
 
   return (
     <KanbanItem value={order.orderId}>
-      <KanbanItemHandle>{content}</KanbanItemHandle>
+      <KanbanItemHandle aria-label={order.title}>{content}</KanbanItemHandle>
     </KanbanItem>
   );
 }

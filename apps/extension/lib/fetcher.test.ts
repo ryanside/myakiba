@@ -1171,6 +1171,27 @@ describe("the MFC tab", () => {
     expect(extension.tabs.has(102)).toBe(true);
   });
 
+  test("closes the picture tab too when storage refuses to forget the MFC tab", async () => {
+    const stored = memoryValue<OwnedTab>(null);
+    const extension = fakeExtension({
+      pages: () => page(itemPage(1, "public")),
+      ownedTab: {
+        load: stored.load,
+        save: async (next) =>
+          next === null
+            ? Result.err(new SessionStorageUnavailable({ key: "ownedTab", op: "set", cause: null }))
+            : stored.save(next),
+      },
+    });
+    const run = extension.run([1]);
+    await extension.clock.runUntil(run.done);
+    await extension.settle();
+
+    const picture = `${ORIGINS.mfcStatic}/upload/items/1/1.jpg`;
+    expect(extension.tabs.loads.map(({ url }) => url)).toContain(picture);
+    expect(extension.tabs.find(picture)).toBeUndefined();
+  });
+
   test("a worker that starts with nothing queued closes the tab it left open", async () => {
     const ownedTab = memoryValue<OwnedTab>(null);
     const extension = fakeExtension({ pages: itemPages(), ownedTab });

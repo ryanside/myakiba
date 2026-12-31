@@ -31,7 +31,7 @@ function Board({ initial }: { initial: Record<string, Card[]> }) {
             <KanbanColumnContent value={columnId}>
               {cards.map((card) => (
                 <KanbanItem key={card.id} value={card.id}>
-                  <KanbanItemHandle>{card.id}</KanbanItemHandle>
+                  <KanbanItemHandle aria-label={card.id}>{card.id}</KanbanItemHandle>
                 </KanbanItem>
               ))}
             </KanbanColumnContent>
@@ -107,7 +107,7 @@ describe("dragging a card with the keyboard", () => {
     "Space, ArrowRight, Space moves the focused card to the next column",
     async () => {
       render(<Board initial={{ todo: [{ id: "moving" }], done: [{ id: "first" }] }} />);
-      const card = screen.getByRole("button", { name: "moving" });
+      const card = screen.getByRole("group", { name: "moving" });
 
       await act(async () => {
         card.focus();
