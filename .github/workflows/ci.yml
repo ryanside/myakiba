@@ -10,33 +10,95 @@ concurrency:
   group: lab-${{ github.sha }}
 
 jobs:
-  lab:
-    name: ${{ matrix.name }}
+  api-round:
+    name: API answers and load ${{ matrix.round }}
     runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: old-5, args: "old 15 y0 multi" }
-          - { name: old-6, args: "old 15 y1 multi" }
-          - { name: old-7, args: "old 15 y2 multi" }
-          - { name: old-8, args: "old 15 y3 multi" }
+        round: [1, 2, 3]
+    outputs:
+      approved: ${{ steps.approval.outputs.approved }}
+      round-1: ${{ steps.compare.outputs.round-1 }}
+      round-2: ${{ steps.compare.outputs.round-2 }}
+      round-3: ${{ steps.compare.outputs.round-3 }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The merge commit and its two parents, one of which is the pull request's last commit.
+          fetch-depth: 2
+
+      - name: Look for an approved API change
+        id: approval
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          by=$(git log -1 --format='%(trailers:key=API-Change-Approved-By,valueonly)' "$HEAD")
+          echo "Approved by: ${by:-nobody}"
+          [ -z "$by" ] || echo "approved=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the base
+        if: steps.approval.outputs.approved != 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: .perf/base-checkout
+
+      - name: Set up Bun
+        if: steps.approval.outputs.approved != 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.5.0
           no-cache: true
-      - run: bash scripts/ci-docker-in-memory.sh
-      - run: bun install --frozen-lockfile
-      - if: matrix.check
-        run: bun scripts/perf-lab.ts seedcheck
-      - run: bun scripts/perf-lab.ts ${{ matrix.args }}
+
+      - name: Keep Docker in memory
+        if: steps.approval.outputs.approved != 'true'
+        run: bash scripts/ci-docker-in-memory.sh
+
+      - name: Pull the images in the background
+        if: steps.approval.outputs.approved != 'true'
+        run: |
+          for image in postgres:18.6 redis:8.8.0 grafana/k6:2.4.0 gcr.io/distroless/base-debian12:nonroot; do
+            docker pull -q "$image" >/dev/null 2>&1 &
+          done
+
+      - name: Install dependencies
+        if: steps.approval.outputs.approved != 'true'
+        run: |
+          bun install --frozen-lockfile
+          bun install --frozen-lockfile --cwd .perf/base-checkout
+
+      - name: Compare the answers and measure the latency
+        id: compare
+        if: steps.approval.outputs.approved != 'true'
         env:
-          PGFLAGS: ${{ matrix.pg }}
-      - uses: actions/upload-artifact@v4
-        if: always()
+          PLANTS: '[{"match": "^/api/orders/ids$", "ms": 3}, {"match": "^/api/lists$", "ms": 3}, {"match": "^/api/orders/(?!ids$|rows$)[^/]+$", "ms": 3}, {"match": "^/api/item/[^/]+$", "ms": 3}, {"match": "^/api/collection/rows$", "ms": 3}, {"match": "^/api/vocabulary$", "ms": 3, "busy": true}, {"match": "^/api/analytics$", "factor": 0.25}, {"match": "^/api/search/items$", "factor": 0.25}, {"match": "^/api/calendar$", "factor": 0.25}, {"match": "^/api/expenses/collection$", "factor": 0.4}, {"match": "^/api/dashboard$", "factor": 0.4}, {"match": "^/api/search/entries/suggested$", "factor": 0.4}, {"match": "^/api/lists/[^/]+$", "ms": 60, "chance": 0.02}, {"match": "^/api/wishlist$", "ms": 60, "chance": 0.05}, {"match": "^/api/trash$", "ms": 60, "chance": 0.1}]'
+        run: |
+          touch uncommitted-so-that-both-sides-count-as-different
+          bun scripts/perf.ts round .perf/base-checkout ${{ matrix.round }}
+
+  api-performance:
+    name: API answers and p99
+    needs: api-round
+    runs-on: ubuntu-slim
+    steps:
+      - name: Check out repository
+        if: needs.api-round.outputs.approved != 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Bun
+        if: needs.api-round.outputs.approved != 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          name: ${{ matrix.name }}
-          path: .perf/lab
-          include-hidden-files: true
+          bun-version: 1.5.0
+          no-cache: true
+
+      - name: Judge the latency of the three rounds
+        if: needs.api-round.outputs.approved != 'true'
+        run: bun scripts/perf.ts judge <<< "[$ROUND_1, $ROUND_2, $ROUND_3]"
+        env:
+          ROUND_1: ${{ needs.api-round.outputs.round-1 }}
+          ROUND_2: ${{ needs.api-round.outputs.round-2 }}
+          ROUND_3: ${{ needs.api-round.outputs.round-3 }}
+
