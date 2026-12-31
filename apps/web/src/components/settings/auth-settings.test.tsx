@@ -14,6 +14,9 @@ import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
 import { signedInSession } from "../../../test/session";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 const { Account } = await import("./account");
 const { Preferences } = await import("./preferences");

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,6 +10,9 @@ import type { Saving } from "@/data/client";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { MONEY_INPUT_HINT } from "@/lib/money-input";
 import { SavedFillMenu } from "./saved-fill-menu";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 type User = ReturnType<typeof userEvent.setup>;
 type Sent = { readonly ids: readonly string[]; readonly fill: ItemFill };
@@ -63,7 +66,7 @@ test("a selection past the server's id limit cannot be filled, and says to selec
     Array.from({ length: WRITE_LIMITS.ids + 1 }, (_, index) => `co-${index}`),
   );
   const sent = renderMenu(tooMany);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await choose(user, "Shop");
 
   const fill = screen.getByRole<HTMLButtonElement>("button", { name: "Fill 5001 selected" });
@@ -74,7 +77,7 @@ test("a selection past the server's id limit cannot be filled, and says to selec
 
 test("offers every Collection Item field but Status, and counts items", async () => {
   renderMenu();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(screen.getByRole("button", { name: "Fill" }));
 
   await screen.findByText("Write one value to 2 selected items.");
@@ -97,7 +100,7 @@ test("offers every Collection Item field but Status, and counts items", async ()
 
 test("a blank price is refused once edited, an unreadable one too, and 0 is a price", async () => {
   const sent = renderMenu();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await choose(user, "Price");
   const price = screen.getByRole("textbox", { name: "Price" });
 
@@ -122,7 +125,7 @@ test("a blank price is refused once edited, an unreadable one too, and 0 is a pr
 
 test("a count outside 1 to 999 or with a fraction is refused, never clamped", async () => {
   const sent = renderMenu();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await choose(user, "Count");
   const count = screen.getByRole("spinbutton", { name: "Count" });
 
@@ -139,7 +142,7 @@ test("a count outside 1 to 999 or with a fraction is refused, never clamped", as
 
 test("a shop is trimmed, and a blank one clears Shop on every selected item", async () => {
   const sent = renderMenu();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
   await choose(user, "Shop");
   expect(screen.getByText("Clears Shop on every selected item.")).toBeDefined();
@@ -158,7 +161,7 @@ test("a shop is trimmed, and a blank one clears Shop on every selected item", as
 
 test("blank notes and an unpicked date clear their field", async () => {
   const sent = renderMenu();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
   await choose(user, "Notes");
   await user.type(screen.getByRole("textbox", { name: "Notes" }), "   ");
@@ -177,7 +180,7 @@ test("blank notes and an unpicked date clear their field", async () => {
 
 test("a score is sent as text", async () => {
   const sent = renderMenu();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
   await choose(user, "Score");
   const stars = within(screen.getByRole("group", { name: "Score for every selected item" }));
@@ -189,7 +192,7 @@ test("a score is sent as text", async () => {
 
 test("tags are added, and an empty list is refused", async () => {
   const sent = renderMenu();
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await choose(user, "Tags");
 
   expect(screen.getByText("Adds to the tags each item already has.")).toBeDefined();
@@ -246,7 +249,7 @@ const offeredIn = (scope: HTMLElement) =>
 
 test("Order Items offer Status and every Collection Item field, and a fill sends their ids", async () => {
   const sent = renderOrdersMenu({ orders: 0, items: 3 });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(screen.getByRole("button", { name: "Fill" }));
 
   const popup = await screen.findByRole("dialog", { name: "Fill all" });
@@ -279,7 +282,7 @@ test("Order Items offer Status and every Collection Item field, and a fill sends
 
 test("Orders offer the eight fields they cascade, and say the fill sets their items too", async () => {
   const sent = renderOrdersMenu({ orders: 2, items: 0 });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(screen.getByRole("button", { name: "Fill" }));
 
   const popup = await screen.findByRole("dialog", { name: "Fill all" });
@@ -314,7 +317,7 @@ test("Orders offer the eight fields they cascade, and say the fill sets their it
 
 test("an Orders fill of Paid starts checked, says nothing beside the checkbox, and sets only the Orders", async () => {
   const sent = renderOrdersMenu({ orders: 2, items: 0 });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(screen.getByRole("button", { name: "Fill" }));
   const popup = await screen.findByRole("dialog", { name: "Fill all" });
   await user.click(within(popup).getByRole("button", { name: "Paid" }));
@@ -332,7 +335,7 @@ test("an Orders fill of Paid starts checked, says nothing beside the checkbox, a
 
 test("Orders and Order Items selected together list their fields under two headings", async () => {
   const sent = renderOrdersMenu({ orders: 1, items: 2 });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(screen.getByRole("button", { name: "Fill" }));
 
   const popup = await screen.findByRole("dialog", { name: "Fill all" });

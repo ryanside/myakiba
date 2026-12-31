@@ -1,4 +1,4 @@
-import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, expect, jest, setSystemTime, test } from "bun:test";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
@@ -9,6 +9,9 @@ import { stubFetch } from "../../test/app-route";
 import { order as baseOrder } from "../../test/order";
 import { mockOrderPage } from "../../test/order-page";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
+import { elapse, runOnFakeTime } from "../../test/fake-time";
+
+runOnFakeTime();
 
 const OrderPage = await mockOrderPage();
 
@@ -55,7 +58,11 @@ async function openOrderPage(
     </QueryClientProvider>,
   );
   await screen.findByRole("heading", { name: order.title });
-  return { user: userEvent.setup(), writes, saved: order };
+  return {
+    user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }),
+    writes,
+    saved: order,
+  };
 }
 
 function heldWrites() {
@@ -263,6 +270,7 @@ test("a date the server sets with a save shows while the next save waits", async
   const { answers, answerWrite } = heldWrites();
   const { user, saved } = await openOrderPage({}, answerWrite);
   await choose(user, "Status", "Shipped");
+  await elapse(50);
   await choose(user, "Status", "Owned");
   await waitFor(() => expect(answers).toHaveLength(1));
 

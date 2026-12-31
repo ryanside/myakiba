@@ -11,6 +11,9 @@ import type { Saving } from "@/data/client";
 import type { CollectionItemChange } from "@/queries/collection";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import CollectionItemForm from "./collection-item-form";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 const ITEM: CollectionItemFormValues = {
   id: "co-miku",

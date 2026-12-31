@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, jest, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
@@ -20,6 +20,11 @@ import {
   rowsLoaded,
   holdAnswer,
 } from "../../../test/add-app";
+import { elapse, runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
+
+const SUCCESS_SHOWN_MS = 900;
 
 const { AddLink } = await import("./add-link");
 
@@ -35,7 +40,7 @@ test("a toolbar Add link goes to the Add page, not a sheet, and records the page
   expect(link.getAttribute("href")).toBe(
     `/add?to=collection&returnTo=${encodeURIComponent("/collection?page=2#shelf")}`,
   );
-  await userEvent.setup().click(link);
+  await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).click(link);
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/add"));
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -43,7 +48,7 @@ test("a toolbar Add link goes to the Add page, not a sheet, and records the page
 
 test("a commit that empties the page goes back to where the link was, with its toast", async () => {
   draft(ITEM_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection?page=2", "collection"));
   await rowsLoaded();
 
@@ -58,7 +63,7 @@ test("a commit that empties the page goes back to where the link was, with its t
 
 test("the way back leaves no Add page behind it", async () => {
   draft(ITEM_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection", "collection"));
   await rowsLoaded();
   const before = router.history.length;
@@ -71,7 +76,7 @@ test("the way back leaves no Add page behind it", async () => {
 
 test("Keep in Item Database goes back too, since saving the pick already added the Item", async () => {
   draft(ITEM_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/items", "none"));
   await rowsLoaded();
 
@@ -83,7 +88,7 @@ test("Keep in Item Database goes back too, since saving the pick already added t
 });
 
 test("a link's Item row keeps the way back when it leaves the URL", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(`/add?item=${ITEM_ID}&to=collection&returnTo=%2Fitem%2F98777`);
   await rowsLoaded();
   await waitFor(() =>
@@ -97,10 +102,11 @@ test("a link's Item row keeps the way back when it leaves the URL", async () => 
 
 test("an unselected row keeps the user here, and the commit that empties the page goes back", async () => {
   draft(ITEM_ID, OTHER_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection", "collection"));
   await rowsLoaded();
   await user.click(screen.getByRole("checkbox", { name: "Select Rem" }));
+  await elapse(20);
 
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
 
@@ -111,6 +117,7 @@ test("an unselected row keeps the user here, and the commit that empties the pag
   expect(router.state.location.pathname).toBe("/add");
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Search myakiba" }));
 
+  await elapse(SUCCESS_SHOWN_MS);
   await user.click(screen.getByRole("checkbox", { name: "Select Rem" }));
   await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/collection"));
@@ -127,7 +134,7 @@ test("a pick still saving keeps the user here", async () => {
   const answer = holdAnswer();
   const extension = loadExtension({});
   draft(ITEM_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection", "collection"));
   await rowsLoaded();
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
@@ -148,7 +155,7 @@ test("a failed pick keeps the user here", async () => {
   server.uploadAnswer = async () => refused(503, "down");
   loadExtension({ picks: [fakePick(12_345, "Failed pick")] });
   draft(ITEM_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection", "collection"));
   await screen.findByText("myakiba could not save this item.");
   await rowsLoaded();
@@ -165,7 +172,7 @@ test("a pick saved while the commit is in flight keeps the user here", async () 
   const release = holdAnswer();
   draft(ITEM_ID);
   const extension = loadExtension({});
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection", "collection"));
   await rowsLoaded();
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
@@ -184,7 +191,7 @@ test("a pick saved while the commit is in flight keeps the user here", async () 
 test("a failed commit stays, and keeps its rows", async () => {
   server.commitAnswer = async () => refused(503, "down");
   draft(ITEM_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection", "collection"));
   await rowsLoaded();
 
@@ -198,7 +205,7 @@ test("a failed commit stays, and keeps its rows", async () => {
 
 test("a link without a way back, as the sidebar's, stays on the Add page", async () => {
   draft(ITEM_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage("/add?to=collection");
   await rowsLoaded();
 
@@ -247,7 +254,7 @@ test.each([
     origin.rows.push("The new row");
     return commitAnswer(body);
   };
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(path);
   await screen.findByText("An earlier row");
   expect(screen.queryByText("The new row")).toBeNull();
@@ -263,7 +270,7 @@ test.each([
 test("returning puts focus on the page it returned to", async () => {
   server.pages.set("/collection", () => <main tabIndex={-1}>The Collection</main>);
   draft(ITEM_ID);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection", "collection"));
   await rowsLoaded();
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));

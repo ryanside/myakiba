@@ -5,6 +5,9 @@ import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
 import { generateUsername } from "@myakiba/contracts/shared/generated-username";
+import { elapse, runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 let invalidations = 0;
 const session = {
@@ -32,6 +35,7 @@ function GettingStartedButton() {
   );
 }
 
+const USERNAME_CHECK_MS = 1000;
 const PREFERENCES_STEP_TITLE = "Welcome to myakiba.";
 
 afterEach(() => {
@@ -117,6 +121,7 @@ test("a taken username says so during onboarding", async () => {
   await openPreferencesStep();
 
   type("Username", "taken");
+  await elapse(USERNAME_CHECK_MS);
 
   expect(await screen.findByText("Username is already taken")).toBeTruthy();
 });
@@ -126,6 +131,7 @@ test("a username check the server refuses shows its text during onboarding", asy
   await openPreferencesStep();
 
   type("Username", "bad name");
+  await elapse(USERNAME_CHECK_MS);
 
   expect(await screen.findByText("Username is invalid")).toBeTruthy();
 });
@@ -148,6 +154,7 @@ test("a network failure checking an onboarding username shows safe feedback", as
   });
   await openPreferencesStep();
   type("Username", "collector");
+  await elapse(USERNAME_CHECK_MS);
   expect(
     await screen.findByText("Couldn't connect. Check your connection and try again."),
   ).toBeTruthy();
@@ -160,6 +167,7 @@ test("a username check that fails during onboarding lets Continue save", async (
   });
   await openPreferencesStep();
   type("Username", "collector");
+  await elapse(USERNAME_CHECK_MS);
   expect(
     await screen.findByText("Couldn't connect. Check your connection and try again."),
   ).toBeTruthy();
