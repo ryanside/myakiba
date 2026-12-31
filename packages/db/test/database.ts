@@ -2,7 +2,7 @@ import { afterAll, afterEach } from "bun:test";
 import { SQL } from "bun";
 import { PRE_OWNERSHIP_MAIN_SCHEMA } from "./main-schema";
 import { dbPush } from "./push";
-import { sharedTemplate } from "./template";
+import { disconnect, sharedTemplate } from "./template";
 
 const PRE_OWNERSHIP_STAGING_SCHEMA: readonly string[] = [
   ...PRE_OWNERSHIP_MAIN_SCHEMA.filter(
@@ -41,6 +41,7 @@ export function testDatabases() {
     return url.toString();
   };
   const drop = async (name: string) => {
+    await disconnect(server, name);
     await server.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
   };
   const dropOpen = async () => {
@@ -100,6 +101,7 @@ export function testDatabases() {
       } finally {
         await template.sql.close();
       }
+      await disconnect(server, template.name);
       return template.name;
     },
   };

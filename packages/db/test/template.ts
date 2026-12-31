@@ -25,6 +25,20 @@ const exists = async (server: SQL, name: string) => {
 };
 
 /**
+ * Ends every connection to a database and waits, for a second at most, until the server is rid of
+ * them. Postgres sleeps 100 ms when it drops, renames or copies a database a connection is leaving.
+ */
+export async function disconnect(server: SQL, name: string) {
+  for (let checks = 0; checks < 1000; checks += 1) {
+    const open = await server`
+      SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ${name}
+    `;
+    if (open.length === 0) return;
+    await Bun.sleep(1);
+  }
+}
+
+/**
  * A database that every test file running now clones, so one file fills it and the rest copy it.
  * Files hold a shared lock on it while they run, and the last one to let go drops it. Its name is
  * its kind and a hash of what fills it, so suites and checkouts that share a server never share a
@@ -44,6 +58,7 @@ export async function sharedTemplate(
       const unfinished = `test_${crypto.randomUUID().replaceAll("-", "")}`;
       await server.unsafe(`CREATE DATABASE ${unfinished}`);
       const report = await fill(unfinished);
+      await disconnect(server, unfinished);
       await server.unsafe(`COMMENT ON DATABASE ${unfinished} IS '${report.replaceAll("'", "''")}'`);
       await server.unsafe(`ALTER DATABASE ${unfinished} RENAME TO ${name}`);
     }

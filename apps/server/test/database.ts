@@ -1,7 +1,7 @@
 import { afterAll } from "bun:test";
 import { SQL } from "bun";
 import { installOwnerGuards } from "@myakiba/db/owner-guards";
-import { sharedTemplate } from "@myakiba/db/test/template";
+import { disconnect, sharedTemplate } from "@myakiba/db/test/template";
 
 // DROP DATABASE waits for a checkpoint, which takes seconds on a busy machine.
 const DROP_TIMEOUT = 60_000;
@@ -53,6 +53,7 @@ export async function createTestDatabase() {
   afterAll(async () => {
     await db.$client.close();
     await customPlanDb.$client.close();
+    await disconnect(server, databaseName);
     await server.unsafe(`DROP DATABASE IF EXISTS ${databaseName} WITH (FORCE)`);
     await template.release();
     await server.close();
