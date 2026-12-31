@@ -18,8 +18,8 @@ function Rating({
   starClassName?: string;
   onRatingChange: (rating: number) => void;
 }) {
-  const [hoveredRating, setHoveredRating] = React.useState<number | null>(null);
-  const displayRating = hoveredRating ?? rating;
+  const [previewedRating, setPreviewedRating] = React.useState<number | null>(null);
+  const displayRating = previewedRating ?? rating;
   const valueId = React.useId();
 
   const renderStars = () => {
@@ -31,7 +31,10 @@ function Rating({
       const fillPercentage = partiallyFilled ? (displayRating - (i - 1)) * 100 : 0;
 
       stars.push(
-        <div key={i} className="relative">
+        <div
+          key={i}
+          className="relative rounded-sm has-focus-visible:ring-2 has-focus-visible:ring-ring"
+        >
           <StarIcon data-slot="rating-star-empty" className="h-5 w-5 text-muted-foreground/30" />
 
           <span
@@ -51,12 +54,22 @@ function Rating({
               aria-label={score === 1 ? "1 star" : `${score} stars`}
               aria-pressed={rating === score}
               className={cn(
-                "absolute -inset-y-0.5 cursor-pointer",
+                "absolute -inset-y-0.5 cursor-pointer outline-none",
                 score === i ? "-right-0.5 left-1/2" : "right-1/2 -left-0.5",
               )}
-              onClick={() => onRatingChange(score)}
-              onMouseEnter={() => setHoveredRating(score)}
-              onMouseLeave={() => setHoveredRating(null)}
+              onClick={() => {
+                setPreviewedRating(null);
+                onRatingChange(score);
+              }}
+              onFocus={({ currentTarget, relatedTarget }) => {
+                const isFromAnotherHalf = currentTarget
+                  .closest('[data-slot="rating"]')
+                  ?.contains(relatedTarget);
+                if (isFromAnotherHalf) setPreviewedRating(score);
+              }}
+              onBlur={() => setPreviewedRating(null)}
+              onMouseEnter={() => setPreviewedRating(score)}
+              onMouseLeave={() => setPreviewedRating(null)}
             />
           ))}
         </div>,
