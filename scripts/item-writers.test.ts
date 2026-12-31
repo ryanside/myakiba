@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseSync, Visitor } from "oxc-parser";
 import type { Node } from "oxc-parser";
@@ -431,7 +432,7 @@ describe("a production file", () => {
   });
 });
 
-test(`only ${WRITER} writes ${TABLES.join(", ")}`, async () => {
+test(`only ${WRITER} writes ${TABLES.join(", ")}`, () => {
   const root = path.resolve(import.meta.dir, "..");
   const listed = Bun.spawnSync(
     ["git", "ls-files", "--cached", "--others", "--exclude-standard", "apps", "packages"],
@@ -447,9 +448,10 @@ test(`only ${WRITER} writes ${TABLES.join(", ")}`, async () => {
   const strays: string[] = [];
   const written = new Set<string>();
   for (const file of files) {
-    const source = Bun.file(path.join(root, file));
-    if (!(await source.exists())) continue;
-    const found = itemWrites(file, await source.text());
+    const source = path.join(root, file);
+    if (!existsSync(source)) continue;
+    // Awaiting each of 1,000 files in turn took over 5 s on a busy machine.
+    const found = itemWrites(file, readFileSync(source, "utf-8"));
     if (file === WRITER) {
       for (const { verb, table } of found) if (verb !== "re-export") written.add(table);
     }

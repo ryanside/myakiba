@@ -6,7 +6,7 @@ const { createApp } = await import("../app");
 const { publicRoutes } = await import("./public-routes");
 const { routes } = await import("../routes");
 
-const app = createApp({ drain: undefined, authDocs: undefined });
+const app = await createApp({ drain: undefined, authDocs: undefined });
 
 const UPLOADS = ["POST /api/item/:id/resync", "POST /api/mfc-items/"];
 

@@ -1,6 +1,8 @@
 import { afterAll, afterEach } from "bun:test";
 import { SQL } from "bun";
 import { PRE_OWNERSHIP_MAIN_SCHEMA } from "./main-schema";
+import { dbPush } from "./push";
+import { disconnect, sharedTemplate } from "./template";
 
 const PRE_OWNERSHIP_STAGING_SCHEMA: readonly string[] = [
   ...PRE_OWNERSHIP_MAIN_SCHEMA.filter(
@@ -32,12 +34,14 @@ export function testDatabases() {
   const server = new SQL({ url: serverUrl, max: 1 });
   const open: TestDatabase[] = [];
   const templates: string[] = [];
+  let pushed: ReturnType<typeof sharedTemplate> | undefined;
   const urlOf = (name: string) => {
     const url = new URL(serverUrl);
     url.pathname = `/${name}`;
     return url.toString();
   };
   const drop = async (name: string) => {
+    await disconnect(server, name);
     await server.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
   };
   const dropOpen = async () => {
@@ -51,12 +55,19 @@ export function testDatabases() {
   afterAll(async () => {
     await dropOpen();
     for (const name of templates.splice(0)) await drop(name);
-    await server.close();
+    try {
+      const template = await pushed;
+      await template?.release();
+    } finally {
+      await server.close();
+    }
   }, DATABASE_HOOK_TIMEOUT);
 
   const createDatabase = async (template?: string): Promise<TestDatabase> => {
     const name = `test_${crypto.randomUUID().replaceAll("-", "")}`;
-    await server.unsafe(`CREATE DATABASE ${name}${template ? ` TEMPLATE ${template}` : ""}`);
+    await server.unsafe(
+      `CREATE DATABASE ${name}${template ? ` TEMPLATE ${template} STRATEGY FILE_COPY` : ""}`,
+    );
     // Bun opens all of a pool's connections at once. The lock tests use three: a lock holder,
     // the migration and a watcher.
     return { name, url: urlOf(name), sql: new SQL({ url: urlOf(name), max: 3 }) };
@@ -67,6 +78,18 @@ export function testDatabases() {
       const database = await createDatabase(template);
       open.push(database);
       return database;
+    },
+    /** A copy of a database that db-push filled from empty, with what that db-push answered. */
+    async createPushed() {
+      pushed ??= sharedTemplate(server, "pushed", async (name) => {
+        const { exitCode, output } = await dbPush(urlOf(name));
+        return `${exitCode}\n${output}`;
+      });
+      const { name, report } = await pushed;
+      const [exitCode, ...output] = report.split("\n");
+      const database = await createDatabase(name);
+      open.push(database);
+      return { ...database, push: { exitCode: Number(exitCode), output: output.join("\n") } };
     },
     async legacyTemplate(
       fill: (sql: SQL) => Promise<void>,
@@ -81,6 +104,7 @@ export function testDatabases() {
       } finally {
         await template.sql.close();
       }
+      await disconnect(server, template.name);
       return template.name;
     },
   };

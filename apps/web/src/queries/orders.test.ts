@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { answerFetch } from "../../test/fetch";
 
 const requested: { url: URL; method: string; body: unknown }[] = [];
@@ -21,6 +21,10 @@ const {
   updateOrderDate,
   updateOrderStatus,
 } = await import("./orders");
+
+beforeEach(() => {
+  requested.length = 0;
+});
 
 const editable = {
   status: "Shipped",
@@ -50,7 +54,6 @@ test("an Order edit names the Order in the path and sends only the fields a user
 });
 
 test("a date changed on a Dashboard card names its field, so its Order Items that held the old date follow it", async () => {
-  requested.length = 0;
   await updateOrderDate("order-1", { field: "orderDate", date: "2026-01-06" });
   await updateOrderDate("order-1", { field: "paymentDate", date: "2026-02-20" });
   await updateOrderDate("order-1", { field: "shippingDate", date: null });
@@ -72,7 +75,6 @@ test("a date changed on a Dashboard card names its field, so its Order Items tha
 });
 
 test("Paid from a checkbox writes Paid to the Order and every item in it, as an Order fill", async () => {
-  requested.length = 0;
   await fillOrderPaid("order-1", true);
 
   expect(requested.map(({ url, method, body }) => [url.pathname, method, body])).toEqual([
@@ -81,7 +83,6 @@ test("Paid from a checkbox writes Paid to the Order and every item in it, as an 
 });
 
 test("a search for undated Orders asks the server for undated ones alone", async () => {
-  requested.length = 0;
   await getOrderIds({ paid: true, undated: true });
 
   expect(requested.map(({ url }) => url.pathname)).toEqual(["/api/orders/ids"]);
@@ -89,7 +90,6 @@ test("a search for undated Orders asks the server for undated ones alone", async
 });
 
 test("the draft reads carry their ids in the body, so a selection of any size fits", async () => {
-  requested.length = 0;
   const orderIds = Array.from({ length: 1000 }, (_, i) => `order-${i}`);
   const collectionIds = Array.from({ length: 1000 }, (_, i) => `item-${i}`);
   await getMergeDraft(orderIds);

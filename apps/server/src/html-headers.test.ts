@@ -34,13 +34,13 @@ initLogger({ enabled: false });
 const { createApp } = await import("./app");
 
 // The static plugin reads NODE_ENV when it is created: production registers every file as its own route.
-function createAppIn(mode: string) {
+async function createAppIn(mode: string) {
   process.env.NODE_ENV = mode;
-  const app = createApp({ drain: undefined, authDocs: undefined });
+  const app = await createApp({ drain: undefined, authDocs: undefined });
   process.env.NODE_ENV = saved.NODE_ENV;
   return app;
 }
-const apps = { test: createAppIn("test"), production: createAppIn("production") };
+const apps = { test: await createAppIn("test"), production: await createAppIn("production") };
 
 function directives(policy: string | null): Record<string, string[]> {
   return Object.fromEntries(
@@ -176,6 +176,17 @@ test.each(["/assets/gone-4f2a91bc.js", "/assets/nested/gone.css", "/assets/gone"
     expect(response.headers.get("cache-control")).toBe("no-store");
   },
 );
+
+test("a server that has just started serves every file of the bundle", async () => {
+  const app = await createAppIn("production");
+  const [first, hashed] = await Promise.all(
+    ["/favicon.ico", "/assets/index.js"].map((pathname) =>
+      app.handle(new Request(`http://localhost${pathname}`)),
+    ),
+  );
+
+  expect([first?.status, hashed?.status]).toEqual([200, 200]);
+});
 
 test("production keeps a file with a fixed name for one day", async () => {
   const response = await apps.production.handle(new Request("http://localhost/favicon.ico"));

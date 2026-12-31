@@ -27,7 +27,7 @@ afterAll(() => {
 const drained: DrainContext[] = [];
 initLogger({ pretty: false });
 const { createApp } = await import("./app");
-const app = createApp({
+const app = await createApp({
   drain: (context) => {
     drained.push(context);
   },

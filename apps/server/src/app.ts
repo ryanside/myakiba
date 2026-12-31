@@ -103,79 +103,80 @@ function acceptsHtml(accept: string | null): boolean {
   });
 }
 
-export function createApp({ drain, authDocs }: AppOptions) {
+export async function createApp({ drain, authDocs }: AppOptions) {
   const serverDistPath = resolveServerDistPath();
   const hashedFiles = path.resolve(serverDistPath, "assets");
   const homeFile = existsSync(path.resolve(serverDistPath, "home.html"))
     ? "home.html"
     : "index.html";
-  return (
-    new Elysia({ serve: { maxRequestBodySize: MAX_REQUEST_BODY_BYTES } })
-      .use(
-        evlog({
-          drain,
-          // A reset link carries its token in the path, and evlog logs the path.
-          exclude: ["/health", "/api/auth/reset-password/*"],
-        }),
-      )
-      .use(
-        cors({
-          origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
-          methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-          allowedHeaders: ["Content-Type", "Authorization", "x-captcha-response"],
-          exposeHeaders: ["Retry-After"],
-          credentials: true,
-        }),
-      )
-      // privateApi checks the session only after Elysia parses the body, so a request with no
-      // session cookie is refused here, before its body is read. Preflights carry no cookie.
-      .onRequest(({ request, status }) => {
-        if (request.method === "OPTIONS") return;
-        if (!needsSession(new URL(request.url).pathname)) return;
-        if (!hasSessionCookie(request.headers)) return status(401);
-      })
-      // The docs page loads an unpinned script from a CDN, so it stays off the production origin.
-      .use(
-        env.NODE_ENV === "production"
-          ? new Elysia()
-          : openapi({
-              mapJsonSchema: {
-                zod: z.toJSONSchema,
-              },
-              documentation: authDocs,
-            }),
-      )
-      .use(routes)
-      .get("/", () => serveIndexHtml(serverDistPath, homeFile))
-      .get("/index.html", () => serveIndexHtml(serverDistPath))
-      .use(
-        staticPlugin({
-          assets: serverDistPath,
-          prefix: "/",
-          ignorePatterns: [HTML_FILE, new RegExp(`^${RegExp.escape(hashedFiles + path.sep)}`, "u")],
-        }),
-      )
-      .use(
-        staticPlugin({
-          assets: hashedFiles,
-          prefix: "/assets",
-          ignorePatterns: [HTML_FILE],
-          headers: HASHED_FILE_HEADERS,
-        }),
-      )
-      .get("/*", ({ request, set, status }) => {
-        const pathname: string = new URL(request.url).pathname;
-        if (pathname.startsWith("/assets/")) {
-          // During a deploy the old server can be asked for a new file. Without this header Cloudflare tells the
-          // browser to keep the 404 for hours.
-          set.headers["cache-control"] = "no-store";
-          return status(404, "Not Found");
-        }
-        if (pathname.startsWith("/api")) return status(404, "Not Found");
-        if (pathname.includes(".")) return status(404, "Not Found");
-        if (!acceptsHtml(request.headers.get("accept"))) return status(404, "Not Found");
+  const app = new Elysia({ serve: { maxRequestBodySize: MAX_REQUEST_BODY_BYTES } })
+    .use(
+      evlog({
+        drain,
+        // A reset link carries its token in the path, and evlog logs the path.
+        exclude: ["/health", "/api/auth/reset-password/*"],
+      }),
+    )
+    .use(
+      cors({
+        origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization", "x-captcha-response"],
+        exposeHeaders: ["Retry-After"],
+        credentials: true,
+      }),
+    )
+    // privateApi checks the session only after Elysia parses the body, so a request with no
+    // session cookie is refused here, before its body is read. Preflights carry no cookie.
+    .onRequest(({ request, status }) => {
+      if (request.method === "OPTIONS") return;
+      if (!needsSession(new URL(request.url).pathname)) return;
+      if (!hasSessionCookie(request.headers)) return status(401);
+    })
+    // The docs page loads an unpinned script from a CDN, so it stays off the production origin.
+    .use(
+      env.NODE_ENV === "production"
+        ? new Elysia()
+        : openapi({
+            mapJsonSchema: {
+              zod: z.toJSONSchema,
+            },
+            documentation: authDocs,
+          }),
+    )
+    .use(routes)
+    .get("/", () => serveIndexHtml(serverDistPath, homeFile))
+    .get("/index.html", () => serveIndexHtml(serverDistPath))
+    .use(
+      staticPlugin({
+        assets: serverDistPath,
+        prefix: "/",
+        ignorePatterns: [HTML_FILE, new RegExp(`^${RegExp.escape(hashedFiles + path.sep)}`, "u")],
+      }),
+    )
+    .use(
+      staticPlugin({
+        assets: hashedFiles,
+        prefix: "/assets",
+        ignorePatterns: [HTML_FILE],
+        headers: HASHED_FILE_HEADERS,
+      }),
+    )
+    .get("/*", ({ request, set, status }) => {
+      const pathname: string = new URL(request.url).pathname;
+      if (pathname.startsWith("/assets/")) {
+        // During a deploy the old server can be asked for a new file. Without this header Cloudflare tells the
+        // browser to keep the 404 for hours.
+        set.headers["cache-control"] = "no-store";
+        return status(404, "Not Found");
+      }
+      if (pathname.startsWith("/api")) return status(404, "Not Found");
+      if (pathname.includes(".")) return status(404, "Not Found");
+      if (!acceptsHtml(request.headers.get("accept"))) return status(404, "Not Found");
 
-        return serveIndexHtml(serverDistPath);
-      })
-  );
+      return serveIndexHtml(serverDistPath);
+    });
+  // The static plugins read their folders first. Until then a file of the web app answers 404.
+  await app.modules;
+  return app;
 }
