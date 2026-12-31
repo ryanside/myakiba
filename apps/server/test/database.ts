@@ -21,6 +21,7 @@ async function applySchema(url: string) {
     await sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
     for (const statement of statements) await sql.unsafe(statement);
     await installOwnerGuards(sql);
+    return `${statements.length} statements`;
   } finally {
     await sql.close();
   }
@@ -42,7 +43,7 @@ export async function createTestDatabase() {
   // Bun opens all of a pool's connections at once, ten by default. Four of these files run beside
   // three of packages/db's on a server that takes 100, so this pool opens only the one it needs.
   const server = new SQL({ url: serverUrl, max: 1 });
-  const template = await sharedTemplate(server, (name) => applySchema(urlOf(name)));
+  const template = await sharedTemplate(server, "migrated", (name) => applySchema(urlOf(name)));
   await server.unsafe(
     `CREATE DATABASE ${databaseName} TEMPLATE ${template.name} STRATEGY FILE_COPY`,
   );

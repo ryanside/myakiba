@@ -4,6 +4,7 @@ import type { SQL } from "bun";
 const ROOT = path.join(import.meta.dir, "../../..");
 const SCHEMA_INPUTS = [
   "bun.lock",
+  "packages/db/*.{ts,json}",
   "packages/db/{src,test}/**/*.ts",
   "packages/contracts/src/**/*.ts",
   "apps/server/test/database.ts",
@@ -26,10 +27,15 @@ const exists = async (server: SQL, name: string) => {
 /**
  * A database that every test file running now clones, so one file fills it and the rest copy it.
  * Files hold a shared lock on it while they run, and the last one to let go drops it. Its name is
- * a hash of what fills it, so checkouts that share a server never share a template.
+ * its kind and a hash of what fills it, so suites and checkouts that share a server never share a
+ * template.
  */
-export async function sharedTemplate(server: SQL, fill: (databaseName: string) => Promise<void>) {
-  const name = `test_template_${await hashOfInputs()}`;
+export async function sharedTemplate(
+  server: SQL,
+  kind: string,
+  fill: (databaseName: string) => Promise<string>,
+) {
+  const name = `test_template_${kind}_${await hashOfInputs()}`;
   await server`SELECT pg_advisory_lock_shared(hashtextextended(${name}, 0))`;
   if (!(await exists(server, name))) {
     await server`SELECT pg_advisory_unlock_shared(hashtextextended(${name}, 0))`;
@@ -37,14 +43,20 @@ export async function sharedTemplate(server: SQL, fill: (databaseName: string) =
     if (!(await exists(server, name))) {
       const unfinished = `test_${crypto.randomUUID().replaceAll("-", "")}`;
       await server.unsafe(`CREATE DATABASE ${unfinished}`);
-      await fill(unfinished);
+      const report = await fill(unfinished);
+      await server.unsafe(`COMMENT ON DATABASE ${unfinished} IS '${report.replaceAll("'", "''")}'`);
       await server.unsafe(`ALTER DATABASE ${unfinished} RENAME TO ${name}`);
     }
     await server`SELECT pg_advisory_lock_shared(hashtextextended(${name}, 0))`;
     await server`SELECT pg_advisory_unlock(hashtextextended(${name}, 0))`;
   }
+  const [filled] = await server<{ report: string | null }[]>`
+    SELECT shobj_description(oid, 'pg_database') AS report FROM pg_database WHERE datname = ${name}
+  `;
   return {
     name,
+    /** What fill returned, whichever file ran it. */
+    report: filled?.report ?? "",
     async release() {
       await server`SELECT pg_advisory_unlock_shared(hashtextextended(${name}, 0))`;
       const [last] = await server<{ locked: boolean }[]>`

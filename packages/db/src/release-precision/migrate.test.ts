@@ -23,9 +23,8 @@ const MIGRATED_REPORT =
   'Release date precision migration: {"status":"migrated","releases":{"day":2,"month":1,"year":1},"orders":{"day":1,"month":1,"year":1}}';
 
 async function databaseOnMain() {
-  const database = await databases.create();
-  const pushed = await dbPush(database.url);
-  expect(pushed.exitCode).toBe(0);
+  const database = await databases.createPushed();
+  expect(database.push.exitCode).toBe(0);
   const { sql } = database;
   await sql`ALTER TABLE item_release DROP COLUMN date_precision`;
   await sql`ALTER TABLE "order" DROP COLUMN release_date_precision`;
@@ -69,9 +68,8 @@ const untouchedColumns = async (sql: SQL) => ({
 test(
   "db-push from main's shape gives every Item Release and Order Release Date a precision by the backfill rule, with no prompt and no lost row; a second run changes nothing",
   async () => {
-    const fresh = await databases.create();
-    const freshPush = await dbPush(fresh.url);
-    expect(freshPush.exitCode).toBe(0);
+    const fresh = await databases.createPushed();
+    expect(fresh.push.exitCode).toBe(0);
     const freshCatalog = await snapshot(fresh.sql);
 
     const { sql, url } = await databaseOnMain();

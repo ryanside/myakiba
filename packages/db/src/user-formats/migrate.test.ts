@@ -70,8 +70,7 @@ test(
 test(
   "db-push replaces a check that an older release made from a shorter list, and resets nobody",
   async () => {
-    const { sql, url } = await databases.create();
-    const fresh = await dbPush(url);
+    const { sql, url, push: fresh } = await databases.createPushed();
     expect(fresh.exitCode).toBe(0);
     expect(resetReport(fresh.output)).toBe('{"status":"fresh-database"}');
     await addUser(sql, "saved", "USD", "DD/MM/YYYY");

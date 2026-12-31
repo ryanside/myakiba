@@ -5,7 +5,6 @@ import {
   COLLECTION_KEY_INDEXES,
   PUSH_TIMEOUT,
   REPEATED_ON_EVERY_PUSH,
-  dbPush,
   pushSchema,
 } from "../test/push";
 
@@ -33,8 +32,7 @@ async function foreignKeysWithoutIndex(sql: SQL): Promise<string[]> {
 test(
   "every foreign key has an index that starts with its columns",
   async () => {
-    const { sql, url } = await databases.create();
-    const pushed = await dbPush(url);
+    const { sql, push: pushed } = await databases.createPushed();
     expect(pushed.exitCode).toBe(0);
     expect(await foreignKeysWithoutIndex(sql)).toEqual([]);
 
@@ -51,8 +49,7 @@ test(
 test(
   "push adds the Collection key indexes with no prompt and no lost row; a second push changes nothing",
   async () => {
-    const { sql, url } = await databases.create();
-    const fresh = await dbPush(url);
+    const { sql, url, push: fresh } = await databases.createPushed();
     expect(fresh.exitCode).toBe(0);
     await sql`DROP INDEX collection_item_id_idx, collection_release_id_idx`;
     await sql`
