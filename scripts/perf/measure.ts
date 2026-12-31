@@ -37,9 +37,9 @@ function medianOfTurns(turns: readonly Turn[], endpoint: string): Latency {
   const of = (key: keyof Latency) =>
     latency(
       turns.map((turn) => {
-        const found = turn[endpoint];
-        if (!found) throw new Error(`a turn sent no request to ${endpoint}`);
-        return found[key];
+        const ms = turn[endpoint]?.[key];
+        if (ms === undefined || !(ms > 0)) throw new Error(`a turn has no ${key} of ${endpoint}`);
+        return ms;
       }),
     ).p50;
   return { p50: of("p50"), p95: of("p95"), p99: of("p99") };
@@ -174,7 +174,8 @@ export async function measure(
 }
 
 export function compare(rounds: readonly Round[]): Comparison[] {
-  const endpoints = new Set(rounds.flatMap(({ base }) => Object.keys(base)));
+  const turns = rounds.flatMap(({ base, again, head }) => [base, again, head]);
+  const endpoints = new Set(["ALL", ...turns.flatMap((turn) => Object.keys(turn))]);
   const of = (side: keyof Sides, endpoint: string) =>
     medianOfTurns(
       rounds.map((round) => round[side]),

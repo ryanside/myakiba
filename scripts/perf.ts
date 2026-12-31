@@ -156,24 +156,44 @@ async function ci(baseCheckout: string): Promise<boolean> {
   return found !== "answers changed" && judge(found);
 }
 
+/** The number tells the judge that no round is missing or counted twice. */
+type Numbered = { readonly number: number; readonly found: Round | "same server" | undefined };
+
 /** Hands the round to the job that judges all three, as an output of this step. */
 async function oneRound(baseCheckout: string, number: string): Promise<boolean> {
   const round = ROUNDS[Number(number) - 1];
   if (round === undefined) throw new Error(`the round is 1 to ${ROUNDS.length}`);
   const found = await measureRounds(baseCheckout, [round]);
   if (found === "answers changed") return false;
-  const output = JSON.stringify(found === "same server" ? found : found[0]);
-  await appendFile(process.env.GITHUB_OUTPUT ?? "/dev/stdout", `round-${number}=${output}\n`);
+  const output: Numbered = {
+    number: round + 1,
+    found: found === "same server" ? found : found[0],
+  };
+  await appendFile(
+    process.env.GITHUB_OUTPUT ?? "/dev/stdout",
+    `round-${number}=${JSON.stringify(output)}\n`,
+  );
   return true;
 }
 
 async function judgeOutputs(): Promise<boolean> {
-  const rounds: readonly (Round | "same server")[] = await Bun.stdin.json();
-  if (rounds.length !== ROUNDS.length) throw new Error(`needs ${ROUNDS.length} rounds`);
-  const measured = rounds.filter((round) => round !== "same server");
-  if (measured.length === 0) return true;
-  if (measured.length < rounds.length) throw new Error("only some rounds compared the servers");
-  return judge(measured);
+  const rounds: readonly Numbered[] = await Bun.stdin.json();
+  const numbers = rounds.map(({ number }) => number).join(",");
+  const wanted = ROUNDS.map((round) => round + 1).join(",");
+  if (numbers !== wanted) throw new Error(`needs the rounds ${wanted} and got ${numbers}`);
+  if (rounds.every(({ found }) => found === "same server")) return true;
+  const passed = judge(
+    rounds.map(({ found }) => {
+      if (found === undefined || found === "same server")
+        throw new Error("only some rounds compared the servers");
+      return found;
+    }),
+  );
+  if (!passed)
+    console.log(
+      '"Re-run failed jobs" judges these numbers again. "Re-run all jobs" measures anew.',
+    );
+  return passed;
 }
 
 const APPROVAL = `If the change is meant, have a person approve it and add the Git trailer
