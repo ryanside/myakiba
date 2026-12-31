@@ -9,6 +9,9 @@ import type { ExpenseShopRow } from "@myakiba/contracts/expenses/schema";
 import type { CollectionItemFormValues } from "@myakiba/contracts/collection/types";
 import type { ReactElement, ReactNode } from "react";
 import { answerFetch } from "../../test/fetch";
+import { runOnFakeTime } from "../../test/fake-time";
+
+runOnFakeTime();
 
 const session = { user: { currency: "USD", dateFormat: "MM/DD/YYYY", username: "test" } };
 const params = { externalId: 123, sectionName: "shops" };

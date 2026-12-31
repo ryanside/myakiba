@@ -1,10 +1,14 @@
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { initLogger } from "evlog";
 
 initLogger({ enabled: false });
 const { createApp } = await import("./app");
-const app = createApp({ drain: undefined, authDocs: undefined });
-const server = createApp({ drain: undefined, authDocs: undefined }).listen({
+const app = await createApp({ drain: undefined, authDocs: undefined });
+const listening = await createApp({ drain: undefined, authDocs: undefined });
+const server = listening.listen({
   hostname: "127.0.0.1",
   port: 0,
 });
@@ -71,4 +75,26 @@ test("an Order with notes over 10000 characters answers 422", async () => {
     }),
   );
   expect(response.status).toBe(422);
+});
+
+test.each([
+  ["no web app folder", []],
+  ["a web app folder without scripts", ["index.html"]],
+])("a server with %s starts without an error", async (_name, files) => {
+  const folder = await mkdtemp(path.join(tmpdir(), "no-web-files-"));
+  if (files.length > 0) await mkdir(path.join(folder, "dist"));
+  for (const file of files) await writeFile(path.join(folder, "dist", file), "<!doctype html>");
+  const cwd = spyOn(process, "cwd").mockReturnValue(folder);
+  // Elysia prints the error of a plugin that failed.
+  const printed = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const started = await createApp({ drain: undefined, authDocs: undefined });
+    const answer = await started.handle(new Request("http://localhost/assets/index.js"));
+    expect(printed.mock.calls).toEqual([]);
+    expect(answer.status).toBe(404);
+  } finally {
+    printed.mockRestore();
+    cwd.mockRestore();
+    await rm(folder, { recursive: true, force: true });
+  }
 });

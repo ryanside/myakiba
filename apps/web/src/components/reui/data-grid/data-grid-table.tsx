@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useDataGrid } from "@/components/reui/data-grid/data-grid";
 import { flexRender } from "@tanstack/react-table";
-import type { Cell, Column, Header, Row } from "@tanstack/react-table";
+import type { Cell, Column, Header, Row, Table } from "@tanstack/react-table";
 import { cva } from "class-variance-authority";
 
 import { ROW_HOVER_CLASS_NAME } from "@/components/media-tile";
@@ -43,6 +43,18 @@ function getPinningStyles<TData>(column: Column<TData>): CSSProperties {
     width: column.getSize(),
     zIndex: isPinned ? 1 : 0,
   };
+}
+
+/**
+ * A fixed table wider than its columns stretches the ones sized in pixels, unless others are sized
+ * in percent.
+ */
+function getHeaderWidth<TData>(column: Column<TData>, table: Table<TData>): number | string {
+  if (!column.getCanResize()) return column.getSize();
+  const resizableWidth = table
+    .getVisibleLeafColumns()
+    .reduce((total, other) => total + (other.getCanResize() ? other.getSize() : 0), 0);
+  return `${(column.getSize() / resizableWidth) * 100}%`;
 }
 
 function getLastColAttribute(
@@ -114,8 +126,10 @@ function DataGridTableHeadRowCell<TData>({
     <th
       key={header.id}
       style={{
-        width: header.getSize(),
         ...(props.tableLayout?.columnsPinnable && column.getCanPin() && getPinningStyles(column)),
+        width: props.tableLayout?.columnsResizable
+          ? getHeaderWidth(column, header.getContext().table)
+          : header.getSize(),
       }}
       aria-sort={getAriaSort(column)}
       data-col={column.id}
@@ -346,8 +360,8 @@ function DataGridTableBodyRowCell<TData>({
 }
 
 function DataGridTableRowCells<TData>({ row }: { row: Row<TData> }) {
-  return row.getVisibleCells().map((cell: Cell<TData, unknown>, colIndex) => (
-    <DataGridTableBodyRowCell cell={cell} key={colIndex}>
+  return row.getVisibleCells().map((cell: Cell<TData, unknown>) => (
+    <DataGridTableBodyRowCell cell={cell} key={cell.id}>
       {flexRender(cell.column.columnDef.cell, cell.getContext())}
     </DataGridTableBodyRowCell>
   ));
@@ -373,14 +387,14 @@ function DataGridTableHeader({ ref }: { ref?: React.Ref<HTMLTableSectionElement>
 
   return (
     <DataGridTableHead ref={ref}>
-      {table.getHeaderGroups().map((headerGroup, groupIndex) => {
+      {table.getHeaderGroups().map((headerGroup) => {
         return (
-          <DataGridTableHeadRow key={groupIndex}>
-            {headerGroup.headers.map((header, headerIndex) => {
+          <DataGridTableHeadRow key={headerGroup.id}>
+            {headerGroup.headers.map((header) => {
               const { column } = header;
 
               return (
-                <DataGridTableHeadRowCell header={header} key={headerIndex}>
+                <DataGridTableHeadRowCell header={header} key={header.id}>
                   {header.isPlaceholder
                     ? null
                     : flexRender(header.column.columnDef.header, header.getContext())}

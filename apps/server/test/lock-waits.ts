@@ -16,8 +16,10 @@ export async function waitForLockWaits(
   const { db } = await import("@myakiba/db/client");
   while (!finished()) {
     const [waiting] = await db.execute<{ count: number }>(
-      sql`SELECT count(*)::int AS count FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+      // The pg_stat_activity view joins two catalogs, which doubles the cost of each poll.
+      sql`SELECT count(*)::int AS count FROM pg_stat_get_activity(NULL)
+        WHERE wait_event_type = 'Lock'
+          AND datid = (SELECT oid FROM pg_database WHERE datname = current_database())`,
     );
     if (waiting && waiting.count >= count) return;
     await Bun.sleep(1);

@@ -115,6 +115,58 @@ describe.each(Object.entries(SURFACES))("a search in %s", (_, path) => {
   });
 });
 
+const MAX_LENGTH = 200;
+
+test.each(
+  Object.entries({
+    ...SURFACES,
+    "Cmd+K": "/search/command?search=",
+    "the Item Database": "/search/items?query=",
+    "an Expenses shop's row": "/expenses/shops/unassigned/expansion?scope=collection&search=",
+  }),
+)("%s takes a search of 200 characters and refuses a longer one", async (_, path) => {
+  const statusOf = async (length: number) => {
+    const response = await app.handle(
+      new Request(`http://localhost/api${path}${"m".repeat(length)}`),
+    );
+    return response.status;
+  };
+
+  expect({
+    longest: await statusOf(MAX_LENGTH),
+    longer: await statusOf(MAX_LENGTH + 1),
+  }).toEqual({ longest: 200, longer: 422 });
+});
+
+test("a saved Shop or scale longer than a search still opens its Analytics row", async () => {
+  const long = { shop: "s".repeat(300), scale: "1".repeat(2000) };
+  await db.insert(item).values({
+    id: "long",
+    ownerId: userId,
+    externalId: 1000,
+    title: "Long",
+    scale: long.scale,
+    category: "Prepainted",
+  });
+  await db
+    .insert(collection)
+    .values({ id: "long", userId, itemId: "long", shop: long.shop, status: "Owned" });
+  const itemsOf = async (section: "shops" | "scales", match: string) => {
+    const response = await app.handle(
+      new Request(`http://localhost/api/analytics/${section}/items?match=${match}`),
+    );
+    const { items } = z
+      .object({ items: z.array(z.object({ id: z.string() })) })
+      .parse(await response.json());
+    return items.map(({ id }) => id);
+  };
+
+  expect({
+    shop: await itemsOf("shops", long.shop),
+    scale: await itemsOf("scales", long.scale),
+  }).toEqual({ shop: ["long"], scale: ["long"] });
+});
+
 test.each(TEXTS)(
   "Cmd+K for %s lists only the character, Order and List that hold it",
   async (search, held) => {

@@ -22,6 +22,7 @@ const itemRouter = privateApi("/item")
   .post("/:id/resync", (ctx) => serve(ctx, Items.resync, { ...ctx.params, ...ctx.body }), {
     params: itemParamSchema,
     body: itemRefreshSchema,
+    multipart: true,
     verifiedEmail: true,
     rateLimit: "itemResync",
   });

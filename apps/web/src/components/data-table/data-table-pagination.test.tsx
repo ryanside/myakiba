@@ -84,3 +84,17 @@ describe("DataTablePagination at an offset that is not a page start", () => {
     );
   });
 });
+
+test("a list that starts past its first row keeps its pager when every row fits on one page", () => {
+  const offsets: number[] = [];
+  render(
+    <DataTablePagination
+      totalCount={4}
+      limit={5}
+      offset={3}
+      onOffsetChange={(offset) => offsets.push(offset)}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /previous/iu }));
+  expect(offsets).toEqual([0]);
+});

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,6 +6,9 @@ import { order } from "../../../test/order";
 import { mockOrderPage } from "../../../test/order-page";
 import { answerOrderItems } from "../../../test/orders-list";
 import { answerFetch } from "../../../test/fetch";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 const OrderPage = await mockOrderPage();
 
@@ -57,7 +60,7 @@ async function openAddToLists(answerWrite: (write: Write) => Response) {
 
 test("a List that fails to create shows the inline error and keeps the dialog open", async () => {
   const dialog = await openAddToLists(() => new Response("Failed to create list", { status: 500 }));
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
   await user.type(within(dialog).getByPlaceholderText("List title"), "Shelf");
   await user.click(within(dialog).getByRole("button", { name: "Create" }));
@@ -66,11 +69,37 @@ test("a List that fails to create shows the inline error and keeps the dialog op
   expect(screen.getByRole("dialog")).toBe(dialog);
 });
 
+test.each([
+  [
+    "a full account",
+    { status: 409, text: "You have reached the limit of 1,000 Lists." },
+    "You have reached the limit of 1,000 Lists.",
+  ],
+  [
+    "too many Lists in an hour",
+    { status: 429, text: "Rate limit exceeded, try again in 1800 seconds" },
+    "You've created a lot of Lists this hour. Try again later.",
+  ],
+])(
+  "a List refused for %s says why and keeps the typed title",
+  async (_, { status, text }, shown) => {
+    const dialog = await openAddToLists(() => new Response(text, { status }));
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const title = within(dialog).getByPlaceholderText<HTMLInputElement>("List title");
+
+    await user.type(title, "Shelf");
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+
+    expect(await within(dialog).findByText(shown)).toBeTruthy();
+    expect(title.value).toBe("Shelf");
+  },
+);
+
 test("an add that fails keeps the dialog open with its inline error", async () => {
   const dialog = await openAddToLists(
     () => new Response("Failed to add to Lists", { status: 500 }),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
   await user.click(within(dialog).getByRole("checkbox"));
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -79,9 +108,27 @@ test("an add that fails keeps the dialog open with its inline error", async () =
   expect(screen.getByRole("dialog")).toBe(dialog);
 });
 
+test.each([
+  ["Lists that are full", { status: 409, text: "Your Lists are full." }, "Your Lists are full."],
+  [
+    "too many adds in an hour",
+    { status: 429, text: "Rate limit exceeded, try again in 1800 seconds" },
+    "You've added to Lists a lot this hour. Try again later.",
+  ],
+])("an add refused for %s says why and keeps the choice", async (_, { status, text }, shown) => {
+  const dialog = await openAddToLists(() => new Response(text, { status }));
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+  await user.click(within(dialog).getByRole("checkbox"));
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+  expect(await within(dialog).findByText(shown)).toBeTruthy();
+  expect(within(dialog).getByRole("checkbox").getAttribute("aria-checked")).toBe("true");
+});
+
 test("an add that saves closes the dialog", async () => {
   const dialog = await openAddToLists(() => Response.json({ addedCount: 1 }));
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
   await user.click(within(dialog).getByRole("checkbox"));
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -123,7 +170,7 @@ test("a removal whose refresh fails once keeps the dialog and its unsaved choice
   act(() => screen.getByRole("button", { name: "Add to List" }).click());
   const dialog = await screen.findByRole("dialog");
   await within(dialog).findByText("Display shelf");
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
   await user.click(within(dialog).getByRole("checkbox", { name: "Display shelf" }));
   await user.click(

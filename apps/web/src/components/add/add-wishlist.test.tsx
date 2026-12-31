@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, jest, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
@@ -18,6 +18,9 @@ import {
   server,
   draft,
 } from "../../../test/add-app";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 const MIKU = "miku00000001";
 const REM = "rem000000002";
@@ -74,7 +77,7 @@ test.each([
   "a Wishlist tile's %s saves nothing itself, and after the save the toast takes the Item off",
   async (action, commit, saved, kind) => {
     server.pages.set("/wishlist", () => <WishlistPage />);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const router = openAddPage("/wishlist");
 
     await user.click(await screen.findByRole("button", { name: "Actions for Hatsune Miku" }));
@@ -102,7 +105,7 @@ test.each([
 
 test("after another copy is saved from an Item page, the toast's removal turns its star off", async () => {
   server.pages.set("/item/$externalId", () => <ItemPageStar />);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage(`/add?item=${MIKU}&to=collection&returnTo=%2Fitem%2F1000`);
   await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
   await screen.findByRole("button", { name: "Remove from Wishlist", pressed: true });
@@ -129,7 +132,7 @@ test("a link's Item is selected, even when the kept page holds it unselected", a
 test("of several saved Items, only those on the Wishlist come off it, and View list stays", async () => {
   draft(MIKU, LUKA, REM);
   server.lists.push({ id: "shelf0000001", title: "Display shelf" });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await screen.findByRole("checkbox", { name: "Select Rem" });
   await user.click(screen.getByRole("button", { name: "Lists" }));
@@ -150,7 +153,7 @@ test("a removal that fails for one Item says so, and counts the one that came of
   server.unwishAnswer = (itemId) =>
     itemId === REM ? refused(500, "down") : { data: { removedCount: 1 }, error: null };
   draft(MIKU, REM);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await user.click(await screen.findByRole("button", { name: "Add 2 to collection" }));
   await user.click(await notifications().findByRole("button", { name: "Remove 2 from Wishlist" }));
@@ -162,7 +165,7 @@ test("a removal that fails for one Item says so, and counts the one that came of
 test("when every removal fails, only the failure shows", async () => {
   server.unwishAnswer = () => refused(500, "down");
   draft(MIKU, REM);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await user.click(await screen.findByRole("button", { name: "Add 2 to collection" }));
   await user.click(await notifications().findByRole("button", { name: "Remove 2 from Wishlist" }));
@@ -175,7 +178,7 @@ test("when every removal fails, only the failure shows", async () => {
 test("an Item another tab already took off is never said to be removed now", async () => {
   server.unwishAnswer = () => ({ data: { removedCount: 0 }, error: null });
   draft(MIKU);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
   await user.click(await notifications().findByRole("button", { name: "Remove from Wishlist" }));
@@ -186,7 +189,7 @@ test("an Item another tab already took off is never said to be removed now", asy
 
 test("a save that also chooses the Wishlist offers no removal", async () => {
   draft(MIKU);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await screen.findByRole("checkbox", { name: "Select Hatsune Miku" });
   await user.click(screen.getByRole("checkbox", { name: "Wishlist" }));
@@ -198,7 +201,7 @@ test("a save that also chooses the Wishlist offers no removal", async () => {
 
 test("no control in an Add row takes its Item off the Wishlist", async () => {
   draft(MIKU);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
   await user.click(await screen.findByRole("button", { name: "Details for Hatsune Miku" }));
   await screen.findByRole("group", { name: "Details for Hatsune Miku" });

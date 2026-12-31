@@ -64,7 +64,8 @@ const authDocs: OpenAPIDocumentation | undefined = includeAuthDocs
 
 log.info({ msg: "auth docs resolved", includeAuthDocs });
 
-const app = createApp({ drain, authDocs }).listen(3000, () => {
+const ready = await createApp({ drain, authDocs });
+const app = ready.listen(3000, () => {
   log.info({
     msg: "server started",
     port: 3000,

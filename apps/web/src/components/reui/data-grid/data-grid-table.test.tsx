@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataGrid, DataGridContainer } from "./data-grid";
@@ -66,4 +66,30 @@ test("the expanded panel keeps a caller's role and label, and keeps clicks from 
   screen.getByRole("group", { name: "More" });
   screen.getByRole("button", { name: "Inside" }).click();
   expect(clicks).toBe(0);
+});
+
+test("hiding a column keeps the open editor to its right and what was typed there", () => {
+  const columns: ColumnDef<Row>[] = [
+    { id: "first", header: "First", cell: "first" },
+    { id: "notes", header: "Notes", cell: () => <input aria-label="Notes" /> },
+  ];
+  const data: Row[] = [{ id: "only", wide: false }];
+  function HidingGrid({ first }: { readonly first: boolean }) {
+    const table = useReactTable({
+      columns,
+      data,
+      state: { columnVisibility: { first } },
+      getCoreRowModel: getCoreRowModel(),
+    });
+    return (
+      <DataGrid table={table} recordCount={1}>
+        <DataGridTable />
+      </DataGrid>
+    );
+  }
+  const { rerender } = render(<HidingGrid first />);
+  fireEvent.change(screen.getByRole("textbox", { name: "Notes" }), { target: { value: "typed" } });
+  rerender(<HidingGrid first={false} />);
+  expect(screen.queryByRole("columnheader", { name: "First" })).toBeNull();
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Notes" }).value).toBe("typed");
 });

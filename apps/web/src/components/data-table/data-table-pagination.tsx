@@ -76,7 +76,7 @@ export function DataTablePagination({
   const isPastEnd = offset > 0 && offset >= totalCount;
   const previousPage = isPastEnd ? lastPage : Math.max(currentPage - 1, 1);
 
-  if (totalPages <= 1 && !isPastEnd) {
+  if (totalPages <= 1 && offset === 0) {
     return null;
   }
 

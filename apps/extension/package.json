@@ -8,7 +8,7 @@
     "zip": "wxt zip && wxt zip -b firefox",
     "icons": "bun scripts/icons.ts",
     "verify-sources": "bash scripts/verify-sources.sh",
-    "check-types": "tsc --noEmit",
+    "check-types": "bun check --no-script",
     "test": "bun test lib/",
     "e2e": "bun test e2e/",
     "check-manifest": "bun scripts/check-manifest.ts"

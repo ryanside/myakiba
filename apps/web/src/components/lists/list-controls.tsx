@@ -52,7 +52,7 @@ export function ListControls({
       active={selected || active || menuOpen}
       className={
         viewMode === "grid"
-          ? "pointer-coarse:static pointer-coarse:mt-2 pointer-coarse:ml-auto pointer-coarse:w-fit"
+          ? "pointer-coarse:static pointer-coarse:[--inset:--spacing(1.5)] pointer-coarse:mt-2 pointer-coarse:ml-auto pointer-coarse:w-fit"
           : undefined
       }
     >

@@ -8,6 +8,7 @@ await mock.module("@myakiba/redis/client", () => ({ redis: { ping: async () => "
 const db = await createTestDatabase();
 const { customPlanDb } = await import("@myakiba/db/client");
 const { unavailableDependencies } = await import("./health");
+const { publicRoutes } = await import("../boundary/public-routes");
 
 const mocks: { mockRestore: () => void }[] = [];
 afterEach(() => {
@@ -58,3 +59,13 @@ test.each(POOLS)(
     await Bun.sleep(0);
   },
 );
+
+test("no cache may keep a health answer, whether the server is ready or not", async () => {
+  const health = async () => {
+    const response = await publicRoutes.handle(new Request("http://localhost/health"));
+    return [response.status, response.headers.get("cache-control")];
+  };
+  expect(await health()).toEqual([200, "no-store"]);
+  refuse(db);
+  expect(await health()).toEqual([503, "no-store"]);
+});

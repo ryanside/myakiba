@@ -2,26 +2,29 @@ import type { IconComponent } from "@/lib/icons";
 import { MonitorIcon } from "@/components/icons/monitor-icon";
 import { LogOutIcon } from "@/components/icons/log-out-icon";
 import { MoonIcon } from "@/components/icons/moon-icon";
+import { PaletteIcon } from "@/components/icons/palette-icon";
 import { SettingsIcon } from "@/components/icons/settings-icon";
 import { SunIcon } from "@/components/icons/sun-icon";
 import { UserIcon } from "@/components/icons/user-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authClient, endSession } from "@/lib/auth-client";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { useTheme } from "next-themes";
 import type { Session } from "@/lib/session";
 import { toast } from "@/components/ui/toast";
 import { THEME_OPTIONS } from "@/lib/theme-options";
 import type { ThemeValue } from "@/lib/theme-options";
+import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 
 const THEME_ICONS = {
@@ -30,8 +33,9 @@ const THEME_ICONS = {
   system: MonitorIcon,
 } satisfies Record<ThemeValue, IconComponent>;
 
+const ROW_CLASS_NAME = "h-8 gap-2 px-2";
+
 export default function UserMenu({ session }: { session: NonNullable<Session> }) {
-  const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
 
   const handleSignOut = async () => {
@@ -39,7 +43,7 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
     if (result.isErr()) {
       toast.add({
         type: "error",
-        title: result.error.message || "Couldn't sign out. Try again.",
+        title: result.error.shown || "Couldn't sign out. Try again.",
       });
       return;
     }
@@ -50,47 +54,57 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Account menu"
-        render={<Button variant="ghost" size="icon-lg" />}
+        render={<Button variant="secondary" size="icon" />}
       >
-        <Avatar className="size-7">
-          {session.user.image && <AvatarImage src={session.user.image} />}
-          <AvatarFallback className="bg-linear-to-br from-background via-muted to-background">
-            <UserIcon className="size-4" />
+        <Avatar>
+          {session.user.image && (
+            <AvatarImage
+              src={session.user.image}
+              alt=""
+              className="transition-opacity duration-(--motion-hover) group-hover/button:opacity-80 group-aria-expanded/button:opacity-80"
+            />
+          )}
+          <AvatarFallback>
+            {session.user.username?.charAt(0).toUpperCase() || <UserIcon aria-hidden="true" />}
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-60" align="start" sideOffset={8}>
-        <div className="flex bg-linear-to-br from-background via-muted to-background rounded-inner outline outline-border items-center gap-2 px-2 py-1.5 text-sm">
-          <span className="text-foreground text-sm font-medium">{session.user.username}</span>
-        </div>
-        <div className="py-2.5">
-          <Tabs value={theme ?? "system"} onValueChange={(v) => setTheme(v)}>
-            <TabsList className="w-full" aria-label="Theme">
-              {THEME_OPTIONS.map(({ value, label }) => {
-                const ThemeIcon = THEME_ICONS[value];
-                return (
-                  <TabsTrigger key={value} value={value} aria-label={label} className="flex-1">
-                    <ThemeIcon className="size-4" aria-hidden="true" />
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-          </Tabs>
-        </div>
-        <DropdownMenuGroup>
-          <DropdownMenuItem
-            onClick={() => {
-              navigate({ to: "/settings" });
-            }}
+      <DropdownMenuContent className="w-60" align="end" sideOffset={8}>
+        {session.user.username ? (
+          <>
+            <div className={cn("flex items-center text-sm font-medium", ROW_CLASS_NAME)}>
+              <span className="truncate">{session.user.username}</span>
+            </div>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
+        <DropdownMenuLinkItem className={ROW_CLASS_NAME} render={<Link to="/settings" />}>
+          <SettingsIcon className="text-muted-foreground" aria-hidden="true" />
+          Settings
+        </DropdownMenuLinkItem>
+        <div className={cn("flex items-center text-sm", ROW_CLASS_NAME)}>
+          <PaletteIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          Theme
+          <DropdownMenuRadioGroup
+            aria-label="Theme"
+            className="-mr-1 ml-auto"
+            value={theme ?? "system"}
+            onValueChange={(value) => setTheme(value)}
           >
-            <SettingsIcon aria-hidden="true" />
-            Settings
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
+            {THEME_OPTIONS.map(({ value, label }) => {
+              const ThemeIcon = THEME_ICONS[value];
+              return (
+                <DropdownMenuRadioItem key={value} value={value} label={label} aria-label={label}>
+                  <ThemeIcon aria-hidden="true" />
+                </DropdownMenuRadioItem>
+              );
+            })}
+          </DropdownMenuRadioGroup>
+        </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
-          <LogOutIcon aria-hidden="true" />
-          Sign Out
+        <DropdownMenuItem className={ROW_CLASS_NAME} onClick={handleSignOut}>
+          <LogOutIcon className="text-muted-foreground" aria-hidden="true" />
+          Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

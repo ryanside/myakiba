@@ -3,6 +3,7 @@ import { WRITE_LIMITS } from "../shared/write-limits";
 
 export const LIST_PAGE_SIZE = 25;
 export const MAX_LIST_BATCH_SIZE = 500;
+export const MAX_LIST_MEMBERS_PER_ADD = WRITE_LIMITS.ids;
 
 export const LIST_TARGET_TYPES = ["item", "collectionItem", "order"] as const;
 

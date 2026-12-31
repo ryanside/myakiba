@@ -2,12 +2,8 @@ import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { flushSync } from "react-dom";
-import { parseJson } from "@myakiba/utils/parse-json";
-import * as z from "zod";
 import { MONEY_INPUT_HINT } from "@/lib/money-input";
 import type { RowOverrides } from "./add-draft";
-import { captureIdOf, fakePick } from "../../../test/fake-extension";
-import { elapse, stopFakeTime } from "../../../test/fake-time";
 import {
   item,
   loadExtension,
@@ -18,7 +14,6 @@ import {
   seedDraft,
   draftItemIds,
   DRAFT_KEY,
-  USER,
   ITEM_ID,
   OTHER_ID,
   startWithTwoItems,
@@ -26,6 +21,9 @@ import {
   rowsLoaded,
   holdAnswer,
 } from "../../../test/add-app";
+import { chooseOption, click, destination, pickDay } from "../../../test/add-controls";
+import { fakePick } from "../../../test/fake-extension";
+import { elapse, stopFakeTime } from "../../../test/fake-time";
 
 const FIRST_RELEASE = "00000000-0000-4000-8000-000000000001";
 const SECOND_RELEASE = "00000000-0000-4000-8000-000000000002";
@@ -42,33 +40,8 @@ afterEach(() => {
 
 const draftWith = (itemId: string, overrides: RowOverrides) =>
   seedDraft([{ itemId, overrides, selected: true }]);
-const click = (user: User, name: string | RegExp) =>
-  user.click(screen.getByRole("button", { name }));
-const rowCheckboxes = () => screen.queryAllByRole("checkbox", { name: /^Select (?!all)/u });
-const waitingItemIds = (): readonly string[] => {
-  const stored = sessionStorage.getItem("myakiba:account:add-waiting");
-  return stored === null
-    ? []
-    : parseJson(z.object({ value: z.array(z.string()) }), stored).unwrap().value;
-};
-const chooseOption = async (user: User, field: string, option: string) => {
-  await user.click(screen.getByRole("combobox", { name: field }));
-  await user.click(await screen.findByRole("option", { name: option }));
-  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
-};
-const destination = (user: User, name: string) => chooseOption(user, "Where these go", name);
 const openDetails = async (user: User, title: string) => {
   await user.click(await screen.findByRole("button", { name: `Details for ${title}` }));
-};
-const pickDay = async (user: User, name: string) => {
-  await user.click(screen.getByRole("button", { name }));
-  const [day] = await within(await screen.findByRole("grid")).findAllByRole("button", {
-    name: /15th/u,
-  });
-  if (day === undefined) throw new Error(`no 15th in the ${name} calendar`);
-  await user.click(day);
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
 };
 
 test("the destination menu is exactly Collection, New Order, Existing Order and Item Database", async () => {
@@ -261,192 +234,6 @@ test("New list at the limit of 20 Lists creates the List and does not choose it"
   await waitFor(() => expect(server.createdLists).toEqual(["One too many"]));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "New List" })).toBeNull());
   await screen.findByRole("button", { name: "20 Lists" });
-});
-
-test("a new Order's title sits beside its picture in place of a heading, and wraps", async () => {
-  draft(ITEM_ID);
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-
-  const order = within(screen.getByRole("region", { name: "New Order" }));
-  expect(order.queryByText("Title")).toBeNull();
-  expect(order.getByRole("button", { name: /edit Order title$/ })).toBeDefined();
-  for (const group of ["Basics", "Dates", "Costs"]) {
-    expect(order.getByRole("group", { name: group })).toBeDefined();
-    expect(order.queryByText(group)).toBeNull();
-  }
-});
-
-test("typing on the prefilled Order title replaces it, and a cleared one falls back", async () => {
-  draft(ITEM_ID, OTHER_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-  const preview = screen.getByRole("button", { name: /edit Order title$/ });
-  expect(preview.textContent).toBe("Hatsune Miku + 1 more");
-
-  await user.click(preview);
-  await user.keyboard("Spring preorders{Enter}");
-  expect(screen.getByRole("button", { name: /edit Order title$/ }).textContent).toBe(
-    "Spring preorders",
-  );
-
-  await user.click(screen.getByRole("button", { name: /edit Order title$/ }));
-  await user.clear(screen.getByRole("textbox", { name: "Order title" }));
-  await user.keyboard("{Enter}");
-  expect(screen.getByRole("button", { name: /edit Order title$/ }).textContent).toBe(
-    "Hatsune Miku + 1 more",
-  );
-  await click(user, "Create order with 2");
-  await screen.findByText("Created order");
-  expect(server.commits[0]?.ownership.order?.fields?.title).toBe("Hatsune Miku + 1 more");
-});
-
-test("Enter and Escape in the Order title keep focus on it, without reopening it", async () => {
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-  const focusedOnPreview = () =>
-    document.activeElement === screen.queryByRole("button", { name: /edit Order title$/ });
-
-  await user.click(screen.getByRole("button", { name: /edit Order title$/ }));
-  await user.keyboard("Spring{Enter}");
-  await waitFor(() => expect(focusedOnPreview()).toBe(true));
-  expect(screen.queryByRole("textbox", { name: "Order title" })).toBeNull();
-
-  await user.click(screen.getByRole("button", { name: /edit Order title$/ }));
-  await user.keyboard("Discarded{Escape}");
-  await waitFor(() => expect(focusedOnPreview()).toBe(true));
-  expect(screen.getByRole("button", { name: /edit Order title$/ }).textContent).toBe("Spring");
-
-  await user.keyboard("{Enter}");
-  expect(await screen.findByRole("textbox", { name: "Order title" })).toBeDefined();
-});
-
-test("the Order title saves when focus leaves it", async () => {
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-  await user.click(screen.getByRole("button", { name: /edit Order title$/ }));
-  await user.keyboard("Spring");
-  await click(user, "Create order with 1");
-  await waitFor(() => expect(server.commits).toHaveLength(1));
-  expect(server.commits[0]?.ownership.order?.fields?.title).toBe("Spring");
-});
-
-test("New Order's fees and title reach the commit", async () => {
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-  await user.type(screen.getByRole("textbox", { name: "Taxes" }), "12.50");
-  await screen.findByText("Fees $12.50");
-  await click(user, "Create order with 1");
-  await screen.findByText("Created order");
-  await screen.findByText("Hatsune Miku");
-
-  const fields = server.commits[0]?.ownership.order?.fields ?? {};
-  expect(fields.taxes).toBe(1250);
-  expect(fields.title).toBe("Hatsune Miku");
-});
-
-test("a New Order's status, Paid, Shipping Method and dates all reach the commit", async () => {
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-
-  await chooseOption(user, "Status", "Shipped");
-  await user.click(screen.getByRole("checkbox", { name: "Paid", checked: false }));
-  await chooseOption(user, "Shipping Method", "SAL");
-  for (const label of [
-    "Order Date",
-    "Release Date",
-    "Payment Date",
-    "Shipping Date",
-    "Collection Date",
-  ]) {
-    await pickDay(user, label);
-    expect(screen.getByLabelText<HTMLButtonElement>(label).dataset.empty).toBe("false");
-  }
-
-  await click(user, "Create order with 1");
-  await screen.findByText(/^Created order/u);
-
-  const fields = server.commits[0]?.ownership.order?.fields ?? {};
-  expect(fields.status).toBe("Shipped");
-  expect(fields.paid).toBe(true);
-  expect(fields.shippingMethod).toBe("SAL");
-  for (const field of ["orderDate", "paymentDate", "shippingDate", "collectionDate"]) {
-    expect(String(fields[field])).toMatch(/^\d{4}-\d{2}-15$/u);
-  }
-  expect(fields.releaseDate).toEqual({
-    start: expect.stringMatching(/^\d{4}-\d{2}-15$/u),
-    precision: "day",
-  });
-});
-
-test("a blank Release Date reads as the latest of the selected rows' releases", async () => {
-  seedItems(
-    item("later0000001", {
-      title: "Later",
-      latestRelease: {
-        id: "later",
-        date: { start: "2028-03-01", precision: "day" },
-        type: null,
-        barcode: null,
-        price: null,
-        priceCurrency: null,
-      },
-    }),
-  );
-  draft(ITEM_ID, "later0000001");
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Release Date" }).textContent).toContain(
-      "03/01/2028",
-    ),
-  );
-});
-
-test("an Existing Order search picks the Order, shows its picture, and a preset one that is gone asks again", async () => {
-  server.orders.set("spring000001", "Spring order");
-  server.orderImages.set("spring000001", ["/images/spring.jpg"]);
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order:missing00001");
-  await rowsLoaded();
-
-  const picker = await screen.findByRole("combobox", { name: "Order" });
-  await waitFor(() => expect(picker.textContent).toContain("Choose an Order"));
-  await user.click(picker);
-  const option = await screen.findByRole("option", { name: "Spring order" });
-  expect(option.querySelector("img")?.getAttribute("src")).toBe("/images/spring.jpg");
-  await user.click(option);
-  await waitFor(() => expect(picker.textContent).toContain("Spring order"));
-  expect(screen.getByRole("combobox", { name: "Order" }).textContent).toContain("Spring order");
-  await click(user, "Add 1 to order");
-  await waitFor(() => expect(server.commits).toHaveLength(1));
-  expect<unknown>(server.commits[0]?.ownership).toEqual({
-    kind: "order",
-    order: { kind: "existing", orderId: "spring000001" },
-  });
-});
-
-test("a commit with no Order chosen waits, and a failed Order read says so", async () => {
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=collection");
-  await rowsLoaded();
-  await destination(user, "Existing Order");
-  expect(screen.getByRole("button", { name: "Choose an Order" }).hasAttribute("disabled")).toBe(
-    true,
-  );
-  await user.click(screen.getByRole("combobox", { name: "Order" }));
-  await screen.findByText("No Orders match.");
 });
 
 test("the Release control and its menu show date, type, barcode and price in the release's own currency", async () => {
@@ -662,10 +449,8 @@ test("a score sends, and clicking it again clears it to nothing", async () => {
   openAddPage("/add?to=collection");
   await openDetails(user, "Hatsune Miku");
   const score = () => within(screen.getByRole("group", { name: "Score for Hatsune Miku" }));
-  const [, second] = score().getAllByRole("button");
-  if (second === undefined) throw new Error("no stars to click");
 
-  await user.click(second);
+  await user.click(score().getByRole("button", { name: "2 stars" }));
   await user.click(score().getByRole("button", { name: "2 stars" }));
   await click(user, "Add 1 to collection");
   await waitFor(() => expect(server.commits).toHaveLength(1));
@@ -1145,125 +930,6 @@ test("?q= opens the search with its words, and focus in it", async () => {
   await waitFor(() => expect(document.activeElement).toBe(box));
 });
 
-test("a full page says how many wait, in a status region too, and a removed row lets one in", async () => {
-  seedDraft(
-    Array.from({ length: 100 }, (_, index) => ({
-      itemId: `row${String(index).padStart(9, "0")}`,
-      overrides: {},
-      selected: true,
-    })),
-  );
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage();
-  await user.click(await screen.findByRole("button", { name: "Search myakiba" }));
-  const box = await screen.findByRole("combobox", { name: "Search myakiba" });
-  await user.type(box, "miku");
-  await screen.findByRole("option", { name: /Hatsune Miku/u });
-  await waitFor(() => expect(screen.getByRole("listbox").getAttribute("aria-busy")).toBe("false"));
-  await user.keyboard("{Enter}");
-  await user.keyboard("{Escape}");
-
-  const waitingText = "1 more item waits and comes in as you add or remove these.";
-  await waitFor(() =>
-    expect(screen.getAllByRole("note").some(({ textContent }) => textContent === waitingText)).toBe(
-      true,
-    ),
-  );
-  expect(screen.getAllByRole("status").some(({ textContent }) => textContent === waitingText)).toBe(
-    true,
-  );
-
-  await user.click(screen.getAllByRole("button", { name: "Remove this row" })[0] as HTMLElement);
-  await waitFor(() => expect(screen.queryAllByText(waitingText)).toEqual([]));
-  expect(draftItemIds()).toContain(ITEM_ID);
-});
-
-test("picks past the row cap wait on the page and come in as rows are committed", async () => {
-  const mfcIds = Array.from({ length: 101 }, (_, index) => 10_000 + index);
-  seedItems(...mfcIds.map((mfcId) => item(`item-${mfcId}`, { title: `Pick ${mfcId}` })));
-  const extension = loadExtension({ picks: mfcIds.map((mfcId) => fakePick(mfcId, null)) });
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=none");
-
-  await waitFor(
-    () => expect(extension.acknowledged.flatMap(({ captureIds }) => captureIds)).toHaveLength(101),
-    { timeout: 15_000 },
-  );
-  await waitFor(() => expect(rowCheckboxes()).toHaveLength(100));
-
-  const kept = draftItemIds() ?? [];
-  await click(user, "Keep 100 in Item Database");
-  await waitFor(() => expect(rowCheckboxes()).toHaveLength(1));
-  expect(new Set([...kept, ...(draftItemIds() ?? [])])).toEqual(
-    new Set(mfcIds.map((mfcId) => `item-${mfcId}`)),
-  );
-});
-
-test("Items waiting past the row cap survive a reload, before and after a commit", async () => {
-  const mfcIds = Array.from({ length: 103 }, (_, index) => 20_000 + index);
-  const allIds = mfcIds.map((mfcId) => `item-${mfcId}`);
-  seedItems(...mfcIds.map((mfcId) => item(`item-${mfcId}`, { title: `Pick ${mfcId}` })));
-  const extension = loadExtension({ picks: mfcIds.map((mfcId) => fakePick(mfcId, null)) });
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=none");
-  await waitFor(
-    () => expect(extension.acknowledged.flatMap(({ captureIds }) => captureIds)).toHaveLength(103),
-    { timeout: 15_000 },
-  );
-  await waitFor(() => expect(rowCheckboxes()).toHaveLength(100));
-  cleanup();
-
-  openAddPage("/add?to=none");
-  await waitFor(() =>
-    expect(
-      screen
-        .getAllByRole("note")
-        .some(
-          ({ textContent }) =>
-            textContent === "3 more items wait and come in as you add or remove these.",
-        ),
-    ).toBe(true),
-  );
-  await waitFor(() => expect(rowCheckboxes()).toHaveLength(100));
-  const kept = draftItemIds() ?? [];
-  expect(new Set([...kept, ...waitingItemIds()])).toEqual(new Set(allIds));
-
-  await click(user, "Keep 100 in Item Database");
-  await waitFor(() => expect(rowCheckboxes()).toHaveLength(3));
-  cleanup();
-
-  openAddPage("/add?to=none");
-  await waitFor(() => expect(rowCheckboxes()).toHaveLength(3));
-  const left = draftItemIds() ?? [];
-  expect(left).toHaveLength(3);
-  expect(waitingItemIds()).toEqual([]);
-  expect(new Set([...kept, ...left])).toEqual(new Set(allIds));
-  expect(screen.queryAllByText(/more items? waits?/u)).toEqual([]);
-});
-
-test("the status region reads failed picks and waiting Items as two sentences", async () => {
-  seedDraft(
-    Array.from({ length: 100 }, (_, index) => ({
-      itemId: `row${String(index).padStart(9, "0")}`,
-      overrides: {},
-      selected: true,
-    })),
-  );
-  sessionStorage.setItem(
-    "myakiba:account:add-waiting",
-    JSON.stringify({ userId: USER.id, value: [ITEM_ID] }),
-  );
-  server.uploadAnswer = async () => refused(503, "down");
-  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
-  openAddPage();
-
-  await waitFor(() =>
-    expect(screen.getAllByRole("status").map(({ textContent }) => textContent)).toContain(
-      "1 pick could not be saved. 1 more item waits and comes in as you add or remove these.",
-    ),
-  );
-});
-
 test("the search says how many it found, and aria-expanded follows the panel", async () => {
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage();
@@ -1298,150 +964,6 @@ test("View on a single kept Item opens that Item's page", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));
 });
 
-test("a pick arrives on window focus and on the tab showing, and a hidden tab takes nothing", async () => {
-  seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
-  const extension = loadExtension({});
-  openAddPage();
-  await screen.findByText("No items yet");
-  const takes = () =>
-    extension.posted.filter(({ message }) => message.request.type === "take-picks").length;
-  await waitFor(() => expect(takes()).toBe(1));
-
-  extension.setPicks([fakePick(98_777, "Picked Miku")]);
-  const visibility = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState");
-  const showing = (state: "visible" | "hidden") =>
-    Object.defineProperty(document, "visibilityState", { configurable: true, value: state });
-
-  showing("hidden");
-  act(() => {
-    document.dispatchEvent(new Event("visibilitychange"));
-    window.dispatchEvent(new Event("focus"));
-  });
-  await elapse(100);
-  expect(server.uploads).toEqual([]);
-  expect(screen.queryByRole("checkbox", { name: "Select Picked Miku" })).toBeNull();
-
-  showing("visible");
-  act(() => {
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-  await screen.findByRole("checkbox", { name: "Select Picked Miku" });
-  expect(server.uploads).toEqual([98_777]);
-
-  seedItems(item("item-112233", { title: "Picked Rem", externalId: 112_233 }));
-  extension.setPicks([fakePick(112_233, "Picked Rem")]);
-  act(() => {
-    window.dispatchEvent(new Event("focus"));
-  });
-  await screen.findByRole("checkbox", { name: "Select Picked Rem" });
-  expect(server.uploads).toEqual([98_777, 112_233]);
-  if (visibility) delete (document as { visibilityState?: unknown }).visibilityState;
-});
-
-test("a rejected pick shows the server's own message, Retry, Discard and the MFC link", async () => {
-  server.uploadAnswer = async () => refused(400, "This page is not an item we can read.");
-  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
-  openAddPage();
-
-  await screen.findByText("This page is not an item we can read.");
-  expect(screen.getByRole("button", { name: "Retry Picked Miku" })).toBeDefined();
-  expect(screen.getByRole("button", { name: "Discard Picked Miku" })).toBeDefined();
-  expect(screen.getByRole("link", { name: "Open on MFC" }).getAttribute("href")).toBe(
-    "https://myfigurecollection.net/item/98777",
-  );
-});
-
-test("a pick with no title reads as its MFC item, and a failed Discard says so in a toast", async () => {
-  server.uploadAnswer = async () => refused(503, "down");
-  const extension = loadExtension({ picks: [fakePick(98_777, null)] });
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage();
-
-  await screen.findByText("MFC item #98777");
-  await screen.findByRole("button", { name: "Discard MFC item #98777" });
-  extension.setInstalled(false);
-  await click(user, "Discard MFC item #98777");
-
-  await screen.findByRole("button", { name: "Discard MFC item #98777" });
-  await waitFor(() =>
-    expect(
-      within(screen.getByRole("region", { name: /Notifications/u })).getByText(
-        "The extension stopped. Reload the page to see your picks.",
-      ),
-    ).toBeDefined(),
-  );
-});
-
-test("a failed retry shows its new reason on the row, and Discard removes the pick", async () => {
-  server.uploadAnswer = async () => refused(503, "down");
-  const extension = loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage();
-  await screen.findByText("myakiba could not save this item.");
-
-  server.uploadAnswer = async () => refused(429, "slow down");
-  await click(user, "Retry Picked Miku");
-  await screen.findByText(/added a lot of items this hour/u);
-
-  await click(user, "Discard Picked Miku");
-  await waitFor(() => expect(screen.queryByText("Picked Miku")).toBeNull());
-  expect(extension.acknowledged).toEqual([
-    { type: "picks-discarded", captureIds: [captureIdOf(98_777)] },
-  ]);
-});
-
-test("picks list after rows, where a saved one lands", async () => {
-  const held: (() => void)[] = [];
-  server.uploadAnswer = async () => {
-    await new Promise<void>((resolve) => {
-      held.push(resolve);
-    });
-    return refused(503, "down");
-  };
-  draft(ITEM_ID);
-  loadExtension({ picks: [fakePick(112_233, "Another pick")] });
-  openAddPage();
-  await screen.findByText("Another pick");
-  await rowsLoaded();
-  const [first, second] = document.querySelectorAll("tbody tr");
-  expect(first?.textContent).toContain("Hatsune Miku");
-  expect(second?.textContent).toContain("Another pick");
-  await act(async () => {
-    for (const release of held) release();
-  });
-});
-
-const announced = (text: string) =>
-  waitFor(() =>
-    expect(screen.getAllByRole("status").some(({ textContent }) => textContent === text)).toBe(
-      true,
-    ),
-  );
-
-test("what changes on the page is announced", async () => {
-  seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
-  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage();
-  await screen.findByRole("checkbox", { name: "Select Picked Miku" });
-  await announced("A picked item is ready to add");
-
-  await click(user, "Search myakiba");
-  const box = await screen.findByRole("combobox", { name: "Search myakiba" });
-  await user.type(box, "Rem");
-  await user.click(await screen.findByRole("option", { name: /^Rem/u }));
-  await announced("Added Rem");
-  await user.keyboard("{Escape}");
-
-  await click(user, "Remove Rem");
-  await announced("Removed Rem");
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove Picked Miku" }));
-
-  await click(user, "Remove Picked Miku");
-  await announced("Removed Picked Miku");
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Search myakiba" }));
-});
-
 test("a row's title links to its Item, and its picture skips the tab order", async () => {
   draft(ITEM_ID);
   openAddPage("/add?to=collection");
@@ -1471,76 +993,6 @@ test("a typed zero differs from a blank price, and Not owned sends bare rows", a
   await click(user, "Add 1 to Wishlist");
   await waitFor(() => expect(server.commits).toHaveLength(2));
   expect(server.commits[1]?.rows).toEqual([{ itemId: ITEM_ID, price: null }]);
-});
-
-test("New Order's own fields hold to their limits and defaults", async () => {
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order-new");
-  await rowsLoaded();
-  const shop = screen.getByRole("combobox", { name: "Shop" }) as HTMLInputElement;
-  expect(shop.maxLength).toBe(200);
-  expect(shop.placeholder).toBe("Enter shop name");
-  expect(screen.getByRole("combobox", { name: "Status" }).textContent).toBe("Ordered");
-  expect(screen.getByRole("combobox", { name: "Shipping Method" }).textContent).toBe("n/a");
-  for (const fee of ["Shipping Fee", "Taxes", "Duties", "Tariffs", "Miscellaneous Fees"]) {
-    expect(screen.getByRole("textbox", { name: fee }).getAttribute("placeholder")).toBe("0.00");
-  }
-  const notes = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Notes" });
-  expect(notes.maxLength).toBe(10_000);
-  await user.type(notes, "Bundle");
-  await click(user, "Create order with 1");
-  await waitFor(() => expect(server.commits).toHaveLength(1));
-  const fields = server.commits[0]?.ownership.order?.fields ?? {};
-  expect(fields.notes).toBe("Bundle");
-  expect(fields.shippingFee).toBe(0);
-  expect(fields.miscFees).toBe(0);
-});
-
-test("the Order picker reads Loading while a preset's title loads, and says when it cannot search", async () => {
-  server.orders.set("spring000001", "Spring order");
-  let answer = () => {};
-  server.orderGate = new Promise<void>((resolve) => {
-    answer = resolve;
-  });
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=order:spring000001");
-  const picker = await screen.findByRole("combobox", { name: "Order" });
-  expect(picker.textContent).toContain("Loading the Order…");
-  await act(async () => answer());
-  await waitFor(() => expect(picker.textContent).toContain("Spring order"));
-  cleanup();
-
-  server.ordersFailure = refused(503, "down");
-  draft(ITEM_ID);
-  openAddPage("/add?to=order:missing00001");
-  const failing = await screen.findByRole("combobox", { name: "Order" });
-  await user.click(failing);
-  await screen.findByText("Couldn't load your Orders. Try again.");
-});
-
-test("Show more Orders pages, and a chosen Order closes the picker", async () => {
-  for (let index = 0; index < 21; index += 1) {
-    server.orders.set(`order${String(index).padStart(7, "0")}`, `Order ${index}`);
-  }
-  draft(ITEM_ID);
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=collection");
-  await rowsLoaded();
-  await destination(user, "Existing Order");
-  await user.click(screen.getByRole("combobox", { name: "Order" }));
-
-  await screen.findByRole("option", { name: "Order 19" });
-  expect(screen.queryByRole("option", { name: "Order 20" })).toBeNull();
-  await user.click(screen.getByRole("option", { name: "Show more Orders" }));
-  await user.click(await screen.findByRole("option", { name: "Order 20" }));
-
-  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
-  await waitFor(() =>
-    expect(screen.getByRole("combobox", { name: "Order" }).textContent).toContain("Order 20"),
-  );
-  await screen.findByRole("button", { name: "Add 1 to order" });
 });
 
 test("the Lists picker names what it holds, and says when there are none or it cannot read them", async () => {
@@ -1590,7 +1042,7 @@ test("Fill all writes Price, Score and a row's date to the selected rows only", 
 
   await fill(user, "Score");
   const stars = within(await screen.findByRole("group", { name: "Score for every selected row" }));
-  await user.click(stars.getAllByRole("button")[7] as HTMLElement);
+  await user.click(stars.getByRole("button", { name: "8 stars" }));
   await click(user, "Fill 1 selected");
 
   await fill(user, "Order Date");
@@ -1604,29 +1056,4 @@ test("Fill all writes Price, Score and a row's date to the selected rows only", 
   expect(rows[0]?.price).toBe(1250);
   expect(Number(rows[0]?.score)).toBeGreaterThan(0);
   expect(rows[0]?.orderDate).toMatch(/^\d{4}-\d{2}-15$/u);
-});
-
-test("each pick that lands is announced, though several land in a row", async () => {
-  const picks = [98_777, 98_778, 98_779];
-  seedItems(...picks.map((id) => item(`item-${id}`, { title: `Picked ${id}`, externalId: id })));
-  loadExtension({ picks: picks.map((id) => fakePick(id, `Picked ${id}`)) });
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage();
-  await announced("3 picked items are ready to add");
-
-  await click(user, "Remove Picked 98777");
-  await announced("Removed Picked 98777");
-});
-
-test("a commit clears the picks' announcement, so the next pick is announced again", async () => {
-  seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
-  loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  openAddPage("/add?to=collection");
-  await rowsLoaded();
-  await announced("A picked item is ready to add");
-
-  await click(user, "Add 1 to collection");
-
-  await waitFor(() => expect(screen.queryByText("A picked item is ready to add")).toBeNull());
 });

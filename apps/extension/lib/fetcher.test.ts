@@ -965,6 +965,16 @@ describe("a challenge", () => {
     expect(run.results()).toEqual([{ ok: true, html: itemPage(7), picture: null }]);
   });
 
+  test("is not read from the title of an Item page, so the Item answers and no tab is shown", async () => {
+    const html = itemPage(7).replace("<title>Item 7", "<title>Just a moment... Rem");
+    const extension = fakeExtension({ pages: () => page(html) });
+    const run = extension.run([7]);
+    await extension.clock.runUntil(run.done);
+
+    expect(asked(run.events, "needs_user")).toBe(false);
+    expect(run.results()).toEqual([{ ok: true, html, picture: null }]);
+  });
+
   test("the reload that delivers the solved item takes a throttle turn", async () => {
     const challenge = challengeOn([7]);
     const extension = fakeExtension({ pages: challenge.pages });
@@ -1169,6 +1179,27 @@ describe("the MFC tab", () => {
     ]);
     expect(extension.tabs.has(101)).toBe(true);
     expect(extension.tabs.has(102)).toBe(true);
+  });
+
+  test("closes the picture tab too when storage refuses to forget the MFC tab", async () => {
+    const stored = memoryValue<OwnedTab>(null);
+    const extension = fakeExtension({
+      pages: () => page(itemPage(1, "public")),
+      ownedTab: {
+        load: stored.load,
+        save: async (next) =>
+          next === null
+            ? Result.err(new SessionStorageUnavailable({ key: "ownedTab", op: "set", cause: null }))
+            : stored.save(next),
+      },
+    });
+    const run = extension.run([1]);
+    await extension.clock.runUntil(run.done);
+    await extension.settle();
+
+    const picture = `${ORIGINS.mfcStatic}/upload/items/1/1.jpg`;
+    expect(extension.tabs.loads.map(({ url }) => url)).toContain(picture);
+    expect(extension.tabs.find(picture)).toBeUndefined();
   });
 
   test("a worker that starts with nothing queued closes the tab it left open", async () => {

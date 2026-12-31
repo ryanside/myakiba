@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -15,9 +15,12 @@ import { MaskInput } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
 import { collectionItem } from "../../test/collection-item";
 import { shownMoney, withoutIcuVariants } from "../../test/money-text";
+import { runOnFakeTime } from "../../test/fake-time";
+
+runOnFakeTime();
 
 async function openCell(currency: Currency, value: number) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const writes: number[] = [];
   render(
     <InlineCurrencyCell
@@ -181,7 +184,7 @@ function ControlledAmount({ opened }: { readonly opened: string }) {
 }
 
 function openControlled(opened: string) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   render(<ControlledAmount opened={opened} />);
   const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
   const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -227,7 +230,7 @@ test("a yen cell whose button rounds a stored fraction opens on the exact amount
 });
 
 test("a won fee left alone keeps its stored fraction when another fee is saved", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const writes: Record<string, number>[] = [];
   render(
     <PopoverMultiInputCell
@@ -257,7 +260,7 @@ test("a won fee left alone keeps its stored fraction when another fee is saved",
 const ITEM = collectionItem({ price: 5025, shop: "AmiAmi" });
 
 test("Edit Item shows a stored yen fraction and saves it when no edit changes it", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const prices: number[] = [];
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -283,7 +286,7 @@ test("Edit Item shows a stored yen fraction and saves it when no edit changes it
 });
 
 test("a yen price filter shows a stored fraction and applies it unchanged beside a typed whole amount", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const applied: CollectionFilters[] = [];
   const client = new QueryClient();
   client.setQueryData(["vocabulary"], { shops: [], tags: [], scales: [] });

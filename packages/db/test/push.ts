@@ -49,10 +49,14 @@ export const USER_FORMAT_CHECKS = [
   `ALTER TABLE "user" ADD CONSTRAINT "user_date_format_check" CHECK ("user"."date_format" IN (${quoted(DATE_FORMATS)}))`,
 ];
 
+// The db-push image has no Node, so its `node` runs Bun, and drizzle-kit must work there. A machine
+// with Node would test the other runtime, which also takes twice as long to start.
+const PATH = `${path.join(import.meta.dir, "bun-as-node")}:${process.env.PATH}`;
+
 async function runFailingAtPrompts(command: readonly string[], env = process.env) {
   const child = Bun.spawn([...command], {
     cwd: path.join(import.meta.dir, ".."),
-    env,
+    env: { ...env, PATH },
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",

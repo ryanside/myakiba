@@ -5,6 +5,7 @@ import { EXPENSE_RANGES } from "@/components/expenses/range";
 import type { ExpenseRange, ExpensesView } from "@/components/expenses/range";
 import { shopName } from "@/lib/shop-name";
 import { Button } from "@/components/ui/button";
+import { ControlLabel } from "@/components/ui/control-tooltip";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import {
   DropdownMenu,
@@ -130,7 +131,7 @@ export function ExpensesFilters({
       {hasShops ? (
         <Button type="button" variant="ghost" onClick={onClear} className="text-muted-foreground">
           <FilterXIcon data-icon="inline-start" />
-          <span className="max-md:sr-only">Reset Filters</span>
+          <ControlLabel className="max-md:sr-only">Reset Filters</ControlLabel>
         </Button>
       ) : null}
     </div>

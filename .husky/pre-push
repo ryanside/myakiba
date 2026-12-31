@@ -1,2 +1,1 @@
-bun run check
-bun run knip
+bun scripts/run-checks.ts "bun run check" "bun run knip"

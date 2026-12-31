@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/command";
 import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
 import type { AppNavigationTarget } from "@/lib/app-navigation";
-import { ITEM_SEARCH_MAX_LENGTH } from "@myakiba/contracts/search/schema";
+import { SEARCH_MAX_LENGTH } from "@myakiba/contracts/shared/constants";
 import type { SearchCommandData } from "@myakiba/contracts/search/schema";
 import { recordDestination } from "@/components/record-link";
 import {
@@ -255,7 +255,7 @@ export function AppCommand(): React.JSX.Element {
     void navigate(
       character.ownedCount > 0
         ? { to: "/collection", search: { entries: [character.entryId] } }
-        : { to: "/items", search: { query: character.name.slice(0, ITEM_SEARCH_MAX_LENGTH) } },
+        : { to: "/items", search: { query: character.name.slice(0, SEARCH_MAX_LENGTH) } },
     );
   };
 
@@ -319,13 +319,7 @@ export function AppCommand(): React.JSX.Element {
 
   return (
     <>
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
-        className="size-7"
-        onClick={() => setOpen(true)}
-      >
+      <Button type="button" size="icon" variant="ghost" onClick={() => setOpen(true)}>
         <SearchIcon className="cn-rtl-flip" />
         <span className="sr-only">Search</span>
       </Button>
@@ -341,7 +335,7 @@ export function AppCommand(): React.JSX.Element {
           <CommandInput
             value={inputValue}
             onValueChange={setInputValue}
-            maxLength={ITEM_SEARCH_MAX_LENGTH}
+            maxLength={SEARCH_MAX_LENGTH}
             placeholder="Search items, orders, characters, shops, or pages…"
           />
           <CommandList className="max-h-104 mx-2">

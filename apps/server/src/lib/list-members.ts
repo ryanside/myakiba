@@ -4,10 +4,13 @@ import { Result } from "better-result";
 import { collection, item, list, listMember, order } from "@myakiba/db/schema/figure";
 import type { ReadTx, Tx } from "@myakiba/db/tx";
 import type { ListTarget } from "@myakiba/contracts/lists/schema";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
+import { TooManyListMembers } from "@/lib/errors/too-many-list-members";
 import { listMemberColumns } from "@/lib/trash/snapshot";
 
 const LIST_MEMBER_INSERT_CHUNK_SIZE = 5000;
+export const MAX_LIST_MEMBERS_PER_ACCOUNT = 10 * WRITE_LIMITS.ids;
 
 export const STAYS_UNDELETED = "key share";
 
@@ -127,10 +130,29 @@ export function lockListMembers(tx: Tx, members: SQL | undefined) {
     .for("update");
 }
 
+/** Its lock is the last one a write takes, so whoever holds it waits for nobody. */
+export async function insertListMembers(
+  tx: Tx,
+  userId: string,
+  insert: () => Promise<number>,
+): Promise<Result<number, TooManyListMembers>> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`list-members:${userId}`}, 0))`,
+  );
+  const added = await insert();
+  if (added === 0) return Result.ok(0);
+  // No index starts with a List Member's user, so this counts through the user's Lists.
+  const ownLists = tx.select({ id: list.id }).from(list).where(eq(list.userId, userId));
+  const held = await tx.$count(listMember, inArray(listMember.listId, ownLists));
+  return held > MAX_LIST_MEMBERS_PER_ACCOUNT
+    ? Result.err(new TooManyListMembers())
+    : Result.ok(added);
+}
+
 export async function addListMembers(
   tx: Tx,
   { userId, listIds, targets }: LockedTargets,
-): Promise<number> {
+): Promise<Result<number, TooManyListMembers>> {
   const maxPositions = await tx
     .select({
       listId: listMember.listId,
@@ -153,15 +175,17 @@ export async function addListMembers(
       position: maxPosition + index + 1,
     }));
   });
-  let addedCount = 0;
-  for (let index = 0; index < membersToInsert.length; index += LIST_MEMBER_INSERT_CHUNK_SIZE) {
-    const members = membersToInsert.slice(index, index + LIST_MEMBER_INSERT_CHUNK_SIZE);
-    const addedMembers = await tx
-      .insert(listMember)
-      .values(members)
-      .onConflictDoNothing()
-      .returning({ id: listMember.id });
-    addedCount += addedMembers.length;
-  }
-  return addedCount;
+  return insertListMembers(tx, userId, async () => {
+    let addedCount = 0;
+    for (let index = 0; index < membersToInsert.length; index += LIST_MEMBER_INSERT_CHUNK_SIZE) {
+      const members = membersToInsert.slice(index, index + LIST_MEMBER_INSERT_CHUNK_SIZE);
+      const addedMembers = await tx
+        .insert(listMember)
+        .values(members)
+        .onConflictDoNothing()
+        .returning({ id: listMember.id });
+      addedCount += addedMembers.length;
+    }
+    return addedCount;
+  });
 }

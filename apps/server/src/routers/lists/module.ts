@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import { collection, item, list, listMember, order } from "@myakiba/db/schema/figure";
 import type { Tx } from "@myakiba/db/tx";
 import type { ListInput, ListTarget, NewList } from "@myakiba/contracts/lists/schema";
@@ -19,10 +19,13 @@ import { command, paginateBy, query } from "@/domain/kernel";
 import { ListOrSelectionNotFound } from "@/lib/errors/list-or-selection-not-found";
 import { ListNotFound } from "./errors/list-not-found";
 import { SelectionNotFound } from "./errors/selection-not-found";
+import { TooManyLists } from "./errors/too-many-lists";
 import { itemImageSql } from "@/lib/item-image-url";
 import { listColumns } from "@/lib/trash/snapshot";
 import { moveToTrash } from "@/lib/trash/trash";
 import { ownItem } from "@/lib/owned-item";
+
+const MAX_LISTS_PER_ACCOUNT = 1000;
 
 const LIST_SORT = {
   orderBy: [
@@ -55,19 +58,27 @@ async function ownedListForUpdate(tx: Tx, userId: string, listId: string) {
   return owned;
 }
 
-async function appendList(tx: Tx, userId: string, input: ListInput) {
+async function appendList(
+  tx: Tx,
+  userId: string,
+  input: ListInput,
+): Promise<Result<{ readonly id: string }, TooManyLists>> {
   await lockListOrder(tx, userId);
 
-  const positions = await tx
-    .select({ position: sql<number>`COALESCE(MAX(${list.position}), -1)::integer` })
+  const [held] = await tx
+    .select({
+      lists: count(),
+      position: sql<number>`COALESCE(MAX(${list.position}), -1)::integer`,
+    })
     .from(list)
     .where(eq(list.userId, userId));
+  if ((held?.lists ?? 0) >= MAX_LISTS_PER_ACCOUNT) return Result.err(new TooManyLists());
   const [created] = await tx
     .insert(list)
-    .values({ userId, ...input, position: (positions[0]?.position ?? -1) + 1 })
+    .values({ userId, ...input, position: (held?.position ?? -1) + 1 })
     .returning({ id: list.id });
   if (!created) panic("Inserting the list returned no row, so lists.create has no list to answer");
-  return created;
+  return Result.ok(created);
 }
 
 export const Lists = {
@@ -156,7 +167,7 @@ export const Lists = {
       const once = await commitOnce(
         scope.tx,
         { userId, commitId, operation: "lists.create", choices },
-        async () => Result.ok(await appendList(scope.tx, userId, choices)),
+        () => appendList(scope.tx, userId, choices),
         async ({ id }) => {
           const owned = and(eq(list.id, id), eq(list.userId, userId));
           const found = await scope.tx.$count(list, owned);
@@ -238,9 +249,10 @@ export const Lists = {
       const locked = await lockListsAndTargets(scope.tx, userId, listIds, targets);
       if (locked.isErr()) return locked;
 
-      const addedCount = await addListMembers(scope.tx, locked.value);
-      scope.log.set({ addedCount });
-      return Result.ok({ listIds: [...listIds], addedCount });
+      const added = await addListMembers(scope.tx, locked.value);
+      if (added.isErr()) return added;
+      scope.log.set({ addedCount: added.value });
+      return Result.ok({ listIds: [...listIds], addedCount: added.value });
     },
   ),
 

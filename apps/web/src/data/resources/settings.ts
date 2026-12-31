@@ -20,9 +20,16 @@ export function isStaleSignIn(failure: AuthRequestFailed): boolean {
 }
 
 function withFallback(failure: AuthRequestFailed, fallback: string): AuthRequestFailed {
-  if (failure.message) return failure;
+  if (failure.shown) return failure;
   const { code, status, statusText, cause } = failure;
-  return new AuthRequestFailed({ code, status, statusText, cause, message: fallback });
+  return new AuthRequestFailed({
+    code,
+    status,
+    statusText,
+    cause,
+    shown: fallback,
+    message: fallback,
+  });
 }
 
 export type Devices =
@@ -50,6 +57,7 @@ async function loadDevices(): Promise<Result<Devices, AuthRequestFailed>> {
         status: null,
         statusText: "",
         cause: null,
+        shown: "Couldn't check this device",
         message: "Couldn't check this device",
       }),
     );

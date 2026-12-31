@@ -1,10 +1,11 @@
-import { afterEach, expect, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, jest, mock, test } from "bun:test";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { answerAuth, refuse, resetAuthAnswers, type } from "../../../test/better-auth";
 import type { AuthRequest } from "../../../test/better-auth";
+import { elapse, stopFakeTime } from "../../../test/fake-time";
 import { PassingTurnstile } from "../../../test/turnstile";
 
 await mock.module("@marsidev/react-turnstile", () => ({ Turnstile: PassingTurnstile }));
@@ -13,16 +14,24 @@ const navigations: Navigation[] = [];
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
-  Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a>,
+  Link: (props: Pick<ComponentProps<"a">, "children" | "aria-label">) => (
+    <a href="/" aria-label={props["aria-label"]}>
+      {props.children}
+    </a>
+  ),
   useNavigate: () => async (navigation: Navigation) => {
     navigations.push(navigation);
   },
 }));
+const { AuthHeading } = await import("./auth-heading");
 const { default: SignInForm } = await import("./sign-in-form");
 const { default: SignUpForm } = await import("./sign-up-form");
 
 window.location.href = "http://localhost:3001/login";
 
+const USERNAME_CHECK_MS = 1000;
+
+afterEach(stopFakeTime);
 afterEach(() => {
   resetAuthAnswers();
   navigations.length = 0;
@@ -249,22 +258,27 @@ test("the sign-up fields tell a password manager what they hold", () => {
 
 test("a taken username says so while signing up", async () => {
   serve(() => Response.json({ available: false }));
+  jest.useFakeTimers();
   render(<SignUpForm />);
 
   type("Username", "taken");
+  await elapse(USERNAME_CHECK_MS);
 
   expect(await screen.findByText("Username is already taken")).toBeTruthy();
 });
 
-test("a username the check refuses says why and Register sends nothing", async () => {
-  const requests = serve(() =>
-    refuse(422, "Unprocessable Entity", { message: "Username is invalid" }),
-  );
+test.each([
+  ["with its reason", { message: "Username is invalid" }],
+  ["without a reason", undefined],
+])("a username the check refuses %s says so and Register sends nothing", async (_, reason) => {
+  const requests = serve(() => refuse(422, "Unprocessable Entity", reason));
+  jest.useFakeTimers();
   const person = await fillSignUp({ Username: "bad name" });
+  await elapse(USERNAME_CHECK_MS);
   expect(await screen.findByText("Username is invalid")).toBeTruthy();
 
   await person.click(screen.getByRole("button", { name: "Register" }));
-  await act(() => Bun.sleep(50));
+  await elapse(USERNAME_CHECK_MS);
 
   expect(sentPasswords(requests, "/sign-up/email")).toEqual([]);
 });
@@ -288,7 +302,9 @@ test.each([
   const requests = serve(({ path }) =>
     path === "/is-username-available" ? answer() : Response.json({ token: null }),
   );
+  jest.useFakeTimers();
   const person = await fillSignUp({});
+  await elapse(USERNAME_CHECK_MS);
   expect(await screen.findByText(text)).toBeTruthy();
 
   await person.click(screen.getByRole("button", { name: "Register" }));
@@ -301,15 +317,18 @@ test("an older username check that answers late leaves the newer one's notice", 
   const requests = serve(({ body }) =>
     Bun.deepEquals(body, { username: "older" }) ? older.promise : loseConnection(),
   );
+  jest.useFakeTimers();
   render(<SignUpForm />);
   type("Username", "older");
-  await waitFor(() => expect(requests).toHaveLength(1));
+  await elapse(USERNAME_CHECK_MS);
+  expect(requests).toHaveLength(1);
   type("Username", "newer");
+  await elapse(USERNAME_CHECK_MS);
   const notice = "Couldn't connect. Check your connection and try again.";
   expect(await screen.findByText(notice)).toBeTruthy();
 
   older.resolve(Response.json({ available: true }));
-  await act(() => Bun.sleep(50));
+  await elapse(USERNAME_CHECK_MS);
 
   expect(screen.queryAllByText(notice)).toHaveLength(1);
 });
@@ -320,7 +339,9 @@ async function fillSignUp(values: { readonly [label: string]: string }) {
       <SignUpForm />
     </Toaster>,
   );
-  const person = userEvent.setup();
+  const person = userEvent.setup(
+    jest.isFakeTimers() ? { advanceTimers: jest.advanceTimersByTime } : {},
+  );
   const filled = { Username: "collector", Email: "c@example.com", Password: "12345678", ...values };
   for (const [label, value] of Object.entries(filled)) {
     await person.type(screen.getByLabelText(label), value);
@@ -369,7 +390,9 @@ test("Enter right after correcting a taken username checks the new one and signs
       available: path !== "/is-username-available" || !Bun.deepEquals(body, { username: "taken" }),
     }),
   );
+  jest.useFakeTimers();
   const person = await fillSignUp({ Username: "taken" });
+  await elapse(USERNAME_CHECK_MS);
   expect(await screen.findByText("Username is already taken")).toBeTruthy();
 
   await person.type(screen.getByLabelText("Username"), "-not{Enter}");
@@ -492,8 +515,10 @@ test("a network failure checking a signup username shows safe feedback", async (
   serve(() => {
     throw new TypeError("Failed to fetch");
   });
+  jest.useFakeTimers();
   render(<SignUpForm />);
   type("Username", "collector");
+  await elapse(USERNAME_CHECK_MS);
   expect(
     await screen.findByText("Couldn't connect. Check your connection and try again."),
   ).toBeTruthy();
@@ -506,4 +531,9 @@ test("the password button says what it does next, with no pressed state to contr
 
   expect(button.getAttribute("aria-label")).toBe("Hide password");
   expect(button.getAttribute("aria-pressed")).toBeNull();
+});
+
+test("a screen reader can name the logo link above the sign-in forms", () => {
+  render(<AuthHeading title="login" subtitle="welcome back" />);
+  expect(screen.getByRole("link", { name: "myakiba home" })).toBeTruthy();
 });

@@ -72,6 +72,20 @@ test("All time draws a bar per year once the history passes twelve months", () =
   expect(chart.tooltipLabel("2026")).toBe("2026");
 });
 
+test("All time draws a bar per year when a mistyped year leaves the months between unfilled", () => {
+  const chart = spendChart([
+    { month: "1804-05", spend: 100 },
+    { month: "2024-03", spend: 200 },
+    { month: "2024-04", spend: 300 },
+  ]);
+
+  expect(chart.bars).toEqual([
+    { period: "1804", spend: 100 },
+    { period: "2024", spend: 500 },
+  ]);
+  expect(ticks(chart)).toEqual(["1804", "2024"]);
+});
+
 test("a tooltip label that is not a period shows nothing instead of failing", () => {
   const months = spendChart(series("2024-01", 12));
   const years = spendChart(series("2015-01", 30));

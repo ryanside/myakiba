@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { Elysia } from "elysia";
 import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
@@ -10,6 +10,8 @@ import "../../../test/session";
 import { newOrder } from "../../../test/trash";
 
 const { collection, item, order } = figureSchema;
+
+await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./index");
@@ -28,7 +30,7 @@ const userId = "user-1";
 
 beforeEach(async () => {
   await failWhenArmed("RETURN OLD;");
-  await db.execute('TRUNCATE "user", item CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db.insert(authSchema.user).values([
     { id: userId, name: "Ryan", email: "r@example.com", username: "ryan" },
     { id: "user-2", name: "Aki", email: "a@example.com", username: "aki" },

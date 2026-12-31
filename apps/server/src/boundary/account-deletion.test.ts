@@ -77,7 +77,7 @@ const GONE = { users: 0, accounts: null, items: 0 };
 beforeEach(async () => {
   await clearRedis();
   await db.execute("DROP TRIGGER IF EXISTS fail_deletion ON collection");
-  await db.execute('TRUNCATE "user" CASCADE');
+  await db.execute('DELETE FROM "user"');
   for (const name of ["collector", "admin"]) {
     await db.insert(authSchema.user).values({
       id: name,

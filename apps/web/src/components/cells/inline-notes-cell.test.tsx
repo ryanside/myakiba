@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Result } from "better-result";
@@ -6,6 +6,9 @@ import { useState } from "react";
 import type { Saving } from "@/data/client";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { InlineNotesCell } from "./inline-notes-cell";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 function openNotes({ initial = "", fails = false } = {}) {
   const saves: string[] = [];
@@ -30,7 +33,7 @@ function openNotes({ initial = "", fails = false } = {}) {
     );
   }
   render(<Notes />);
-  return { saves, user: userEvent.setup() };
+  return { saves, user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }) };
 }
 
 const preview = () => screen.getByRole("button", { name: /, edit Notes$/ });
@@ -109,7 +112,7 @@ function openHeldNotes(saved: string) {
     );
   }
   render(<Notes />);
-  return { answers, user: userEvent.setup() };
+  return { answers, user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }) };
 }
 
 test("a failed save does not bring its older text back over a newer save", async () => {

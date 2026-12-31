@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, jest, test } from "bun:test";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SAFARI, SUPPORTED_BROWSERS, browseWith, listIn } from "../../../test/extension-browser";
@@ -15,6 +15,9 @@ import {
   OTHER_ID,
   startWithTwoItems,
 } from "../../../test/add-app";
+import { elapse, runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 const [CHROME] = SUPPORTED_BROWSERS;
 const STOPPED_NOTICE = "The extension stopped. Reload the page to see your picks.";
@@ -52,7 +55,7 @@ async function searchAndAdd(user: ReturnType<typeof userEvent.setup>, text: stri
 test("a known Item commits with no extension probe and no extension at all", async () => {
   const extension = loadExtension({ installed: false });
   seedDraft([{ itemId: OTHER_ID, overrides: {}, selected: false }]);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage(`/add?item=${ITEM_ID}&to=collection`);
 
   await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
@@ -65,7 +68,7 @@ test("a known Item commits with no extension probe and no extension at all", asy
 });
 
 test("search adds the row on Enter and keeps focus for the next one", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage();
   await pageReady();
   await searchAndAdd(user, "miku", "Hatsune Miku");
@@ -78,7 +81,7 @@ test("search adds the row on Enter and keeps focus for the next one", async () =
 });
 
 test("Enter after typing on never adds a result of the earlier words", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage();
   await pageReady();
   await user.type(await openSearch(user), "miku");
@@ -103,7 +106,7 @@ test("search shows badges, marks a row already added and links to MFC's search",
     item("ordered00001", { title: "Ordered figure", onOrderCount: 1 }),
     item("both00000001", { title: "Both figure", collectionCount: 1, onOrderCount: 2 }),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage(`/add?item=${ITEM_ID}`);
   await screen.findByRole("checkbox", { name: "Select Hatsune Miku" });
 
@@ -138,7 +141,7 @@ test("search shows badges, marks a row already added and links to MFC's search",
 });
 
 test("text that looks like an MFC link is searched as text", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage();
   await pageReady();
   await user.type(await openSearch(user), "https://myfigurecollection.net/item/98777");
@@ -166,7 +169,7 @@ test.each([
 });
 
 test("Collection asks for a Collection Date, never a status, and sends none", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage(`/add?item=${ITEM_ID}&to=collection`);
 
   await screen.findByRole("button", { name: "Add 1 to collection" });
@@ -189,15 +192,17 @@ test("Collection asks for a Collection Date, never a status, and sends none", as
 });
 
 test("nothing is chosen without `to`, and an earlier commit's choice is not remembered", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage(`/add?item=${ITEM_ID}`);
   const blocked = await screen.findByRole("button", { name: "Choose where these go" });
   expect(blocked.hasAttribute("disabled")).toBe(true);
   expect(await chosenDestination()).toBe("choose where");
 
   await choose(user, "Collection");
+  await elapse(20);
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
   await waitFor(() => expect(server.commits).toHaveLength(1));
+  await screen.findByText("Added 1 to your collection");
   cleanup();
 
   openAddPage(`/add?item=${OTHER_ID}`);
@@ -297,7 +302,7 @@ test("while the extension is in review, the message has no action of its own and
   browseWith(CHROME.userAgent);
   listIn();
   loadExtension({ installed: false });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage();
   const message = await screen.findByText(/in review at the Chrome Web Store/u);
   expect(message.closest("td")?.querySelector("a, button")).toBeNull();
@@ -337,7 +342,7 @@ test("saved picks appear as rows, and the extension hears only after the save", 
 test("a pick that fails stays on the page and retry saves it", async () => {
   seedItems(item("item-98777", { title: "Picked Miku", externalId: 98_777 }));
   server.uploadAnswer = async () => refused(503, "down");
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const extension = loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
   openAddPage();
 
@@ -373,7 +378,7 @@ test("an unverified email uploads nothing, keeps picks and says what to do", asy
 });
 
 test("a reload keeps the rows, and a commit clears only the rows it added", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage(`/add?item=${ITEM_ID}`);
   await screen.findByRole("checkbox", { name: "Select Hatsune Miku" });
   await searchAndAdd(user, "rem", "Rem");
@@ -382,6 +387,7 @@ test("a reload keeps the rows, and a commit clears only the rows it added", asyn
   openAddPage("/add?to=collection");
   await screen.findByRole("checkbox", { name: "Select Hatsune Miku" });
   await user.click(screen.getByRole("checkbox", { name: "Select Rem" }));
+  await elapse(20);
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
 
   await waitFor(() =>
@@ -395,7 +401,7 @@ test("a reload keeps the rows, and a commit clears only the rows it added", asyn
 test("a row myakiba no longer has says so and cannot be committed", async () => {
   server.items.delete(OTHER_ID);
   seedDraft([{ itemId: OTHER_ID, overrides: {}, selected: true }]);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
 
   await screen.findByText("No longer in myakiba");
@@ -409,7 +415,7 @@ test("a row myakiba no longer has says so and cannot be committed", async () => 
 test("a failed read of the rows' Items says so, never that they are gone, and Retry recovers them", async () => {
   server.itemsFailure = refused(503, "down");
   seedDraft([{ itemId: ITEM_ID, overrides: {}, selected: true }]);
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage("/add?to=collection");
 
   const alert = await screen.findByRole("alert");
@@ -434,7 +440,7 @@ test("a failed read of the rows' Items says so, never that they are gone, and Re
 
 test("the toast shows the added Items' pictures and its View opens the filtered Collection", async () => {
   seedItems(item(ITEM_ID, { title: "Hatsune Miku", image: "/images/miku.jpg" }));
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(`/add?item=${ITEM_ID}&to=collection`);
 
   await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
@@ -452,7 +458,7 @@ test("the toast shows the added Items' pictures and its View opens the filtered 
 });
 
 test("Keep on Item Database alone clears the rows with no request and says where they are", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage(`/add?item=${ITEM_ID}&to=none`);
 
   await user.click(await screen.findByRole("button", { name: "Keep 1 in Item Database" }));
@@ -463,7 +469,7 @@ test("Keep on Item Database alone clears the rows with no request and says where
 });
 
 test("a new Order's title shows it can be edited, with the title as the one control", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage(`/add?item=${ITEM_ID}&to=order-new`);
   const title = await screen.findByRole("button", { name: /edit Order title$/ });
   const pencil = title.querySelector("svg");
@@ -507,14 +513,12 @@ test("an extension that was never there is not called stopped", async () => {
       true,
     ),
   );
-  await new Promise((resolve) => {
-    setTimeout(resolve, 100);
-  });
+  await elapse(100);
   expect(screen.queryByText(STOPPED_NOTICE)).toBeNull();
 });
 
 test("the commit button stays at the end of the sentence, disabled whenever it has nothing to commit", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   seedDraft([{ itemId: ITEM_ID, overrides: {}, selected: true }]);
   openAddPage("/add?to=collection");
   const commit = await screen.findByRole("button", { name: "Add 1 to collection" });
@@ -522,6 +526,7 @@ test("the commit button stays at the end of the sentence, disabled whenever it h
   await waitFor(() => expect(commit.hasAttribute("disabled")).toBe(false));
 
   await user.click(screen.getByRole("checkbox", { name: /^Select (?!all)/u }));
+  await elapse(20);
   expect(commit.getAttribute("aria-label")).toBeNull();
   expect(screen.getByRole("button", { name: "Select items to add" })).toBe(commit);
   expect(commit.hasAttribute("disabled")).toBe(true);

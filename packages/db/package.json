@@ -19,12 +19,15 @@
     "./tx": {
       "default": "./src/tx.ts"
     },
+    "./test/template": {
+      "default": "./test/template.ts"
+    },
     "./schema/*": {
       "default": "./src/schema/*.ts"
     }
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "check-types": "bun check --no-script",
     "test": "bun test --parallel=3",
     "pictures:reconcile": "bun src/scripts/reconcile-pictures.ts",
     "db:push": "bun src/scripts/push-schema.ts",

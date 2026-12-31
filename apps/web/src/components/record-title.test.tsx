@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,6 +19,9 @@ import { order as orderFixture } from "../../test/order";
 import { signedInSession } from "../../test/session";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
 import { answerFetch } from "../../test/fetch";
+import { elapse, runOnFakeTime } from "../../test/fake-time";
+
+runOnFakeTime();
 
 Object.defineProperty(document, "fonts", {
   configurable: true,
@@ -167,6 +170,7 @@ test("a hover then a click shows the Order's title at once, from the one read th
   await screen.findByRole("heading", { name: "Orders" });
 
   await act(() => router.preloadRoute({ to: "/orders/$id", params: { id: "od-alpha" } }));
+  await elapse(50);
   await act(() => router.navigate({ to: "/orders/$id", params: { id: "od-alpha" } }));
 
   expect(screen.getByRole("heading", { name: "Alpha Order" })).toBeTruthy();
@@ -215,7 +219,7 @@ test("an Order's tab follows a rename made on its page", async () => {
   renderApp("/orders/od-alpha");
   await screen.findByRole("heading", { name: "Alpha Order" });
 
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(screen.getByRole("button", { name: "Edit" }));
   const titleField = await screen.findByLabelText("Title");
   await user.clear(titleField);
@@ -257,7 +261,7 @@ test("an Order rename whose write fails returns the tab to the Order's title", a
   renderApp("/orders/od-alpha");
   await screen.findByRole("heading", { name: "Alpha Order" });
 
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(screen.getByRole("button", { name: "Edit" }));
   const titleField = await screen.findByLabelText("Title");
   await user.clear(titleField);
@@ -349,7 +353,7 @@ test("a List's tab names the kind until its heading shows or when it fails, then
   await screen.findByRole("heading", { name: "Grail figures" });
   expect(tab()).toEqual(showing("Grail figures - myakiba"));
 
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   await user.click(screen.getByRole("button", { name: "Edit" }));
   const titleField = await screen.findByLabelText("Title");
   await user.clear(titleField);

@@ -1,8 +1,9 @@
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { item, refused, renderInApp, resetServer, seedItems, server } from "../../../test/add-app";
+import { elapse, stopFakeTime } from "../../../test/fake-time";
 
 const { AddSearch } = await import("./add-search");
 
@@ -13,15 +14,10 @@ beforeEach(() => {
     item("rem000000002", { title: "Rem" }),
   );
 });
+afterEach(stopFakeTime);
 
 const searchBox = () => screen.findByRole("combobox", { name: "Search myakiba" });
 const isDimmed = ({ className }: Element) => className.split(/\s+/u).includes("opacity-60");
-const pause = (ms: number) =>
-  act(async () => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, ms);
-    });
-  });
 
 function Search({ onAdd }: { readonly onAdd: (itemId: string) => void }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -61,15 +57,26 @@ function holdSearches() {
 }
 
 test("a burst of typing waits 250 ms and sends one search", async () => {
-  const user = userEvent.setup();
+  jest.useFakeTimers();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   renderSearch();
   await user.type(await searchBox(), "miku");
   expect(server.searches).toEqual([]);
 
-  await pause(150);
+  await elapse(240);
   expect(server.searches).toEqual([]);
 
-  await waitFor(() => expect(server.searches).toEqual(["miku"]));
+  await elapse(10);
+  expect(server.searches).toEqual(["miku"]);
+});
+
+test("a pasted text longer than a search may be is cut to 200 characters", async () => {
+  const user = userEvent.setup();
+  renderSearch();
+  await user.click(await searchBox());
+  await user.paste("m".repeat(201));
+
+  await waitFor(() => expect(server.searches).toEqual(["m".repeat(200)]));
 });
 
 test("the first search says Searching… and its list is busy until the answer", async () => {

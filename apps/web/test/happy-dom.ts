@@ -1,6 +1,17 @@
 import { afterEach, jest, setDefaultTimeout } from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
+// happy-dom keeps the timers it finds when it loads and ends every animation with them. Fake timers
+// replace only the global ones, so hand it timers that follow whichever clock the test uses.
+const realTimers = { setTimeout, clearTimeout, setInterval, clearInterval };
+const timers = () => (jest.isFakeTimers() ? globalThis : realTimers);
+Object.assign(globalThis, {
+  setTimeout: (...args: Parameters<typeof setTimeout>) => timers().setTimeout(...args),
+  clearTimeout: (...args: Parameters<typeof clearTimeout>) => timers().clearTimeout(...args),
+  setInterval: (...args: Parameters<typeof setInterval>) => timers().setInterval(...args),
+  clearInterval: (...args: Parameters<typeof clearInterval>) => timers().clearInterval(...args),
+});
+const { GlobalRegistrator } = await import("@happy-dom/global-registrator");
+Object.assign(globalThis, realTimers);
 GlobalRegistrator.register();
 
 declare global {
@@ -38,6 +49,16 @@ Object.assign(jest, {
 afterEach(() => {
   localStorage.clear();
 });
+
+// No server runs behind a test. A request no test answers fails at once, as it does without a
+// connection, and never dials the address in test.env.
+globalThis.fetch = Object.assign(
+  async (input: RequestInfo | URL): Promise<Response> => {
+    const url = input instanceof Request ? input.url : input;
+    throw new TypeError(`Failed to fetch ${url}: no test answers it`);
+  },
+  { preconnect: () => {} },
+);
 
 // Bun prints a node in a failed expect by walking its properties, which reach the whole window and
 // React's fiber tree, so one failed poll in `waitFor` took 40 s. Print a node as its markup instead.

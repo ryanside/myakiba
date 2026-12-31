@@ -60,6 +60,15 @@ const holdReads = (reads: "heldReads" | "heldItemReads") => () => {
 const holdListReads = holdReads("heldReads");
 const holdItemReads = holdReads("heldItemReads");
 
+// The cache tells a read from the one before it by the millisecond it landed in. No network answers
+// two reads, one asked after the other, within the same one.
+async function answersRead(reads: "heldReads" | "heldItemReads") {
+  const held = server[reads];
+  const askedAt = Date.now();
+  while (Date.now() === askedAt) await Bun.sleep(1);
+  await held;
+}
+
 const listRow = (order: ServerOrder) => ({
   ...order,
   shop: "AmiAmi",
@@ -113,7 +122,7 @@ await mock.module("@/queries/orders", () => ({
     server.listReads++;
     const matching = server.orders.filter((order) => order.title.includes(filters.search ?? ""));
     const totals = { totalCount: matching.length, totalSpent: 0, activeOrders: 0, unpaidCosts: 0 };
-    await server.heldReads;
+    await answersRead("heldReads");
     return Result.ok({
       ids: matching.map((order) => order.orderId),
       head: matching.map(listRow),
@@ -123,18 +132,18 @@ await mock.module("@/queries/orders", () => ({
   getOrderRows: async (ids: readonly string[]) => {
     server.rowReads.push([...ids]);
     const rows = server.orders.filter((order) => ids.includes(order.orderId)).map(listRow);
-    await server.heldReads;
+    await answersRead("heldReads");
     return Result.ok(rows);
   },
   getOrder: async () => {
     throw new Error("no order page in these tests");
   },
   getOrderItems: async () => {
-    await server.heldItemReads;
+    await answersRead("heldItemReads");
     return Result.ok({ items: server.items, totalCount: server.items.length });
   },
   getOrderItemIds: async () => {
-    await server.heldItemReads;
+    await answersRead("heldItemReads");
     return Result.ok({
       ids: server.items.map(({ id }) => id),
       head: server.items,
@@ -142,7 +151,7 @@ await mock.module("@/queries/orders", () => ({
     });
   },
   getOrderItemRows: async (_orderId: string, ids: readonly string[]) => {
-    await server.heldItemReads;
+    await answersRead("heldItemReads");
     return Result.ok(server.items.filter(({ id }) => ids.includes(id)));
   },
   getOrderItemReleases: async () => Result.ok([]),

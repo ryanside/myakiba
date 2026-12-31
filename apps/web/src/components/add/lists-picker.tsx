@@ -76,18 +76,18 @@ export function ListsPicker({
                   type="button"
                   variant="outline"
                   disabled={disabled}
-                  className="max-w-56 min-w-0 shrink justify-between press-none pr-2"
+                  className="max-w-56 min-w-0 shrink justify-between press-none px-3"
                 >
                   <span className={cn("contents", TWO_CONTROLS)}>
                     <span
                       ref={setWords}
                       aria-hidden={folded || undefined}
-                      className={cn("min-w-0 truncate", ICON_WORDS)}
+                      className={cn("ms-0.5 min-w-0 truncate", ICON_WORDS)}
                     >
                       {name}
                     </span>
                     <DisclosureIcon
-                      className={cn("shrink-0 text-muted-foreground", WORDS_ONLY)}
+                      className={cn("-me-1 shrink-0 text-muted-foreground", WORDS_ONLY)}
                       aria-hidden="true"
                     />
                     <span aria-hidden="true" className={cn("items-center gap-1", ICONS)}>
@@ -101,7 +101,7 @@ export function ListsPicker({
                     <span
                       ref={setFoldedFace}
                       aria-hidden="true"
-                      className="me-0.5 flex items-center gap-1"
+                      className="flex items-center gap-1"
                     >
                       <StarIcon
                         className={wishlist.checked ? undefined : "text-muted-foreground"}
@@ -205,7 +205,7 @@ function ListsCount({ chosen }: { readonly chosen: readonly ChosenList[] }) {
   return (
     <>
       <FolderIcon className={chosen.length === 0 ? "text-muted-foreground" : undefined} />
-      {chosen.length > 0 ? <span className="tabular-nums">{chosen.length}</span> : null}
+      {chosen.length > 0 ? <span className="me-0.5 tabular-nums">{chosen.length}</span> : null}
     </>
   );
 }

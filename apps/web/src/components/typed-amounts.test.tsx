@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "@tanstack/react-form";
@@ -11,10 +11,13 @@ import { MoneyField } from "@/components/money-field";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { getCurrencyLocale } from "@/lib/locale";
 import { acceptedMoneyToMinorUnits } from "@/lib/money-input";
+import { runOnFakeTime } from "../../test/fake-time";
 import { shownMoney, withoutIcuVariants } from "../../test/money-text";
 
+runOnFakeTime();
+
 async function openCell(currency: Currency, value = 5000) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const writes: number[] = [];
   render(
     <InlineCurrencyCell
@@ -65,7 +68,7 @@ function PriceForm({
 }
 
 function openForm(currency: Currency, opened = "") {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const saves: number[] = [];
   const form = (inCurrency: Currency) => (
     <PriceForm

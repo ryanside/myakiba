@@ -16,7 +16,8 @@ function authResponse({ request, set }: Context) {
 export const publicRoutes = new Elysia()
   .get("/api/auth/*", authResponse)
   .post("/api/auth/*", authResponse, { parse: "none" })
-  .get("/health", async ({ status }) => {
+  .get("/health", async ({ set, status }) => {
+    set.headers["cache-control"] = "no-store";
     const unavailable = await unavailableDependencies();
     if (unavailable.length === 0) return { status: "ok" };
     return status(503, { status: `${unavailable.join(" and ")} unavailable` });

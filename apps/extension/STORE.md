@@ -4,7 +4,7 @@ This file holds what the Chrome Web Store and Firefox Add-ons (AMO) ask for when
 
 ## Build the packages
 
-Run these from `apps/extension` with Bun 1.4.4 and Node 24, and with no `WXT_*` variable set:
+Run these from `apps/extension` with Bun 1.5.0 and Node 24, and with no `WXT_*` variable set:
 
 1. `bun run zip` builds both browsers and writes three files to `apps/extension/.output/`:
    - `myakiba-1.0.1-chrome.zip`, which you upload to the Chrome Web Store.
@@ -152,7 +152,7 @@ Data
 Pages and pictures go only to the myakiba page, which uploads them to myakiba's server. The extension drops everything but the item's details first, including the MFC username, notes and collection status. Privacy policy: https://myakiba.app/privacy
 
 Source code
-Bundled and minified by WXT (Vite). Build steps are in apps/extension/SOURCE_CODE_REVIEW.md in the sources zip: Bun 1.4.4 and Node 24, then "bun install --frozen-lockfile" at the root and "bun run zip" in apps/extension, which writes apps/extension/.output/myakiba-1.0.1-firefox.zip. It also explains the 5 expected linter warnings: zod 4's eval check, turned off before zod loads, and Android, which is unsupported.
+Bundled and minified by WXT (Vite). Build steps are in apps/extension/SOURCE_CODE_REVIEW.md in the sources zip: Bun 1.5.0 and Node 24, then "bun install --frozen-lockfile" at the root and "bun run zip" in apps/extension, which writes apps/extension/.output/myakiba-1.0.1-firefox.zip. It also explains the 5 expected linter warnings: zod 4's eval check, turned off before zod loads, and Android, which is unsupported.
 
 Changes since 1.0.0
 Background script fixes (stored picks, MFC pacing, Cloudflare check tab) and a newer Vite. No new permissions or data.

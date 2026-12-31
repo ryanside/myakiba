@@ -4,7 +4,7 @@
 
 You need these tools and services:
 
-- [Bun](https://bun.sh) 1.4.4.
+- [Bun](https://bun.sh) 1.5.0.
 - Docker with Docker Compose.
 - An S3 bucket with credentials for item pictures, on AWS S3 or an S3-compatible store such as MinIO. The browser loads pictures straight from the bucket's public URL, so allow public reads on the bucket.
 

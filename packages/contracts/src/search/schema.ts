@@ -1,5 +1,10 @@
 import * as z from "zod";
-import { CATEGORIES, DEFAULT_PAGE_SIZE, ORDER_STATUSES } from "../shared/constants";
+import {
+  CATEGORIES,
+  DEFAULT_PAGE_SIZE,
+  ORDER_STATUSES,
+  SEARCH_MAX_LENGTH,
+} from "../shared/constants";
 import {
   paginationLimitSchema,
   paginationOffsetSchema,
@@ -49,16 +54,14 @@ export const collectionSearchSortSchema = z.enum([
 ]);
 
 export const searchCommandQuerySchema = z.object({
-  search: z.string().trim().min(1),
+  search: z.string().trim().min(1).max(SEARCH_MAX_LENGTH),
 });
-
-export const ITEM_SEARCH_MAX_LENGTH = 200;
 
 export const itemDatabaseSearchSchema = z.object({
   query: z
     .string()
     .trim()
-    .max(ITEM_SEARCH_MAX_LENGTH)
+    .max(SEARCH_MAX_LENGTH)
     .optional()
     .transform((value) => value || undefined),
   page: paginationPageSchema.default(1),
@@ -118,7 +121,7 @@ export const searchCommandDataSchema = z.object({
 });
 
 export const searchEntriesQuerySchema = z.object({
-  search: z.string().trim().min(1),
+  search: z.string().trim().min(1).max(SEARCH_MAX_LENGTH),
   limit: paginationLimitSchema.optional(),
   offset: paginationOffsetSchema.optional(),
 });
@@ -146,7 +149,7 @@ export const suggestedEntriesResponseSchema = z.object({
 });
 
 export const searchOrdersQuerySchema = z.object({
-  title: z.string().optional(),
+  title: z.string().max(SEARCH_MAX_LENGTH).optional(),
   limit: paginationLimitSchema.optional(),
   offset: paginationOffsetSchema.optional(),
 });

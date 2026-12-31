@@ -4,7 +4,7 @@ import { Elysia } from "elysia";
 import { initLogger } from "evlog";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, entry, entry_to_item, item } from "@myakiba/db/schema/figure";
-import { createTestDatabase } from "../../../test/database";
+import { createTestDatabase, withoutTriggers } from "../../../test/database";
 
 initLogger({ enabled: false });
 
@@ -28,12 +28,6 @@ const MATERIALS = Array.from({ length: 20 }, (_, n) => `material-${n}`);
 const VIEWER_ENTRIES = MATERIALS.length + 1;
 const COMPANY_LINKS = ITEMS.length;
 const INDEX_AND_TABLE = 2;
-
-async function withoutTriggers(write: () => Promise<void>) {
-  await planner`SET session_replication_role = replica`;
-  await write();
-  await planner`SET session_replication_role = origin`;
-}
 
 async function seedOtherUsers() {
   await planner`INSERT INTO "user" (id, name, email, username, email_verified, created_at, updated_at)
@@ -74,7 +68,7 @@ beforeAll(async () => {
       ),
     );
   await db.insert(collection).values(ITEMS.map((itemId) => ({ id: itemId, userId, itemId })));
-  await withoutTriggers(seedOtherUsers);
+  await withoutTriggers(planner, seedOtherUsers);
   await planner`VACUUM ANALYZE item, entry, entry_to_item, collection`;
   await planner`SET plan_cache_mode = force_generic_plan`;
   await planner`SET enable_seqscan = off`;

@@ -1,15 +1,12 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import type { ReactNode } from "react";
 import { SelectionCell, SelectionCheckbox } from "@/components/cells/selection-cell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { withSelected } from "@/hooks/use-selection";
 
 export function selectColumn<TData>({
-  size = 32,
-  skeleton = <Skeleton className="size-5 rounded-xs" />,
+  size = 28,
 }: {
   readonly size?: number;
-  readonly skeleton?: ReactNode;
 } = {}): ColumnDef<TData> {
   return {
     id: "select",
@@ -47,6 +44,6 @@ export function selectColumn<TData>({
     enableSorting: false,
     enableHiding: false,
     enableResizing: false,
-    meta: { skeleton },
+    meta: { skeleton: <Skeleton className="size-4 rounded-xs" /> },
   };
 }

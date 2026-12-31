@@ -5,7 +5,8 @@ import { AUTH_SECRET, clientAddress, sessionCookie, signInCommands, userId } fro
 
 export const ROOT = path.resolve(import.meta.dir, "../..");
 export const STATE = path.join(ROOT, ".perf");
-const NAME = "myakiba-perf";
+/** One machine can load-test two checkouts at once, so each has containers of its own. */
+const NAME = `myakiba-perf-${Bun.hash(ROOT).toString(36)}`;
 const LABEL = `${NAME}.run=1`;
 const USERS = Array.from({ length: 413 }, (_, n) => userId(n + 1));
 const K6_IMAGE = "grafana/k6:2.4.0";
@@ -70,12 +71,17 @@ export async function push(checkout: string, database: string): Promise<void> {
 export async function seed(checkout: string, database: string): Promise<void> {
   const own = Bun.file(path.join(checkout, "scripts/perf/seed.sql"));
   const script = (await own.exists()) ? own : Bun.file(path.join(import.meta.dir, "seed.sql"));
-  await psql(database, await script.text());
+  const sql = await script.text();
+  const [setUp = "", ...parts] = sql.split("-- part\n");
+  // A base from before the seed had parts holds it all in the first piece.
+  const sessions = parts.length > 0 ? parts : [""];
+  await Promise.all(sessions.map((part) => psql(database, setUp + part)));
+  await psql(database, "VACUUM ANALYZE;");
 }
 
+/** The copy keeps the statistics too. ANALYZE reads random rows, so running it again could change a plan. */
 export async function copyDatabase(from: string, to: string): Promise<void> {
-  await psql("postgres", `DROP DATABASE IF EXISTS ${to}; CREATE DATABASE ${to} TEMPLATE ${from};`);
-  await psql(to, "VACUUM ANALYZE;");
+  await psql("postgres", `CREATE DATABASE ${to} TEMPLATE ${from} STRATEGY FILE_COPY;`);
 }
 
 export async function build(checkout: string, label: string): Promise<void> {
@@ -84,7 +90,7 @@ export async function build(checkout: string, label: string): Promise<void> {
   await Bun.write(path.join(out, "dist/index.html"), "<!doctype html><title>perf</title>");
   await Bun.write(path.join(out, "dist/assets/empty.js"), "");
   const target = `bun-linux-${process.arch === "arm64" ? "arm64" : "x64"}`;
-  await $`bun build --compile --minify --sourcemap --target=${target} ./apps/server/src/index.ts --outfile ${path.join(out, "server")}`
+  await $`bun build --compile --minify --sourcemap --target=${target} ${path.resolve(checkout, "apps/server/src/index.ts")} --outfile ${path.join(out, "server")}`
     .cwd(checkout)
     .env({ ...process.env, NODE_ENV: "production" })
     .quiet();

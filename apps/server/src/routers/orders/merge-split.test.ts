@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { eq, notInArray } from "drizzle-orm";
 import { Elysia } from "elysia";
 import * as authSchema from "@myakiba/db/schema/auth";
@@ -11,6 +11,11 @@ import { createTestDatabase } from "../../../test/database";
 
 const { collection, item, item_release, order } = figureSchema;
 
+let attempt = 1;
+await mock.module("@myakiba/redis/client", () => ({
+  redis: { eval: async () => [attempt, 1800] },
+}));
+
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./index");
 const app = new Elysia({ prefix: "/api" }).use(ordersRouter);
@@ -18,7 +23,8 @@ const app = new Elysia({ prefix: "/api" }).use(ordersRouter);
 const userId = "user-1";
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item CASCADE');
+  attempt = 1;
+  await db.execute('DELETE FROM "user"');
   await db
     .insert(authSchema.user)
     .values({ id: userId, name: "Ryan", email: "r@example.com", username: "ryan" });
@@ -134,6 +140,18 @@ describe("merge and split accept only the fields a user edits", () => {
       },
     ]);
   });
+});
+
+test("the 120th split in an hour makes an Order, and the 121st answers 429 and makes none", async () => {
+  const body = JSON.stringify(writes.split(newOrder));
+
+  attempt = 120;
+  const allowed = await post("split", body);
+  attempt = 121;
+  const refused = await post("split", body);
+
+  expect([allowed.status, refused.status]).toEqual([200, 429]);
+  expect(await readOrders()).toHaveLength(3);
 });
 
 const itemsWithoutOrder = async () => {

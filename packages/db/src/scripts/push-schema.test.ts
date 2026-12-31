@@ -256,9 +256,8 @@ const mainTemplate = () =>
 test(
   "db-push takes a database in main's shape to the owned schema with no prompt: it drops only the retired tables, keeps what every user sees and installs the guards; a second run changes nothing",
   async () => {
-    const fresh = await databases.create();
-    const freshPush = await dbPush(fresh.url);
-    expect(freshPush.exitCode).toBe(0);
+    const fresh = await databases.createPushed();
+    expect(fresh.push.exitCode).toBe(0);
     const pushedFresh = await snapshot(fresh.sql);
 
     const { sql, url } = await databases.create(await mainTemplate());

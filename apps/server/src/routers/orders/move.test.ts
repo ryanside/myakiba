@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { asc, eq, sql } from "drizzle-orm";
 import * as z from "zod";
@@ -9,6 +9,8 @@ import { createTestDatabase } from "../../../test/database";
 import "../../../test/session";
 import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
 import { newOrder } from "../../../test/trash";
+
+await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./index");
@@ -21,7 +23,7 @@ const MOVED = { status: 200, body: "Orders moved" };
 const ITEMS_MOVED = { status: 200, body: "Order items moved" };
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db
     .insert(authSchema.user)
     .values({ id: userId, name: "Ryan", email: "r@example.com", username: "ryan" });

@@ -8,7 +8,7 @@ import type { PickFailure } from "@/lib/pick-failure";
 import { fakeExtension, captureIdOf, fakePick } from "../../test/fake-extension";
 import type { FakePick } from "../../test/fake-extension";
 import { fakeLocks } from "../../test/fake-locks";
-import { createPickIntake } from "./picks";
+import { createPickIntake, settledCaptures } from "./picks";
 
 type Saved = Result<{ readonly itemId: string }, PickFailure>;
 
@@ -49,12 +49,14 @@ function tab({
   save = async (pick: TakenPick) => savedAs(pick),
   discardSent = Promise.resolve(),
   takeDelivered = () => Promise.resolve(true),
+  account = new AbortController().signal,
 }: {
   readonly extension: ReturnType<typeof fakeExtension>;
   readonly locks?: ReturnType<typeof fakeLocks> | undefined;
   readonly save?: (pick: TakenPick) => Promise<Saved>;
   readonly discardSent?: Promise<unknown>;
   readonly takeDelivered?: () => Promise<true>;
+  readonly account?: AbortSignal;
 }) {
   const shown = { visible: true, verified: true };
   const uploads: number[] = [];
@@ -76,6 +78,8 @@ function tab({
     },
     locks: tabLocks,
     visible: () => shown.visible,
+    account,
+    settled: settledCaptures(),
   });
   const context = () => ({
     emailVerified: shown.verified,
@@ -1303,6 +1307,53 @@ describe("several Add tabs", () => {
 
     expect(second.uploads).toEqual([1]);
     expect(second.draft).toEqual(["item-1"]);
+    expect(extension.picks()).toEqual([]);
+  });
+});
+
+describe("another account signing in while the last one retries or discards a pick", () => {
+  test.each([
+    ["Retry", "a pull that ends later"],
+    ["Discard", "a pull that ends later"],
+    ["Retry", "an earlier failed Retry"],
+    ["Discard", "an earlier failed Retry"],
+  ] as const)("leaves the pick to the %s, whatever %s lets go of", async (action, earlier) => {
+    const extension = picked(fakePick(1));
+    const locks = fakeLocks();
+    const account = new AbortController();
+    const answered = deferred<Saved>();
+    const discardSent = deferred<true>();
+    const taken = deferred<true>();
+    let delivered = Promise.resolve<true>(true);
+    let save = async (): Promise<Saved> => Result.err({ kind: "busy" });
+    const last = tab({
+      extension,
+      locks,
+      account: account.signal,
+      save: () => save(),
+      discardSent: discardSent.promise,
+      takeDelivered: () => delivered,
+    });
+    const next = tab({ extension, locks });
+    await last.intake.pull();
+    delivered = taken.promise;
+    const pulling = last.intake.pull();
+    if (earlier === "an earlier failed Retry") await last.intake.retry(id(1));
+    save = () => answered.promise;
+    const acting = action === "Retry" ? last.intake.retry(id(1)) : last.intake.discard(id(1));
+
+    account.abort();
+    expect(last.intake.rows()).toEqual([]);
+    taken.resolve(true);
+    await pulling;
+    await next.intake.pull();
+    answered.resolve(Result.ok({ itemId: "item-1" }));
+    discardSent.resolve(true);
+    const acted = await acting;
+
+    expect(acted.isOk()).toBe(true);
+    expect(next.uploads).toEqual([]);
+    expect(last.intake.rows()).toEqual([]);
     expect(extension.picks()).toEqual([]);
   });
 });

@@ -14,6 +14,9 @@ import { answerCollection } from "../../test/collection-list";
 import { collectionItem } from "../../test/collection-item";
 import { order } from "../../test/order";
 import { answerOrderItems, answerOrders, readsOrderItems } from "../../test/orders-list";
+import { elapseDuring, runOnFakeTime } from "../../test/fake-time";
+
+runOnFakeTime();
 
 let queryClient = new QueryClient();
 
@@ -352,7 +355,7 @@ describe("the selection on the Orders page holds only Orders the collector chose
     await screen.findByText("od-00");
     await user.click(selectAll());
     rows = rows.slice(1);
-    await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    await elapseDuring(20, () => queryClient.invalidateQueries({ queryKey: ["orders"] }));
     await waitFor(() => expect(isShown("od-00")).toBe(false));
     expect(actionBar()).toContain("2 orders selected");
     expect(actionBar()).not.toContain("filtered out");
@@ -368,7 +371,7 @@ describe("the selection on the Orders page holds only Orders the collector chose
     await screen.findByText("od-00");
     await select(user, "od-00", "od-01");
     rows = rows.slice(1);
-    await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    await elapseDuring(20, () => queryClient.invalidateQueries({ queryKey: ["orders"] }));
     await waitFor(() => expect(isShown("od-00")).toBe(false));
     expect(actionBar()).toContain("2 orders selected");
   });
@@ -461,7 +464,7 @@ describe("a selected row that another tab deleted leaves the selection", () => {
     expect(actionBar()).toContain("3 items selected");
 
     rows = rows.slice(1);
-    await queryClient.invalidateQueries();
+    await elapseDuring(20, () => queryClient.invalidateQueries());
     await waitFor(() => expect(isShown("co-00")).toBe(false));
     await waitFor(() => expect(actionBar()).toContain("2 items selected"));
     expect(actionBar()).not.toContain("filtered out");
@@ -475,7 +478,7 @@ describe("a selected row that another tab deleted leaves the selection", () => {
     expect(actionBar()).toContain("3 items selected");
 
     serveOrderWithItems(2);
-    await queryClient.invalidateQueries();
+    await elapseDuring(20, () => queryClient.invalidateQueries());
     await waitFor(() => expect(isShown("co-02")).toBe(false));
     await waitFor(() => expect(actionBar()).toContain("2 items selected"));
   });

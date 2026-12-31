@@ -1,15 +1,19 @@
+import { rm } from "node:fs/promises";
 import path from "node:path";
 import { build } from "wxt";
 
 type Browser = "chrome" | "firefox";
 
 const ROOT = path.join(import.meta.dir, "..");
-const OUT_DIR = path.join(ROOT, ".output/lib-test");
+/** Its own for each process, because a build empties the folder first and CI runs copies of a test at once. */
+const OUT_DIR = path.join(ROOT, `.output/lib-test-${process.pid}`);
 export const E2E_OUT_DIR = path.join(ROOT, ".output");
 
 export const BUILD_TIMEOUT_MS = 120_000;
 
 export const testOutput = (browser: Browser) => path.join(OUT_DIR, `${browser}-mv3-e2e`);
+
+export const removeTestOutput = () => rm(OUT_DIR, { recursive: true, force: true });
 
 export async function buildForTest(
   browser: Browser,

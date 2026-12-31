@@ -61,7 +61,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         toast.add({
           type: "error",
           title:
-            signedUp.error.message || signedUp.error.statusText || "Couldn't create your account",
+            signedUp.error.shown || signedUp.error.statusText || "Couldn't create your account",
         });
         return;
       }

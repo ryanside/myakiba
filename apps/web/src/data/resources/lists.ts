@@ -18,6 +18,7 @@ import {
   removeTargetsFromList,
   updateList,
 } from "@/queries/lists";
+import { shownMessageOf } from "../api";
 import {
   defineCommand,
   invalidate,
@@ -148,9 +149,14 @@ const createListSpec = {
   persist: createList,
 } as const;
 
+export const createListFailure = (failure: Error | null, fallback: string) =>
+  shownMessageOf(failure, fallback, "You've created a lot of Lists this hour. Try again later.");
+
 export const createListCommand = defineCommand({
   ...createListSpec,
-  failureToast: () => ({ title: "Failed to create list" }),
+  failureToast: (_input, failure) => ({
+    title: createListFailure(failure, "Failed to create list"),
+  }),
 });
 
 export const createListQuietlyCommand = defineCommand(createListSpec);
@@ -186,6 +192,13 @@ export const deleteListsCommand = defineCommand({
     void invalidate(queryClient, overview);
   },
 });
+
+export const addToListsFailure = (failure: Error) =>
+  shownMessageOf(
+    failure,
+    "Couldn't add to Lists. Try again.",
+    "You've added to Lists a lot this hour. Try again later.",
+  );
 
 export const addTargetsToListsCommand = defineCommand({
   invalidates: ["lists"],

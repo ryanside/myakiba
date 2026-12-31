@@ -1,5 +1,10 @@
 import * as z from "zod";
-import { LIST_PAGE_SIZE, listIdsSchema, listTargetsSchema } from "@myakiba/contracts/lists/schema";
+import {
+  LIST_PAGE_SIZE,
+  listIdsSchema,
+  listTargetsSchema,
+  MAX_LIST_MEMBERS_PER_ADD,
+} from "@myakiba/contracts/lists/schema";
 import {
   paginationLimitSchema,
   paginationOffsetSchema,
@@ -17,10 +22,11 @@ export const listPageQuerySchema = z.object({
 
 export const listOptionsForTargetsSchema = z.object({ targets: listTargetsSchema });
 
-export const addTargetsToListsSchema = z.object({
-  targets: listTargetsSchema,
-  listIds: listIdsSchema,
-});
+export const addTargetsToListsSchema = z
+  .object({ targets: listTargetsSchema, listIds: listIdsSchema })
+  .refine(({ targets, listIds }) => targets.length * listIds.length <= MAX_LIST_MEMBERS_PER_ADD, {
+    error: `One add makes at most ${MAX_LIST_MEMBERS_PER_ADD} List Members`,
+  });
 
 export const removeTargetsFromListSchema = listIdParamSchema.extend({
   targets: listTargetsSchema,

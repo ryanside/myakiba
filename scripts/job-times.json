@@ -1,0 +1,14 @@
+{
+  "Static checks": 40,
+  "Types, format and config": 30,
+  "Test web": 40,
+  "Test server": 40,
+  "Test db": 35,
+  "Test packages": 40,
+  "Test tooling": 50,
+  "API answers and load": 225,
+  "API answers and p99": 15,
+  "Rebuild the extension from its sources zip": 45,
+  "Build db-push image": 30,
+  "Build server image": 45
+}

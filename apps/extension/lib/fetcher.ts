@@ -476,11 +476,8 @@ export function createFetcher(deps: FetcherDeps) {
       if (outcome === null) continue;
       dispatch({ type: "answered", job, outcome: await bookOutcomeOrFailItem(job, outcome) });
     }
-    return Result.gen(async function* () {
-      yield* Result.await(mfcTabs.release());
-      yield* Result.await(pictureTab.release());
-      return Result.ok();
-    });
+    const released = [await mfcTabs.release(), await pictureTab.release()];
+    return Result.all(released).andThen(() => Result.ok());
   }
 
   function kick(): void {

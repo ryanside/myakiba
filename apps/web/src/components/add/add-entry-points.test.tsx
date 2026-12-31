@@ -1,8 +1,11 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, jest, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderInApp, resetServer } from "../../../test/add-app";
 import type { ItemCollectionEntry, ItemDetail } from "@/components/item/types";
+import { runOnFakeTime } from "../../../test/fake-time";
+
+runOnFakeTime();
 
 const { AppCommand } = await import("@/components/command/app-command");
 const { ItemCollection } = await import("@/components/item/item-collection");
@@ -80,7 +83,7 @@ test("an item page with a copy adds another, and leaves its destination to the A
   ]);
   const another = await screen.findByRole("link", { name: "Add another copy" });
   expect(another.getAttribute("href")).toBe("/add?item=itemalpha0001&returnTo=%2Fadd");
-  await userEvent.setup().hover(another);
+  await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).hover(another);
   await screen.findByText("A separate Collection Item, with its own price and dates");
   expect(screen.queryByRole("link", { name: "Add to collection" })).toBeNull();
 });
@@ -95,7 +98,7 @@ test.each([
 });
 
 test("the command palette's Add items opens the Add page", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = renderInApp(<AppCommand />);
   await user.click(await screen.findByRole("button", { name: "Search" }));
 
