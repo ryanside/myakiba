@@ -77,6 +77,16 @@ describe("DebouncedInput", () => {
     expect(emitted).toEqual(["miku"]);
   });
 
+  test("a pasted text longer than a search may be is cut to 200 characters", async () => {
+    const { user, input, emitted } = renderOwnedInput("");
+    await user.click(input);
+    await user.paste("m".repeat(201));
+    await waitForDebounce();
+
+    expect(input.value).toBe("m".repeat(200));
+    expect(emitted).toEqual(["m".repeat(200)]);
+  });
+
   test("the debounced text goes to the onChange from the latest render", async () => {
     const first: (string | number)[] = [];
     const latest: (string | number)[] = [];

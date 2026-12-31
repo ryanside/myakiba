@@ -1,6 +1,6 @@
 import { positionOrderInputSchema } from "../shared/position-order";
 import * as z from "zod";
-import { ORDER_STATUSES, SHIPPING_METHODS } from "../shared/constants";
+import { ORDER_STATUSES, SEARCH_MAX_LENGTH, SHIPPING_METHODS } from "../shared/constants";
 import {
   paginationLimitSchema,
   paginationOffsetSchema,
@@ -14,7 +14,7 @@ import { releaseDateSchema } from "../shared/release-date";
 export const orderFiltersSchema = z.object({
   sort: orderSearchSortSchema.optional(),
   order: sortDirectionSchema.optional(),
-  search: z.string().optional(),
+  search: z.string().max(SEARCH_MAX_LENGTH).optional(),
   shop: z.array(z.string()).optional(),
   releaseDateStart: z.iso.date().optional(),
   releaseDateEnd: z.iso.date().optional(),

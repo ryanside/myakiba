@@ -32,10 +32,14 @@ type PickLocks = {
     ) => Promise<void>);
 };
 
+export type SettledCaptures = ReturnType<typeof settledCaptures>;
+
 type PickIntakeDeps = {
   readonly bridge: Pick<ExtensionBridge, "takePicks" | "picksSaved" | "picksDiscarded">;
   readonly locks: PickLocks | undefined;
   readonly visible: () => boolean;
+  readonly account: AbortSignal;
+  readonly settled: SettledCaptures;
 };
 
 export type PickContext = {
@@ -54,7 +58,7 @@ type Settled = "saved" | "discarded";
 const settledAs = (value: string | null): Settled | undefined =>
   value === "saved" || value === "discarded" ? value : undefined;
 
-function settledCaptures() {
+export function settledCaptures() {
   const here = new Map<string, Settled>();
   return {
     get: (captureId: string): Settled | undefined =>
@@ -84,8 +88,8 @@ function settledCaptures() {
 }
 
 export function createPickIntake(deps: PickIntakeDeps) {
+  const { account, settled } = deps;
   const held = new Map<MfcItemId, { readonly pick: TakenPick; readonly row: PickRow }>();
-  const settled = settledCaptures();
   const owned = new Map<MfcItemId, () => void>();
   const droppedWhileSaving = new Set<MfcItemId>();
   const listeners = new Set<() => void>();
@@ -95,7 +99,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
   let answered = false;
 
   const changed = () => {
-    rows = [...held.values()].map(({ row }) => row);
+    rows = account.aborted ? [] : [...held.values()].map(({ row }) => row);
     for (const listener of listeners) listener();
   };
 
@@ -104,7 +108,18 @@ export function createPickIntake(deps: PickIntakeDeps) {
     changed();
   };
 
+  const release = (mfcItemId: MfcItemId) => {
+    if (held.has(mfcItemId)) return;
+    owned.get(mfcItemId)?.();
+    owned.delete(mfcItemId);
+  };
+
   const fail = (pick: TakenPick, reason: PickFailure) => {
+    if (account.aborted) {
+      held.delete(pick.mfcItemId);
+      release(pick.mfcItemId);
+      return Result.err(reason);
+    }
     const latest = held.get(pick.mfcItemId)?.pick ?? pick;
     const { mfcItemId, title } = latest;
     show(latest, { mfcItemId, title, state: "failed", reason });
@@ -159,12 +174,6 @@ export function createPickIntake(deps: PickIntakeDeps) {
     return granted.promise;
   };
 
-  const release = (mfcItemId: MfcItemId) => {
-    if (held.has(mfcItemId)) return;
-    owned.get(mfcItemId)?.();
-    owned.delete(mfcItemId);
-  };
-
   const disown = async (mfcItemId: MfcItemId): Promise<void> => {
     try {
       await deps.locks?.request(PICKS_LOCK, async () => release(mfcItemId));
@@ -178,7 +187,7 @@ export function createPickIntake(deps: PickIntakeDeps) {
     const row = held.get(pick.mfcItemId)?.row;
     if (row !== undefined) return row.state === "failed" && row.reason.kind === "unverified";
     if (!(await tryOwn(pick.mfcItemId))) return false;
-    if (settled.get(pick.captureId) === undefined) return true;
+    if (!account.aborted && settled.get(pick.captureId) === undefined) return true;
     release(pick.mfcItemId);
     return false;
   };
@@ -226,6 +235,16 @@ export function createPickIntake(deps: PickIntakeDeps) {
       .map((pick) => pick.captureId);
     if (first !== undefined) await deps.bridge.picksSaved([first, ...rest]);
   }
+
+  const forgetAll = () => {
+    for (const [mfcItemId, { row }] of held) {
+      if (row.state !== "failed") continue;
+      held.delete(mfcItemId);
+      release(mfcItemId);
+    }
+    changed();
+  };
+  account.addEventListener("abort", forgetAll, { once: true });
 
   return {
     pull: async (context: PickContext): Promise<void> => {

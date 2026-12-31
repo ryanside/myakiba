@@ -11,5 +11,6 @@ export default privateApi("/mfc-items")
   .guard({ verifiedEmail: true })
   .post("/", (ctx) => serve(ctx, MfcItems.ingest, ctx.body), {
     body: itemUploadSchema,
+    multipart: true,
     rateLimit: "mfcIngest",
   });

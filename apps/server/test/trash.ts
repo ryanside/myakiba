@@ -114,6 +114,14 @@ export async function trashApp() {
     return row?.rows;
   }
 
+  async function removedListMembers(count: number) {
+    await db.execute(sql`
+      INSERT INTO trash (user_id, batch_id, kind, title, version, snapshot)
+      SELECT ${ALICE}, gen_random_uuid(), 'listMembers', 'Held', 1,
+        jsonb_build_object('members', jsonb_agg(jsonb_build_object('id', n)))
+      FROM generate_series(1, ${count}::int) n`);
+  }
+
   async function seed() {
     await db.delete(authSchema.user);
     await db.insert(authSchema.user).values([
@@ -245,5 +253,16 @@ export async function trashApp() {
     );
   }
 
-  return { db, send, remove, undo, inTrash, restoreFromPage, stored, trashCount, seed };
+  return {
+    db,
+    send,
+    remove,
+    undo,
+    inTrash,
+    restoreFromPage,
+    stored,
+    trashCount,
+    removedListMembers,
+    seed,
+  };
 }

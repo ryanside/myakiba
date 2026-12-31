@@ -2,6 +2,7 @@ import { listInputSchema } from "@myakiba/contracts/lists/schema";
 import { positionOrderInputSchema } from "@myakiba/contracts/shared/position-order";
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
+import { rateLimit } from "@/middleware/rate-limit";
 import {
   listPageQuerySchema,
   listIdParamSchema,
@@ -14,14 +15,19 @@ import {
 import { Lists } from "./module";
 
 const listsRouter = privateApi("/lists")
+  .use(rateLimit)
   .get("/", (ctx) => serve(ctx, Lists.list, ctx.query), { query: listPageQuerySchema })
-  .post("/", (ctx) => serve(ctx, Lists.create, ctx.body), { body: listInputSchema })
+  .post("/", (ctx) => serve(ctx, Lists.create, ctx.body), {
+    body: listInputSchema,
+    rateLimit: "listCreate",
+  })
   .patch("/order", (ctx) => serve(ctx, Lists.move, ctx.body), { body: positionOrderInputSchema })
   .post("/targets/options", (ctx) => serve(ctx, Lists.targetOptions, ctx.body), {
     body: listOptionsForTargetsSchema,
   })
   .put("/targets", (ctx) => serve(ctx, Lists.addTargets, ctx.body), {
     body: addTargetsToListsSchema,
+    rateLimit: "listAdd",
   })
   .delete("/targets", (ctx) => serve(ctx, Lists.removeTargets, ctx.body), {
     body: removeTargetsFromListSchema,

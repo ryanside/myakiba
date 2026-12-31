@@ -1,3 +1,4 @@
+import { SEARCH_MAX_LENGTH } from "@myakiba/contracts/shared/constants";
 import * as z from "zod";
 import { isInternalPath } from "./auth-redirect-url";
 
@@ -15,7 +16,7 @@ export const addSearchSchema = z.object({
   ),
   item: preset(z.string().regex(/^[a-z0-9]{8,64}$/)),
   mfc: preset(z.coerce.number().int().positive()),
-  q: preset(z.string().trim().max(200)),
+  q: preset(z.string().trim().max(SEARCH_MAX_LENGTH)),
   from: preset(z.literal("mfc")),
   returnTo: preset(z.string().max(MAX_RETURN_PATH).refine(isInternalPath)),
 });

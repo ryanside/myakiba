@@ -31,7 +31,7 @@ Enforced by: `apps/server/src/routers/reached-dates.test.ts` for the four edit a
 ## Lock order
 
 - Trash rows lock first, then Lists, Items, Orders, Collection Items and List Members, each in id order.
-- A delete takes no Trash lock it could wait on: it inserts its rows last, and its sweep of the user's expired rows skips locked ones. An Order Merge locks the Trash rows that go back into its Orders, then the Orders and their items, and starts over when a removal it waited for added another.
+- A delete takes no Trash lock it could wait on: it inserts its rows last, and its sweep of the user's expired rows and of the oldest removals past the cap skips locked ones. An Order Merge locks the Trash rows that go back into its Orders, then the Orders and their items, and starts over when a removal it waited for added another.
 - Every route that writes an Order and its Collection Items, or several Collection Items, locks the Orders, then the items, each in id order, with a locking read before it writes, so two such writes at once both finish instead of one answering 500 with `deadlock detected`.
 - A route that reaches an item before its Order, such as a Collection edit or an Item Refresh, locks both through `lockCollectionItemsAfterTheirOrders` in `packages/db/src/order-release-date.ts`, which reads the Orders again when an item moved to another Order meanwhile.
 - A move locks its target Order first. A removal of Order Items, a delete of Collection Items, a split and a merge lock their items in id order before they write them.

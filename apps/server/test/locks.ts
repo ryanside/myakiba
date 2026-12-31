@@ -7,7 +7,7 @@ import { newOrder, trashApp } from "./trash";
 import { holdOpen, waitForLockWaits } from "./lock-waits";
 
 const app = await trashApp();
-export const { db, send, remove, undo, restoreFromPage, stored } = app;
+export const { db, send, remove, undo, restoreFromPage, stored, removedListMembers } = app;
 
 const MFC_ID = 98_777;
 const page = await Bun.file(

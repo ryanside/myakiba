@@ -124,6 +124,8 @@ export const ANALYTICS_SECTIONS = [
   "scales",
 ] as const;
 
+export const SEARCH_MAX_LENGTH = 200;
+
 export const DEFAULT_PAGE_SIZE = 24;
 export const DEFAULT_LIMIT = 24;
 export const MAX_LIMIT = 100;
