@@ -52,7 +52,7 @@
   "dependencies": {},
   "devDependencies": {
     "husky": "^9.1.7",
-    "knip": "6.41.0",
+    "knip": "6.59.0",
     "lint-staged": "^17.3.0",
     "oxc-parser": "0.154.0",
     "oxfmt": "latest",
