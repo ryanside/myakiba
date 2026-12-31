@@ -18,9 +18,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          # Both budgets read every commit since the merge base. File contents come when Git asks for them.
+          # Both budgets read every commit since the merge base. The lint budget takes a file it cannot read for an empty
+          # one, so a clone that fetches file contents later could pass when that fetch fails.
           fetch-depth: 0
-          filter: blob:none
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
