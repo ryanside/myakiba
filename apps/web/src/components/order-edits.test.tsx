@@ -308,3 +308,4 @@ test("a Paid click shows everywhere at once, and a second click undoes it", asyn
   expect(saves.map(({ sent }) => sent)).toEqual([{ paid: true }, { paid: false }]);
   expect(saved.paid).toBe(false);
 });
+// Slow file experiment.
