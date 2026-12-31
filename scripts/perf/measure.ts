@@ -49,7 +49,7 @@ type Walk = {
   readonly stepsDone: number;
 };
 
-function stepReachingAll(count: number, total: number): number {
+export function stepReachingAll(count: number, total: number): number {
   const factor = (a: number, b: number): number => (b === 0 ? a : factor(b, a % b));
   let step = count + 1;
   while (factor(step, total) !== 1) step++;

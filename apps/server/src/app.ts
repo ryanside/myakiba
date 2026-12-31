@@ -103,6 +103,29 @@ function acceptsHtml(accept: string | null): boolean {
   });
 }
 
+/** Experiment only: slows matching answers, as PLANTS says. */
+type Plant = { match: string; ms?: number; factor?: number; chance?: number; busy?: boolean };
+const PLANTS = (JSON.parse(process.env.PLANTS ?? "[]") as Plant[]).map((plant) => ({
+  ...plant,
+  match: new RegExp(plant.match, "u"),
+}));
+const startedAt = new WeakMap<Request, number>();
+const planted = new Elysia()
+  .onRequest(({ request }) => {
+    if (PLANTS.length > 0) startedAt.set(request, performance.now());
+  })
+  .onAfterHandle({ as: "global" }, async ({ request }) => {
+    if (PLANTS.length === 0) return;
+    const pathname = new URL(request.url).pathname;
+    for (const { match, ms = 0, factor = 0, chance = 1, busy = false } of PLANTS) {
+      if (!match.test(pathname) || Math.random() >= chance) continue;
+      const now = performance.now();
+      const wait = ms + factor * (now - (startedAt.get(request) ?? now));
+      if (busy) while (performance.now() < now + wait);
+      else await new Promise((done) => setTimeout(done, wait));
+    }
+  });
+
 export function createApp({ drain, authDocs }: AppOptions) {
   const serverDistPath = resolveServerDistPath();
   const hashedFiles = path.resolve(serverDistPath, "assets");
@@ -127,6 +150,7 @@ export function createApp({ drain, authDocs }: AppOptions) {
           credentials: true,
         }),
       )
+      .use(planted)
       // privateApi checks the session only after Elysia parses the body, so a request with no
       // session cookie is refused here, before its body is read. Preflights carry no cookie.
       .onRequest(({ request, status }) => {

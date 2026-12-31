@@ -6,7 +6,7 @@ import { AUTH_SECRET, clientAddress, sessionCookie, signInCommands, userId } fro
 export const ROOT = path.resolve(import.meta.dir, "../..");
 export const STATE = path.join(ROOT, ".perf");
 /** One machine can load-test two checkouts at once, so each has containers of its own. */
-const NAME = `myakiba-perf-${Bun.hash(ROOT).toString(36)}`;
+export const NAME = `myakiba-perf-${Bun.hash(ROOT).toString(36)}`;
 const LABEL = `${NAME}.run=1`;
 const USERS = Array.from({ length: 413 }, (_, n) => userId(n + 1));
 const K6_IMAGE = "grafana/k6:2.4.0";
@@ -34,7 +34,7 @@ async function until(what: string, ready: () => Promise<boolean>): Promise<void>
   }
 }
 
-const psql = (database: string, sql: string) =>
+export const psql = (database: string, sql: string) =>
   $`docker exec -i ${NAME}-postgres psql -U perf -d ${database} -v ON_ERROR_STOP=1 -qtA < ${new Response(sql)}`.text();
 
 export async function down(): Promise<void> {
@@ -91,7 +91,12 @@ export async function build(checkout: string, label: string): Promise<void> {
     .quiet();
 }
 
-export async function serve(label: string, database: string, name: string): Promise<Side> {
+export async function serve(
+  label: string,
+  database: string,
+  name: string,
+  extra: Readonly<Record<string, string>> = {},
+): Promise<Side> {
   const container = `${NAME}-server-${name}`;
   const old = await $`docker ps -aq --filter label=${LABEL} --filter name=^${container}$`.text();
   if (old.trim()) await $`docker rm -f ${old.trim()}`.quiet();
@@ -113,6 +118,7 @@ export async function serve(label: string, database: string, name: string): Prom
     AWS_BUCKET_NAME: "perf",
     AWS_ACCESS_KEY_ID: "perf",
     AWS_SECRET_ACCESS_KEY: "perf",
+    ...extra,
   };
   const flags = Object.entries(env).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
   await $`docker run -d --label ${LABEL} --name ${container} --network ${NAME} --cpus 2 -p 127.0.0.1::3000 -v ${path.join(STATE, label)}:/app:ro -w /app ${flags} --entrypoint ./server gcr.io/distroless/base-debian12:nonroot`.quiet();
