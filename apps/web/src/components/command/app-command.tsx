@@ -229,18 +229,12 @@ export function AppCommand(): React.JSX.Element {
     ? PAGES.filter((page) => !isNamed(page, query) && hasWords(page, query))
     : [];
 
-  const closeCommand = (): void => {
-    setOpen(false);
+  const openCommand = (): void => {
     setInputValue("");
+    setOpen(true);
   };
 
-  const handleDialogChange = (nextOpen: boolean): void => {
-    if (nextOpen) {
-      setOpen(true);
-    } else {
-      closeCommand();
-    }
-  };
+  const closeCommand = (): void => setOpen(false);
 
   const handleNavigate = (to: CommandPage["to"]): void => {
     closeCommand();
@@ -315,13 +309,16 @@ export function AppCommand(): React.JSX.Element {
         return;
       }
 
-      if (!open && isTypingTarget(event.target)) {
+      // The menu's own search box keeps the focus until the menu has faded out.
+      const isFadingOut =
+        event.target instanceof Element && event.target.closest("[data-closed]") !== null;
+      if (!open && !isFadingOut && isTypingTarget(event.target)) {
         return;
       }
 
       event.preventDefault();
+      if (!open) setInputValue("");
       setOpen(!open);
-      setInputValue("");
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -342,14 +339,18 @@ export function AppCommand(): React.JSX.Element {
 
   return (
     <>
-      <Button type="button" size="icon" variant="ghost" onClick={() => setOpen(true)}>
+      <Button type="button" size="icon" variant="ghost" onClick={openCommand}>
         <SearchIcon className="cn-rtl-flip" />
         <span className="sr-only">Search</span>
       </Button>
 
       <CommandDialog
         open={open}
-        onOpenChange={handleDialogChange}
+        onOpenChange={setOpen}
+        onOpenChangeComplete={(isOpen) => {
+          // Cleared any sooner, the results would turn into pages while the menu fades out.
+          if (!isOpen) setInputValue("");
+        }}
         title="Global Command Palette"
         description="Open pages, add items, and search your lists, orders, items, characters, and shops."
         className="sm:max-w-xl"

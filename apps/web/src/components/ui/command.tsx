@@ -45,11 +45,10 @@ function CommandDialog({
       <DialogContent
         className={cn(
           "[--palette-top:1rem] sm:[--palette-top:14dvh]",
-          "top-(--palette-top) max-h-[calc(100dvh-var(--palette-top)-1rem)] translate-y-0 grid-rows-[minmax(0,1fr)] overflow-hidden bg-popover/80 p-0 shadow-2xl backdrop-blur-sm",
+          "top-(--palette-top) max-h-[calc(100dvh-var(--palette-top)-1rem)] translate-y-0 grid-rows-[minmax(0,1fr)] overflow-hidden bg-background/80 p-0 shadow-2xl backdrop-blur-sm",
           className,
         )}
         showCloseButton={false}
-        instant
       >
         <DialogHeader className="sr-only">
           <DialogTitle>{title}</DialogTitle>

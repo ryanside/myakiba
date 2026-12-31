@@ -563,6 +563,22 @@ describe("Cmd+K", () => {
     await page.getByText("No results found.").waitFor();
     expect(await boxOf(box)).toEqual(empty);
   });
+
+  test("keeps its results while it fades out, and Cmd+K then opens it empty", async (browser) => {
+    const page = await open(browser, "dashboard", { width: 1440, height: 900, mouse: true });
+    await search(page);
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty("--motion-modal-out", "5s"),
+    );
+
+    await page.keyboard.press("Escape");
+    await page.locator("[data-slot=dialog-content][data-closed]").waitFor();
+    expect(await page.getByText("View all items").isVisible()).toBe(true);
+
+    await page.keyboard.press("Control+k");
+    await page.locator("[data-slot=dialog-content][data-open]").waitFor();
+    expect(await page.getByRole("combobox").inputValue()).toBe("");
+  });
 });
 
 describe("an edit form in a landscape phone keeps its buttons in sight and scrolls", () => {
