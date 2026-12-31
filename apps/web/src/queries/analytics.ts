@@ -41,14 +41,15 @@ export function getAnalytics(): Promise<Result<AnalyticsOverviewResponse, ApiFai
 
 export function getAnalyticsSection(
   sectionName: AnalyticsSection,
-  filters: AnalyticsSectionFilters = {},
+  filters: AnalyticsSectionFilters,
+  offset: number,
 ): Promise<Result<AnalyticsSectionData, ApiFailure>> {
   const apiSectionName = getAnalyticsSectionApiPath(sectionName);
   const search = filters.search?.trim();
   const query = {
     search: search && search.length > 0 ? search : undefined,
-    limit: filters.limit ?? DEFAULT_LIMIT,
-    offset: filters.offset ?? 0,
+    limit: DEFAULT_LIMIT,
+    offset,
     sort: filters.sort,
     order: filters.order,
   };

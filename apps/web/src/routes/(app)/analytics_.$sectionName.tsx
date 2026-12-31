@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { useCallback } from "react";
-import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-router";
-import { preload, preloadPage, useRead } from "@/data/client";
+import { useCallback, useMemo } from "react";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { preload, preloadPage, useRootedInfiniteRead, withoutRepeats } from "@/data/client";
 import { analytics } from "@/data/resources/analytics";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 import {
@@ -18,7 +18,7 @@ import { SectionTable } from "@/components/analytics/section-table";
 import { SectionShell } from "@/components/analytics/section";
 import { sectionGradientColor, sectionLabel } from "@/components/analytics/section-utils";
 import { DebouncedInput } from "@/components/debounced-input";
-import { DataTablePagination, pageRange } from "@/components/data-table/data-table-pagination";
+import { InfiniteListStatus } from "@/components/lists/infinite-list-status";
 import { BackLink } from "@/components/ui/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFilters } from "@/hooks/use-filters";
@@ -34,8 +34,6 @@ function sectionInputOf(sectionName: string, search: AnalyticsSectionFilters) {
     sectionName: analyticsSectionSchema.parse(sectionName),
     filters: {
       search: search.search ?? "",
-      limit: search.limit ?? DEFAULT_LIMIT,
-      offset: search.offset ?? 0,
       sort: search.sort,
       order: search.order,
     },
@@ -49,9 +47,6 @@ export const Route = createFileRoute("/(app)/analytics_/$sectionName")({
     preloadPage(cause, () => [
       preload(queryClient, analytics.section, sectionInputOf(params.sectionName, deps)),
     ]),
-  search: {
-    middlewares: [stripSearchParams({ limit: DEFAULT_LIMIT, offset: 0 })],
-  },
   beforeLoad: ({ params }) => {
     const sectionNameResult = analyticsSectionSchema.safeParse(params.sectionName);
 
@@ -78,16 +73,29 @@ function RouteComponent(): ReactNode {
   const { filters, setFilters } = useFilters("/(app)/analytics_/$sectionName");
   const sectionInput = sectionInputOf(Route.useParams().sectionName, filters);
   const { sectionName } = sectionInput;
-  const { limit, offset, search, sort, order } = sectionInput.filters;
+  const { search, sort, order } = sectionInput.filters;
 
-  const { data, isPending, isLoadingError, error, isFetching } = useRead(
-    analytics.section,
-    sectionInput,
+  const {
+    data,
+    isPending,
+    isLoadingError,
+    error,
+    isRefetching,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = useRootedInfiniteRead(analytics.section, sectionInput);
+  const rows = useMemo(
+    () =>
+      withoutRepeats(data?.pages.flatMap((page) => page.rows) ?? [], (row) => row.id ?? row.name),
+    [data?.pages],
   );
+  const sectionKpis = data?.pages.at(-1)?.kpis;
 
   const handleSearchChange = useCallback(
     (value: string) => {
-      setFilters({ search: value || undefined, offset: 0 });
+      setFilters({ search: value || undefined });
     },
     [setFilters],
   );
@@ -97,26 +105,26 @@ function RouteComponent(): ReactNode {
       nextSort: AnalyticsSectionSort | undefined,
       nextOrder: AnalyticsSectionSortOrder | undefined,
     ) => {
-      setFilters({ sort: nextSort, order: nextOrder, offset: 0 });
+      setFilters({ sort: nextSort, order: nextOrder });
     },
     [setFilters],
   );
 
   const label = sectionLabel(sectionName);
   const gradientColor = sectionGradientColor(sectionName);
-  const isLoading = isPending || isFetching;
+  const isLoading = isPending || isRefetching;
 
-  const kpis = data
+  const kpis = sectionKpis
     ? [
-        { label: KPI_LABELS[0], value: String(data.kpis.uniqueCount) },
-        { label: KPI_LABELS[1], value: String(data.kpis.totalItemCount) },
+        { label: KPI_LABELS[0], value: String(sectionKpis.uniqueCount) },
+        { label: KPI_LABELS[1], value: String(sectionKpis.totalItemCount) },
         {
           label: KPI_LABELS[2],
-          value: formatCurrencyFromMinorUnits(data.kpis.totalSpent, currency, locale),
+          value: formatCurrencyFromMinorUnits(sectionKpis.totalSpent, currency, locale),
         },
         {
           label: KPI_LABELS[3],
-          value: formatCurrencyFromMinorUnits(data.kpis.averageSpent, currency, locale),
+          value: formatCurrencyFromMinorUnits(sectionKpis.averageSpent, currency, locale),
         },
       ]
     : KPI_LABELS.map((kpiLabel) => ({ label: kpiLabel, value: "" }));
@@ -169,10 +177,9 @@ function RouteComponent(): ReactNode {
 
             <div className="relative">
               <SectionTable
-                rows={data?.rows ?? []}
+                rows={rows}
                 sectionName={sectionName}
-                offset={offset}
-                pageSize={limit}
+                pageSize={DEFAULT_LIMIT}
                 isLoading={isLoading}
                 sort={sort}
                 order={order}
@@ -180,23 +187,13 @@ function RouteComponent(): ReactNode {
               />
             </div>
 
-            <div className="relative flex items-center justify-between gap-3 pt-2">
-              {data && data.totalCount > 0 ? (
-                <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap shrink-0">
-                  Showing {pageRange({ totalCount: data.totalCount, limit, offset })}
-                </p>
-              ) : null}
-              {data ? (
-                <DataTablePagination
-                  totalCount={data.totalCount}
-                  limit={limit}
-                  offset={offset}
-                  onOffsetChange={(newOffset) =>
-                    setFilters({ offset: newOffset }, { resetScroll: true })
-                  }
-                />
-              ) : null}
-            </div>
+            <InfiniteListStatus
+              hasNextPage={hasNextPage}
+              isFetchingNextPage={isFetchingNextPage}
+              isFetchNextPageError={isFetchNextPageError}
+              disabled={isRefetching}
+              onLoadMore={fetchNextPage}
+            />
           </SectionShell>
         </>
       )}

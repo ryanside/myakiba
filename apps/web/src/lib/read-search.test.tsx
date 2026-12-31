@@ -54,7 +54,7 @@ test.each([
   ["/login?email=not-an-email&redirect=/orders", { redirect: "/orders" }],
   ["/signup?redirect=/orders&redirect=/items", { redirect: "/orders" }],
   ["/orders?search=miku&search=rin", { search: "miku" }],
-  ["/analytics/shops?sort=name&limit=abc", { sort: "name" }],
+  ["/analytics/shops?sort=name&order=sideways", { sort: "name" }],
 ])("%s opens with the values it can read", async (url, read) => {
   const { container } = await renderAppRoute(url, PAGES, new QueryClient());
 

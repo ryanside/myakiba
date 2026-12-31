@@ -13,7 +13,6 @@ const sectionTable = (rows: readonly AnalyticsSectionRow[], isLoading: boolean) 
   <SectionTable
     rows={rows}
     sectionName="characters"
-    offset={0}
     pageSize={PAGE_SIZE}
     isLoading={isLoading}
     onSortChange={() => {}}
