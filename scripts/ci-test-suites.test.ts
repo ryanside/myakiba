@@ -7,7 +7,8 @@ type Job = {
   needs?: string | string[];
   if?: string;
   strategy?: { matrix?: { shard?: number[] } };
-  steps?: { run?: string; if?: string }[];
+  "continue-on-error"?: boolean | string;
+  steps?: { run?: string; if?: string; "continue-on-error"?: boolean | string }[];
 };
 const { jobs }: { jobs: Record<string, Job> } = Bun.YAML.parse(
   await Bun.file(path.join(import.meta.dir, "../.github/workflows/ci.yml")).text(),
@@ -28,6 +29,21 @@ test("CI runs every test suite exactly once, each in a job of its own", () => {
   const run = Object.values(jobs).flatMap(suitesRun);
   expect(run.toSorted()).toEqual([...suites].toSorted());
   expect(suiteJobs).toHaveLength(suites.length);
+});
+
+test("no failed check passes for a green one, and no test step is skipped", () => {
+  for (const [id, job] of Object.entries(jobs)) {
+    const parts = [job, ...(job.steps ?? [])];
+    expect([id, ...parts.filter((part) => "continue-on-error" in part)]).toEqual([id]);
+  }
+  for (const id of suiteJobs) {
+    const testSteps = (jobs[id]?.steps ?? []).filter((step) => suitesRun({ steps: [step] }).length);
+    expect([id, jobs[id]?.if, ...testSteps.map((step) => step.if)]).toEqual([
+      id,
+      undefined,
+      undefined,
+    ]);
+  }
 });
 
 test("the Validate check waits for the static checks and every suite, even one that was skipped", () => {
