@@ -71,14 +71,17 @@ export async function push(checkout: string, database: string): Promise<void> {
 export async function seed(checkout: string, database: string): Promise<void> {
   const own = Bun.file(path.join(checkout, "scripts/perf/seed.sql"));
   const script = (await own.exists()) ? own : Bun.file(path.join(import.meta.dir, "seed.sql"));
-  const [setUp = "", ...parts] = (await script.text()).split("-- part\n");
-  await Promise.all((parts.length > 0 ? parts : [""]).map((part) => psql(database, setUp + part)));
+  const sql = await script.text();
+  const [setUp = "", ...parts] = sql.split("-- part\n");
+  // A base from before the seed had parts holds it all in the first piece.
+  const sessions = parts.length > 0 ? parts : [""];
+  await Promise.all(sessions.map((part) => psql(database, setUp + part)));
   await psql(database, "VACUUM ANALYZE;");
 }
 
+/** The copy keeps the statistics too. ANALYZE reads random rows, so running it again could change a plan. */
 export async function copyDatabase(from: string, to: string): Promise<void> {
-  await psql("postgres", `DROP DATABASE IF EXISTS ${to}; CREATE DATABASE ${to} TEMPLATE ${from};`);
-  await psql(to, "VACUUM ANALYZE;");
+  await psql("postgres", `CREATE DATABASE ${to} TEMPLATE ${from} STRATEGY FILE_COPY;`);
 }
 
 export async function build(checkout: string, label: string): Promise<void> {
@@ -147,7 +150,7 @@ export async function cookies(side: Side): Promise<(user: string, at: number) =>
   return (user, at) => (at % 2 === 0 ? (cached.get(user) ?? "") : sessionCookie(user));
 }
 
-export type Sample = { readonly endpoint: string; readonly ms: number };
+export type Sample = { readonly scenario: string; readonly endpoint: string; readonly ms: number };
 
 export type Request = {
   readonly endpoint: string;
@@ -199,6 +202,7 @@ export async function k6(
   const metric = at("metric_name");
   const value = at("metric_value");
   const name = at("name");
+  const scenario = at("scenario");
   const status = at("status");
   const rows = lines.map((line) => line.split(","));
   const times = rows.filter((cells) => cells[metric] === "http_req_duration");
@@ -219,6 +223,7 @@ export async function k6(
   return times
     .filter((cells) => cells[name] !== "warmup")
     .map((cells) => ({
+      scenario: cells[scenario] ?? "",
       endpoint: cells[name] ?? "",
       ms: Number(cells[value]),
     }));
