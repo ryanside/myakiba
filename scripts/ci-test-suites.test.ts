@@ -53,12 +53,12 @@ test("a suite's step runs that suite and nothing else, and is never skipped", ()
   }
 });
 
-test("every suite's job then repeats the tests that the PR adds, compared with its base", () => {
+test("every suite's job then repeats the test files that the PR changes, compared with its base", () => {
   for (const id of suiteJobs) {
     const steps = jobs[id]?.steps ?? [];
     const { run, if: condition } = steps.at(-1) ?? {};
     const [suite = ""] = suitesRun(jobs[id] ?? {});
-    expect(run).toStartWith(`bun scripts/repeat-new-tests.ts ${suite} HEAD^1`);
+    expect(run).toStartWith(`bun scripts/repeat-changed-tests.ts ${suite} HEAD^1`);
     expect(condition).toBeUndefined();
     // The base is the merge commit's first parent, which a depth of 1 leaves out.
     expect(steps[0]?.with?.["fetch-depth"]).toBe(2);
@@ -116,7 +116,7 @@ test("CI runs every shard of a split suite, and nothing else splits one", () => 
   expect(split.map((job) => job.steps?.slice(-2).map(({ run }) => run))).toEqual(
     Object.keys(splitSuites).map((suite) => [
       `bun run test ${suite} ${shard}`,
-      `bun scripts/repeat-new-tests.ts ${suite} HEAD^1 ${shard}`,
+      `bun scripts/repeat-changed-tests.ts ${suite} HEAD^1 ${shard}`,
     ]),
   );
   for (const { strategy } of split) {

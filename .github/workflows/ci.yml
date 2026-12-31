@@ -89,8 +89,8 @@ jobs:
       - name: Test
         run: bun run test web --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-      - name: Run new tests ten times in random order
-        run: bun scripts/repeat-new-tests.ts web HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: Run changed tests ten times in random order
+        run: bun scripts/repeat-changed-tests.ts web HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   test-server:
     name: Test server ${{ matrix.shard }}
@@ -130,8 +130,8 @@ jobs:
       - name: Test
         run: bun run test server --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-      - name: Run new tests ten times in random order
-        run: bun scripts/repeat-new-tests.ts server HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: Run changed tests ten times in random order
+        run: bun scripts/repeat-changed-tests.ts server HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   test-db:
     name: Test db
@@ -166,8 +166,8 @@ jobs:
       - name: Test
         run: bun run test db
 
-      - name: Run new tests ten times in random order
-        run: bun scripts/repeat-new-tests.ts db HEAD^1
+      - name: Run changed tests ten times in random order
+        run: bun scripts/repeat-changed-tests.ts db HEAD^1
 
   test-packages:
     name: Test packages
@@ -197,8 +197,8 @@ jobs:
       - name: Test
         run: bun run test packages
 
-      - name: Run new tests ten times in random order
-        run: bun scripts/repeat-new-tests.ts packages HEAD^1
+      - name: Run changed tests ten times in random order
+        run: bun scripts/repeat-changed-tests.ts packages HEAD^1
 
   test-tooling:
     name: Test tooling ${{ matrix.shard }}
@@ -226,8 +226,8 @@ jobs:
       - name: Test
         run: bun run test tooling --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-      - name: Run new tests ten times in random order
-        run: bun scripts/repeat-new-tests.ts tooling HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: Run changed tests ten times in random order
+        run: bun scripts/repeat-changed-tests.ts tooling HEAD^1 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   api-performance:
     name: API answers and p99
