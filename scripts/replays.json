@@ -7106,6 +7106,12 @@
         "a server with a web app folder without scripts starts without an error",
         "a server with no web app folder starts without an error"
       ]
+    },
+    {
+      "fix": "7b7e223f5dab1ad72f9fd2da25ae6002f0a36def",
+      "bug": "A db-push that had waited over a second for another one did its work, then kept running until 10 s after its wait began.",
+      "test": "packages/db/src/scripts/push-schema.test.ts",
+      "fixed": ["a db-push that waited for another one ends with its last step"]
     }
   ]
 }
