@@ -1,6 +1,17 @@
 import { afterEach, jest, setDefaultTimeout } from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
+// happy-dom keeps the timers it finds when it loads and ends every animation with them. Fake timers
+// replace only the global ones, so hand it timers that follow whichever clock the test uses.
+const realTimers = { setTimeout, clearTimeout, setInterval, clearInterval };
+const timers = () => (jest.isFakeTimers() ? globalThis : realTimers);
+Object.assign(globalThis, {
+  setTimeout: (...args: Parameters<typeof setTimeout>) => timers().setTimeout(...args),
+  clearTimeout: (...args: Parameters<typeof clearTimeout>) => timers().clearTimeout(...args),
+  setInterval: (...args: Parameters<typeof setInterval>) => timers().setInterval(...args),
+  clearInterval: (...args: Parameters<typeof clearInterval>) => timers().clearInterval(...args),
+});
+const { GlobalRegistrator } = await import("@happy-dom/global-registrator");
+Object.assign(globalThis, realTimers);
 GlobalRegistrator.register();
 
 declare global {
