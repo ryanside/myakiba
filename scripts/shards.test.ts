@@ -30,10 +30,10 @@ test.each([
   },
 );
 
-test("the tooling shards look in every folder that the tooling script tests", async () => {
+test("the test:tooling script, which knip reads, tests the same folders as bun run test", async () => {
   const { scripts } = await Bun.file(path.join(root, "package.json")).json();
-  const folders = [...String(scripts["test:tooling"]).matchAll(/ \.\/(\S+)/g)].map(([, at]) => at);
-  expect(folders.toSorted()).toEqual([...splitSuites.tooling.within].toSorted());
+  const folders = splitSuites.tooling.within.map((folder) => `./${folder}`);
+  expect(scripts["test:tooling"]).toBe(`bun test --parallel=4 ${folders.join(" ")}`);
 });
 
 test("slow files go to different shards, whatever order the files are found in", () => {
