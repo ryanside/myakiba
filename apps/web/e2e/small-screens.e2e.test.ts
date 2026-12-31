@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout } from "bun:te
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { SearchCommandData } from "@myakiba/contracts/search/schema";
 import { chromium, firefox } from "playwright";
 import type { Browser, Locator, Page } from "playwright";
 import { testIn } from "./browser-test";
@@ -299,7 +300,7 @@ const FIELDS: readonly FieldCase[] = [
   {
     place: "dashboard",
     field: "Cmd+K",
-    mousePx: 15,
+    mousePx: 16,
     show: (page) => button(page, "Search").click(),
   },
   {
@@ -489,6 +490,12 @@ const TOUCH_SCREENS: [width: number, height: number][] = [
 ];
 
 describe("Cmd+K", () => {
+  const NOTHING_FOUND: SearchCommandData = {
+    itemResults: [],
+    characterResults: [],
+    orderResults: [],
+    listResults: [],
+  };
   const search = async (page: Page) => {
     await button(page, "Search").click();
     await page.getByRole("combobox").fill("frieren");
@@ -503,15 +510,74 @@ describe("Cmd+K", () => {
     const last = page.getByRole("option").last();
     await last.scrollIntoViewIfNeeded();
     await expectInWindow(page, last);
-    expect(await page.getByText("to navigate").isVisible()).toBe(false);
   });
 
-  test("keeps its size and key hints on a desktop", async (browser) => {
+  test.each([320, 390, 1280])("at %d px a long name keeps its row even", async (browser, width) => {
+    const orders = ["Miku", "Miku ".repeat(40).trim()].map((name, index) => ({
+      orderId: `order-${index}`,
+      orderTitle: name,
+      itemImages: [],
+      shop: name,
+      status: "Shipped" as const,
+      paid: false,
+    }));
+    const page = await open(browser, "dashboard", {
+      width,
+      before: async (opened) => {
+        await opened.route("**/api/search/command?search=frieren", (route) =>
+          route.fulfill({ json: { searchData: { ...NOTHING_FOUND, orderResults: orders } } }),
+        );
+      },
+    });
+    await button(page, "Search").click();
+    await page.getByRole("combobox").fill("frieren");
+    const rows = page.getByRole("option", { name: /Unpaid$/u });
+    await rows.nth(1).waitFor();
+    const [short, long] = [await boxOf(rows.nth(0)), await boxOf(rows.nth(1))];
+    expect(long.height).toBe(short.height);
+    const badge = await boxOf(rows.nth(1).getByText("Unpaid", { exact: true }));
+    expect(badge.right).toBeLessThanOrEqual(long.right);
+  });
+
+  test("keeps its search box in place whatever the search finds", async (browser) => {
+    const page = await open(browser, "dashboard", {
+      width: 1440,
+      height: 900,
+      mouse: true,
+      before: async (opened) => {
+        await opened.route("**/api/search/command?search=zzz", (route) =>
+          route.fulfill({ json: { searchData: NOTHING_FOUND } }),
+        );
+      },
+    });
+    await button(page, "Search").click();
+    const box = page.getByRole("combobox");
+    await page.getByRole("option", { name: "Add items" }).waitFor();
+    const empty = await boxOf(box);
+
+    await box.fill("frieren");
+    await page.getByRole("option", { name: "View all items" }).waitFor();
+    expect(await boxOf(box)).toEqual(empty);
+
+    await box.fill("zzz");
+    await page.getByText("No results found.").waitFor();
+    expect(await boxOf(box)).toEqual(empty);
+  });
+
+  test("keeps its results while it fades out, and Cmd+K then opens it empty", async (browser) => {
     const page = await open(browser, "dashboard", { width: 1440, height: 900, mouse: true });
     await search(page);
-    expect(await page.getByText("to navigate").isVisible()).toBe(true);
-    const { top, bottom } = await boxOf(page.getByRole("dialog"));
-    expect(Math.abs(top - (900 - bottom))).toBeLessThan(2);
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty("--motion-modal-out", "5s"),
+    );
+
+    await page.keyboard.press("Escape");
+    await page.locator("[data-slot=dialog-content][data-closed]").waitFor();
+    expect(await page.getByText("View all items").isVisible()).toBe(true);
+
+    await page.keyboard.press("Control+k");
+    await page.locator("[data-slot=dialog-content][data-open]").waitFor();
+    expect(await page.getByRole("combobox").inputValue()).toBe("");
   });
 });
 

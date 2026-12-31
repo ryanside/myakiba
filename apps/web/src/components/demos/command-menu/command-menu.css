@@ -338,14 +338,14 @@
     padding: 2px 5px;
     box-sizing: border-box;
     border-radius: var(--radius-sm);
-    background: color-mix(in oklab, var(--badge-tone, var(--success)) 10%, transparent);
+    background: color-mix(in oklab, var(--success) 10%, transparent);
     font-size: 12px;
     line-height: 16px;
     color: var(--success-foreground);
   }
 
   & .ss-stage[data-theme="dark"] .mk-command-menu-badge {
-    background: color-mix(in oklab, var(--badge-tone, var(--success)) 20%, transparent);
+    background: color-mix(in oklab, var(--success) 20%, transparent);
   }
 
   & .mk-command-menu-meta {
@@ -469,12 +469,12 @@
   & .mk-command-menu-dialog {
     position: absolute;
     top: 18px;
-    left: 152px;
+    left: 168px;
     z-index: 20;
-    width: 608px;
+    width: 576px;
     overflow: hidden;
-    border-radius: calc(var(--radius) * 1.4);
-    background: var(--background);
+    border-radius: calc(var(--radius) * 1.8);
+    background: var(--popover);
     box-shadow:
       0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
       0 18px 40px -12px rgb(0 0 0 / 0.18),
@@ -496,7 +496,6 @@
   }
 
   & .ss-stage[data-theme="dark"] .mk-command-menu-dialog {
-    background: var(--popover);
     box-shadow:
       0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent),
       0 18px 40px -12px rgb(0 0 0 / 0.6);
@@ -509,36 +508,20 @@
   }
 
   & .mk-command-menu-input {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 48px;
-    padding: 0 16px;
-    box-sizing: border-box;
-    border-bottom: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
-  }
-
-  & .mk-command-menu-search-icon {
-    display: flex;
-    flex: none;
-    opacity: 0.6;
-  }
-
-  & .mk-command-menu-field {
     position: relative;
     display: flex;
-    flex: 1;
     align-items: center;
-    min-width: 0;
-    font-size: 15px;
-    line-height: 20px;
+    height: 52px;
+    padding: 0 20px;
+    font-size: 16px;
+    line-height: 24px;
     white-space: nowrap;
   }
 
   & .mk-command-menu-caret {
     flex: none;
     width: 1.5px;
-    height: 18px;
+    height: 20px;
     margin-left: 1px;
     border-radius: 1px;
     background: var(--foreground);
@@ -547,11 +530,8 @@
 
   & .mk-command-menu-placeholder {
     position: absolute;
-    left: 1px;
-    overflow: hidden;
-    max-width: 100%;
+    left: 21px;
     color: var(--muted-foreground);
-    text-overflow: ellipsis;
   }
 
   & .mk-command-menu-placeholder[data-hidden] {
@@ -559,45 +539,39 @@
   }
 
   & .mk-command-menu-list {
-    max-height: 281px;
+    box-sizing: border-box;
+    max-height: 277px;
     margin: 0 8px;
+    padding: 8px 0;
     overflow: hidden;
+    border-top: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
 
     mask-image: linear-gradient(
       to bottom,
       #000 calc(100% - var(--mk-command-menu-fade)),
       transparent 100%
     );
-    transition:
-      --mk-command-menu-fade 0.3s ease,
-      max-height 0.3s ease,
-      margin-bottom 0.3s ease;
+    transition: --mk-command-menu-fade 0.3s ease;
   }
 
   & .mk-command-menu-list[data-overflow] {
     --mk-command-menu-fade: min(12%, 40px);
-    max-height: 269px;
-    margin-bottom: 12px;
-  }
-
-  & .ss-stage[data-layout="compact"] .mk-command-menu-list[data-overflow] {
-    max-height: 221px;
   }
 
   & .ss-stage[data-layout="compact"] .mk-command-menu-list {
-    max-height: 233px;
+    max-height: 229px;
   }
 
   & .mk-command-menu-collapse {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  & .mk-command-menu-group {
-    padding: 4px;
+  & .mk-command-menu-group + .mk-command-menu-group {
+    margin-top: 8px;
   }
 
   & .mk-command-menu-heading {
-    padding: 6px 8px;
+    padding: 6px 12px;
     font-size: 12px;
     font-weight: 500;
     line-height: 16px;
@@ -608,17 +582,17 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    height: 48px;
+    height: 36px;
     overflow: hidden;
     transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   & .mk-command-menu-slot[data-searched] {
-    height: 280px;
+    height: 232px;
   }
 
   & .ss-stage[data-layout="compact"] .mk-command-menu-slot[data-searched] {
-    height: 232px;
+    height: 196px;
   }
 
   & .mk-command-menu-slot > * {
@@ -648,31 +622,29 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px;
+    min-height: 36px;
+    padding: 6px 12px;
+    box-sizing: border-box;
     border-radius: var(--radius);
-    transition:
-      background-color 0.1s ease,
-      box-shadow 0.1s ease;
   }
 
   & .mk-command-menu-item[data-selected] {
-    background: var(--muted);
-    box-shadow: inset 0 0 0 1px var(--ring);
+    background: color-mix(in oklab, var(--foreground) 8%, transparent);
   }
 
   & .mk-command-menu-lead {
     display: flex;
     flex: none;
-    align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: calc(var(--radius) * 0.8);
     color: var(--muted-foreground);
   }
 
-  & .mk-command-menu-lead-muted {
-    background: var(--muted);
+  & .mk-command-menu-lead-wide {
+    width: 32px;
+  }
+
+  & .mk-command-menu-item[data-selected] .mk-command-menu-lead {
+    color: var(--foreground);
   }
 
   & .mk-command-menu-thumbs {
@@ -702,46 +674,38 @@
     white-space: nowrap;
   }
 
-  & .mk-command-menu-item-subtitle {
-    overflow: hidden;
+  & .mk-command-menu-item-detail {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     font-size: 12px;
     line-height: 16px;
     color: var(--muted-foreground);
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  & .mk-command-menu-row-facts {
+  & .mk-command-menu-item-detail .mk-command-menu-badge {
+    height: 16px;
+    margin-left: 0;
+    padding: 0 4px;
+  }
+
+  & .mk-command-menu-item-status {
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-
-  & .mk-command-menu-row-facts .mk-command-menu-badge {
-    margin-left: 0;
-  }
-
-  & .mk-command-menu-badge[data-status="ordered"] {
-    --badge-tone: var(--info);
-    color: var(--info-foreground);
-  }
-
-  & .ss-stage .mk-command-menu-badge[data-status="held"] {
-    background: var(--secondary);
-    color: var(--secondary-foreground);
+    color: var(--foreground);
   }
 
   & .mk-command-menu-loading {
-    opacity: 0.5;
+    color: var(--muted-foreground);
   }
 
   & .mk-command-menu-spinner {
     display: flex;
+    justify-content: center;
+    width: 32px;
     animation: ss-spin 1s linear infinite;
-  }
-
-  & .mk-command-menu-loading-label {
-    color: var(--muted-foreground);
   }
 
   & .mk-command-menu-rest {

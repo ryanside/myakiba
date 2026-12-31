@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -13,6 +13,7 @@ import {
 import { itemDatabaseSearchSchema } from "@myakiba/contracts/search/schema";
 import type { SearchCommandData } from "@myakiba/contracts/search/schema";
 import * as z from "zod";
+import { APP_COMMAND_NAVIGATION_ITEMS } from "@/lib/app-navigation";
 import { stopFakeTime } from "../../../test/fake-time";
 
 const LISTS = [
@@ -197,7 +198,7 @@ test("the groups come in one order", async () => {
   await screen.findByRole("option", { name: "Wishlist overflow" });
 
   expect(groupHeadings()).toEqual([
-    "Navigate",
+    "Pages",
     "Lists",
     "Orders",
     "Items",
@@ -258,27 +259,50 @@ test("each kind of result says what the collector has of it, and never an id", a
   expect(optionTexts()).toEqual([
     "Miku preorderMikuShippedUnpaid",
     "Miku and RinOrderedPaid",
-    "View all orders for “miku”",
-    "MikuPrepaintedOn your Wishlist",
-    "View all items for “miku”",
+    "View all orders",
+    "MikuPrepainted",
+    "View all items",
     "Miku2 in Collection",
     "Miku NakanoIn Item Database",
     "Miku3 in Orders",
   ]);
 });
 
-test.each([
-  [/^Miku preorder/u, "/orders/order-1", {}],
-  [/^View all orders/u, "/orders", { search: "miku" }],
-  [/^MikuPrepainted/u, "/item/186", {}],
-  [/^View all items/u, "/items", { query: "miku" }],
-  [/^Miku2 in Collection/u, "/collection", { entries: ["entry-1"] }],
-  [/^Miku Nakano/u, "/items", { query: "Miku Nakano" }],
-  [/^Miku3 in Orders/u, "/orders", { shop: ["Miku"] }],
-])("the arrow keys and Enter open %s", async (text, pathname, searchParams) => {
-  const { user, router } = await searchFor("miku");
+test("an Item's category has its own color, and only the payment is a badge", async () => {
+  await searchFor("miku");
   await screen.findByRole("option", { name: /^Miku preorder/u });
-  const position = optionTexts().findIndex((option) => text.test(option ?? ""));
+
+  expect(screen.getByText("Prepainted").style.color).toBe("var(--mfc-category-prepainted)");
+  const badges = [...document.querySelectorAll("[data-slot=badge]")].map(
+    (badge) => badge.textContent,
+  );
+  expect(badges).toEqual(["Unpaid", "Paid"]);
+});
+
+test("with no search the pages are the only group, with no heading", async () => {
+  await searchFor(" ");
+
+  expect(optionTexts()).toEqual([
+    ...APP_COMMAND_NAVIGATION_ITEMS.map(({ title }) => title),
+    "Add items",
+  ]);
+  expect(groupHeadings()).toEqual([]);
+});
+
+test.each([
+  ["Orders", "Miku preorder", "/orders/order-1", {}],
+  ["Orders", "View all orders", "/orders", { search: "miku" }],
+  ["Items", "Miku", "/item/186", {}],
+  ["Items", "View all items", "/items", { query: "miku" }],
+  ["Characters", "Miku", "/collection", { entries: ["entry-1"] }],
+  ["Characters", "Miku Nakano", "/items", { query: "Miku Nakano" }],
+  ["Shops", "Miku", "/orders", { shop: ["Miku"] }],
+])("in %s the arrow keys and Enter open %s", async (heading, title, pathname, searchParams) => {
+  const { user, router } = await searchFor("miku");
+  const group = await screen.findByRole("group", { name: heading });
+  const row = within(group).getByText(title).closest<HTMLElement>("[role=option]");
+  if (!row) throw new Error(`${title} is not in a row`);
+  const position = screen.getAllByRole("option").indexOf(row);
 
   await user.keyboard(`${"{ArrowDown}".repeat(position)}{Enter}`);
 
