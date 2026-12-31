@@ -46,8 +46,7 @@
     "audit": "bun audit",
     "fix": "ultracite fix",
     "prepare": "husky",
-    "doctor": "npx react-doctor@latest",
-    "test:tooling": "bun test --parallel=4 ./tools/oxlint/ ./scripts/"
+    "doctor": "npx react-doctor@latest"
   },
   "dependencies": {},
   "devDependencies": {

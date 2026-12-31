@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import path from "node:path";
-import { shardOf, splitFiles, splitSuites } from "./test-run";
+import { shardOf, splitFiles } from "./test-run";
 
 const root = path.resolve(import.meta.dir, "..");
 
@@ -29,12 +29,6 @@ test.each([
       expect(files.size + otherFiles.size).toBe(run.length);
   },
 );
-
-test("the tooling shards look in every folder that the tooling script tests", async () => {
-  const { scripts } = await Bun.file(path.join(root, "package.json")).json();
-  const folders = [...String(scripts["test:tooling"]).matchAll(/ \.\/(\S+)/g)].map(([, at]) => at);
-  expect(folders.toSorted()).toEqual([...splitSuites.tooling.within].toSorted());
-});
 
 test("slow files go to different shards, whatever order the files are found in", () => {
   const timings = { "a.test.ts": 50_000, "b.test.ts": 40_000 };

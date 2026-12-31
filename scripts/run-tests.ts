@@ -57,10 +57,7 @@ try {
   });
   const tooling = {
     name: "Tooling tests",
-    // The script names the folders, which would add every file back to a shard.
-    command: shardOption
-      ? [process.execPath, "test", "--parallel=4", ...reporter]
-      : [process.execPath, "run", "test:tooling", ...reporter],
+    command: [process.execPath, "test", "--parallel=4", ...reporter],
   };
   const bySuite = {
     web: packageTests(`--filter=${packageSuites.web}`),
@@ -75,6 +72,7 @@ try {
       ? await shardOf(root, splitSuite, Number(shardOption[1]), Number(shardOption[2]))
       : undefined;
   if (shard) steps[0]?.command.push(...shard.arguments);
+  else tooling.command.push(...splitSuites.tooling.within.map((folder) => `./${folder}`));
   for (const step of steps) {
     if (interrupted) break;
     child = Bun.spawn(step.command, {
