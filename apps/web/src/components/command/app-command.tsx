@@ -354,7 +354,7 @@ export function AppCommand(): React.JSX.Element {
         description="Open pages, add items, and search your lists, orders, items, characters, and shops."
         className="sm:max-w-xl"
       >
-        <Command shouldFilter={false} className="rounded-none! p-0">
+        <Command shouldFilter={false} className="rounded-none! bg-transparent p-0">
           <CommandDialogInput
             value={inputValue}
             onValueChange={setInputValue}
