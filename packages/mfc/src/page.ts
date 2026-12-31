@@ -56,13 +56,13 @@ export function readMfcEnvelope(response: {
 }): MfcEnvelope {
   const { status, cfMitigated, html } = response;
   const page = scanPage(html);
-  if (isCloudflareChallenge(cfMitigated) || CHALLENGE_TITLE.test(page.title)) {
+  const id = status === 200 ? canonicalItemId(page.canonicalHref) : null;
+  if (isCloudflareChallenge(cfMitigated) || (id === null && CHALLENGE_TITLE.test(page.title))) {
     return { kind: "challenge" };
   }
   const { signedIn } = page;
   if (status === 404) return { kind: "not_found", signedIn };
   if (status !== 200) return { kind: "unexpected", status };
-  const id = canonicalItemId(page.canonicalHref);
   if (id !== null) {
     return { kind: "item", mfcItemId: id, signedIn, ogImage: readOgImage(page.ogImage, id) };
   }

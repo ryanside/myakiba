@@ -129,6 +129,30 @@ describe("readMfcEnvelope on captured signed-out pages", () => {
   });
 });
 
+describe("a title that starts like Cloudflare's challenge", () => {
+  const titled = (html: string) => html.replace(/<title>[^<]*/u, "<title>Just a moment... Rem");
+  const titledItem = titled(item98777);
+
+  test("on a 200 with a canonical Item link is that Item", () => {
+    expect(envelopeOf(titledItem)).toEqual(envelopeOf(item98777));
+  });
+
+  test("on an Item still yields to the cf-mitigated header", () => {
+    expect(envelopeOf(titledItem, 200, "challenge")).toEqual({ kind: "challenge" });
+  });
+
+  test.each([403, 404, 500, 503])("on a %p with Item markup is a challenge", (status) => {
+    expect(envelopeOf(titledItem, status)).toEqual({ kind: "challenge" });
+  });
+
+  test("on a 200 without a canonical Item link is a challenge", async () => {
+    expect(envelopeOf(await fixture("derived-challenge.html"))).toEqual({ kind: "challenge" });
+    expect(envelopeOf(titled(await fixture("not-found-signed-out.html")))).toEqual({
+      kind: "challenge",
+    });
+  });
+});
+
 describe("readMfcEnvelope on other responses", () => {
   test("a 200 without a canonical item link is unexpected", () => {
     expect(envelopeOf("<html><head></head><body>hello</body></html>")).toEqual({
