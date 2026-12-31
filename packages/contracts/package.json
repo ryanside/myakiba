@@ -20,7 +20,7 @@
     "./vocabulary/*": "./src/vocabulary/*.ts"
   },
   "scripts": {
-    "check-types": "bun check",
+    "check-types": "bun check --no-script",
     "test": "bun test --isolate"
   },
   "dependencies": {
