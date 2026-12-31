@@ -3457,6 +3457,49 @@
       "fixed": ["a finished demo's cursor stays faded when the reader scrolls away and back"]
     },
     {
+      "fix": "8267bc4160c26cc80df818d9dc4c7db7b8bbe655",
+      "bug": "Every search but the Item Database's took text of any length.",
+      "test": "apps/server/src/routers/search/plain-text-search.test.ts",
+      "fixed": [
+        "the Item Entry filter takes a search of 200 characters and refuses a longer one",
+        "the Order picker takes a search of 200 characters and refuses a longer one",
+        "Orders takes a search of 200 characters and refuses a longer one",
+        "Collection takes a search of 200 characters and refuses a longer one",
+        "Analytics characters takes a search of 200 characters and refuses a longer one",
+        "Analytics shops takes a search of 200 characters and refuses a longer one",
+        "Analytics scales takes a search of 200 characters and refuses a longer one",
+        "Expenses collection shops takes a search of 200 characters and refuses a longer one",
+        "Expenses order shops takes a search of 200 characters and refuses a longer one",
+        "Expenses shipping shops takes a search of 200 characters and refuses a longer one",
+        "Cmd+K takes a search of 200 characters and refuses a longer one",
+        "an Expenses shop's row takes a search of 200 characters and refuses a longer one"
+      ]
+    },
+    {
+      "fix": "8267bc4160c26cc80df818d9dc4c7db7b8bbe655",
+      "bug": "The page search boxes took text longer than the server accepts.",
+      "test": "apps/web/src/components/debounced-input.test.tsx",
+      "fixed": [
+        "DebouncedInput > a pasted text longer than a search may be is cut to 200 characters"
+      ]
+    },
+    {
+      "fix": "8267bc4160c26cc80df818d9dc4c7db7b8bbe655",
+      "bug": "The Add page's search box sent text the server refuses.",
+      "test": "apps/web/src/components/add/add-search.test.tsx",
+      "fixed": ["a pasted text longer than a search may be is cut to 200 characters"]
+    },
+    {
+      "fix": "8267bc4160c26cc80df818d9dc4c7db7b8bbe655",
+      "bug": "Orders, Collection and Analytics kept a search of any length from the URL.",
+      "test": "apps/web/src/lib/read-search.test.tsx",
+      "fixed": [
+        "a search too long for the server is left out when Orders opens",
+        "a search too long for the server is left out when Collection opens",
+        "a search too long for the server is left out when Analytics opens"
+      ]
+    },
+    {
       "fix": "b3f88a28cc35ed5a6a302a2990a04333ae2272b6",
       "bug": "No homepage demo appeared in Chrome before 119 or Safari before 17.4, which have no Promise.withResolvers.",
       "test": "apps/web/src/components/homepage/later.test.tsx",
