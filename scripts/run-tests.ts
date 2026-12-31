@@ -1,24 +1,25 @@
 import path from "node:path";
-import type { Suite, TestRun } from "./test-run";
+import type { SplitSuite, Suite, TestRun } from "./test-run";
 import {
   beginTestRun,
   cleanupTestRun,
   packageSuites,
-  SLOW_FILE_TIMINGS,
+  shardOf,
+  splitSuites,
   suites,
-  webShard,
 } from "./test-run";
 import { checkReplayCoverage } from "./replay-reports";
 
 const [suite, ...options] = process.argv.slice(2);
-const shardOption = /^--shard=(\d+)\/(\d+)$/.exec(suite === "web" ? (options[0] ?? "") : "");
+const splitSuite = Object.keys(splitSuites).find((name): name is SplitSuite => name === suite);
+const shardOption = splitSuite && /^--shard=(\d+)\/(\d+)$/.exec(options[0] ?? "");
 const extra = shardOption ? options.slice(1) : options;
 function isSuite(name: string): name is Suite {
   return suites.some((known) => known === name);
 }
 if (extra.length > 0 || (suite !== undefined && !isSuite(suite)))
   throw new Error(
-    `bun run test takes no argument or one suite name: ${suites.join(", ")}. Only web takes --shard=1/4.`,
+    `bun run test takes no argument or one suite name: ${suites.join(", ")}. Only ${Object.keys(splitSuites).join(", ")} take --shard=1/2.`,
   );
 const root = path.resolve(import.meta.dir, "..");
 let child: ReturnType<typeof Bun.spawn> | undefined;
@@ -56,7 +57,10 @@ try {
   });
   const tooling = {
     name: "Tooling tests",
-    command: [process.execPath, "run", "test:tooling", ...reporter],
+    // The script names the folders, which would add every file back to a shard.
+    command: shardOption
+      ? [process.execPath, "test", "--parallel=4", ...reporter]
+      : [process.execPath, "run", "test:tooling", ...reporter],
   };
   const bySuite = {
     web: packageTests(`--filter=${packageSuites.web}`),
@@ -67,8 +71,10 @@ try {
   };
   const steps = suite === undefined ? [packageTests(), tooling] : [bySuite[suite]];
   const shard =
-    shardOption && (await webShard(root, Number(shardOption[1]), Number(shardOption[2])));
-  if (shard) steps[0]?.command.push(`--timings=${SLOW_FILE_TIMINGS}`, ...shard.arguments);
+    splitSuite && shardOption
+      ? await shardOf(root, splitSuite, Number(shardOption[1]), Number(shardOption[2]))
+      : undefined;
+  if (shard) steps[0]?.command.push(...shard.arguments);
   for (const step of steps) {
     if (interrupted) break;
     child = Bun.spawn(step.command, {
@@ -85,7 +91,7 @@ try {
       break;
     }
   }
-  if (!interrupted && code === 0) await checkReplayCoverage(root, run, shard ?? undefined);
+  if (!interrupted && code === 0) await checkReplayCoverage(root, run, shard);
 } finally {
   try {
     if (run) await cleanupTestRun(run);

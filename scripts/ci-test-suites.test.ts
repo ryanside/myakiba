@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import path from "node:path";
-import { suites } from "./test-run";
+import { splitSuites, suites } from "./test-run";
 
 type Job = {
   name?: string;
@@ -66,9 +66,11 @@ test("CI runs every shard of a split suite, and nothing else splits one", () => 
   const split = Object.values(jobs).filter(({ steps }) =>
     steps?.some(({ run }) => run?.includes("--shard")),
   );
-  expect(split.map((job) => job.steps?.at(-1)?.run)).toEqual([
-    `bun run test web --shard=\${{ matrix.shard }}/\${{ strategy.job-total }}`,
-  ]);
+  expect(split.map((job) => job.steps?.at(-1)?.run)).toEqual(
+    Object.keys(splitSuites).map(
+      (suite) => `bun run test ${suite} --shard=\${{ matrix.shard }}/\${{ strategy.job-total }}`,
+    ),
+  );
   for (const { strategy } of split) {
     const shards = strategy?.matrix?.shard ?? [];
     expect(Object.keys(strategy?.matrix ?? {})).toEqual(["shard"]);
