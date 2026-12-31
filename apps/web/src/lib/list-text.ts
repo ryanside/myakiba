@@ -7,8 +7,8 @@ export function formatCount(count: number, singular: string, plural: string): st
   return `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
 }
 
-export const capPassed = (count: number, max: number): string =>
-  count > max ? ` (max ${grouped(max)})` : "";
+export const capPassed = (count: number, max: number, noun = ""): string =>
+  count > max ? ` (max ${grouped(max)}${noun && ` ${noun}`})` : "";
 
 export const filteredOutText = (count: number, noun = ""): string =>
   count > 0 ? ` · ${grouped(count)} ${noun}filtered out` : "";

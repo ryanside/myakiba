@@ -44,6 +44,26 @@ const rateLimitConfigs = {
     windowSeconds: 3600,
     keyPrefix: "rl:add-commit",
   },
+  listCreate: {
+    maxRequests: 120,
+    windowSeconds: 3600,
+    keyPrefix: "rl:list-create",
+  },
+  orderSplit: {
+    maxRequests: 120,
+    windowSeconds: 3600,
+    keyPrefix: "rl:order-split",
+  },
+  listAdd: {
+    maxRequests: 600,
+    windowSeconds: 3600,
+    keyPrefix: "rl:list-add",
+  },
+  trashRestore: {
+    maxRequests: 600,
+    windowSeconds: 3600,
+    keyPrefix: "rl:trash-restore",
+  },
 } as const satisfies Record<string, RateLimitConfig>;
 
 type RateLimitName = keyof typeof rateLimitConfigs;

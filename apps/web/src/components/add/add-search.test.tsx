@@ -70,6 +70,15 @@ test("a burst of typing waits 250 ms and sends one search", async () => {
   expect(server.searches).toEqual(["miku"]);
 });
 
+test("a pasted text longer than a search may be is cut to 200 characters", async () => {
+  const user = userEvent.setup();
+  renderSearch();
+  await user.click(await searchBox());
+  await user.paste("m".repeat(201));
+
+  await waitFor(() => expect(server.searches).toEqual(["m".repeat(200)]));
+});
+
 test("the first search says Searching… and its list is busy until the answer", async () => {
   const release = holdSearches();
   const user = userEvent.setup();

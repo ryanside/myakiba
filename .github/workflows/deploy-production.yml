@@ -44,6 +44,7 @@ jobs:
 
   build-images:
     name: Publish ${{ matrix.image }} image
+    if: ${{ github.ref == 'refs/heads/main' }}
     needs: validate
     runs-on: ubuntu-latest
     permissions:
@@ -102,7 +103,7 @@ jobs:
 
   deploy:
     name: Deploy to Coolify
-    if: ${{ vars.COOLIFY_DEPLOY_ENABLED == 'true' }}
+    if: ${{ vars.COOLIFY_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
     needs: build-images
     runs-on: ubuntu-latest
     steps:

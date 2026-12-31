@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { eq, isNull, notInArray, or } from "drizzle-orm";
-import { collection, order } from "@myakiba/db/schema/figure";
+import { collection, order, trash } from "@myakiba/db/schema/figure";
 import type { Request, Row } from "../../../test/locks";
 import {
   db,
@@ -9,6 +9,7 @@ import {
   undo,
   restoreFromPage,
   stored,
+  removedListMembers,
   meet,
   whereabouts,
   deletedRows,
@@ -242,6 +243,23 @@ describe("a write acts only on the rows it locked, also when an Undo brings one 
     expect(await renamed).toEqual({ status: 200, body: { collectionItems: 1, orders: 0 } });
     expect(await stored()).toMatchObject({ orders });
   });
+});
+
+test("a delete past the cap leaves a removal whole while another write holds one row of it", async () => {
+  await reset();
+  const before = await stored();
+  const removal = await deletedRows["two Order Items"]();
+  await removedListMembers(50_000);
+  const [row] = await db.select({ id: trash.id }).from(trash).where(eq(trash.title, "Rin"));
+  if (!row) throw new Error("the removal of Rin wrote no Trash row");
+  const release = await holding({ table: "trash", id: row.id });
+
+  const loose = await remove("/collection", { ids: ["c-loose"] });
+  await release();
+
+  expect(await undo(removal)).toMatchObject({ status: 200, body: { restored: 2, left: [] } });
+  expect(await undo(loose)).toMatchObject({ status: 200 });
+  expect(await stored()).toEqual(before);
 });
 
 describe("the later of two deletes is the one that waited for the other", () => {

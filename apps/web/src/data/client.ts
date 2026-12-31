@@ -276,16 +276,18 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
   readonly settled?: (queryClient: QueryClient, input: Input) => void;
 };
 
-const accounts = new WeakMap<QueryClient, object>();
+const accounts = new WeakMap<QueryClient, AbortController>();
 
-function accountOf(queryClient: QueryClient): object {
-  const account = accounts.get(queryClient) ?? {};
+export function accountOf(queryClient: QueryClient): AbortSignal {
+  const account = accounts.get(queryClient) ?? new AbortController();
   accounts.set(queryClient, account);
-  return account;
+  return account.signal;
 }
 
 export function forgetWrites(queryClient: QueryClient) {
+  const last = accounts.get(queryClient);
   accounts.delete(queryClient);
+  last?.abort();
   queryClient.getMutationCache().clear();
 }
 

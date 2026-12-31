@@ -965,6 +965,16 @@ describe("a challenge", () => {
     expect(run.results()).toEqual([{ ok: true, html: itemPage(7), picture: null }]);
   });
 
+  test("is not read from the title of an Item page, so the Item answers and no tab is shown", async () => {
+    const html = itemPage(7).replace("<title>Item 7", "<title>Just a moment... Rem");
+    const extension = fakeExtension({ pages: () => page(html) });
+    const run = extension.run([7]);
+    await extension.clock.runUntil(run.done);
+
+    expect(asked(run.events, "needs_user")).toBe(false);
+    expect(run.results()).toEqual([{ ok: true, html, picture: null }]);
+  });
+
   test("the reload that delivers the solved item takes a throttle turn", async () => {
     const challenge = challengeOn([7]);
     const extension = fakeExtension({ pages: challenge.pages });

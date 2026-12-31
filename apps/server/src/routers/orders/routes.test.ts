@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { Elysia } from "elysia";
 import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
@@ -10,6 +10,8 @@ import "../../../test/session";
 import { newOrder } from "../../../test/trash";
 
 const { collection, item, order } = figureSchema;
+
+await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 1800] } }));
 
 const db = await createTestDatabase();
 const { default: ordersRouter } = await import("./index");

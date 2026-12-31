@@ -1,7 +1,7 @@
 import { SearchIcon } from "@/components/icons/search-icon";
 import { CheckIcon } from "@/components/icons/check-icon";
 import { mfcSearchUrl } from "@myakiba/contracts/add/constants";
-import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";
+import { DEFAULT_PAGE_SIZE, SEARCH_MAX_LENGTH } from "@myakiba/contracts/shared/constants";
 import { useRef, useState } from "react";
 import type { MouseEvent, RefObject } from "react";
 import { Badge } from "@/components/reui/badge";
@@ -101,6 +101,7 @@ export function AddSearch({
                 }}
                 value={text}
                 onValueChange={setText}
+                maxLength={SEARCH_MAX_LENGTH}
                 placeholder="Search by title, MFC ID, or entry"
                 className="rounded-inner! text-ellipsis"
               />

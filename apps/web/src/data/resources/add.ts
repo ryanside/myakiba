@@ -5,17 +5,19 @@ import { Result } from "better-result";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
+import { AccountChanged } from "@/lib/errors/account-changed";
 import { ApiRejected } from "@/lib/errors/api-rejected";
 import { extensionBridge } from "@/lib/extension-bridge";
 import type { TakenPick } from "@/lib/extension-bridge";
 import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
+import type { PickFailure } from "@/lib/pick-failure";
 import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
-import { defineCommand, rootedRead, useResourceMutation } from "../client";
-import { createPickIntake } from "../picks";
-import type { PickContext } from "../picks";
+import { accountOf, defineCommand, rootedRead, useResourceMutation } from "../client";
+import { createPickIntake, settledCaptures } from "../picks";
+import type { PickContext, SettledCaptures } from "../picks";
 import { inUploadSlot } from "../upload-slots";
 import { refreshWarning } from "./item";
 import { searches } from "./search";
@@ -50,6 +52,8 @@ const commitAddCommand = defineCommand({
     call(app.api.add.commit.post(commit), {
       fallback: "myakiba could not add these items. Try again.",
     }),
+  // An account change skips this, so a late answer leaves the next account's commit alone.
+  saved: async () => unansweredCommit.clear(),
   failureToast: (_commit, failure) => ({
     title: "Failed to add the items",
     ...(failure && { description: commitFailureText(failure) }),
@@ -89,25 +93,29 @@ export function useCommitAdd(userId: string) {
   const run = async (choices: AddChoices) => {
     const sent = unansweredOrNewCommit(userId, choices);
     unansweredCommit.write(userId, sent);
-    const committed = await commit.run({ ...choices, commitId: sent.commitId });
-    if (committed.isOk()) unansweredCommit.clear();
-    return committed;
+    return commit.run({ ...choices, commitId: sent.commitId });
   };
   return { run, isPendingOnAnyPage } as const;
 }
+
+type PickUpload = TakenPick & { readonly account: AbortSignal; readonly onSend: () => void };
 
 const savePickCommand = defineCommand({
   invalidates: refreshResultFamilies,
   refetchBy: "background",
   refetchKeys: (_pick, saved) =>
     saved.saved === "refreshed" ? undefined : [{ queryKey: ["item-database-items"] }],
-  persist: ({ mfcItemId, page, picture }: TakenPick) =>
-    inUploadSlot(() =>
-      call(
+  persist: ({ mfcItemId, page, picture, account, onSend }: PickUpload) =>
+    inUploadSlot(async () => {
+      if (account.aborted) {
+        return Result.err<never, AccountChanged | ApiFailure>(new AccountChanged());
+      }
+      onSend();
+      return call(
         app.api["mfc-items"].post(picture ? { mfcItemId, page, picture } : { mfcItemId, page }),
         { fallback: "myakiba could not save this item." },
-      ),
-    ),
+      );
+    }),
   warningToast: ({ mfcItemId }, saved) => {
     if (saved.saved !== "created") return refreshWarning(mfcItemId, saved);
     return saved.picture === "over_quota"
@@ -147,24 +155,34 @@ function savedItems() {
 }
 
 const intakes = new WeakMap<
-  QueryClient,
+  AbortSignal,
   {
     readonly intake: ReturnType<typeof createPickIntake>;
     readonly toDraft: ReturnType<typeof savedItems>;
   }
 >();
 
-function intakeOf(queryClient: QueryClient) {
-  const kept = intakes.get(queryClient);
+const settledInTab = new WeakMap<QueryClient, SettledCaptures>();
+
+function settledOf(queryClient: QueryClient): SettledCaptures {
+  const settled = settledInTab.get(queryClient) ?? settledCaptures();
+  settledInTab.set(queryClient, settled);
+  return settled;
+}
+
+function intakeOf(queryClient: QueryClient, account: AbortSignal) {
+  const kept = intakes.get(account);
   if (kept !== undefined) return kept;
   const intake = createPickIntake({
     bridge: extensionBridge,
     // Browsers leave Web Locks out of insecure contexts.
     locks: navigator.locks ?? undefined,
     visible: () => document.visibilityState === "visible",
+    account,
+    settled: settledOf(queryClient),
   });
   const made = { intake, toDraft: savedItems() };
-  intakes.set(queryClient, made);
+  intakes.set(account, made);
   return made;
 }
 
@@ -176,13 +194,23 @@ export function usePickIntake({
   readonly onSaved: (itemIds: readonly string[]) => void;
 }) {
   const savePick = useResourceMutation(savePickCommand);
-  const { intake, toDraft } = intakeOf(useQueryClient());
+  const queryClient = useQueryClient();
+  const account = accountOf(queryClient);
+  const { intake, toDraft } = intakeOf(queryClient, account);
   const context: PickContext = {
     emailVerified,
     onSaved: toDraft.send,
-    save: async (pick) => {
-      const saved = await savePick.run(pick);
-      return saved.mapError((failed) => pickFailureOf(failed.cause));
+    save: (pick) => {
+      // An account change drops a write that waits for the network, and its promise never settles.
+      const dropped = Promise.withResolvers<Result<never, PickFailure>>();
+      const drop = () => dropped.resolve(Result.err({ kind: "unsaved" }));
+      account.addEventListener("abort", drop, { once: true });
+      const upload = async () => {
+        const onSend = () => account.removeEventListener("abort", drop);
+        const saved = await savePick.run({ ...pick, account, onSend });
+        return saved.mapError((failed) => pickFailureOf(failed.cause));
+      };
+      return Promise.race([upload(), dropped.promise]);
     },
   };
   const addToDraft = useEffectEvent(onSaved);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { act, renderHook, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { EMAIL_VERIFICATION_REQUIRED } from "@myakiba/contracts/shared/messages";
 import {
@@ -42,7 +42,7 @@ const COMMITTED = { committed: [], orderId: null, wishlistAdded: 1, listIds: [] 
 const server = {
   itemQueries: [] as unknown[],
   commits: [] as { readonly commitId: string }[],
-  commitAnswer: (): Answer => ok(COMMITTED),
+  commitAnswer: (): Answer | Promise<Answer> => ok(COMMITTED),
   uploads: [] as { readonly mfcItemId: number; readonly page: File; readonly picture?: File }[],
   uploadAnswer: async (mfcItemId: number): Promise<Answer> =>
     ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId }),
@@ -84,10 +84,12 @@ await mock.module("@/lib/extension-bridge", () => ({
 }));
 
 const { Toaster, toast } = await import("@/components/ui/toast");
+const { forgetAccountStorage } = await import("@/lib/account-storage");
 const { inFamilies } = await import("../catalog");
 const { tabUploadSlots } = await import("../upload-slots");
 const { pickFailureCopy } = await import("@/lib/pick-failure");
 const { add, useCommitAdd, usePickIntake } = await import("./add");
+const { useClearServerData, useResetServerData } = await import("./session");
 
 const toastAdd = spyOn(toast, "add");
 
@@ -254,6 +256,33 @@ describe("an Add commit", () => {
     const [first, other, back] = server.commits.map((sent) => sent.commitId);
     expect(other).not.toBe(first);
     expect(back).not.toBe(first);
+  });
+
+  test("an Add answered after another account signs in leaves that account's commitId for its retry", async () => {
+    const queryClient = new QueryClient();
+    const { wrapper } = withClient(queryClient);
+    const lastAnswer = Promise.withResolvers<Answer>();
+    server.commitAnswer = () => lastAnswer.promise;
+    const last = renderCommit(queryClient);
+    const lastAdd = last.current.run(CHOICES);
+    await waitFor(() => expect(server.commits).toHaveLength(1));
+    const reset = renderHook(useResetServerData, { wrapper }).result;
+    await act(async () => {
+      forgetAccountStorage();
+      await reset.current();
+    });
+    server.commitAnswer = () => unreachable;
+    const next = renderCommit(queryClient, "other-collector");
+    await act(() => next.current.run(CHOICES));
+
+    await act(async () => {
+      lastAnswer.resolve(ok(COMMITTED));
+      await lastAdd;
+    });
+    await act(() => next.current.run(CHOICES));
+
+    const [, first, retried] = server.commits.map((sent) => sent.commitId);
+    expect(retried).toBe(first);
   });
 
   test("keeps the commitId when a retry rebuilds the same choices in another property order", async () => {
@@ -629,6 +658,261 @@ describe("pick intake", () => {
       { type: "picks-saved", captureIds: [captureIdOf(1)] },
       { type: "picks-discarded", captureIds: [captureIdOf(2)] },
     ]);
+  });
+});
+
+describe("the Add page after an account change", () => {
+  const created = async (mfcItemId: number) =>
+    ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId });
+
+  let held = Promise.withResolvers<Answer>();
+  beforeEach(() => {
+    held = Promise.withResolvers<Answer>();
+    Object.defineProperty(navigator, "locks", { configurable: true, value: fakeLocks().tab() });
+  });
+  afterEach(() => {
+    held.resolve(unreachable);
+    Reflect.deleteProperty(navigator, "locks");
+  });
+
+  type Page = ReturnType<typeof renderIntake>;
+
+  async function openAdd() {
+    const queryClient = new QueryClient();
+    const last = renderIntake({ queryClient });
+    const { wrapper } = withClient(queryClient);
+    const forgetAccount = async (forget: () => () => void | Promise<void>) => {
+      const { result, unmount } = renderHook(forget, { wrapper });
+      await act(async () => result.current());
+      unmount();
+    };
+    const change = async (forget: Parameters<typeof forgetAccount>[0] = useResetServerData) => {
+      await forgetAccount(forget);
+      const shown = last.result.current.rows;
+      last.unmount();
+      return { shown, next: renderIntake({ queryClient }) };
+    };
+    return { last, change, forgetAccount };
+  }
+
+  const failedRow = async ({ result }: Page) => {
+    await waitFor(() => expect(result.current.rows[0]?.state).toBe("failed"));
+    const [failed] = result.current.rows;
+    if (!failed) throw new Error("expected the failed pick");
+    return failed.mfcItemId;
+  };
+
+  function holdUpload() {
+    server.uploadAnswer = () => held.promise;
+    return async (sent: Answer) => {
+      server.uploadAnswer = created;
+      await act(async () => held.resolve(sent));
+    };
+  }
+
+  test.each([
+    ["another account signs in", useResetServerData],
+    ["the account signs out", useClearServerData],
+  ])("shows no failed pick once %s, and the next page uploads it again", async (_what, forget) => {
+    loadExtension([fakePick(1)]);
+    server.uploadAnswer = async () => refused(500, "boom");
+    const { last, change } = await openAdd();
+    await failedRow(last);
+
+    server.uploadAnswer = created;
+    const { shown, next } = await change(forget);
+
+    expect(shown).toEqual([]);
+    await waitFor(() => expect(next.draft).toEqual(["item-1"]));
+    await waitFor(() => expect(extension.picks()).toEqual([]));
+    expect(next.result.current.rows).toEqual([]);
+    expect(last.draft).toEqual([]);
+  });
+
+  async function expectLateSaveIgnored(
+    { last, change }: Awaited<ReturnType<typeof openAdd>>,
+    finish: ReturnType<typeof holdUpload>,
+  ) {
+    const sent = server.uploads.length;
+    const { next } = await change();
+    await Bun.sleep(50);
+    expect(next.result.current.rows).toEqual([]);
+    expect(extension.acknowledged).toEqual([]);
+
+    await finish(await created(1));
+    await waitFor(() => expect(extension.picks()).toEqual([]));
+    expect({ draft: next.draft, rows: next.result.current.rows }).toEqual({ draft: [], rows: [] });
+    expect(server.uploads).toHaveLength(sent);
+
+    extension.setPicks([{ ...fakePick(1), captureId: crypto.randomUUID() }]);
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(next.draft).toEqual(["item-1"]));
+    expect(last.draft).toEqual([]);
+  }
+
+  test("a pull the server saves after the change is reported saved and adds nothing to the next page", async () => {
+    loadExtension([fakePick(1)]);
+    const finish = holdUpload();
+    const opened = await openAdd();
+    await waitFor(() => expect(server.uploads).toHaveLength(1));
+
+    await expectLateSaveIgnored(opened, finish);
+  });
+
+  test("a Retry the server saves after the change is reported saved and adds nothing to the next page", async () => {
+    loadExtension([fakePick(1)]);
+    server.uploadAnswer = async () => refused(500, "boom");
+    const opened = await openAdd();
+    const failed = await failedRow(opened.last);
+    const finish = holdUpload();
+    void opened.last.result.current.retry(failed);
+    await waitFor(() => expect(server.uploads).toHaveLength(2));
+
+    await expectLateSaveIgnored(opened, finish);
+  });
+
+  test("a save that fails after the change shows no row and leaves the pick to the next page", async () => {
+    loadExtension([fakePick(1)]);
+    const finish = holdUpload();
+    const { change } = await openAdd();
+    await waitFor(() => expect(server.uploads).toHaveLength(1));
+
+    const { next } = await change();
+    await finish(refused(500, "boom"));
+
+    await waitFor(() => expect(next.draft).toEqual(["item-1"]));
+    expect(next.result.current.rows).toEqual([]);
+    expect(server.uploads).toHaveLength(2);
+  });
+
+  test("an Item saved while the user was on another page is not added to the next account's page", async () => {
+    loadExtension([fakePick(1)]);
+    const finish = holdUpload();
+    const { last, change } = await openAdd();
+    await waitFor(() => expect(server.uploads).toHaveLength(1));
+    last.unmount();
+    await finish(await created(1));
+    await waitFor(() => expect(extension.picks()).toEqual([]));
+
+    const { next } = await change();
+    await waitFor(() => expect(extension.takes()).toBe(2));
+    await Bun.sleep(50);
+
+    expect(next.draft).toEqual([]);
+  });
+
+  test("a take still on its way at the change uploads nothing, and the next page sends the pick", async () => {
+    loadExtension([fakePick(1)]);
+    onlineManager.setOnline(false);
+    try {
+      const { last, change } = await openAdd();
+      expect(extension.takes()).toBe(0);
+
+      const { next } = await change();
+      await waitFor(() => expect(next.result.current.rows).toHaveLength(1));
+      await act(async () => onlineManager.setOnline(true));
+
+      await waitFor(() => expect(next.draft).toEqual(["item-1"]));
+      expect(last.draft).toEqual([]);
+      expect(server.uploads).toHaveLength(1);
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
+  test("a save that lands before the last account's page closes adds nothing to it", async () => {
+    loadExtension([fakePick(1)]);
+    const finish = holdUpload();
+    const { last, forgetAccount } = await openAdd();
+    await waitFor(() => expect(server.uploads).toHaveLength(1));
+
+    await forgetAccount(useResetServerData);
+    await finish(await created(1));
+
+    await waitFor(() => expect(extension.picks()).toEqual([]));
+    expect(last.draft).toEqual([]);
+    expect(toastAdd).not.toHaveBeenCalled();
+  });
+
+  test("a pick still waiting for an upload slot is left to the next page, which sends it once", async () => {
+    loadExtension([fakePick(1)]);
+    await tabUploadSlots.take();
+    await tabUploadSlots.take();
+    const { last, change } = await openAdd();
+    await waitFor(() => expect(last.result.current.rows).toHaveLength(1));
+
+    const { next } = await change();
+    tabUploadSlots.give();
+    tabUploadSlots.give();
+
+    await waitFor(() => expect(next.draft).toEqual(["item-1"]));
+    expect(server.uploads).toHaveLength(1);
+  });
+
+  test("a pick still waiting for the network is left to the next page", async () => {
+    loadExtension([fakePick(1)]);
+    onlineManager.setOnline(false);
+    try {
+      const { last, change } = await openAdd();
+      await waitFor(() => expect(last.result.current.rows).toHaveLength(1));
+
+      const { next } = await change();
+      await act(async () => onlineManager.setOnline(true));
+
+      await waitFor(() => expect(next.draft).toEqual(["item-1"]));
+      expect(server.uploads).toHaveLength(1);
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
+  test("a saved pick the extension never heard of is not sent again where the browser denies storage", async () => {
+    loadExtension([fakePick(1)]);
+    const answerUpload = holdUpload();
+    const { change } = await openAdd();
+    await waitFor(() => expect(server.uploads).toHaveLength(1));
+    const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("denied", "SecurityError");
+      },
+    });
+    try {
+      extension.setInstalled(false);
+      await answerUpload(await created(1));
+      await navigator.locks.request("myakiba-picks", async () => {});
+      extension.setInstalled(true);
+
+      const { next } = await change();
+
+      await waitFor(() => expect(extension.picks()).toHaveLength(0));
+      expect(server.uploads).toHaveLength(1);
+      expect(next.draft).toEqual([]);
+    } finally {
+      if (storage) Object.defineProperty(globalThis, "localStorage", storage);
+      else Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  });
+
+  test("a Discard the extension never answers leaves the pick to the next page", async () => {
+    loadExtension([fakePick(1)]);
+    server.uploadAnswer = async () => refused(500, "boom");
+    const { last, change } = await openAdd();
+    const failed = await failedRow(last);
+    extension.setInstalled(false);
+    const discarding = last.result.current.discard(failed);
+
+    server.uploadAnswer = created;
+    const { next } = await change();
+    await discarding;
+    extension.setInstalled(true);
+
+    await waitFor(() => {
+      window.dispatchEvent(new Event("focus"));
+      expect(next.draft).toEqual(["item-1"]);
+    });
+    expect(next.result.current.rows).toEqual([]);
   });
 });
 

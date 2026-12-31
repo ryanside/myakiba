@@ -13,6 +13,7 @@ import { idListSchema, WRITE_LIMITS } from "@myakiba/contracts/shared/write-limi
 import { privateApi } from "@/boundary/private-api";
 import { serve } from "@/domain/kernel";
 import { rowIdsQuerySchema } from "@/lib/ordered-list";
+import { rateLimit } from "@/middleware/rate-limit";
 import { todayQuerySchema } from "@/lib/reached-dates";
 import {
   mergeDraftBodySchema,
@@ -23,6 +24,7 @@ import {
 import { Orders } from "./module";
 
 const ordersRouter = privateApi("/orders")
+  .use(rateLimit)
   .get("/ids", (ctx) => serve(ctx, Orders.ids, ctx.query), { query: ordersQuerySchema })
   .get("/rows", (ctx) => serve(ctx, Orders.rows, ctx.query), { query: rowIdsQuerySchema })
   .post("/merge-draft", (ctx) => serve(ctx, Orders.mergeDraft, ctx.body), {
@@ -63,6 +65,7 @@ const ordersRouter = privateApi("/orders")
       collectionIds: idListSchema,
       newOrder: newOrderSchema,
     }),
+    rateLimit: "orderSplit",
   })
   .put("/move-items", (ctx) => serve(ctx, Orders.moveItems, ctx.body), {
     body: z.object({
