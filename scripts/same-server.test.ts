@@ -119,6 +119,14 @@ describe("the API comparison is skipped only when nothing it runs can differ", (
     expect(await serverDifference(base, head)).toBe(`uncommitted changes in ${head}`);
   });
 
+  test("a file whose name starts with another file's name and a tab does not stand in for it", async () => {
+    const name = "packages/db/src/schema/order.ts";
+    const head = await editedCopy(name, CHANGED);
+    await cp(path.join(base, name), path.join(head, `${name}\tz`));
+    await commit(head);
+    expect(await serverDifference(base, head)).toBe(name);
+  });
+
   test("a deleted file is compared", async () => {
     const head = await editedCopy("packages/db/src/schema/order.ts", "");
     await rm(path.join(head, "packages/db/src/schema/order.ts"));

@@ -56,8 +56,8 @@ async function committedFiles(checkout: string): Promise<ReadonlyMap<string, str
   if (files.length === 0) throw new Error(`${checkout} has no committed file`);
   return new Map(
     files.map((line) => {
-      const [contents = "", name = ""] = line.split("\t");
-      return [name, contents];
+      const tab = line.indexOf("\t");
+      return [line.slice(tab + 1), line.slice(0, tab)];
     }),
   );
 }
