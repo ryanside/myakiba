@@ -7,7 +7,7 @@ type Job = {
   needs?: string | string[];
   if?: string;
   strategy?: { matrix?: { shard?: number[] } };
-  steps?: { run?: string }[];
+  steps?: { run?: string; if?: string }[];
 };
 const { jobs }: { jobs: Record<string, Job> } = Bun.YAML.parse(
   await Bun.file(path.join(import.meta.dir, "../.github/workflows/ci.yml")).text(),
@@ -34,8 +34,32 @@ test("the Validate check waits for the static checks and every suite, even one t
   const gates = Object.values(jobs).filter((job) => job.name === "Validate");
   expect(gates).toHaveLength(1);
   const [gate] = gates;
-  expect([gate?.needs ?? []].flat()).toEqual(expect.arrayContaining(["validate", ...suiteJobs]));
+  expect([gate?.needs ?? []].flat()).toEqual(
+    expect.arrayContaining(["validate", "types-and-config", ...suiteJobs]),
+  );
   expect(gate?.if).toBe("always()");
+});
+
+test("CI runs both budgets as steps of their own, so an edited check script cannot skip them", () => {
+  const steps = (jobs.validate?.steps ?? []).filter(({ run }) => run?.includes("-budget"));
+  expect(steps.map(({ run, if: condition }) => ({ run: run?.trim(), condition }))).toEqual([
+    { run: "bun scripts/lint-budget.ts", condition: undefined },
+    // Without a condition, a lint failure would hide a knip failure.
+    { run: "bun scripts/knip-budget.ts", condition: `\${{ !cancelled() }}` },
+  ]);
+});
+
+test("CI runs every other static check at once", () => {
+  const run = (jobs["types-and-config"]?.steps ?? []).flatMap((step) =>
+    [...(step.run ?? "").matchAll(/"([^"]+)"/g)].map(([, command]) => command),
+  );
+  expect(run.toSorted()).toEqual([
+    "bun run audit",
+    "bun scripts/check-deploy-config.ts",
+    "bun scripts/check-rule-table.ts",
+    "bunx oxfmt --check .",
+    "bunx turbo run check-types",
+  ]);
 });
 
 test("CI runs every shard of a split suite, and nothing else splits one", () => {
