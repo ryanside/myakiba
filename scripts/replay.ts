@@ -197,6 +197,9 @@ async function install(worktree: Worktree, revision: string) {
   }
 }
 
+/** What apps/server/test/database.ts imports from another package. */
+const DATABASE_TEMPLATE = "packages/db/test/template.ts";
+
 type Harness = { packageDir: string; files: string[]; at?: string };
 
 async function harnessOf(testFile: string, at?: string): Promise<Harness> {
@@ -206,6 +209,7 @@ async function harnessOf(testFile: string, at?: string): Promise<Harness> {
     `${packageDir}/bunfig.toml`,
     `${packageDir}/test.env`,
     `${packageDir}/test`,
+    ...(packageDir === "apps/server" ? [DATABASE_TEMPLATE] : []),
   ];
   const files = at
     ? await $`git ls-tree -r --name-only ${at} -- ${paths}`.cwd(root).text()
@@ -226,6 +230,12 @@ async function checkOut(worktree: Worktree, revision: string, harness: Harness) 
         ? await $`git show ${`${at}:${file}`}`.cwd(root).arrayBuffer()
         : Bun.file(path.join(root, file)),
     );
+  if (files.includes(DATABASE_TEMPLATE)) {
+    const db = path.join(worktree.dir, "packages/db");
+    const manifest = await readPackage(db);
+    manifest.exports["./test/template"] = { default: "./test/template.ts" };
+    await Bun.write(path.join(db, "package.json"), JSON.stringify(manifest));
+  }
 
   const head = await readPackage(path.join(root, packageDir));
   const atRevision = await readPackage(path.join(worktree.dir, packageDir));

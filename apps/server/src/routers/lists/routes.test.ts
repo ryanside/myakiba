@@ -20,7 +20,7 @@ const app = new Elysia({ prefix: "/api" }).use(listsRouter);
 const userId = "user-1";
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db.insert(authSchema.user).values([
     { id: userId, name: "Ryan", email: "r@example.com", username: "ryan" },
     { id: "user-2", name: "Aki", email: "a@example.com", username: "aki" },

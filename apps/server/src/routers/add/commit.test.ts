@@ -44,7 +44,7 @@ let userId = "";
 let otherUserId = "";
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item CASCADE');
+  await db.execute('DELETE FROM "user"');
   userId = `user-${crypto.randomUUID()}`;
   otherUserId = `other-${crypto.randomUUID()}`;
   await db.insert(authSchema.user).values([

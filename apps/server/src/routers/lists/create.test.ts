@@ -34,7 +34,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await redis.del(attempts);
-  await db.execute('TRUNCATE "user" CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db.insert(authSchema.user).values([
     { id: userId, name: "Ryan", email: "r@example.com", username: "ryan" },
     { id: otherUserId, name: "Aki", email: "a@example.com", username: "aki" },

@@ -24,7 +24,7 @@ const FILLED = { status: 200, body: "Collection items filled successfully" };
 const NEEDS_ORDER = { status: 409, body: "Only an Order Item can be Ordered or Shipped" };
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db
     .insert(authSchema.user)
     .values({ id: userId, name: "Ryan", email: "r@example.com", username: "ryan" });

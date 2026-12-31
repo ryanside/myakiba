@@ -76,16 +76,14 @@ const paidColumns = (sql: SQL) => sql`
 `;
 
 async function freshlyPushedCatalog() {
-  const fresh = await databases.create();
-  const pushed = await dbPush(fresh.url);
-  expect(pushed.exitCode).toBe(0);
+  const fresh = await databases.createPushed();
+  expect(fresh.push.exitCode).toBe(0);
   return snapshot(fresh.sql);
 }
 
 async function baseSchemaDatabase() {
-  const database = await databases.create();
-  const pushed = await dbPush(database.url);
-  expect(pushed.exitCode).toBe(0);
+  const database = await databases.createPushed();
+  expect(database.push.exitCode).toBe(0);
   await database.sql`ALTER TABLE "order" DROP COLUMN paid`;
   await database.sql`ALTER TABLE collection DROP COLUMN IF EXISTS paid`;
   await database.sql.unsafe(USERS);

@@ -36,7 +36,7 @@ const added = (id: string, status: OrderStatus, index: number) => ({
 });
 
 beforeEach(async () => {
-  await db.execute('TRUNCATE "user", item CASCADE');
+  await db.execute('DELETE FROM "user"');
   await db
     .insert(authSchema.user)
     .values({ id: userId, name: "Collector", email: "c@example.com", username: "collector" });

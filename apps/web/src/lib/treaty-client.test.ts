@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from "bun:test";
+import { beforeEach, expect, spyOn, test } from "bun:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { signedInSession } from "../../test/session";
 
@@ -32,9 +32,19 @@ globalThis.fetch = Object.assign(
 const { authClient } = await import("@/lib/auth-client");
 const { app } = await import("@/lib/treaty-client");
 
+beforeEach(() => {
+  sessionRequests = 0;
+  apiRequests = 0;
+  signedIn = true;
+  sessionStatus = 200;
+  held = null;
+  apiSignals = [];
+});
+
 test("a burst of API 401s checks the session once and signs a revoked session out", async () => {
   const authState = renderHook(() => authClient.useSession());
-  await waitFor(() => expect(authState.result.current.data?.user.id).toBe(session.user.id));
+  await act(() => authState.result.current.refetch());
+  expect(authState.result.current.data?.user.id).toBe(session.user.id);
 
   signedIn = false;
   sessionRequests = 0;
@@ -59,7 +69,6 @@ test("a burst of API 401s checks the session once and signs a revoked session ou
 
 test("API 401s after a confirmed sign-out send no session checks", async () => {
   signedIn = false;
-  held = null;
   const authState = renderHook(() => authClient.useSession());
   await act(() => authState.result.current.refetch());
   expect(authState.result.current).toMatchObject({ data: null, isPending: false });
@@ -70,10 +79,12 @@ test("API 401s after a confirmed sign-out send no session checks", async () => {
 });
 
 test("an API 401 rechecks a session whose initial check was unavailable", async () => {
-  held = null;
+  const authState = renderHook(() => authClient.useSession());
+  // An unavailable check keeps the session of an earlier test, so that one signs out first.
+  signedIn = false;
+  await act(() => authState.result.current.refetch());
   signedIn = true;
   sessionStatus = 503;
-  const authState = renderHook(() => authClient.useSession());
   await act(() => authState.result.current.refetch());
   expect(authState.result.current).toMatchObject({
     data: null,
@@ -91,7 +102,6 @@ test("an API 401 rechecks a session whose initial check was unavailable", async 
 const createDraft = () => app.api.orders["new-order-draft"].post({ collectionIds: ["co-miku"] });
 
 test("only a read or an edit has a time limit, since a create that seems to fail is sent again", async () => {
-  apiSignals = [];
   const orderId = "od-alpha";
   await app.api.dashboard.get();
   await app.api
@@ -102,8 +112,6 @@ test("only a read or an edit has a time limit, since a create that seems to fail
 });
 
 test("a session check that never answers holds an API 401 for 30 seconds, and the next one checks again", async () => {
-  held = null;
-  signedIn = true;
   const authState = renderHook(() => authClient.useSession());
   await act(() => authState.result.current.refetch());
   const limits: { readonly ms: number; readonly runOut: () => void }[] = [];
