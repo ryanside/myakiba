@@ -105,6 +105,24 @@ test("an add that fails keeps the dialog open with its inline error", async () =
   expect(screen.getByRole("dialog")).toBe(dialog);
 });
 
+test.each([
+  ["Lists that are full", { status: 409, text: "Your Lists are full." }, "Your Lists are full."],
+  [
+    "too many adds in an hour",
+    { status: 429, text: "Rate limit exceeded, try again in 1800 seconds" },
+    "You've added to Lists a lot this hour. Try again later.",
+  ],
+])("an add refused for %s says why and keeps the choice", async (_, { status, text }, shown) => {
+  const dialog = await openAddToLists(() => new Response(text, { status }));
+  const user = userEvent.setup();
+
+  await user.click(within(dialog).getByRole("checkbox"));
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+  expect(await within(dialog).findByText(shown)).toBeTruthy();
+  expect(within(dialog).getByRole("checkbox").getAttribute("aria-checked")).toBe("true");
+});
+
 test("an add that saves closes the dialog", async () => {
   const dialog = await openAddToLists(() => Response.json({ addedCount: 1 }));
   const user = userEvent.setup();

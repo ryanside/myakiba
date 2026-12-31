@@ -20,7 +20,8 @@ const { defineCommand, useResourceMutation } = await import("./client");
 const { call } = await import("./api");
 const { updateKanbanOrderStatusCommand } = await import("./resources/dashboard");
 const { createListCommand } = await import("./resources/lists");
-const { splitOrdersCommand } = await import("./resources/orders");
+const { deleteOrdersCommand, splitOrdersCommand } = await import("./resources/orders");
+const { restoreTrashCommand } = await import("./resources/trash");
 const { useMoveListsMutation } = await import("@/hooks/use-lists");
 
 const requests: string[] = [];
@@ -188,5 +189,39 @@ test("a move to a new Order refused for too many in an hour says why", async () 
   ).toEqual({
     type: "error",
     title: "You've made a lot of new Orders this hour. Try again later.",
+  });
+});
+
+test("a delete of Orders refused for too many items says why", async () => {
+  answerWith(() => new Response("These orders hold more than 5,000 items.", { status: 409 }));
+  const queryClient = new QueryClient();
+  const { result } = renderHook(() => useResourceMutation(deleteOrdersCommand), {
+    wrapper: wrapperFor(queryClient),
+  });
+
+  expect(
+    await lastToastAfter(() => result.current.run({ orderIds: new Set(["order-1"]) })),
+  ).toEqual({ type: "error", title: "These orders hold more than 5,000 items." });
+});
+
+test("a restore refused for too many in an hour says why", async () => {
+  answerWith(() => new Response("Rate limit exceeded, try again in 1800 seconds", { status: 429 }));
+  const queryClient = new QueryClient();
+  const { result } = renderHook(() => useResourceMutation(restoreTrashCommand), {
+    wrapper: wrapperFor(queryClient),
+  });
+
+  expect(
+    await lastToastAfter(() =>
+      result.current.run({
+        body: { batchId: crypto.randomUUID() },
+        title: "Restored",
+        describe: () => "",
+      }),
+    ),
+  ).toEqual({
+    type: "error",
+    title: "Couldn't restore",
+    description: "You've restored a lot this hour. Try again later.",
   });
 });
