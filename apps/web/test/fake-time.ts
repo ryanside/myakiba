@@ -46,8 +46,11 @@ export function runOnFakeTime() {
   let settling: Promise<void> | undefined;
   const settle = async () => {
     settling ??= elapse(SETTLE_MS);
-    await settling;
-    settling = undefined;
+    try {
+      await settling;
+    } finally {
+      settling = undefined;
+    }
   };
   beforeEach(() => {
     jest.useFakeTimers();
