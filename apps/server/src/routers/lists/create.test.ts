@@ -103,6 +103,16 @@ test.each([
   expect(await listCount()).toBe(1000);
 });
 
+test("a List with a field the route does not know answers 422 and creates nothing", async () => {
+  const body = { title: "Grails", description: "", unknownField: "x" };
+
+  expect(await send("POST", "/lists", body)).toMatchObject({
+    status: 422,
+    body: { errors: [{ code: "unrecognized_keys", keys: ["unknownField"] }] },
+  });
+  expect(await listCount()).toBe(0);
+});
+
 test("another account's Lists count for that account alone", async () => {
   await holdLists(1000, otherUserId);
 
