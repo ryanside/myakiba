@@ -4,13 +4,17 @@ import { shardOf, splitFiles, splitSuites } from "./test-run";
 
 const root = path.resolve(import.meta.dir, "..");
 
+const { jobs }: { jobs: Record<string, { strategy?: { matrix: { shard: number[] } } }> } =
+  Bun.YAML.parse(await Bun.file(path.join(root, ".github/workflows/ci.yml")).text());
+
 test.each([
-  ["web", 4, ["apps/web", ":!apps/web/e2e"], 200],
-  ["server", 2, ["apps/server"], 80],
-  ["tooling", 2, ["scripts", "tools/oxlint"], 30],
+  ["web", ["apps/web", ":!apps/web/e2e"], 200],
+  ["server", ["apps/server"], 80],
+  ["tooling", ["scripts", "tools/oxlint"], 30],
 ] as const)(
   "the shards run every %s test file that git tracks, each once",
-  async (suite, count, paths, atLeast) => {
+  async (suite, paths, atLeast) => {
+    const count = jobs[`test-${suite}`]?.strategy?.matrix.shard.length ?? 0;
     const shards = await Promise.all(
       Array.from({ length: count }, (_, index) => shardOf(root, suite, index + 1, count)),
     );
