@@ -104,7 +104,14 @@ function acceptsHtml(accept: string | null): boolean {
 }
 
 /** Experiment only: slows matching answers, as PLANTS says. */
-type Plant = { match: string; ms?: number; factor?: number; chance?: number; busy?: boolean };
+type Plant = {
+  match: string;
+  ms?: number;
+  factor?: number;
+  chance?: number;
+  busy?: boolean;
+  header?: string;
+};
 const PLANTS = (JSON.parse(process.env.PLANTS ?? "[]") as Plant[]).map((plant) => ({
   ...plant,
   match: new RegExp(plant.match, "u"),
@@ -114,11 +121,12 @@ const planted = new Elysia()
   .onRequest(({ request }) => {
     if (PLANTS.length > 0) startedAt.set(request, performance.now());
   })
-  .onAfterHandle({ as: "global" }, async ({ request }) => {
+  .onAfterHandle({ as: "global" }, async ({ request, set }) => {
     if (PLANTS.length === 0) return;
     const pathname = new URL(request.url).pathname;
-    for (const { match, ms = 0, factor = 0, chance = 1, busy = false } of PLANTS) {
+    for (const { match, ms = 0, factor = 0, chance = 1, busy = false, header } of PLANTS) {
       if (!match.test(pathname) || Math.random() >= chance) continue;
+      if (header) set.headers["cache-control"] = header;
       const now = performance.now();
       const wait = ms + factor * (now - (startedAt.get(request) ?? now));
       if (busy) while (performance.now() < now + wait);

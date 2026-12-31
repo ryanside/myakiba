@@ -110,8 +110,8 @@ export async function atOnce(
 }
 
 export async function inTurn(side: Side, paths: readonly Path[], seconds: number, round: number) {
-  const samples = await loadOf([side], paths).together(seconds, round);
-  return samples === "late" ? samples : group(samples[0]!);
+  const samples = await loadOf(side, paths).together(seconds, round);
+  return samples === "late" ? samples : group(samples);
 }
 
 export const save = (row: unknown) =>

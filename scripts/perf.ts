@@ -40,7 +40,7 @@ const DATABASE = "perf";
 const AGAIN_DATABASE = "perf_again";
 const HEAD_DATABASE = "perf_head";
 const ROUNDS = [0, 1, 2] as const;
-const ROUND_SECONDS = 30;
+const ROUND_SECONDS = 15;
 const PATHS_PER_ENDPOINT = 200;
 const LOCK = Bun.file(path.join(STATE, "lock.json"));
 
@@ -73,7 +73,7 @@ async function record(label: string): Promise<void> {
 async function check(label: string, underLoad: boolean): Promise<boolean> {
   const side = await serve(label, DATABASE, "asked");
   const all = await paths();
-  const load = underLoad ? loadOf([side], all).together(30, 0) : undefined;
+  const load = underLoad ? loadOf(side, all).together(30, 0) : undefined;
   const now = await takeLock(side, lockedRequests(all));
   if ((await load) === "late") {
     throw new Error(

@@ -48,7 +48,7 @@ export async function up(): Promise<void> {
   await down();
   await mkdir(STATE, { recursive: true });
   await $`docker network create ${NAME}`.quiet();
-  await $`docker run -d --label ${LABEL} --name ${NAME}-postgres --network ${NAME} --cpus 4 -p 127.0.0.1::5432 -e POSTGRES_USER=perf -e POSTGRES_PASSWORD=perf -e POSTGRES_DB=perf postgres:18.6 ${(process.env.PGFLAGS ?? "").split(" ").filter(Boolean)}`.quiet();
+  await $`docker run -d --label ${LABEL} --name ${NAME}-postgres --network ${NAME} --cpus 4 -p 127.0.0.1::5432 -e POSTGRES_USER=perf -e POSTGRES_PASSWORD=perf -e POSTGRES_DB=perf postgres:18.6`.quiet();
   await $`docker run -d --label ${LABEL} --name ${NAME}-redis --network ${NAME} redis:8.8.0`.quiet();
   await until("Postgres", async () => {
     const asked = await $`docker exec ${NAME}-postgres pg_isready -h 127.0.0.1 -U perf`.quiet();
@@ -151,7 +151,7 @@ export async function cookies(side: Side): Promise<(user: string, at: number) =>
   return (user, at) => (at % 2 === 0 ? (cached.get(user) ?? "") : sessionCookie(user));
 }
 
-export type Sample = { readonly scenario: string; readonly endpoint: string; readonly ms: number };
+export type Sample = { readonly endpoint: string; readonly ms: number };
 
 export type Request = {
   readonly endpoint: string;
@@ -188,7 +188,7 @@ export async function k6(
   await Bun.write(path.join(work, "load.js"), Bun.file(path.join(import.meta.dir, "load.k6")));
   const user = `${process.getuid?.() ?? 0}:${process.getgid?.() ?? 0}`;
   const run =
-    await $`docker run --rm --label ${LABEL} --network ${NAME} --cpus 3 ${process.env.K6_CPUS ? ["--cpuset-cpus", process.env.K6_CPUS] : []} --user ${user} -v ${work}:/work -w /work ${K6_IMAGE} run --quiet --no-usage-report --config config.json --out csv=samples.csv load.js`
+    await $`docker run --rm --label ${LABEL} --network ${NAME} --cpus 3 --user ${user} -v ${work}:/work -w /work ${K6_IMAGE} run --quiet --no-usage-report --config config.json --out csv=samples.csv load.js`
       .quiet()
       .nothrow();
   if (run.exitCode !== 0) throw new Error(`k6 failed:\n${run.stderr.toString().slice(-3000)}`);
@@ -203,7 +203,6 @@ export async function k6(
   const metric = at("metric_name");
   const value = at("metric_value");
   const name = at("name");
-  const scenario = at("scenario");
   const status = at("status");
   const rows = lines.map((line) => line.split(","));
   const times = rows.filter((cells) => cells[metric] === "http_req_duration");
@@ -224,7 +223,6 @@ export async function k6(
   return times
     .filter((cells) => cells[name] !== "warmup")
     .map((cells) => ({
-      scenario: cells[scenario] ?? "",
       endpoint: cells[name] ?? "",
       ms: Number(cells[value]),
     }));
