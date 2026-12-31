@@ -35,26 +35,29 @@ test("the Validate check waits for the static checks and every suite, even one t
   expect(gates).toHaveLength(1);
   const [gate] = gates;
   expect([gate?.needs ?? []].flat()).toEqual(
-    expect.arrayContaining(["validate", "lint", ...suiteJobs]),
+    expect.arrayContaining(["validate", "types-and-config", ...suiteJobs]),
   );
   expect(gate?.if).toBe("always()");
 });
 
-test("CI runs every static check, in a job the Validate check waits for", () => {
-  const run = [jobs.validate, jobs.lint]
-    .flatMap((job) => job?.steps ?? [])
-    .flatMap((step) => [...(step.run ?? "").matchAll(/"([^"]+)"/g)].map(([, command]) => command));
-  expect(run.toSorted()).toEqual(
-    [
-      "bun run audit",
-      "bun scripts/check-deploy-config.ts",
-      "bun scripts/check-rule-table.ts",
-      "bun scripts/knip-budget.ts",
-      "bun scripts/lint-budget.ts",
-      "bunx oxfmt --check .",
-      "bunx turbo run check-types",
-    ].toSorted(),
+test("CI runs both budgets as steps of their own, so an edited check script cannot skip them", () => {
+  const run = (jobs.validate?.steps ?? []).map((step) => step.run?.trim());
+  expect(run).toEqual(
+    expect.arrayContaining(["bun scripts/lint-budget.ts", "bun scripts/knip-budget.ts"]),
   );
+});
+
+test("CI runs every other static check at once", () => {
+  const run = (jobs["types-and-config"]?.steps ?? []).flatMap((step) =>
+    [...(step.run ?? "").matchAll(/"([^"]+)"/g)].map(([, command]) => command),
+  );
+  expect(run.toSorted()).toEqual([
+    "bun run audit",
+    "bun scripts/check-deploy-config.ts",
+    "bun scripts/check-rule-table.ts",
+    "bunx oxfmt --check .",
+    "bunx turbo run check-types",
+  ]);
 });
 
 test("CI runs every shard of a split suite, and nothing else splits one", () => {

@@ -5,6 +5,7 @@ async function runChecks(...commands: string[]) {
   const child = Bun.spawn(
     [process.execPath, path.join(import.meta.dir, "run-checks.ts"), ...commands],
     {
+      env: { ...process.env, FORCE_COLOR: undefined, NO_COLOR: "1" },
       stdout: "pipe",
       stderr: "pipe",
     },
@@ -39,7 +40,7 @@ test("every failure is printed with its output and its command, whatever finishe
   );
 });
 
-test.each(["no-such-command-here", "kill -9 $$", "false; "])(
+test.each(["no-such-command-here", "kill -9 $$", "false; ", "false | true"])(
   "%p counts as a failure",
   async (command) => {
     const { code } = await runChecks("true", command);
