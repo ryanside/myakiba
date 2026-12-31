@@ -4,12 +4,8 @@ import { cookies, k6 } from "./stack";
 import type { Sample, Scenario, Side } from "./stack";
 
 const WARMUP_SECONDS = 1;
-/**
- * All sides get the same requests under the same load, each a second after the one before it. At the same instant,
- * three slow queries would wait for each other. The rest of the gap keeps every request between two others.
- */
-const gapSeconds = (rate: number, sides: number) => 1 + 1 / rate / sides;
-const RATE = { alone: 50, together: 100 } as const;
+/** On CI's runners the p99 of all endpoints together is the same at 100 and at 200 a second. At 300 the noise grows. */
+const RATE = { alone: 50, together: 200 } as const;
 const SESSION_COPY_SECONDS = 5 * 60;
 const MAX_LOAD_SECONDS = SESSION_COPY_SECONDS - 60;
 
@@ -25,7 +21,10 @@ function latency(samples: readonly number[]): Latency {
   return { p50: at(0.5), p95: at(0.95), p99: at(0.99) };
 }
 
-function latencies(samples: readonly Sample[]): Readonly<Record<string, Latency>> {
+/** The latency of each endpoint, and of all of them together under the name ALL. */
+type Turn = Readonly<Record<string, Latency>>;
+
+function latencies(samples: readonly Sample[]): Turn {
   const byEndpoint = Map.groupBy(samples, ({ endpoint }) => endpoint);
   return Object.fromEntries(
     [["ALL", samples] as const, ...byEndpoint].map(([name, group]) => [
@@ -35,10 +34,7 @@ function latencies(samples: readonly Sample[]): Readonly<Record<string, Latency>
   );
 }
 
-function medianOfTurns(
-  turns: readonly Readonly<Record<string, Latency>>[],
-  endpoint: string,
-): Latency {
+function medianOfTurns(turns: readonly Turn[], endpoint: string): Latency {
   const of = (key: keyof Latency) =>
     latency(
       turns.map((turn) => {
@@ -82,12 +78,11 @@ const arrival = (rate: number, duration: number, startTime: number, walk: Walk):
   },
 });
 
-/** The times of each side, in the order of the sides. */
-type Load = (seconds: number, round: number) => Promise<Sample[][] | "late">;
+type Load = (seconds: number, round: number) => Promise<Sample[] | "late">;
 
 type Loads = { readonly [mode in Mode]: Load };
 
-async function sendOnTime(load: Load, seconds: number, round: number): Promise<Sample[][]> {
+async function sendOnTime(load: Load, seconds: number, round: number): Promise<Sample[]> {
   for (let turn = 0; turn < 5; turn++) {
     const samples = await load(seconds, round);
     if (samples !== "late") return samples;
@@ -95,73 +90,47 @@ async function sendOnTime(load: Load, seconds: number, round: number): Promise<S
   throw new Error("k6 could not send every request on time in 5 turns");
 }
 
-export function loadOf(sides: readonly Side[], paths: readonly Path[]): Loads {
+export function loadOf(side: Side, paths: readonly Path[]): Loads {
   const endpoints = [...new Set(paths.map(({ endpoint }) => endpoint))];
   const count = paths.length / endpoints.length;
-  const send = async (
-    scenarios: Readonly<Record<string, Walk & { readonly startTime: number }>>,
-    rate: number,
-    seconds: number,
-  ) => {
-    const cookiesOf = await Promise.all(sides.map(cookies));
-    const samples = await k6(
-      Object.fromEntries(
-        sides.flatMap((_, side) =>
-          Object.entries(scenarios).map(([name, { startTime, ...walk }]) => [
-            `${side}-${name}`,
-            arrival(rate, seconds, startTime + side * gapSeconds(rate, sides.length), {
-              ...walk,
-              firstPath: walk.firstPath + side * paths.length,
-            }),
-          ]),
-        ),
-      ),
-      sides.flatMap(({ host }, side) =>
-        paths.map(({ endpoint, user, path }, at) => ({
-          endpoint,
-          url: `${host}${path}`,
-          headers: { cookie: cookiesOf[side]?.(user, at) ?? "", ...clientAddress(user) },
-        })),
-      ),
-    );
-    if (samples === "late") return samples;
-    return sides.map((_, side) =>
-      samples.filter(({ scenario }) => scenario.startsWith(`${side}-`)),
+  const send = async (scenarios: Readonly<Record<string, Scenario>>) => {
+    const cookieOf = await cookies(side);
+    return k6(
+      scenarios,
+      paths.map(({ endpoint, user, path }, at) => ({
+        endpoint,
+        url: `${side.host}${path}`,
+        headers: { cookie: cookieOf(user, at), ...clientAddress(user) },
+      })),
     );
   };
   return {
     together: (seconds, round) =>
-      send(
-        {
-          together: {
-            startTime: 0,
-            firstPath: 0,
-            pathCount: paths.length,
-            step: stepReachingAll(count, paths.length),
-            stepsDone: round * RATE.together * seconds,
-          },
-        },
-        RATE.together,
-        seconds,
-      ),
+      send({
+        together: arrival(RATE.together, seconds, 0, {
+          firstPath: 0,
+          pathCount: paths.length,
+          step: stepReachingAll(count, paths.length),
+          stepsDone: round * RATE.together * seconds,
+        }),
+      }),
     alone: async (seconds, round) => {
       const turn = seconds + WARMUP_SECONDS + 0.2;
       const size = Math.max(1, Math.floor(MAX_LOAD_SECONDS / turn));
-      const samples: Sample[][] = sides.map(() => []);
+      const samples: Sample[] = [];
       for (let first = 0; first < endpoints.length; first += size) {
         const batch = endpoints.slice(first, first + size).map((endpoint, at) => [
           endpoint.replaceAll(".", "_"),
-          {
-            startTime: at * turn,
+          arrival(RATE.alone, seconds, at * turn, {
             firstPath: (first + at) * count,
             pathCount: count,
             step: 1,
             stepsDone: round * RATE.alone * seconds,
-          },
+          }),
         ]);
-        const found = await send(Object.fromEntries(batch), RATE.alone, seconds);
+        const found = await send(Object.fromEntries(batch));
         if (found === "late") return found;
-        for (const [side, times] of found.entries()) samples[side]?.push(...times);
+        samples.push(...found);
       }
       return samples;
     },
@@ -177,11 +146,12 @@ type Comparison = {
 
 export type Sides = { readonly base: Side; readonly again: Side; readonly head: Side };
 
-/** What one round found. In CI it goes from the job that measured it to the one that judges all three. */
-export type Round = Readonly<Record<keyof Sides, Readonly<Record<string, Latency>>>>;
+/** One turn of each side. In CI it goes from the job that measured it to the one that judges all three rounds. */
+export type Round = Readonly<Record<keyof Sides, Turn>>;
 
+/** One side at a time, so that each request meets the same other requests on every side. */
 export async function measure(
-  { base, again, head }: Sides,
+  sides: Sides,
   paths: readonly Path[],
   {
     mode,
@@ -189,12 +159,16 @@ export async function measure(
     seconds,
   }: { readonly mode: Mode; readonly round: number; readonly seconds: number },
 ): Promise<Round> {
-  const [ofBase = [], ofAgain = [], ofHead = []] = await sendOnTime(
-    loadOf([base, again, head], paths)[mode],
-    seconds,
-    round,
-  );
-  return { base: latencies(ofBase), again: latencies(ofAgain), head: latencies(ofHead) };
+  const turn = async (side: Side) =>
+    latencies(await sendOnTime(loadOf(side, paths)[mode], seconds, round));
+  if (round % 2 === 0) {
+    const base = await turn(sides.base);
+    const again = await turn(sides.again);
+    return { base, again, head: await turn(sides.head) };
+  }
+  const head = await turn(sides.head);
+  const again = await turn(sides.again);
+  return { base: await turn(sides.base), again, head };
 }
 
 export function compare(rounds: readonly Round[]): Comparison[] {

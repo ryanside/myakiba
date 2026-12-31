@@ -38,7 +38,6 @@ test("CI runs every test suite exactly once, each in a job of its own", () => {
   expect(suiteJobs).toHaveLength(suites.length);
 });
 
-<<<<<<< HEAD
 test("no job or step may fail and still pass, or run in another shell that hides a failure", () => {
   const parts = [workflow, ...Object.values(jobs).flatMap((job) => [job, ...(job.steps ?? [])])];
   for (const setting of ["continue-on-error", "defaults", "shell"])
@@ -66,10 +65,7 @@ test("every suite's job then repeats the test files that the PR changes, compare
   }
 });
 
-test("the Validate check waits for the static checks and every suite, even one that was skipped", () => {
-=======
 test("the Validate check waits for the static checks, the API comparison and every suite, even one that was skipped", () => {
->>>>>>> c61420842 (perf(ci): measure the API's rounds on three machines at once)
   const gates = Object.values(jobs).filter((job) => job.name === "Validate");
   expect(gates).toHaveLength(1);
   const [gate] = gates;

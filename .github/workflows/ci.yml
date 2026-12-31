@@ -297,7 +297,7 @@ jobs:
   api-performance:
     name: API answers and p99
     needs: api-round
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - name: Check out repository
         if: needs.api-round.outputs.approved != 'true'
@@ -309,10 +309,6 @@ jobs:
         with:
           bun-version: 1.5.0
           no-cache: true
-
-      - name: Install dependencies
-        if: needs.api-round.outputs.approved != 'true'
-        run: bun install --frozen-lockfile
 
       - name: Judge the latency of the three rounds
         if: needs.api-round.outputs.approved != 'true'

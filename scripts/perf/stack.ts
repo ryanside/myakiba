@@ -144,7 +144,7 @@ export async function cookies(side: Side): Promise<(user: string, at: number) =>
   return (user, at) => (at % 2 === 0 ? (cached.get(user) ?? "") : sessionCookie(user));
 }
 
-export type Sample = { readonly scenario: string; readonly endpoint: string; readonly ms: number };
+export type Sample = { readonly endpoint: string; readonly ms: number };
 
 export type Request = {
   readonly endpoint: string;
@@ -196,7 +196,6 @@ export async function k6(
   const metric = at("metric_name");
   const value = at("metric_value");
   const name = at("name");
-  const scenario = at("scenario");
   const status = at("status");
   const rows = lines.map((line) => line.split(","));
   const times = rows.filter((cells) => cells[metric] === "http_req_duration");
@@ -217,7 +216,6 @@ export async function k6(
   return times
     .filter((cells) => cells[name] !== "warmup")
     .map((cells) => ({
-      scenario: cells[scenario] ?? "",
       endpoint: cells[name] ?? "",
       ms: Number(cells[value]),
     }));
