@@ -21,8 +21,9 @@ const undoOnlyRows = sql`CASE ${trash.kind}
   ELSE 0 END`;
 
 /**
- * Reads the ids once and finds each row by its primary key. A join can run a query again for each row of Trash when
- * Postgres's row counts are out of date, which takes minutes at 50,000 rows.
+ * Finds rows by primary key instead of a join, which can run its other side again for each row of Trash when Postgres's
+ * row counts are out of date and then takes minutes at 50,000 rows. The user and the date are not checked again at the
+ * lock, so no write may change a row's `user_id` or `deleted_at`, or move it into another removal.
  */
 const isOneOf = (ids: SQLWrapper) => sql`${trash.id} = ANY(ARRAY(${ids}))`;
 
