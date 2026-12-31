@@ -830,11 +830,12 @@ export const Orders = {
         eq(collection.userId, userId),
         isAnyOf(collection.orderId, input.orderIds),
       );
+      const orders = await lockOrdersToDelete(scope.tx, userId, input.orderIds);
+      if (!foundAll(input.orderIds, orders.length)) return Result.err(new SomeOrdersNotFound());
       if ((await scope.tx.$count(collection, inOrders)) > WRITE_LIMITS.ids) {
         return Result.err(new TooManyOrderItems());
       }
-      const [orders, items, members] = await Promise.all([
-        lockOrdersToDelete(scope.tx, userId, input.orderIds),
+      const [items, members] = await Promise.all([
         scope.tx
           .select(collectionColumns)
           .from(collection)
@@ -849,7 +850,6 @@ export const Orders = {
           ),
         ),
       ]);
-      if (!foundAll(input.orderIds, orders.length)) return Result.err(new SomeOrdersNotFound());
       const itemsOf = Map.groupBy(items, (row) => row.orderId);
       const placesOf = Map.groupBy(members, (member) => member.orderId ?? member.collectionId);
       return Result.ok(

@@ -141,7 +141,9 @@ export async function insertListMembers(
   );
   const added = await insert();
   if (added === 0) return Result.ok(0);
-  const held = await tx.$count(listMember, eq(listMember.userId, userId));
+  // No index starts with a List Member's user, so this counts through the user's Lists.
+  const ownLists = tx.select({ id: list.id }).from(list).where(eq(list.userId, userId));
+  const held = await tx.$count(listMember, inArray(listMember.listId, ownLists));
   return held > MAX_LIST_MEMBERS_PER_ACCOUNT
     ? Result.err(new TooManyListMembers())
     : Result.ok(added);
