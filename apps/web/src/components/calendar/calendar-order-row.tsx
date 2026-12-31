@@ -5,8 +5,7 @@ import type { Currency } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { ROW_LINK_CLASS_NAME } from "@/components/media-tile";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
-import { Badge } from "@/components/reui/badge";
-import { getStatusVariant } from "@/lib/orders";
+import { StatusBadge } from "@/components/order-status-badge";
 import { PaymentBadge } from "@/components/orders/payment";
 import { cn } from "@/lib/utils";
 import type { CalendarOrder } from "@/queries/calendar";
@@ -35,22 +34,22 @@ export function CalendarOrderRow({ order, currency, locale }: CalendarOrderRowPr
         showRemainingCount
       />
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium leading-tight">{order.title}</p>
-        <div className="mt-0.5 flex items-center gap-2.5 text-xs text-muted-foreground">
+        <p className="truncate text-sm font-medium">{order.title}</p>
+        <div className="flex items-center gap-2.5 text-xs/5 text-muted-foreground">
           <span className="truncate">{order.shop || "-"}</span>
           <span className="shrink-0 tabular-nums">
             {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
           </span>
         </div>
       </div>
-      <div className="flex items-center gap-2 justify-self-end">
-        <Badge variant={getStatusVariant(order.status)} size="sm">
-          {order.status}
-        </Badge>
-        <PaymentBadge paid={order.paid} size="sm" />
+      <div className="flex flex-col items-end">
         <span className="text-sm font-medium tabular-nums">
           {formatCurrencyFromMinorUnits(order.total, currency, locale)}
         </span>
+        <div className="flex items-center gap-1">
+          <StatusBadge status={order.status} size="sm" />
+          <PaymentBadge paid={order.paid} size="sm" />
+        </div>
       </div>
     </RecordLink>
   );

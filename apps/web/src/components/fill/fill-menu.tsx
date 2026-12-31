@@ -1,10 +1,16 @@
-import { ORDER_STATUSES, CONDITIONS, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
+import { CONDITIONS, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import type { OrderStatus, Currency } from "@myakiba/contracts/shared/types";
 import type { Result } from "better-result";
 import { Fragment, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
 import { flushSync } from "react-dom";
-import { AmountInput, EnumSelect, LabeledField, TagsField } from "@/components/form-fields";
+import {
+  AmountInput,
+  EnumSelect,
+  LabeledField,
+  OrderStatusSelect,
+  TagsField,
+} from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -140,12 +146,7 @@ function FillEditor({
     case "status":
       return (
         <LabeledField id={id} label={label} error={error}>
-          <EnumSelect
-            id={id}
-            value={draft.status}
-            options={ORDER_STATUSES}
-            onChange={(status) => set({ status })}
-          />
+          <OrderStatusSelect id={id} value={draft.status} onChange={(status) => set({ status })} />
         </LabeledField>
       );
     case "paid":

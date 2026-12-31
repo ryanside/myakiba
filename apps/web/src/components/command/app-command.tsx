@@ -14,7 +14,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ItemBadges } from "@/components/add/item-badges";
 import { PaymentBadge } from "@/components/orders/payment";
-import { Badge } from "@/components/reui/badge";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,7 +43,7 @@ import { shownMessageOf } from "@/data/api";
 import { NavigateIcon } from "@/lib/icons";
 import type { IconComponent } from "@/lib/icons";
 import { isTypingTarget } from "@/lib/keyboard";
-import { getStatusVariant } from "@/lib/orders";
+import { StatusBadge } from "@/components/order-status-badge";
 import { findShops } from "@/lib/vocabulary-suggestions";
 import type { ShopMatch } from "@/lib/vocabulary-suggestions";
 
@@ -378,9 +377,7 @@ export function AppCommand(): React.JSX.Element {
                     subtitle={
                       <>
                         {order.shop ? <span className="min-w-0 truncate">{order.shop}</span> : null}
-                        <Badge variant={getStatusVariant(order.status)} size="sm">
-                          {order.status}
-                        </Badge>
+                        <StatusBadge status={order.status} size="sm" />
                         <PaymentBadge paid={order.paid} size="sm" />
                       </>
                     }

@@ -13,7 +13,8 @@ import { InlineTextCell } from "@/components/cells/inline-text-cell";
 import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { SelectCell } from "@/components/cells/select-cell";
 import { InlineShopCell } from "@/components/vocabulary-fields";
-import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
+import { StatusLabel } from "@/components/order-status";
+import { orderTitleGiven } from "@/lib/orders";
 import type { EditOrderField } from "@/lib/orders";
 import { OverdueBadge } from "@/components/orders/overdue-badge";
 import { PaymentBadge } from "@/components/orders/payment";
@@ -110,7 +111,7 @@ export function OrderHero({
                 label="Status"
                 value={order.status}
                 options={ORDER_STATUSES}
-                colorMap={ORDER_STATUS_COLORS}
+                renderOption={(status) => <StatusLabel status={status} />}
                 fitContent
                 onSubmit={(status) => onEditField("status", status)}
               />

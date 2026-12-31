@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { QUIET_SELECT_TRIGGER_CLASS_NAME } from "./cell-trigger";
@@ -19,12 +20,13 @@ interface SelectCellProps<Value extends string> {
   options: readonly Value[];
   onSubmit: (value: Value) => Saving;
   disabled?: boolean;
-  colorMap?: Readonly<Record<string, string>>;
+  renderOption?: (option: Value) => ReactNode;
   fitContent?: boolean;
   blank?: { readonly value: Value; readonly placeholder: string };
 }
 
 const FIT_FIELD = "-mx-2 w-fit";
+const optionText = (option: string) => option;
 
 export function SelectCell<Value extends string>({
   id,
@@ -33,20 +35,10 @@ export function SelectCell<Value extends string>({
   options,
   onSubmit,
   disabled = false,
-  colorMap,
+  renderOption = optionText,
   fitContent = false,
   blank,
 }: SelectCellProps<Value>) {
-  const shownOption = (option: Value) =>
-    colorMap ? (
-      <span className="flex items-center gap-2">
-        <span className={cn("size-1.5 rounded-full", colorMap[option] ?? "bg-muted")} />
-        <span>{option}</span>
-      </span>
-    ) : (
-      option
-    );
-
   return (
     <Field className={cn(fitContent && FIT_FIELD)}>
       <Select
@@ -66,7 +58,7 @@ export function SelectCell<Value extends string>({
               shown === blank?.value ? (
                 <EmptyValue placeholder={blank.placeholder} />
               ) : (
-                shownOption(shown)
+                renderOption(shown)
               )
             }
           </SelectValue>
@@ -75,7 +67,7 @@ export function SelectCell<Value extends string>({
           <SelectGroup>
             {options.map((option) => (
               <SelectItem key={option} value={option}>
-                {shownOption(option)}
+                {renderOption(option)}
               </SelectItem>
             ))}
           </SelectGroup>

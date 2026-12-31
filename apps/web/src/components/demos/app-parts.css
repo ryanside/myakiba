@@ -94,24 +94,8 @@
 .mk-app-status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-}
-
-.mk-app-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mk-ordered);
-
-  &[data-status="Shipped"] {
-    background: var(--mk-shipped);
-  }
-
-  &[data-status="Owned"] {
-    background: var(--mk-owned);
-  }
 }
 
 .mk-app-sidebar {

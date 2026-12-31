@@ -235,6 +235,20 @@ test.each([600, 700, 768, 900, 1024, 1440])(
   },
 );
 
+test.each([375, 1280])(
+  "at %d px a Calendar order shows its whole title, level with its total",
+  async (browser, width) => {
+    const page = await open(browser, "calendar?view=orders&month=12&year=2026", { width });
+    const title = page.getByText("Saya and Kurisu", { exact: true });
+    await title.waitFor();
+    const hidden = await title.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(hidden).toBe(0);
+    const { top } = await boxOf(title);
+    const total = await boxOf(page.getByText(/401\.00/u));
+    expect(total.top).toBeCloseTo(top, 1);
+  },
+);
+
 test.each([320, 390, 700, 768, 1024, 1440])(
   "at %d px a List's description has room, and its header loads in place",
   async (browser, width) => {

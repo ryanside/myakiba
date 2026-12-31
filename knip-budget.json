@@ -38,7 +38,6 @@
     "apps/web/src/components/reui/stepper.tsx StepperContentProps",
     "apps/web/src/components/reui/stepper.tsx StepperItemProps",
     "apps/web/src/components/reui/stepper.tsx StepperProps",
-    "apps/web/src/queries/calendar.ts CalendarItemsResponse",
-    "apps/web/src/queries/calendar.ts CalendarOrdersResponse"
+    "apps/web/src/queries/calendar.ts CalendarItemsResponse"
   ]
 }

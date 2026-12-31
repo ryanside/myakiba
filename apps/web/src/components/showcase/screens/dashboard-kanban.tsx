@@ -15,8 +15,10 @@ import {
   TETO,
 } from "@/components/demos/items";
 import type { DemoItem } from "@/components/demos/items";
+import { StatusIcon } from "@/components/order-status";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { cn } from "@/lib/utils";
+import type { OrderStatus } from "@myakiba/contracts/shared/types";
 
 type OrderDates = {
   readonly release: Date | null;
@@ -36,8 +38,7 @@ type KanbanOrder = {
 };
 
 type KanbanColumn = {
-  readonly title: string;
-  readonly color: string;
+  readonly status: OrderStatus;
   readonly scope: string;
   readonly count: string | null;
   readonly orders: readonly KanbanOrder[];
@@ -63,8 +64,7 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
 
   return [
     {
-      title: "Ordered",
-      color: "bg-info",
+      status: "Ordered",
       scope: `Overdue or releasing by the end of ${format(addMonths(now, 2), "LLLL")}`,
       count: "9 of 27",
       orders: [
@@ -87,8 +87,7 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
       ],
     },
     {
-      title: "Shipped",
-      color: "bg-violet-500",
+      status: "Shipped",
       scope: "On its way",
       count: null,
       orders: [
@@ -109,8 +108,7 @@ function columnsAt(now: Date): readonly KanbanColumn[] {
       ],
     },
     {
-      title: "Owned",
-      color: "bg-success",
+      status: "Owned",
       scope: "Collected in the last 30 days",
       count: null,
       orders: [
@@ -218,11 +216,11 @@ export function OrderKanban({ now }: { readonly now: Date }) {
       <h2 className="text-[1.0625rem] font-medium tracking-tight">In progress</h2>
       <div className="grid grid-cols-3 gap-3">
         {columnsAt(now).map((column) => (
-          <div key={column.title} className="flex flex-col">
+          <div key={column.status} className="flex flex-col">
             <header className="flex flex-col gap-1 px-0.5 pb-2">
               <div className="flex min-h-5 items-center gap-2">
-                <div className={cn("size-2 rounded-full", column.color)} />
-                <h2 className="text-sm font-medium">{column.title}</h2>
+                <StatusIcon status={column.status} className="-mr-0.5 -ml-px size-4" />
+                <h2 className="text-sm font-medium">{column.status}</h2>
                 {column.count === null ? null : (
                   <>
                     <span className="ml-auto text-xs text-muted-foreground">View all</span>

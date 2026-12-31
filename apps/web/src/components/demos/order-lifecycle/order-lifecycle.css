@@ -143,23 +143,6 @@
     vertical-align: top;
   }
 
-  .mk-order-lifecycle-dot {
-    flex: none;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--mk-ordered);
-    transition: background-color 0.2s ease;
-  }
-
-  .mk-order-lifecycle-dot[data-status="Shipped"] {
-    background: var(--mk-shipped);
-  }
-
-  .mk-order-lifecycle-dot[data-status="Owned"] {
-    background: var(--mk-owned);
-  }
-
   .mk-order-lifecycle-badge {
     display: inline-flex;
     flex: none;

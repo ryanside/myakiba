@@ -41,14 +41,14 @@
 
 .mk-order-cascade .mk-order-cascade-row {
   display: grid;
-  grid-template-columns: 28px 28px 206px 128px 62px 116px 96px 110px 50px 40px;
+  grid-template-columns: 28px 28px 206px 120px 62px 116px 96px 118px 50px 40px;
   align-items: center;
   height: 52px;
   white-space: nowrap;
 }
 
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-row {
-  grid-template-columns: 24px minmax(0, 1fr) 96px 48px;
+  grid-template-columns: 24px minmax(0, 1fr) 104px 48px;
 }
 
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-other {
@@ -158,10 +158,6 @@
   opacity: 1;
 }
 
-.mk-order-cascade .mk-app-dot {
-  transition: background-color 0.2s ease;
-}
-
 .mk-order-cascade .mk-order-cascade-sub {
   padding: 16px;
   border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
@@ -180,7 +176,7 @@
 
 .mk-order-cascade .mk-order-cascade-sub-row {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 95px 110px 50px 24px;
+  grid-template-columns: 32px minmax(0, 1fr) 95px 118px 50px 24px;
   align-items: center;
   padding: 6px 0;
   white-space: nowrap;
@@ -191,7 +187,7 @@
 }
 
 .mk-order-cascade .ss-stage[data-layout="compact"] .mk-order-cascade-sub-row {
-  grid-template-columns: minmax(0, 1fr) 84px 48px;
+  grid-template-columns: minmax(0, 1fr) 92px 48px;
 }
 
 .mk-order-cascade
@@ -272,7 +268,7 @@
 .mk-order-cascade .mk-order-cascade-option {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .mk-order-cascade .mk-order-cascade-tick {

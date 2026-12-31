@@ -19,7 +19,8 @@ import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NavigateIcon } from "@/lib/icons";
-import { getStatusVariant, ORDER_STATUS_COLORS } from "@/lib/orders";
+import { StatusLabel } from "@/components/order-status";
+import { StatusBadge } from "@/components/order-status-badge";
 import { cn } from "@/lib/utils";
 import type { ItemCollectionEntry, ItemDetail, ItemRelatedOrder } from "@/components/item/types";
 import type { CollectionItemChange } from "@/queries/collection";
@@ -118,7 +119,7 @@ export function CollectionItemCard({
       className={cn("flex flex-col gap-5", className)}
       aria-busy={!collectionItem}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex min-h-8 min-w-0 items-center gap-x-2 *:first:shrink-0">
           {collectionItem ? (
             <>
@@ -128,19 +129,14 @@ export function CollectionItemCard({
                     <SelectCell
                       label="Status"
                       options={ORDER_STATUSES}
-                      colorMap={ORDER_STATUS_COLORS}
+                      renderOption={(status) => <StatusLabel status={status} />}
                       fitContent
                       {...edit}
                     />
                   )}
                 </EditedField>
               ) : (
-                <Badge
-                  variant={getStatusVariant(collectionItem.status)}
-                  className="my-1 animate-data-in"
-                >
-                  {collectionItem.status}
-                </Badge>
+                <StatusBadge status={collectionItem.status} className="my-1 animate-data-in" />
               )}
               {relatedOrder ? (
                 <Badge

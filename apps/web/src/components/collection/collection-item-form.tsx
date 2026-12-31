@@ -43,7 +43,7 @@ import { ORDER_STATUSES, SHIPPING_METHODS, CONDITIONS } from "@myakiba/contracts
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { formatReleaseDate } from "@/lib/date-display";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
+import { StatusLabel } from "@/components/order-status";
 import { formatReleasePrice } from "@/lib/locale";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Saving } from "@/data/client";
@@ -165,26 +165,14 @@ function CollectionItemFormContent({
                       <SelectTrigger id={field.name} className="w-full">
                         <SelectValue placeholder="Select status">
                           {field.state.value && (
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`size-1.5 shrink-0 rounded-full ${ORDER_STATUS_COLORS[field.state.value]}`}
-                              />
-                              {field.state.value}
-                            </span>
+                            <StatusLabel status={field.state.value} iconClassName="size-4" />
                           )}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {ORDER_STATUSES.map((status) => {
                           const disabled = requiresOrderBeforeStatusChange && status !== "Owned";
-                          const label = (
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`size-1.5 shrink-0 rounded-full ${ORDER_STATUS_COLORS[status]}`}
-                              />
-                              {status}
-                            </span>
-                          );
+                          const label = <StatusLabel status={status} iconClassName="size-4" />;
 
                           return (
                             <SelectItem
@@ -195,7 +183,7 @@ function CollectionItemFormContent({
                             >
                               {disabled ? (
                                 <Tooltip>
-                                  <TooltipTrigger render={label} />
+                                  <TooltipTrigger render={<span />}>{label}</TooltipTrigger>
                                   <TooltipContent side="right">
                                     Assign this item to an order before changing it to Ordered or
                                     Shipped.
