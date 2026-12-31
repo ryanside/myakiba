@@ -940,5 +940,22 @@ describe("removals the Trash page does not show", () => {
 
       expect(await db.$count(trash)).toBe(left);
     });
+
+    test("a delete stays fast on a connection that deleted while Trash was nearly empty", async () => {
+      const deleteNothing = (tx: Parameters<typeof moveToTrash>[0]) =>
+        moveToTrash(tx, ALICE, { records: [], deletes: [] });
+      await removals(100, 9);
+      await db.execute(sql`ANALYZE trash`);
+
+      await db.transaction(async (tx) => {
+        for (let run = 0; run < 6; run++) await deleteNothing(tx);
+        await removedOwnedItems(40_000, 8);
+        await removedListMembers(50_000);
+        await tx.execute(sql`SET LOCAL statement_timeout = '2s'`);
+        await deleteNothing(tx);
+      });
+
+      expect(await db.$count(trash)).toBe(1);
+    });
   });
 });

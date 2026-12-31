@@ -79,6 +79,8 @@ export async function moveToTrash(
   const steps = [tx.delete(trash).where(isOneOf(expired)), ...deletes].map(
     (statement, index) => sql`${sql.identifier(`step_${index}`)} AS ${statement}`,
   );
+  // Postgres can keep the plan it made while Trash was nearly empty, which takes seconds once it holds 100,000 rows.
+  await tx.execute(sql`SET LOCAL plan_cache_mode = force_custom_plan`);
   await tx.execute(sql`WITH ${dropOldestHidden(tx, userId)}, ${sql.join(steps, sql`, `)}
     INSERT INTO ${trash} (user_id, batch_id, kind, title, order_id, version, snapshot)
     SELECT ${userId}, ${batchId}::uuid, kind, title, "orderId", ${TRASH_VERSION}::int, snapshot
