@@ -85,7 +85,7 @@ export async function build(checkout: string, label: string): Promise<void> {
   await Bun.write(path.join(out, "dist/index.html"), "<!doctype html><title>perf</title>");
   await Bun.write(path.join(out, "dist/assets/empty.js"), "");
   const target = `bun-linux-${process.arch === "arm64" ? "arm64" : "x64"}`;
-  await $`bun build --compile --minify --sourcemap --target=${target} ${path.join(checkout, "apps/server/src/index.ts")} --outfile ${path.join(out, "server")}`
+  await $`bun build --compile --minify --sourcemap --target=${target} ${path.resolve(checkout, "apps/server/src/index.ts")} --outfile ${path.join(out, "server")}`
     .cwd(checkout)
     .env({ ...process.env, NODE_ENV: "production" })
     .quiet();
