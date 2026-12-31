@@ -32,7 +32,7 @@ import { withOrderItemPending } from "./order-pending-context";
 import { editableCell } from "@/components/data-table/row-pending";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
+import { StatusLabel } from "@/components/order-status";
 import { CategoryLabel } from "@/components/media-tile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NUMERIC_COLUMN_META } from "@/components/reui/data-grid/data-grid";
@@ -227,7 +227,7 @@ export function createOrderItemSubColumns({
           label="Status"
           value={item.status}
           options={ORDER_STATUSES}
-          colorMap={ORDER_STATUS_COLORS}
+          renderOption={(status) => <StatusLabel status={status} />}
           {...edit}
         />
       )),

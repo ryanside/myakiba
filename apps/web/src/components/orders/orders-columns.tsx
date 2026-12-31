@@ -20,7 +20,8 @@ import { PopoverDatePickerCell } from "../cells/popover-date-picker-cell";
 import { PopoverReleaseDateCell } from "../cells/popover-release-date-cell";
 import type { CollectionItemChange } from "@/queries/collection";
 import { SHIPPING_METHODS, ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
-import { ORDER_STATUS_COLORS, orderTitleGiven } from "@/lib/orders";
+import { StatusLabel } from "@/components/order-status";
+import { orderTitleGiven } from "@/lib/orders";
 import type {
   Currency,
   ShippingMethod,
@@ -314,7 +315,7 @@ export function createOrdersColumns({
           />
         );
       }),
-      size: 112,
+      size: 110,
       meta: {
         ...NUMERIC_COLUMN_META,
         headerTitle: "Total",
@@ -334,12 +335,12 @@ export function createOrdersColumns({
           label="Status"
           value={order.status}
           options={ORDER_STATUS_OPTIONS}
-          colorMap={ORDER_STATUS_COLORS}
+          renderOption={(status) => <StatusLabel status={status} />}
           disabled={disabled}
           onSubmit={(value) => onSubmit(value as OrderStatus)}
         />
       )),
-      size: 130,
+      size: 133,
       meta: {
         headerTitle: "Status",
         skeleton: <Skeleton className="h-6" />,

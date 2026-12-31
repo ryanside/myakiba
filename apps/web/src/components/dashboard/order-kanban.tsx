@@ -42,7 +42,7 @@ import { TILE_HOVER_CLASS_NAME, TILE_SURFACE_CLASS_NAME } from "@/components/med
 import { RecordLink } from "@/components/record-link";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
+import { StatusIcon } from "@/components/order-status";
 import { OverdueBadge } from "@/components/orders/overdue-badge";
 import { PaidCheckbox } from "@/components/orders/payment";
 import { getCurrencyLocale } from "@/lib/locale";
@@ -299,7 +299,7 @@ function OrderColumn({
       <Frame variant="ghost" className="h-full min-h-0">
         <FrameHeader className="flex flex-col gap-1 px-0.5 pt-0">
           <div className="flex min-h-5 items-center gap-2">
-            <div className={cn("size-2 rounded-full", ORDER_STATUS_COLORS[columnId])} />
+            <StatusIcon status={columnId} className="-mr-0.5 -ml-px size-4" />
             <FrameTitle>{columnId}</FrameTitle>
             {cutCount > 0 ? (
               <>

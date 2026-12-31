@@ -1,4 +1,5 @@
 import type { ItemDatabaseItem, SearchCommandData } from "@myakiba/contracts/search/schema";
+import type { CalendarOrdersResponse } from "@/queries/calendar";
 import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import { answer as answerList } from "../ordered-list/backend";
@@ -81,7 +82,7 @@ const lists = Array.from({ length: 6 }, (_, index) => ({
   title: index % 2 === 0 ? `${LONG_LIST_TITLE} ${index}` : `Miku ${index}`,
 }));
 
-const mergeDraft: NewOrder = {
+const orderDraft: NewOrder = {
   title: "Order 1",
   shop: "AmiAmi",
   orderDate: null,
@@ -98,6 +99,25 @@ const mergeDraft: NewOrder = {
   tariffs: 0,
   miscFees: 0,
   notes: "",
+};
+
+const calendarOrders: CalendarOrdersResponse = {
+  view: "orders",
+  month: 12,
+  year: 2026,
+  orders: [
+    {
+      orderId: "order-1",
+      title: "Saya and Kurisu",
+      shop: "HobbyLink Japan",
+      status: "Shipped",
+      paid: false,
+      releaseDate: { start: "2026-12-10", precision: "day" },
+      total: 40_100,
+      itemCount: 3,
+      images: [],
+    },
+  ],
 };
 
 const ANSWERS = {
@@ -128,7 +148,8 @@ const ANSWERS = {
     offset: 0,
   },
   "/api/lists/targets/options": { lists: lists.map((list) => ({ ...list, memberCount: 0 })) },
-  "/api/orders/merge-draft": mergeDraft,
+  "/api/orders/merge-draft": orderDraft,
+  "/api/orders/new-order-draft": orderDraft,
   "/api/analytics/artists": {
     analytics: {
       totalCount: 1,
@@ -143,6 +164,9 @@ const ANSWERS = {
 const answers = new Map(Object.entries(ANSWERS));
 
 export async function answer(url: URL): Promise<Response> {
+  if (url.pathname === "/api/calendar" && url.searchParams.get("view") === "orders") {
+    return Response.json(calendarOrders);
+  }
   const known = answers.get(url.pathname);
   if (known !== undefined) return Response.json(known);
   const listed = answerList(url);

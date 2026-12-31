@@ -172,17 +172,19 @@ function CalendarOrderRowSkeleton({
     <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 overflow-hidden rounded-md p-1.5">
       <Skeleton className="size-10 shrink-0 rounded-md" />
       <div className="min-w-0">
-        <div className="flex h-4.5 items-center">
+        <div className="flex h-5 items-center">
           <Skeleton className={cn("h-3.5 max-w-full", titleWidth)} />
         </div>
-        <div className="mt-0.5 flex h-4 items-center gap-2.5">
+        <div className="flex h-5 items-center gap-2.5">
           <Skeleton className={cn("h-3 max-w-full", detailWidth)} />
           <Skeleton className="h-3 w-10 shrink-0" />
         </div>
       </div>
-      <div className="flex items-center gap-2 justify-self-end">
-        <Skeleton className="h-4.5 w-14 rounded-sm" />
-        <Skeleton className="h-4 w-16" />
+      <div className="flex flex-col items-end">
+        <div className="flex h-5 items-center">
+          <Skeleton className="h-3.5 w-16" />
+        </div>
+        <Skeleton className="h-5 w-28 rounded-sm" />
       </div>
     </div>
   );

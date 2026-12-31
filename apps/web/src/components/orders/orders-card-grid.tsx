@@ -13,8 +13,7 @@ import {
   TILE_PICTURE_CLASS_NAME,
   CARD_GRID_GAP_CLASS_NAME,
 } from "@/components/media-tile";
-import { Badge } from "@/components/reui/badge";
-import { getStatusVariant } from "@/lib/orders";
+import { StatusBadge } from "@/components/order-status-badge";
 import { PaymentBadge } from "@/components/orders/payment";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { cn } from "@/lib/utils";
@@ -118,8 +117,14 @@ function OrderCard({
 }): React.JSX.Element {
   const { isOrderPending } = useOrderPending();
   const isCompact = cardWidth < 180;
+  const isBadgeRowFull = cardWidth < 220;
   const displayImages = order.images.slice(0, 4);
   const destination = { kind: "order", id: order.orderId } as const;
+  const itemCount = (
+    <span className="shrink-0 text-xs leading-4 text-muted-foreground tabular-nums">
+      {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
+    </span>
+  );
 
   return (
     <MediaCard selected={selected} className={cn(animated && "animate-data-in")}>
@@ -180,23 +185,22 @@ function OrderCard({
 
       <MediaCardBody>
         <span className="flex min-w-0 items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1">
-            <Badge variant={getStatusVariant(order.status)} size={isCompact ? "xs" : "sm"}>
-              {order.status}
-            </Badge>
+          <span className="flex min-w-0 flex-wrap items-center gap-1">
+            <StatusBadge status={order.status} size={isCompact ? "xs" : "sm"} />
             <PaymentBadge paid={order.paid} size={isCompact ? "xs" : "sm"} />
           </span>
-          <span className="shrink-0 text-xs leading-4 text-muted-foreground tabular-nums">
-            {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
-          </span>
+          {isBadgeRowFull ? null : itemCount}
         </span>
         <MediaCardTitle as="h3" title={order.title} destination={destination} />
-        <p
-          className="truncate text-xs leading-4 text-muted-foreground"
-          title={order.shop || undefined}
-        >
-          {order.shop || "—"}
-        </p>
+        <div className="flex min-w-0 items-baseline justify-between gap-2">
+          <p
+            className="truncate text-xs leading-4 text-muted-foreground"
+            title={order.shop || undefined}
+          >
+            {order.shop || "—"}
+          </p>
+          {isBadgeRowFull ? itemCount : null}
+        </div>
         <span className="mt-auto flex min-w-0 items-baseline justify-between gap-2 pt-1">
           <span className="shrink-0 text-sm leading-5 font-medium tabular-nums">
             {formatCurrencyFromMinorUnits(order.total, currency, locale)}

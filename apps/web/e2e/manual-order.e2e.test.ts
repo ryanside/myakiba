@@ -422,6 +422,8 @@ describe.each<[string, BrowserType]>([
       const box = await table.boundingBox();
       if (!menu || !box) throw new Error("The row has no menu");
       expect(menu.x + menu.width).toBeLessThanOrEqual(box.x + box.width);
+      const widths = await columnWidths(page, list);
+      expect(widths.table).toBeLessThanOrEqual(widths.frame);
       expect(await cutLabels(page, "head")).toEqual([]);
       expect(await cutLabels(page, list.id)).toEqual([]);
       expect(await roomForTitle(page, list)).toBeGreaterThanOrEqual(titleRoom);

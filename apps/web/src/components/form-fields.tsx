@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getCurrencyLocale } from "@/lib/locale";
-import { ORDER_STATUS_COLORS } from "@/lib/orders";
+import { StatusLabel } from "@/components/order-status";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import type { Currency, OrderStatus } from "@myakiba/contracts/shared/types";
@@ -114,15 +114,6 @@ export function OrderStatusSelect({
   readonly value: OrderStatus;
   readonly onChange: (value: OrderStatus) => void;
 }) {
-  const named = (status: OrderStatus) => (
-    <span className="flex items-center gap-2">
-      <span
-        className={cn("size-1.5 shrink-0 rounded-full", ORDER_STATUS_COLORS[status])}
-        aria-hidden="true"
-      />
-      {status}
-    </span>
-  );
   return (
     <Select
       value={value}
@@ -131,12 +122,14 @@ export function OrderStatusSelect({
       }}
     >
       <SelectTrigger id={id} className="w-full">
-        <SelectValue>{named(value)}</SelectValue>
+        <SelectValue>
+          <StatusLabel status={value} iconClassName="size-4" />
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {ORDER_STATUSES.map((status) => (
           <SelectItem key={status} value={status}>
-            {named(status)}
+            <StatusLabel status={status} iconClassName="size-4" />
           </SelectItem>
         ))}
       </SelectContent>
