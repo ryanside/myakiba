@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { collection, listMember } from "@myakiba/db/schema/figure";
+import { writeUnguarded } from "../../test/database";
 import { ALICE, BOB, trashApp } from "../../test/trash";
 
 const { db, send, remove, undo, trashCount, seed } = await trashApp();
@@ -25,21 +26,20 @@ const TOO_LARGE = {
 
 const held = () => db.$count(listMember, eq(listMember.userId, ALICE));
 
-/** Without the owner guards, which run for each row, 50,000 rows take a fraction of the time. */
 const holdMembers = (count: number, userId = ALICE) =>
-  db.transaction(async (tx) => {
-    await tx.execute(sql`SET LOCAL session_replication_role = replica`);
+  writeUnguarded(db, async (tx) => {
     await tx.execute(sql`
-    INSERT INTO list (id, user_id, title, position)
-    SELECT ${userId} || '-held-' || n, ${userId}, 'Held ' || n, n FROM generate_series(1, 50) n`);
+      INSERT INTO list (id, user_id, title, position)
+      SELECT ${userId} || '-held-' || n, ${userId}, 'Held ' || n, n FROM generate_series(1, 50) n`);
     await tx.execute(sql`
-    INSERT INTO item (id, owner_id, external_id, title)
-    SELECT ${userId} || '-item-' || n, ${userId}, 1000 + n, 'Held ' || n FROM generate_series(1, 1000) n`);
-    await tx.execute(sql`
-    INSERT INTO list_member (id, user_id, list_id, item_id, position)
-    SELECT ${userId} || '-member-' || n, ${userId}, ${userId} || '-held-' || (n / 1000 + 1),
-      ${userId} || '-item-' || (n % 1000 + 1), n
-    FROM generate_series(0, ${count - 1}::int) n`);
+      INSERT INTO item (id, owner_id, external_id, title)
+      SELECT ${userId} || '-item-' || n, ${userId}, 1000 + n, 'Held ' || n
+      FROM generate_series(1, 1000) n`);
+    return tx.execute(sql`
+      INSERT INTO list_member (id, user_id, list_id, item_id, position)
+      SELECT ${userId} || '-member-' || n, ${userId}, ${userId} || '-held-' || (n / 1000 + 1),
+        ${userId} || '-item-' || (n % 1000 + 1), n
+      FROM generate_series(0, ${count - 1}::int) n`);
   });
 
 async function fillTo5000(orderId: string) {

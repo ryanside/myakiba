@@ -28,6 +28,7 @@ import type { FillOrdersBody } from "@myakiba/contracts/orders/fill";
 import type { OrderItem, OrderedOrders } from "@myakiba/contracts/orders/types";
 import type { OrderedList } from "@myakiba/contracts/shared/ordered-list";
 import type { Page } from "@myakiba/contracts/shared/pagination";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { findBoardGap, placeOnBoard } from "@/lib/board-order";
@@ -47,6 +48,7 @@ import { OrderItemsNotFound } from "./errors/order-items-not-found";
 import { OrderNotFound } from "./errors/order-not-found";
 import { SomeOrderItemsNotFound } from "./errors/some-order-items-not-found";
 import { SomeOrdersNotFound } from "./errors/some-orders-not-found";
+import { TooManyOrderItems } from "./errors/too-many-order-items";
 import type { OrdersQuery } from "./model";
 import { isAnyOf } from "@/lib/is-any-of";
 import { itemImageSql } from "@/lib/item-image-url";
@@ -828,6 +830,9 @@ export const Orders = {
         eq(collection.userId, userId),
         isAnyOf(collection.orderId, input.orderIds),
       );
+      if ((await scope.tx.$count(collection, inOrders)) > WRITE_LIMITS.ids) {
+        return Result.err(new TooManyOrderItems());
+      }
       const [orders, items, members] = await Promise.all([
         lockOrdersToDelete(scope.tx, userId, input.orderIds),
         scope.tx

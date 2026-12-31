@@ -51,6 +51,7 @@ void (true satisfies Equal<
       | "404 Order not found"
       | "404 Some items are no longer in the item database"
       | "409 These items were already added with different choices"
+      | "409 Your Lists already hold as much as they can, 50,000 entries in all. Remove some, then try again."
       | "500 Failed to add the items";
   }
 >);
@@ -143,7 +144,10 @@ void (true satisfies Equal<
       | "500 Failed to create list";
     move: "404 List not found" | "500 Failed to move lists" | "List order saved";
     targetOptions: "404 Selection not found" | "500 Failed to get List options";
-    addTargets: "404 List or selection not found" | "500 Failed to add to Lists";
+    addTargets:
+      | "404 List or selection not found"
+      | "409 Your Lists already hold as much as they can, 50,000 entries in all. Remove some, then try again."
+      | "500 Failed to add to Lists";
     removeTargets: "404 List not found" | "500 Failed to remove from List";
     get: "404 List not found" | "500 Failed to get list";
     update: "404 List not found" | "500 Failed to update list" | "List saved";
@@ -205,7 +209,10 @@ void (true satisfies Equal<
       | "404 One or more orders not found"
       | "500 Failed to fill orders"
       | "Orders filled successfully";
-    remove: "404 One or more orders not found" | "500 Failed to delete orders";
+    remove:
+      | "404 One or more orders not found"
+      | "409 These orders hold more than 5,000 items. Delete fewer orders at once, or remove some items first."
+      | "500 Failed to delete orders";
     removeItems: "404 One or more order items not found" | "500 Failed to delete order items";
     removeItem: "404 Order item not found" | "500 Failed to delete order item";
   }
@@ -240,7 +247,9 @@ void (true satisfies Equal<
       | "409 Its list is gone. Restore the list first."
       | "409 Its order is gone. Restore the order first."
       | "409 This can't be restored."
+      | "409 This is too much to restore at once. Restore fewer things at a time."
       | "409 What you removed was deleted too. Restore that first."
+      | "409 Your Lists already hold as much as they can, 50,000 entries in all. Remove some, then try again."
       | "500 Failed to restore";
     purge: "404 This is no longer in Trash" | "500 Failed to delete from Trash";
   }

@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { Result } from "better-result";
+import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
 import type { RestoreBody, Restored, TrashReason } from "@myakiba/contracts/trash/schema";
 import { advanceReleaseDatesOfLockedOrders } from "@myakiba/db/order-release-date";
 import {
@@ -15,15 +16,32 @@ import {
 import type { Tx } from "@myakiba/db/tx";
 import { NotInTrash } from "@/lib/errors/not-in-trash";
 import { RestoreBlocked } from "@/lib/errors/restore-blocked";
+import { RestoreTooLarge } from "@/lib/errors/restore-too-large";
+import type { TooManyListMembers } from "@/lib/errors/too-many-list-members";
 import { inChunks } from "@/lib/in-chunks";
 import { isAnyOf } from "@/lib/is-any-of";
-import { STAYS_UNDELETED, lockListOrder } from "@/lib/list-members";
+import {
+  MAX_LIST_MEMBERS_PER_ACCOUNT,
+  STAYS_UNDELETED,
+  insertListMembers,
+  lockListOrder,
+} from "@/lib/list-members";
 import { readTrashRow } from "./snapshot";
 import type { CollectionRow, ListMemberRow, TrashRecord } from "./snapshot";
 import { stillInTrash } from "./trash";
 
 const present = (ids: Iterable<string | null>) =>
   [...new Set(ids)].filter((id): id is string => id !== null);
+
+const lengthOf = (key: string) =>
+  sql`CASE jsonb_typeof(${trash.snapshot}->${key}) WHEN 'array' THEN jsonb_array_length(${trash.snapshot}->${key}) ELSE 0 END`;
+
+const heldMembers = sql<number>`COALESCE(SUM(${lengthOf("members")}), 0)`.mapWith(Number);
+const heldItems = sql<number>`COALESCE(SUM(CASE ${trash.kind}
+  WHEN 'order' THEN ${lengthOf("items")} + ${lengthOf("detached")}
+  WHEN 'collectionItem' THEN 1
+  WHEN 'detachedItem' THEN 1
+  ELSE 0 END), 0)`.mapWith(Number);
 
 const timestampOf = (text: string) => sql`${text}::timestamp`;
 
@@ -226,13 +244,21 @@ export async function restoreRows(
   tx: Tx,
   userId: string,
   which: RestoreBody,
-): Promise<Result<Restored, NotInTrash | RestoreBlocked>> {
+): Promise<Result<Restored, NotInTrash | RestoreBlocked | RestoreTooLarge | TooManyListMembers>> {
   const asked: SQL =
     "batchId" in which ? eq(trash.batchId, which.batchId) : inArray(trash.id, which.ids);
+  const selected = and(eq(trash.userId, userId), asked, stillInTrash);
+  const [size] = await tx
+    .select({ members: heldMembers, items: heldItems })
+    .from(trash)
+    .where(selected);
+  if (size && (size.members > MAX_LIST_MEMBERS_PER_ACCOUNT || size.items > WRITE_LIMITS.ids)) {
+    return Result.err(new RestoreTooLarge());
+  }
   const rows = await tx
     .select({ ...getTableColumns(trash), deletedMicros })
     .from(trash)
-    .where(and(eq(trash.userId, userId), asked, stillInTrash))
+    .where(selected)
     .orderBy(asc(trash.id))
     .for("update");
   if (rows.length === 0) return Result.err(new NotInTrash());
@@ -275,13 +301,19 @@ export async function restoreRows(
       )
       .where(sql`${collection.id} = rejoined.id`);
   }
-  await inChunks(plan.members, (chunk) =>
-    tx
-      .insert(listMember)
-      .values(chunk.map((row) => ({ ...row, createdAt: timestampOf(row.createdAt) })))
-      .onConflictDoNothing(),
-  );
   await advanceReleaseDatesOfLockedOrders(tx, plan.movedToAnotherOrder);
+  if (plan.members.length > 0) {
+    const inserted = await insertListMembers(tx, userId, async () => {
+      await inChunks(plan.members, (chunk) =>
+        tx
+          .insert(listMember)
+          .values(chunk.map((row) => ({ ...row, createdAt: timestampOf(row.createdAt) })))
+          .onConflictDoNothing(),
+      );
+      return plan.members.length;
+    });
+    if (inserted.isErr()) return inserted;
+  }
 
   const kept = new Set(left.map(({ record }) => record.id));
   const restored = rows.filter(({ id }) => !kept.has(id)).map(({ id }) => id);

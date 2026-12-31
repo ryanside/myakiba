@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, mock, test } from "bun:test";
 import { Elysia } from "elysia";
 import { eq, sql } from "drizzle-orm";
 import * as authSchema from "@myakiba/db/schema/auth";
@@ -9,6 +9,8 @@ import { holdOpen, waitForLockWaits } from "../../../test/lock-waits";
 import { newOrder } from "../../../test/trash";
 
 const { collection, item, list, listMember } = figureSchema;
+
+await mock.module("@myakiba/redis/client", () => ({ redis: { eval: async () => [1, 3600] } }));
 
 const db = await createTestDatabase();
 const { default: listsRouter } = await import("./index");

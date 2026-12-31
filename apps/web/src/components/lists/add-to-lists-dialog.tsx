@@ -55,7 +55,7 @@ import type { Saving } from "@/data/client";
 import { formSubmitHandler } from "@/lib/form-submit";
 import { capPassed } from "@/lib/list-text";
 import { shownMessageOf } from "@/data/api";
-import { createListFailure } from "@/data/resources/lists";
+import { addToListsFailure, createListFailure } from "@/data/resources/lists";
 import { ExternalIcon } from "@/lib/icons";
 
 type ListOptionsForTargets = NonNullable<
@@ -260,7 +260,7 @@ function AddToListsForm({
   lists,
   targets,
   isSaving,
-  addFailed,
+  addFailure,
   addToLists,
   close,
   onSuccess,
@@ -268,7 +268,7 @@ function AddToListsForm({
   readonly lists: ListOptionsForTargets["lists"];
   readonly targets: readonly ListTarget[];
   readonly isSaving: boolean;
-  readonly addFailed: boolean;
+  readonly addFailure: Error | null;
   readonly addToLists: (listIds: string[]) => Saving;
   readonly close: () => void;
   readonly onSuccess?: () => void;
@@ -349,7 +349,7 @@ function AddToListsForm({
           {([selectedListIds, isSubmitting]) => (
             <>
               <FieldError className="mt-4">
-                {addFailed ? "Couldn't add to Lists. Try again." : null}
+                {addFailure ? addToListsFailure(addFailure) : null}
               </FieldError>
               <DialogFooter className="mt-4">
                 <DialogClose
@@ -445,7 +445,7 @@ export function AddToListsDialog({
               lists={lists}
               targets={targets}
               isSaving={addMutation.isPending}
-              addFailed={addMutation.last?.isErr() === true}
+              addFailure={addMutation.last?.isErr() ? addMutation.last.error.cause : null}
               addToLists={(listIds) => {
                 addMutation.reset();
                 return addMutation.run({ targets: [...targets], listIds });

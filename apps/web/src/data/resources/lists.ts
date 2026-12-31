@@ -193,6 +193,13 @@ export const deleteListsCommand = defineCommand({
   },
 });
 
+export const addToListsFailure = (failure: Error) =>
+  shownMessageOf(
+    failure,
+    "Couldn't add to Lists. Try again.",
+    "You've added to Lists a lot this hour. Try again later.",
+  );
+
 export const addTargetsToListsCommand = defineCommand({
   invalidates: ["lists"],
   refetchKeys: ({ listIds }) => [

@@ -8,8 +8,10 @@
 - A row leaves after 30 days: no route finds an older one, and its user's next delete sweeps it.
 - What the Trash page does not show can leave sooner, because the same Order Items and List Members can be removed again and again and Empty Trash does not take them. Once an account holds more than 50,000 detached Order Items and List Members in Trash (`MAX_UNDO_ONLY_ROWS` in `apps/server/src/lib/trash/trash.ts`), each delete drops its oldest removals past that number. The delete that is running does not count and is never dropped.
 - A removal is dropped whole, so no Undo restores half of a delete. When it also deleted Ordered or Shipped items, those stay on the Trash page until their 30 days are over, and only its Undo is gone. A removal another write holds a row of waits for a later delete.
+- One request loads a bounded number of rows into the server. A delete of Orders that hold more than 5,000 items answers 409, and so does a restore of more than 5,000 items or 50,000 List Members, both before a snapshot is read. An account's Lists hold at most 50,000 List Members (`MAX_LIST_MEMBERS_PER_ACCOUNT` in `apps/server/src/lib/list-members.ts`), so every other delete stays under that too. An Undo that no longer fits is refused and keeps its rows in Trash.
+- Every insert of a List Member goes through `insertListMembers`, which counts under a lock of its own. That lock is the last one a write takes.
 
-Enforced by: `apps/server/src/routers/trash/restore.test.ts`, whose first tests delete through every route and whose last ones pass the cap, `apps/server/src/routers/trash/locks.test.ts` for two deletes that wait for each other and a capped removal another write holds, and `apps/server/src/routers/owner-isolation.test.ts` for another user's ids. A new delete route, and a new reader of the table, are judgment.
+Enforced by: `apps/server/src/routers/bulk-rows.test.ts` for those limits, `apps/server/src/routers/trash/restore.test.ts`, whose first tests delete through every route and whose last ones pass the cap, `apps/server/src/routers/trash/locks.test.ts` for two deletes that wait for each other and a capped removal another write holds, and `apps/server/src/routers/owner-isolation.test.ts` for another user's ids. A new delete route, a new reader of the table, and a new insert of List Members are judgment.
 
 ## Snapshots
 
