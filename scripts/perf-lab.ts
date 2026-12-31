@@ -3,7 +3,7 @@ import { appendFile, mkdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { $ } from "bun";
-import { takeLock } from "./perf/lock";
+import { lockedRequests, takeLock } from "./perf/lock";
 import { loadOf, stepReachingAll } from "./perf/measure";
 import { readPaths, clientAddress } from "./perf/paths";
 import type { Path } from "./perf/paths";
@@ -110,8 +110,8 @@ export async function atOnce(
 }
 
 export async function inTurn(side: Side, paths: readonly Path[], seconds: number, round: number) {
-  const samples = await loadOf(side, paths).together(seconds, round);
-  return samples === "late" ? samples : group(samples);
+  const samples = await loadOf([side], paths).together(seconds, round);
+  return samples === "late" ? samples : group(samples[0]!);
 }
 
 export const save = (row: unknown) =>
@@ -208,10 +208,7 @@ if (import.meta.main && process.argv[2] === "new") {
     const three = await servers(plan, true);
     await Promise.all(
       three.map((side) =>
-        takeLock(
-          side,
-          all.filter((_, at) => at % 3 === round),
-        ),
+        takeLock(side, lockedRequests(all).filter(({ key }) => Number(Bun.hash(key) % 3n) === round)),
       ),
     );
     const sides = await Promise.all(
@@ -239,7 +236,7 @@ if (import.meta.main && process.argv[2] === "old") {
   for (let n = 0; n === 0 || Date.now() < until; n++) {
     const plan = cycle[n % cycle.length] ?? "null";
     const three = await servers(plan, false);
-    await Promise.all(three.map((side) => takeLock(side, all)));
+    await Promise.all(three.map((side) => takeLock(side, lockedRequests(all))));
     for (const side of three) await inTurn(side, all, 10, 0);
     for (const round of [0, 1, 2]) {
       const turns: (Turn | "late")[] = ["late", "late", "late"];

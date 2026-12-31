@@ -123,6 +123,7 @@ export async function serve(
     AWS_BUCKET_NAME: "perf",
     AWS_ACCESS_KEY_ID: "perf",
     AWS_SECRET_ACCESS_KEY: "perf",
+    ...(name.startsWith("head") && process.env.PLANTS ? { PLANTS: process.env.PLANTS } : {}),
     ...extra,
   };
   const flags = Object.entries(env).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
