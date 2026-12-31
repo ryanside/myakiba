@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { renderHook } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { useGlide } from "./use-glide";
@@ -37,10 +37,14 @@ function glide(element: HTMLElement) {
 
 const realResizeObserver = globalThis.ResizeObserver;
 let resized = () => {};
+let now = 0;
+const clock = spyOn(performance, "now").mockImplementation(() => now);
+afterAll(() => clock.mockRestore());
 
 beforeEach(() => {
   MotionGlobalConfig.skipAnimations = false;
-  window.dispatchEvent(new Event("pointerdown"));
+  // A key press stops glides for half a second, the next test's too.
+  now += 1000;
   resized = () => {};
   globalThis.ResizeObserver = class extends realResizeObserver {
     constructor(onResize: ResizeObserverCallback) {
