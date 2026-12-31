@@ -20,15 +20,14 @@ const AT_ONCE = 12;
 
 export type Lock = Readonly<Record<string, string>>;
 
-function lockedRequests(paths: readonly Path[]) {
-  const asked = new Map<
-    string,
-    {
-      readonly key: string;
-      readonly path: string;
-      readonly headers: Readonly<Record<string, string>>;
-    }
-  >();
+type LockedRequest = {
+  readonly key: string;
+  readonly path: string;
+  readonly headers: Readonly<Record<string, string>>;
+};
+
+export function lockedRequests(paths: readonly Path[]): LockedRequest[] {
+  const asked = new Map<string, LockedRequest>();
   const ask = (who: string, path: string, cookie: string) => {
     const key = `${who} ${path}`;
     asked.set(key, { key, path, headers: { ...(cookie && { cookie }), ...clientAddress(who) } });
@@ -64,8 +63,7 @@ async function answer(
   return [response.status, ...headers, ...setCookies, "", await response.text()].join("\n");
 }
 
-export async function takeLock(side: Side, paths: readonly Path[]): Promise<Lock> {
-  const requests = lockedRequests(paths);
+export async function takeLock(side: Side, requests: readonly LockedRequest[]): Promise<Lock> {
   const lock: Record<string, string> = {};
   let next = 0;
   await Promise.all(
