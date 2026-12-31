@@ -6810,6 +6810,15 @@
       "bug": "For a moment after the server started, it answered 404 for scripts and pictures of the web app that exist.",
       "test": "apps/server/src/html-headers.test.ts",
       "fixed": ["a server that has just started serves every file of the bundle"]
+    },
+    {
+      "fix": "77451def16fd7ff3d313649bb4723f2e00995fa8",
+      "bug": "A server without a built web app printed errors as it started, and at random one of them was unhandled, which failed whichever test file had started it.",
+      "test": "apps/server/src/app.test.ts",
+      "fixed": [
+        "a server with a web app folder without scripts starts without an error",
+        "a server with no web app folder starts without an error"
+      ]
     }
   ]
 }
