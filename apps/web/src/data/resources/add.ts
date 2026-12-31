@@ -52,6 +52,8 @@ const commitAddCommand = defineCommand({
     call(app.api.add.commit.post(commit), {
       fallback: "myakiba could not add these items. Try again.",
     }),
+  // An account change skips this, so a late answer leaves the next account's commit alone.
+  saved: async () => unansweredCommit.clear(),
   failureToast: (_commit, failure) => ({
     title: "Failed to add the items",
     ...(failure && { description: commitFailureText(failure) }),
@@ -91,9 +93,7 @@ export function useCommitAdd(userId: string) {
   const run = async (choices: AddChoices) => {
     const sent = unansweredOrNewCommit(userId, choices);
     unansweredCommit.write(userId, sent);
-    const committed = await commit.run({ ...choices, commitId: sent.commitId });
-    if (committed.isOk()) unansweredCommit.clear();
-    return committed;
+    return commit.run({ ...choices, commitId: sent.commitId });
   };
   return { run, isPendingOnAnyPage } as const;
 }
