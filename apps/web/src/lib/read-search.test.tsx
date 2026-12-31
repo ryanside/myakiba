@@ -3,7 +3,6 @@ import { QueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import type { AnyValidator } from "@tanstack/react-router";
 import { cleanup } from "@testing-library/react";
-import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";
 import { Route as AnalyticsRoute } from "@/routes/(app)/analytics_.$sectionName";
 import { Route as CalendarRoute } from "@/routes/(app)/calendar";
 import { Route as CollectionRoute } from "@/routes/(app)/collection";
@@ -47,7 +46,7 @@ test.each([
   ['/orders?status=["Shipped","Bogus","Owned"]', { status: ["Shipped", "Owned"] }],
   ['/orders?status=["Bogus"]&search=miku', { search: "miku" }],
   ['/calendar?month=13&year=2026&days=[3,"x",1]', { year: 2026, days: [1, 3] }],
-  ["/items?query=39&page=-1", { query: "39", page: 1, pageSize: DEFAULT_PAGE_SIZE }],
+  ["/items?query=39", { query: "39" }],
   ["/expenses?tab=bogus&range=2020&shop=AmiAmi", { range: 2020, shop: ["AmiAmi"] }],
   ["/wishlist?releaseStatus=soon", { releaseStatus: "all" }],
   ["/dashboard?tab=bogus", {}],
@@ -68,7 +67,7 @@ test.each([
   ["Orders", `/orders?paid=true&search=${TOO_LONG}`, { paid: true }],
   ["Collection", `/collection?shop=["AmiAmi"]&search=${TOO_LONG}`, { shop: ["AmiAmi"] }],
   ["Analytics", `/analytics/shops?sort=name&search=${TOO_LONG}`, { sort: "name" }],
-  ["the Item Database", `/items?query=${TOO_LONG}`, { page: 1, pageSize: DEFAULT_PAGE_SIZE }],
+  ["the Item Database", `/items?query=${TOO_LONG}`, {}],
 ])("a search too long for the server is left out when %s opens", async (_, url, read) => {
   const { container } = await renderAppRoute(url, PAGES, new QueryClient());
 

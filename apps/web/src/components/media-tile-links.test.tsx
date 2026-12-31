@@ -86,18 +86,23 @@ async function renderTiles(ui: ReactNode, viewMode: MediaViewMode) {
   localStorage.setItem("item-database:viewMode", JSON.stringify(viewMode));
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const search = itemDatabaseSearchSchema.parse({});
-  client.setQueryData(searches.itemDatabase.key(search), {
-    items: [
+  client.setQueryData(searches.itemDatabasePages.key(search), {
+    pages: [
       {
-        itemId: item.itemId,
-        externalId: 123,
-        title: item.title,
-        image: item.image,
-        category: item.category,
-        latestRelease: item.latestRelease,
+        items: [
+          {
+            itemId: item.itemId,
+            externalId: 123,
+            title: item.title,
+            image: item.image,
+            category: item.category,
+            latestRelease: item.latestRelease,
+          },
+        ],
+        totalCount: 1,
       },
     ],
-    totalCount: 1,
+    pageParams: [0],
   });
   return renderAppRoute(
     "/items",

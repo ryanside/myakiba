@@ -79,6 +79,13 @@ export function offsetAfterLoaded(lastPage: OffsetPage, allPages: readonly Offse
   return loadedCount < lastPage.totalCount ? loadedCount : undefined;
 }
 
+export function withoutRepeats<Row>(
+  rows: readonly Row[],
+  keyOf: (row: Row) => string,
+): readonly Row[] {
+  return [...new Map(rows.map((row) => [keyOf(row), row])).values()];
+}
+
 type ReadCache = {
   readonly staleTime?: number;
   readonly gcTime?: number;

@@ -1,4 +1,5 @@
 import type { ItemDatabaseSearch } from "@myakiba/contracts/search/schema";
+import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";
 import { Result } from "better-result";
 import {
   getEntryNames,
@@ -8,7 +9,8 @@ import {
   searchEntries,
   searchOrders,
 } from "@/queries/search";
-import { rootedInfiniteRead, rootedRead } from "../client";
+import { offsetAfterLoaded, rootedInfiniteRead, rootedRead } from "../client";
+import { KEPT_FOR_BACK_MS } from "../ordered-list";
 
 const ENTRY_SEARCH_PAGE_SIZE = 20;
 const ORDER_SEARCH_PAGE_SIZE = 20;
@@ -24,6 +26,20 @@ export const searches = {
     load: getItemDatabaseItems,
     keepPrevious: () => true,
     staleTime: 30_000,
+  }),
+  itemDatabasePages: rootedInfiniteRead("itemDatabase", {
+    key: ({ query }: Pick<ItemDatabaseSearch, "query">) =>
+      ["item-database-items", "pages", { query }] as const,
+    loadPage: ({ query }, offset) =>
+      getItemDatabaseItems({
+        query,
+        page: offset / DEFAULT_PAGE_SIZE + 1,
+        pageSize: DEFAULT_PAGE_SIZE,
+      }),
+    nextOffset: offsetAfterLoaded,
+    keepPrevious: () => true,
+    staleTime: 30_000,
+    gcTime: KEPT_FOR_BACK_MS,
   }),
   entries: rootedInfiniteRead("entries", {
     key: (entrySearch: string) => ["entries", entrySearch] as const,
