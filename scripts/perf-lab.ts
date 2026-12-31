@@ -270,7 +270,7 @@ if (import.meta.main && process.argv[2] === "old") {
   for (let n = 0; n === 0 || Date.now() < until; n++) {
     const plan = cycle[n % cycle.length] ?? "null";
     const three = await servers(plan, false);
-    await Promise.all(three.map((side) => takeLock(side, lockedRequests(all))));
+    await Promise.all(three.map((side) => takeLock(side, all)));
     for (const side of three) await inTurn(side, all, 10, 0);
     for (const round of [0, 1, 2]) {
       const turns: (Turn | "late")[] = ["late", "late", "late"];
