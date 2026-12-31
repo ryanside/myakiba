@@ -20,23 +20,35 @@ const undoOnlyRows = sql`CASE ${trash.kind}
   WHEN 'listMembers' THEN jsonb_array_length(${trash.snapshot}->'members')
   ELSE 0 END`;
 
+/**
+ * Reads the ids once and finds each row by its primary key. A join can run a query again for each row of Trash when
+ * Postgres's row counts are out of date, which takes minutes at 50,000 rows.
+ */
+const isOneOf = (ids: SQLWrapper) => sql`${trash.id} = ANY(ARRAY(${ids}))`;
+
 function dropOldestHidden(tx: Tx, userId: string): SQL {
-  const inTrash = and(eq(trash.userId, userId), stillInTrash);
-  const droppedAnd = (kind: SQL) => sql`${trash.id} IN (SELECT id FROM dropped WHERE ${kind})`;
+  const droppedAnd = (kind: SQL) => isOneOf(sql`SELECT id FROM dropped WHERE ${kind}`);
+  const pastLimit = sql`FROM batch WHERE held > ${MAX_UNDO_ONLY_ROWS}`;
   return sql`batch AS (
-      SELECT ${trash.batchId} AS id, COUNT(*) AS size,
+      SELECT ${trash.batchId} AS id, array_agg(${trash.id}) AS ids,
         SUM(SUM(${undoOnlyRows})) OVER (ORDER BY MAX(${trash.deletedAt}) DESC, ${trash.batchId}) AS held
-      FROM ${trash} WHERE ${inTrash}
+      FROM ${trash} WHERE ${and(eq(trash.userId, userId), stillInTrash)}
       GROUP BY ${trash.batchId} HAVING SUM(${undoOnlyRows}) > 0
     ), locked AS (
-      SELECT ${trash.id}, ${isShown} AS shown, batch.id AS batch_id, batch.size
-      FROM ${trash} JOIN batch ON batch.id = ${trash.batchId}
-      WHERE ${inTrash} AND batch.held > ${MAX_UNDO_ONLY_ROWS}
-      FOR UPDATE OF ${trash} SKIP LOCKED
+      SELECT ${trash.id}, ${isShown} AS shown, ${trash.batchId}
+      FROM ${trash} WHERE ${isOneOf(sql`SELECT unnest(ids) ${pastLimit}`)}
+      FOR UPDATE SKIP LOCKED
     ), dropped AS (
       SELECT id, shown
-      FROM (SELECT *, COUNT(*) OVER (PARTITION BY batch_id) AS rows FROM locked) AS counted
-      WHERE rows = size
+      FROM (
+        SELECT id, shown, COUNT(id) OVER removal = MAX(size) OVER removal AS whole
+        FROM (
+          SELECT id, shown, batch_id, NULL AS size FROM locked
+          UNION ALL SELECT NULL, NULL, id, cardinality(ids) ${pastLimit}
+        ) AS counted
+        WINDOW removal AS (PARTITION BY batch_id)
+      ) AS removed
+      WHERE whole AND id IS NOT NULL
     ), hidden AS ${tx.delete(trash).where(droppedAnd(sql`NOT shown`))},
     kept AS ${tx
       .update(trash)
@@ -63,7 +75,7 @@ export async function moveToTrash(
     .from(trash)
     .where(and(eq(trash.userId, userId), lte(trash.deletedAt, oldest)))
     .for("update", { skipLocked: true });
-  const steps = [tx.delete(trash).where(inArray(trash.id, expired)), ...deletes].map(
+  const steps = [tx.delete(trash).where(isOneOf(expired)), ...deletes].map(
     (statement, index) => sql`${sql.identifier(`step_${index}`)} AS ${statement}`,
   );
   await tx.execute(sql`WITH ${dropOldestHidden(tx, userId)}, ${sql.join(steps, sql`, `)}
