@@ -6,9 +6,13 @@ cd "$(dirname "$0")"
 budgets=$(cat job-times.json)
 for _ in {1..30}; do
   jobs=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100")
-  # GitHub can list a job as running for a moment after the jobs that wait for it have started.
+  # GitHub can list a job as running for a moment after the jobs that wait for it have started. A job without its last
+  # step counts as running too, because its time would miss steps.
   running=$(jq -r --argjson budgets "$budgets" '
-    .[].jobs[] | select(.completed_at == null and (.name | sub(" [0-9]+$"; "") | in($budgets))) | .name' <<< "$jobs")
+    .[].jobs[]
+    | select(.name | sub(" [0-9]+$"; "") | in($budgets))
+    | select(.completed_at == null or all(.steps[]; .name != "Complete job" or .completed_at == null))
+    | .name' <<< "$jobs")
   [ -n "$running" ] || break
   sleep 1
 done

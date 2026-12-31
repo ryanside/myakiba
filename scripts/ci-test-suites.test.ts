@@ -62,8 +62,11 @@ test("every suite's job then repeats the test files that the PR changes, compare
     const steps = jobs[id]?.steps ?? [];
     const { run, if: condition } = steps.at(-1) ?? {};
     const [suite = ""] = suitesRun(jobs[id] ?? {});
-    expect(run).toStartWith(`bun scripts/repeat-changed-tests.ts ${suite} HEAD^1`);
-    expect(run?.trim()).not.toContain("\n");
+    const shard = jobs[id]?.strategy?.matrix?.shard
+      ? ` --shard=\${{ matrix.shard }}/\${{ strategy.job-total }}`
+      : "";
+    // Its time does not count in the job's budget, so it does nothing else.
+    expect(run).toBe(`bun scripts/repeat-changed-tests.ts ${suite} HEAD^1${shard}`);
     expect(condition).toBeUndefined();
     // The base is the merge commit's first parent, which a depth of 1 leaves out.
     expect(steps[0]?.with?.["fetch-depth"]).toBe(2);

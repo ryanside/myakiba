@@ -50,6 +50,16 @@ function asGitHubListsIt({ name, steps, running, conclusion = "success" }: Job) 
     completed_at: running ? null : at(now),
     steps: [
       ...listed,
+      ...(running
+        ? []
+        : [
+            {
+              name: "Complete job",
+              conclusion: "success",
+              started_at: at(now),
+              completed_at: at(now),
+            },
+          ]),
       { name: "Skipped", conclusion: "skipped", started_at: at(0), completed_at: at(9000) },
     ],
   };
@@ -92,6 +102,13 @@ test("every job of CI except the check itself has a time budget", () => {
   expect(Object.keys(budgets).toSorted()).toEqual(
     jobNames.filter((name) => name !== "Validate").toSorted(),
   );
+});
+
+test("every budget is a number of seconds", () => {
+  // jq ranks every number below a string, so a budget written as text would never be exceeded.
+  expect(
+    Object.values(budgets).filter((budget) => !Number.isInteger(budget) || budget <= 0),
+  ).toEqual([]);
 });
 
 test("a run whose jobs all keep to their budgets passes", async () => {
@@ -155,16 +172,24 @@ test("only GitHub's own steps and the repeats of a suite do not count, whatever 
   expect(steps.filter(({ name }) => name === REPEAT).length).toBeGreaterThan(0);
 });
 
-test("the time of GitHub's own steps is shown", async () => {
+test("the time of the steps that do not count is shown", async () => {
   const steps = [
     { name: "Check out repository", seconds: 146 },
     { name: "Test", seconds: 10 },
+    { name: REPEAT, seconds: 70 },
   ];
   const { exitCode, output } = await check(withJob({ name: "Test web 2", steps }));
   expect(output).toContain(
-    `Test web 2: 10 s of ${budgets["Test web"]} s, plus 146 s of GitHub's own steps`,
+    `Test web 2: 10 s of ${budgets["Test web"]} s, plus 146 s of GitHub's own steps and 70 s of repeated tests`,
   );
   expect(exitCode).toBe(0);
+});
+
+test("a finished job whose steps GitHub does not list fails", async () => {
+  const jobs = everyJob.map(asGitHubListsIt).map((job) => ({ ...job, steps: [] }));
+  const { exitCode, output } = await checkPages([[{ total_count: jobs.length, jobs }]]);
+  expect(output).toContain("GitHub still lists these jobs as running: Static checks");
+  expect(exitCode).toBe(1);
 });
 
 test("a finished job with a step that has no end fails", async () => {
