@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm, symlink } from "node:fs/promises";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { cp, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
@@ -29,9 +29,7 @@ async function temporaryDirectory(prefix: string) {
   return { dir, [Symbol.asyncDispose]: () => rm(dir, { recursive: true, force: true }) };
 }
 
-async function fixture() {
-  await using setup = new AsyncDisposableStack();
-  const { dir } = setup.use(await temporaryDirectory("knip-budget-"));
+function repositoryIn(dir: string) {
   const git = (...args: string[]) => $`git ${args}`.cwd(dir).env(GIT_ENV).quiet();
   const write = (file: string, text: string | Blob) => Bun.write(path.join(dir, file), text);
   const read = (file: string) => Bun.file(path.join(dir, file)).text();
@@ -55,6 +53,14 @@ async function fixture() {
     return { exitCode: result.exitCode, output: `${result.stdout}${result.stderr}` };
   };
 
+  return { dir, git, write, read, readConfig, setBudget, writeManifest, commit, run };
+}
+
+let trunk: Awaited<ReturnType<typeof temporaryDirectory>>;
+
+beforeAll(async () => {
+  trunk = await temporaryDirectory("knip-budget-trunk-");
+  const { dir, git, write, setBudget, writeManifest, commit } = repositoryIn(trunk.dir);
   await Promise.all(COPIED.map((file) => write(file, Bun.file(path.join(repoRoot, file)))));
   await symlink(path.join(repoRoot, "node_modules"), path.join(dir, "node_modules"));
   await write(".gitignore", "node_modules\n");
@@ -62,23 +68,20 @@ async function fixture() {
   await write("src/index.ts", 'console.log("fixture");\n');
   await write("src/dead.ts", "export const dead = 1;\n");
   await setBudget(BASE_BUDGET);
-  await git("init", "-q", "-b", "main");
+  await git("init", "-q", "-b", "main", "--template=");
   await commit("trunk", true);
   await git("update-ref", "refs/remotes/origin/main", "HEAD");
   await git("checkout", "-q", "-b", "pr");
+}, 30_000);
+
+afterAll(() => trunk[Symbol.asyncDispose]());
+
+async function fixture() {
+  await using setup = new AsyncDisposableStack();
+  const { dir } = setup.use(await temporaryDirectory("knip-budget-"));
+  await cp(trunk.dir, dir, { recursive: true, verbatimSymlinks: true });
   const owned = setup.move();
-  return {
-    dir,
-    git,
-    write,
-    read,
-    readConfig,
-    setBudget,
-    writeManifest,
-    commit,
-    run,
-    [Symbol.asyncDispose]: () => owned.disposeAsync(),
-  };
+  return { ...repositoryIn(dir), [Symbol.asyncDispose]: () => owned.disposeAsync() };
 }
 
 const passes = async (result: Promise<{ exitCode: number; output: string }>) => {
