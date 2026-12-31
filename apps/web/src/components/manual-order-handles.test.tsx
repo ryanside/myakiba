@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { stubRowLayout } from "../../test/arranged-pages";
-import { frame } from "../../test/kanban-drag";
+import { frame, untilClicksLandAfterDrop } from "../../test/kanban-drag";
 import {
   COLLECTION,
   currentClient,
@@ -19,7 +19,10 @@ describe("dragging an Order", () => {
   beforeEach(() => {
     layout = stubRowLayout();
   });
-  afterEach(() => layout.mockRestore());
+  afterEach(async () => {
+    layout.mockRestore();
+    await untilClicksLandAfterDrop();
+  });
 
   const select = (list: Awaited<ReturnType<typeof open>>, title: string) => {
     const row = screen.getByText(title).closest("tr");
