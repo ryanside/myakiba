@@ -75,7 +75,13 @@ export async function seed(checkout: string, database: string): Promise<void> {
   const [setUp = "", ...parts] = sql.split("-- part\n");
   // A base from before the seed had parts holds it all in the first piece.
   const sessions = parts.length > 0 ? parts : [""];
-  await Promise.all(sessions.map((part) => psql(database, setUp + part)));
+  const from = performance.now();
+  await Promise.all(
+    sessions.map(async (part, at) => {
+      await psql(database, setUp + part);
+      console.log(`TIME seed part ${at + 1}: ${((performance.now() - from) / 1000).toFixed(1)} s`);
+    }),
+  );
   await psql(database, "VACUUM ANALYZE;");
 }
 
