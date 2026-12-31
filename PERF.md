@@ -204,4 +204,6 @@ These change answers, so none was made.
 
 The `API answers and p99` job in CI builds a pull request and its base and asks both the same 19,503 questions, as the signed-in user, as another user, without a session and with bad input. It fails when an answer changes. It also fails when the p99 of all requests gets worse by a tenth, or an endpoint's p95 and p99 both get worse by a quarter, by at least 2 ms and by more than the noise. Run in reverse, with these changes undone, it failed as it should.
 
+The job stops early when nothing it runs can differ. That takes the same bundle of the server, of the schema push and of the load test on both sides, and no other difference in a file that could reach the job another way. [scripts/perf/same-server.ts](scripts/perf/same-server.ts) decides it.
+
 You need Docker. `bun scripts/perf.ts ci <checkout of the base>` runs the same job on your machine. The top of [scripts/perf.ts](scripts/perf.ts) lists the other commands.
