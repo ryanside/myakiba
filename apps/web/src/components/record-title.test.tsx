@@ -19,7 +19,7 @@ import { order as orderFixture } from "../../test/order";
 import { signedInSession } from "../../test/session";
 import { answerOrderItems, readsOrderItems } from "../../test/orders-list";
 import { answerFetch } from "../../test/fetch";
-import { runOnFakeTime } from "../../test/fake-time";
+import { elapse, runOnFakeTime } from "../../test/fake-time";
 
 runOnFakeTime();
 
@@ -170,6 +170,7 @@ test("a hover then a click shows the Order's title at once, from the one read th
   await screen.findByRole("heading", { name: "Orders" });
 
   await act(() => router.preloadRoute({ to: "/orders/$id", params: { id: "od-alpha" } }));
+  await elapse(50);
   await act(() => router.navigate({ to: "/orders/$id", params: { id: "od-alpha" } }));
 
   expect(screen.getByRole("heading", { name: "Alpha Order" })).toBeTruthy();

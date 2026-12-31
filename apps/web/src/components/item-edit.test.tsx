@@ -151,6 +151,7 @@ describe("on the Item page", () => {
 
       const sent = await server.write(0);
       await sent.answer();
+      await elapse(50);
       expect(server.writes.map((write) => write.body)).toEqual([body()]);
     },
   );
