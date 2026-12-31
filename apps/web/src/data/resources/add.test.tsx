@@ -42,7 +42,7 @@ const COMMITTED = { committed: [], orderId: null, wishlistAdded: 1, listIds: [] 
 const server = {
   itemQueries: [] as unknown[],
   commits: [] as { readonly commitId: string }[],
-  commitAnswer: (): Answer => ok(COMMITTED),
+  commitAnswer: (): Answer | Promise<Answer> => ok(COMMITTED),
   uploads: [] as { readonly mfcItemId: number; readonly page: File; readonly picture?: File }[],
   uploadAnswer: async (mfcItemId: number): Promise<Answer> =>
     ok({ saved: "created", itemId: `item-${mfcItemId}`, mfcItemId }),
@@ -84,6 +84,7 @@ await mock.module("@/lib/extension-bridge", () => ({
 }));
 
 const { Toaster, toast } = await import("@/components/ui/toast");
+const { forgetAccountStorage } = await import("@/lib/account-storage");
 const { inFamilies } = await import("../catalog");
 const { tabUploadSlots } = await import("../upload-slots");
 const { pickFailureCopy } = await import("@/lib/pick-failure");
@@ -255,6 +256,33 @@ describe("an Add commit", () => {
     const [first, other, back] = server.commits.map((sent) => sent.commitId);
     expect(other).not.toBe(first);
     expect(back).not.toBe(first);
+  });
+
+  test("an Add answered after another account signs in leaves that account's commitId for its retry", async () => {
+    const queryClient = new QueryClient();
+    const { wrapper } = withClient(queryClient);
+    const lastAnswer = Promise.withResolvers<Answer>();
+    server.commitAnswer = () => lastAnswer.promise;
+    const last = renderCommit(queryClient);
+    const lastAdd = last.current.run(CHOICES);
+    await waitFor(() => expect(server.commits).toHaveLength(1));
+    const reset = renderHook(useResetServerData, { wrapper }).result;
+    await act(async () => {
+      forgetAccountStorage();
+      await reset.current();
+    });
+    server.commitAnswer = () => unreachable;
+    const next = renderCommit(queryClient, "other-collector");
+    await act(() => next.current.run(CHOICES));
+
+    await act(async () => {
+      lastAnswer.resolve(ok(COMMITTED));
+      await lastAdd;
+    });
+    await act(() => next.current.run(CHOICES));
+
+    const [, first, retried] = server.commits.map((sent) => sent.commitId);
+    expect(retried).toBe(first);
   });
 
   test("keeps the commitId when a retry rebuilds the same choices in another property order", async () => {
