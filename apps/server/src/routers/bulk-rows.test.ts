@@ -13,7 +13,7 @@ beforeEach(async () => {
 
 const FULL = {
   status: 409,
-  body: "Your Lists already hold as much as they can, 50,000 entries in all. Remove some, then try again.",
+  body: "That would put more than 50,000 entries in your Lists. Remove some, then try again.",
 };
 const TOO_MANY_ITEMS = {
   status: 409,
@@ -141,6 +141,22 @@ describe("one request takes at most 5,000 items out of Orders or Trash", () => {
     for (const { id } of rows) {
       expect(await send("POST", "/trash/restore", { ids: [id] })).toMatchObject({ status: 200 });
     }
+  });
+
+  test("an Order with more than 5,000 items that was deleted before the limit is restored", async () => {
+    await fillTo5000("order-2");
+    const before = await itemCount();
+    await remove("/orders", { orderIds: ["order-2"] });
+    await db.execute(sql`
+      UPDATE trash SET snapshot = jsonb_set(snapshot, '{items}', (snapshot->'items') ||
+        jsonb_set(snapshot->'items'->0, '{id}', '"one-more"'))`);
+    const [row] = await db.execute<{ id: string }>(sql`SELECT id FROM trash`);
+
+    expect(await send("POST", "/trash/restore", { ids: [row?.id] })).toMatchObject({
+      status: 200,
+      body: { restored: 1 },
+    });
+    expect(await itemCount()).toBe(before + 1);
   });
 
   test("Trash rows with more than 50,000 List Members are not restored together", async () => {
