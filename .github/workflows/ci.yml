@@ -234,6 +234,69 @@ jobs:
         if: steps.approval.outputs.compare == 'true'
         run: bun scripts/perf.ts ci .perf/base-checkout
 
+  extension-sources:
+    name: Rebuild the extension from its sources zip
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The merge commit and its parents, to tell which files the pull request changes.
+          fetch-depth: 2
+
+      - name: Look for a change to a file the zip can hold
+        id: changed
+        env:
+          ZIPPED: |
+            package.json
+            bun.lock
+            patches/**
+            apps/*/package.json
+            packages/*/package.json
+            apps/extension/**
+            packages/config/**
+            packages/contracts/**
+            packages/env/**
+            packages/mfc/**
+            packages/utils/**
+            .github/workflows/ci.yml
+        run: |
+          mapfile -t zipped < <(sed '/^$/d; s/^/:(glob)/' <<< "$ZIPPED")
+          git rev-parse --verify --quiet HEAD^2
+          git diff --quiet HEAD^1 HEAD -- "${zipped[@]}" || echo "rebuild=true" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Bun
+        if: steps.changed.outputs.rebuild == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+          no-cache: true
+
+      - name: Set up the Node version AMO's reviewers build with
+        if: steps.changed.outputs.rebuild == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        if: steps.changed.outputs.rebuild == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Zip the extension
+        if: steps.changed.outputs.rebuild == 'true'
+        working-directory: apps/extension
+        run: bun run zip
+
+      - name: Check the manifests ask for what STORE.md lists
+        if: steps.changed.outputs.rebuild == 'true'
+        working-directory: apps/extension
+        run: bun run check-manifest
+
+      - name: Rebuild from the sources zip and compare
+        if: steps.changed.outputs.rebuild == 'true'
+        working-directory: apps/extension
+        run: bun run verify-sources
+
   ruleset-required-check:
     name: Validate
     needs:
@@ -246,6 +309,7 @@ jobs:
         test-packages,
         test-tooling,
         api-performance,
+        extension-sources,
       ]
     if: always()
     runs-on: ubuntu-slim
