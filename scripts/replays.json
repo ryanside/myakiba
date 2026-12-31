@@ -4282,6 +4282,49 @@
       ]
     },
     {
+      "fix": "ac9e87607af95345e969cdadf7514b55cd557ab8",
+      "bug": "The Add page kept its pick rows, unsent drafts and pick locks when another account signed in without a reload.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "the Add page after an account change > shows no failed pick once another account signs in, and the next page uploads it again",
+        "the Add page after an account change > shows no failed pick once the account signs out, and the next page uploads it again",
+        "the Add page after an account change > a pull the server saves after the change is reported saved and adds nothing to the next page",
+        "the Add page after an account change > a Retry the server saves after the change is reported saved and adds nothing to the next page",
+        "the Add page after an account change > a save that fails after the change shows no row and leaves the pick to the next page",
+        "the Add page after an account change > an Item saved while the user was on another page is not added to the next account's page",
+        "the Add page after an account change > a save that lands before the last account's page closes adds nothing to it",
+        "the Add page after an account change > a pick still waiting for the network is left to the next page",
+        "the Add page after an account change > a Discard the extension never answers leaves the pick to the next page"
+      ]
+    },
+    {
+      "fix": "43bee47add077480df80d91abcf1c82e346e05d2",
+      "bug": "Where the browser denies storage, the Add page forgot which picks it had saved when the account changed and sent them again.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "the Add page after an account change > a saved pick the extension never heard of is not sent again where the browser denies storage"
+      ]
+    },
+    {
+      "fix": "ce9cadb405b08a86835727f2cffa3ce4388ebadb",
+      "bug": "After an account change, a pull or an earlier Retry that ended late let go of a pick the last account's Retry or Discard still held, so the next account saved it too.",
+      "test": "apps/web/src/data/picks.test.ts",
+      "fixed": [
+        "another account signing in while the last one retries or discards a pick > leaves the pick to the Retry, whatever a pull that ends later lets go of",
+        "another account signing in while the last one retries or discards a pick > leaves the pick to the Discard, whatever a pull that ends later lets go of",
+        "another account signing in while the last one retries or discards a pick > leaves the pick to the Retry, whatever an earlier failed Retry lets go of",
+        "another account signing in while the last one retries or discards a pick > leaves the pick to the Discard, whatever an earlier failed Retry lets go of"
+      ]
+    },
+    {
+      "fix": "30136f9915c580d0a7f8eb9d634f3942c9f225ee",
+      "bug": "An Add answered after another account signed in cleared that account's commit id, so its retry added the items twice.",
+      "test": "apps/web/src/data/resources/add.test.tsx",
+      "fixed": [
+        "an Add commit > an Add answered after another account signs in leaves that account's commitId for its retry"
+      ]
+    },
+    {
       "fix": "f48a80fa08eeac071237bffbef18af99792bd871",
       "bug": "db-push dropped main's retired tables before the ownership migration, so a migration that failed and rolled back still left main's running server without Import/Export and sync.",
       "test": "packages/db/src/scripts/push-schema.test.ts",
