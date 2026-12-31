@@ -20,9 +20,12 @@ function latency(samples: readonly number[]): Latency {
   return { p50: at(0.5), p95: at(0.95), p99: at(0.99) };
 }
 
-function latencies(samples: readonly Sample[]): ReadonlyMap<string, Latency> {
+/** The latency of each endpoint, and of all of them together under the name ALL. */
+type Turn = Readonly<Record<string, Latency>>;
+
+function latencies(samples: readonly Sample[]): Turn {
   const byEndpoint = Map.groupBy(samples, ({ endpoint }) => endpoint);
-  return new Map(
+  return Object.fromEntries(
     [["ALL", samples] as const, ...byEndpoint].map(([name, group]) => [
       name,
       latency(group.map(({ ms }) => ms)),
@@ -30,11 +33,11 @@ function latencies(samples: readonly Sample[]): ReadonlyMap<string, Latency> {
   );
 }
 
-function medianOfTurns(turns: readonly ReadonlyMap<string, Latency>[], endpoint: string): Latency {
+function medianOfTurns(turns: readonly Turn[], endpoint: string): Latency {
   const of = (key: keyof Latency) =>
     latency(
       turns.map((turn) => {
-        const found = turn.get(endpoint);
+        const found = turn[endpoint];
         if (!found) throw new Error(`a turn sent no request to ${endpoint}`);
         return found[key];
       }),
@@ -140,35 +143,48 @@ type Comparison = {
   readonly head: Latency;
 };
 
-export async function compare(
-  { base, again }: { readonly base: Side; readonly again: Side },
-  head: Side,
+export type Sides = { readonly base: Side; readonly again: Side; readonly head: Side };
+
+/** One turn of each side. In CI it goes from the job that measured it to the one that judges all three rounds. */
+export type Round = Readonly<Record<keyof Sides, Turn>>;
+
+/**
+ * One side at a time and at 100 requests a second. With all sides at once, or at 200 a second, a request more often
+ * meets a slow one of another moment, and the noise of an endpoint's p99 doubles.
+ */
+export async function measure(
+  sides: Sides,
   paths: readonly Path[],
   {
     mode,
-    rounds,
+    round,
     seconds,
-  }: { readonly mode: Mode; readonly rounds: number; readonly seconds: number },
-): Promise<Comparison[]> {
-  const sides = [base, again, head].map((side) => ({
-    side,
-    turns: new Array<ReadonlyMap<string, Latency>>(),
-  }));
-  for (const { side } of sides) {
-    await loadOf(side, paths).together(10, 0);
+  }: { readonly mode: Mode; readonly round: number; readonly seconds: number },
+): Promise<Round> {
+  const turn = async (side: Side) =>
+    latencies(await sendOnTime(loadOf(side, paths)[mode], seconds, round));
+  if (round % 2 === 0) {
+    const base = await turn(sides.base);
+    const again = await turn(sides.again);
+    return { base, again, head: await turn(sides.head) };
   }
-  for (let round = 0; round < rounds; round++) {
-    for (const { side, turns } of round % 2 === 0 ? sides : sides.toReversed()) {
-      turns.push(latencies(await sendOnTime(loadOf(side, paths)[mode], seconds, round)));
-    }
-  }
-  const endpoints = new Set(["ALL", ...paths.map(({ endpoint }) => endpoint)]);
-  const [ofBase = [], ofAgain = [], ofHead = []] = sides.map(({ turns }) => turns);
+  const head = await turn(sides.head);
+  const again = await turn(sides.again);
+  return { base: await turn(sides.base), again, head };
+}
+
+export function compare(rounds: readonly Round[]): Comparison[] {
+  const endpoints = new Set(rounds.flatMap(({ base }) => Object.keys(base)));
+  const of = (side: keyof Sides, endpoint: string) =>
+    medianOfTurns(
+      rounds.map((round) => round[side]),
+      endpoint,
+    );
   return [...endpoints].map((endpoint) => ({
     endpoint,
-    base: medianOfTurns(ofBase, endpoint),
-    again: medianOfTurns(ofAgain, endpoint),
-    head: medianOfTurns(ofHead, endpoint),
+    base: of("base", endpoint),
+    again: of("again", endpoint),
+    head: of("head", endpoint),
   }));
 }
 
