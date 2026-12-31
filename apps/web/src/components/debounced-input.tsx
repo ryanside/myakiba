@@ -1,3 +1,4 @@
+import { SEARCH_MAX_LENGTH } from "@myakiba/contracts/shared/constants";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FocusEvent, InputHTMLAttributes, Ref } from "react";
 import { composeRefs } from "@/lib/compose-refs";
@@ -12,6 +13,7 @@ export function DebouncedInput({
   onTextChange,
   debounce = SEARCH_DEBOUNCE_MS,
   isCommandInput = false,
+  maxLength = SEARCH_MAX_LENGTH,
   ref,
   ...props
 }: {
@@ -111,6 +113,7 @@ export function DebouncedInput({
       <CommandInput
         {...props}
         ref={composedRef}
+        maxLength={maxLength}
         value={text}
         onBlur={handleBlur}
         onValueChange={handleTextChange}
@@ -122,6 +125,7 @@ export function DebouncedInput({
     <Input
       {...props}
       ref={composedRef}
+      maxLength={maxLength}
       value={text}
       onBlur={handleBlur}
       onChange={(event) => handleTextChange(event.target.value)}

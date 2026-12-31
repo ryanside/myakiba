@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { ANALYTICS_SECTIONS, DEFAULT_LIMIT } from "../shared/constants";
+import { ANALYTICS_SECTIONS, DEFAULT_LIMIT, SEARCH_MAX_LENGTH } from "../shared/constants";
 import { paginationLimitSchema, paginationOffsetSchema } from "../shared/pagination";
 
 const analyticsRelationshipsLimitSchema = paginationLimitSchema.max(25);
@@ -15,7 +15,7 @@ export const analyticsSectionParamSchema = z.object({
 });
 
 export const analyticsSectionSearchSchema = z.object({
-  search: z.string().optional(),
+  search: z.string().max(SEARCH_MAX_LENGTH).optional(),
   limit: paginationLimitSchema.optional(),
   offset: paginationOffsetSchema.optional(),
   sort: z.enum(["name", "itemCount", "totalSpent"]).optional(),
@@ -23,7 +23,7 @@ export const analyticsSectionSearchSchema = z.object({
 });
 
 export const analyticsSectionQuerySchema = analyticsSectionSearchSchema.extend({
-  search: z.string().trim().optional(),
+  search: z.string().trim().max(SEARCH_MAX_LENGTH).optional(),
   limit: paginationLimitSchema.optional().default(DEFAULT_LIMIT),
   offset: paginationOffsetSchema.optional().default(0),
 });
