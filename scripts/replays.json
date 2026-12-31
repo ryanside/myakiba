@@ -4855,6 +4855,14 @@
       ]
     },
     {
+      "fix": "640f1aa484873b61dbe736ff0b0c1cec07a211ac",
+      "bug": "An Item whose title starts with \"Just a moment\" was read as Cloudflare's bot check, so it could never be added or refreshed.",
+      "test": "packages/mfc/src/page.test.ts",
+      "fixed": [
+        "a title that starts like Cloudflare's challenge > on a 200 with a canonical Item link is that Item"
+      ]
+    },
+    {
       "fix": "5556d28ed0fa16559b52ccc58ca3def2b50ba018",
       "bug": "A corrected sign-up field kept its error until it lost focus, which disabled Register, so Enter did nothing. A username check still waiting disabled it too.",
       "test": "apps/web/src/components/auth/email-auth.test.tsx",
