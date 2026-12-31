@@ -58,7 +58,7 @@ test.each(["no-such-command-here", "kill -9 $$", "false; ", "false | true", "fal
 test("the checks run at the same time", async () => {
   await using dir = await tempDir();
   const waitForAll = (name: number) =>
-    `touch ${dir.path}/${name}; for _ in $(seq 200); do [ $(ls ${dir.path} | wc -l) -eq 4 ] && exit 0; sleep 0.05; done; exit 1`;
+    `touch '${dir.path}/${name}'; for _ in $(seq 200); do [ $(ls '${dir.path}' | wc -l) -eq 4 ] && exit 0; sleep 0.05; done; exit 1`;
   const { code } = await runChecks(...[1, 2, 3, 4].map(waitForAll));
   expect(code).toBe(0);
 }, 30_000);
