@@ -56,7 +56,11 @@ async function main([suite, since, shardOption]: readonly string[]) {
   const [, index = "1", count = "1"] = /^--shard=(\d+)\/(\d+)$/.exec(shardOption ?? "") ?? [];
   const shard = splitSuite && (await shardOf(root, splitSuite, Number(index), Number(count)));
 
-  const diff = await $`git diff --no-ext-diff --unified=0 ${since} HEAD`.cwd(root).quiet().text();
+  const diff =
+    await $`git diff --no-ext-diff --unified=0 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD`
+      .cwd(root)
+      .quiet()
+      .text();
   const files: string[] = [];
   for (const file of filesWithNewTests(diff)) {
     const { directory } = await commandFor(root, file);
@@ -67,6 +71,7 @@ async function main([suite, since, shardOption]: readonly string[]) {
   }
   if (files.length === 0) return console.log("No new tests in this part.");
 
+  console.log(`${since}: ${files.length} files`);
   const runs = Array.from({ length: RUNS }, (_, run) =>
     files.map((file) => ({ file, seed: run + 1 })),
   ).flat();
