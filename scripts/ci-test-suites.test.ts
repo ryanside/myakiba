@@ -4,6 +4,7 @@ import { splitSuites, suites } from "./test-run";
 
 type Step = {
   name?: string;
+  id?: string;
   run?: string;
   if?: string;
   env?: Record<string, string>;
@@ -13,7 +14,8 @@ type Job = {
   name?: string;
   needs?: string | string[];
   if?: string;
-  strategy?: { matrix?: { shard?: number[] } };
+  strategy?: { matrix?: { shard?: number[]; round?: number[] } };
+  outputs?: Record<string, string>;
   steps?: Step[];
 };
 const workflow: { jobs: Record<string, Job> } = Bun.YAML.parse(
@@ -65,12 +67,18 @@ test("every suite's job then repeats the test files that the PR changes, compare
   }
 });
 
-test("the Validate check waits for the static checks and every suite, even one that was skipped", () => {
+test("the Validate check waits for the static checks, the API comparison and every suite, even one that was skipped", () => {
   const gates = Object.values(jobs).filter((job) => job.name === "Validate");
   expect(gates).toHaveLength(1);
   const [gate] = gates;
   expect([gate?.needs ?? []].flat()).toEqual(
-    expect.arrayContaining(["validate", "types-and-config", ...suiteJobs]),
+    expect.arrayContaining([
+      "validate",
+      "types-and-config",
+      "api-round",
+      "api-performance",
+      ...suiteJobs,
+    ]),
   );
   expect(gate?.if).toBe("always()");
   expect(gate?.steps).toEqual([
@@ -82,6 +90,35 @@ jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
 `,
     },
   ]);
+});
+
+test("the API comparison measures three rounds, and its judge gets each of them once", () => {
+  const { "api-round": measure, "api-performance": judge } = jobs;
+  expect(measure?.strategy?.matrix).toEqual({ round: [1, 2, 3] });
+  expect(measure?.outputs).toEqual({
+    approved: `\${{ steps.approval.outputs.approved }}`,
+    "round-1": `\${{ steps.compare.outputs.round-1 }}`,
+    "round-2": `\${{ steps.compare.outputs.round-2 }}`,
+    "round-3": `\${{ steps.compare.outputs.round-3 }}`,
+  });
+  expect(measure?.steps?.at(-1)).toEqual({
+    name: "Compare the answers and measure the latency",
+    id: "compare",
+    if: "steps.approval.outputs.approved != 'true'",
+    run: `bun scripts/perf.ts round .perf/base-checkout \${{ matrix.round }}`,
+  });
+  expect(judge?.needs).toBe("api-round");
+  expect([measure?.if, judge?.if]).toEqual([undefined, undefined]);
+  expect(judge?.steps?.at(-1)).toEqual({
+    name: "Judge the latency of the three rounds",
+    if: "needs.api-round.outputs.approved != 'true'",
+    run: 'bun scripts/perf.ts judge <<< "[$ROUND_1, $ROUND_2, $ROUND_3]"',
+    env: {
+      ROUND_1: `\${{ needs.api-round.outputs.round-1 }}`,
+      ROUND_2: `\${{ needs.api-round.outputs.round-2 }}`,
+      ROUND_3: `\${{ needs.api-round.outputs.round-3 }}`,
+    },
+  });
 });
 
 test("CI runs both budgets as steps of their own, so an edited check script cannot skip them", () => {

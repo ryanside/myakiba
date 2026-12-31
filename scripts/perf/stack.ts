@@ -71,12 +71,17 @@ export async function push(checkout: string, database: string): Promise<void> {
 export async function seed(checkout: string, database: string): Promise<void> {
   const own = Bun.file(path.join(checkout, "scripts/perf/seed.sql"));
   const script = (await own.exists()) ? own : Bun.file(path.join(import.meta.dir, "seed.sql"));
-  await psql(database, await script.text());
+  const sql = await script.text();
+  const [setUp = "", ...parts] = sql.split("-- part\n");
+  // A base from before the seed had parts holds it all in the first piece.
+  const sessions = parts.length > 0 ? parts : [""];
+  await Promise.all(sessions.map((part) => psql(database, setUp + part)));
+  await psql(database, "VACUUM ANALYZE;");
 }
 
+/** The copy keeps the statistics too. ANALYZE reads random rows, so running it again could change a plan. */
 export async function copyDatabase(from: string, to: string): Promise<void> {
-  await psql("postgres", `DROP DATABASE IF EXISTS ${to}; CREATE DATABASE ${to} TEMPLATE ${from};`);
-  await psql(to, "VACUUM ANALYZE;");
+  await psql("postgres", `CREATE DATABASE ${to} TEMPLATE ${from} STRATEGY FILE_COPY;`);
 }
 
 export async function build(checkout: string, label: string): Promise<void> {
