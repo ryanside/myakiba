@@ -423,6 +423,35 @@ describe("a write that repeats an own id applies it once", () => {
   });
 });
 
+describe("a move that names its source Orders", () => {
+  const moveToOrder2 = (collectionIds: readonly string[], orderIds: readonly string[]) =>
+    call(
+      "PUT",
+      "/move-items",
+      JSON.stringify({ targetOrderId: "order-2", collectionIds, orderIds }),
+    );
+
+  test("takes an item already in the target Order as moved", async () => {
+    expect(await moveToOrder2(["c-2", "c-ordered"], ["order-1"])).toEqual({
+      status: 200,
+      body: "Items moved successfully",
+    });
+    expect(await readPlacement()).toMatchObject({
+      items: { ...fixtureItems, "c-ordered": "order-2" },
+    });
+  });
+
+  test("answers 404 for an item in an Order it does not name, and moves nothing", async () => {
+    await db.insert(order).values({ id: "order-elsewhere", userId, title: "Elsewhere" });
+
+    expect(await moveToOrder2(["c-2", "c-ordered"], ["order-elsewhere"])).toEqual({
+      status: 404,
+      body: "Order items not found",
+    });
+    expect(await readPlacement()).toMatchObject({ items: fixtureItems });
+  });
+});
+
 const emptyListWrites = [
   ["merge", "POST", "/merge", { orderIds: [], newOrder }, "One or more orders not found"],
   [

@@ -1,15 +1,16 @@
-import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
+import type { ListInput, ListTarget, NewList } from "@myakiba/contracts/lists/schema";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
 import { call, dataOf } from "@/data/api";
+import { createOnce } from "@/data/create-once";
 import { app } from "@/lib/treaty-client";
 
 export function getLists(limit: number, offset: number) {
   return dataOf(app.api.lists.get({ query: { limit, offset } }), "Failed to get lists");
 }
 
-export function createList(input: ListInput) {
-  return dataOf(app.api.lists.post(input), "Failed to create list");
-}
+export const createList = createOnce((list: NewList) =>
+  dataOf(app.api.lists.post(list), "Failed to create list"),
+);
 
 export function moveLists(intent: PositionOrderInput) {
   return call(app.api.lists.order.patch(intent), { fallback: "Failed to move lists" });

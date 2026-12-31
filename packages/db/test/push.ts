@@ -38,6 +38,10 @@ export const COLLECTION_KEY_INDEXES = [
 
 export const COVERED_LINK_INDEX = [`DROP INDEX "entry_to_item_item_id_idx"`];
 
+export const ACCOUNT_KEY = [
+  `CREATE UNIQUE INDEX "account_provider_id_account_id_idx" ON "account" USING btree ("provider_id","account_id")`,
+];
+
 const quoted = (values: readonly string[]) => values.map((value) => `'${value}'`).join(", ");
 
 export const USER_FORMAT_CHECKS = [

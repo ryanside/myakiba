@@ -30,6 +30,8 @@ export const listInputSchema = z.object({
   description: z.string().trim().max(WRITE_LIMITS.notes),
 });
 
+export const newListSchema = listInputSchema.extend({ commitId: z.uuid().optional() }).strict();
+
 export const listIdsSchema = z
   .array(z.string().trim().min(1).max(WRITE_LIMITS.id))
   .min(1)
@@ -40,3 +42,4 @@ export const listIdsSchema = z
 
 export type ListTarget = z.infer<typeof listTargetSchema>;
 export type ListInput = z.infer<typeof listInputSchema>;
+export type NewList = z.infer<typeof newListSchema>;

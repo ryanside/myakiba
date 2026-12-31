@@ -6,20 +6,10 @@ import * as z from "zod";
 import * as authSchema from "@myakiba/db/schema/auth";
 import { collection, item } from "@myakiba/db/schema/figure";
 import { createTestDatabase } from "../../test/database";
-import { countingEval } from "../../test/redis-counter";
+import { testRedis } from "../../test/redis";
 
-const redisStore = new Map<string, string>();
-await mock.module("@myakiba/redis/client", () => ({
-  redis: {
-    get: async (key: string) => redisStore.get(key) ?? null,
-    set: async (key: string, value: string) => {
-      redisStore.set(key, value);
-      return "OK";
-    },
-    del: async (key: string) => Number(redisStore.delete(key)),
-    eval: countingEval(redisStore),
-  },
-}));
+const { redis, clear: clearRedis } = testRedis();
+await mock.module("@myakiba/redis/client", () => ({ redis }));
 initLogger({ enabled: false });
 
 const db = await createTestDatabase();
@@ -85,7 +75,7 @@ const WHOLE = { users: 1, accounts: ["credential", "google"], items: 1 };
 const GONE = { users: 0, accounts: null, items: 0 };
 
 beforeEach(async () => {
-  redisStore.clear();
+  await clearRedis();
   await db.execute("DROP TRIGGER IF EXISTS fail_deletion ON collection");
   await db.execute('DELETE FROM "user"');
   for (const name of ["collector", "admin"]) {

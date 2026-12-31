@@ -1,25 +1,25 @@
-import { mock } from "bun:test";
+import { afterAll, mock } from "bun:test";
 
-process.env.REDIS_HOST = "127.0.0.1";
-process.env.REDIS_PORT = "1";
+const url = process.env.TEST_REDIS_URL;
+if (!url) throw new Error("Set TEST_REDIS_URL to a Redis server this test can write to");
+const { hostname, port, password } = new URL(url);
+process.env.REDIS_HOST = hostname;
+process.env.REDIS_PORT = port || "6379";
+if (password) process.env.REDIS_PASSWORD = decodeURIComponent(password);
 process.env.DATABASE_URL = "postgres://unused@127.0.0.1:1/unused";
 
-export const storage = new Map<string, string>();
+const { redis: unprefixed } = await import("@myakiba/redis/client");
+const keyPrefix = `test:auth:${crypto.randomUUID()}:`;
+export const redis = unprefixed.duplicate({ keyPrefix });
+await mock.module("@myakiba/redis/client", () => ({ redis }));
 
-await mock.module("@myakiba/redis/client", () => ({
-  redis: {
-    get: async (key: string) => storage.get(key) ?? null,
-    set: async (key: string, value: string) => storage.set(key, value),
-    del: async (key: string) => storage.delete(key),
-    getdel: async (key: string) => {
-      const value = storage.get(key) ?? null;
-      storage.delete(key);
-      return value;
-    },
-    eval: async (_script: string, _keys: number, key: string) => {
-      const count = Number(storage.get(key) ?? 0) + 1;
-      storage.set(key, String(count));
-      return count;
-    },
-  },
-}));
+export async function clearRedis(): Promise<void> {
+  const keys = await unprefixed.keys(`${keyPrefix}*`);
+  if (keys.length > 0) await unprefixed.del(...keys);
+}
+
+afterAll(async () => {
+  await clearRedis();
+  redis.disconnect();
+  unprefixed.disconnect();
+});

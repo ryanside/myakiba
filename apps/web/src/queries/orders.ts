@@ -2,6 +2,7 @@ import type { Result } from "better-result";
 import type { ReleaseDate } from "@myakiba/contracts/shared/release-date";
 import { call, dataOf } from "@/data/api";
 import type { ApiFailure } from "@/data/api";
+import { createOnce } from "@/data/create-once";
 import { onToday } from "@/hooks/use-today";
 import { app } from "@/lib/treaty-client";
 import { cascadeToItems } from "@/lib/order-cascade";
@@ -105,10 +106,12 @@ export function mergeOrders(values: NewOrder, orderIds: Set<string>) {
   });
 }
 
+const splitOnce = createOnce((split: Parameters<typeof app.api.orders.split.post>[0]) =>
+  call(app.api.orders.split.post(split), { fallback: "Failed to split orders" }),
+);
+
 export function splitOrders(values: NewOrder, collectionIds: ReadonlySet<string>) {
-  return call(app.api.orders.split.post({ collectionIds: [...collectionIds], newOrder: values }), {
-    fallback: "Failed to split orders",
-  });
+  return splitOnce({ collectionIds: [...collectionIds].toSorted(), newOrder: values });
 }
 
 export function editOrder({ orderId, ...edited }: OrderChange, cascadeOptions: CascadeOptions) {

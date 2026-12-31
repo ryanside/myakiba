@@ -50,7 +50,7 @@ void (true satisfies Equal<
       | "404 List or selection not found"
       | "404 Order not found"
       | "404 Some items are no longer in the item database"
-      | "409 These items were already added with different choices"
+      | "409 This was already saved with different choices"
       | "409 That would put more than 50,000 entries in your Lists. Remove some, then try again."
       | "500 Failed to add the items";
   }
@@ -140,6 +140,7 @@ void (true satisfies Equal<
   {
     list: "500 Failed to get lists";
     create:
+      | "409 This was already saved with different choices"
       | "409 You have reached the limit of 1,000 Lists. Delete one you no longer need, then try again."
       | "500 Failed to create list";
     move: "404 List not found" | "500 Failed to move lists" | "List order saved";
@@ -187,7 +188,11 @@ void (true satisfies Equal<
       | "404 One or more orders not found"
       | "500 Failed to merge orders"
       | "Orders merged successfully";
-    split: "404 Order items not found" | "500 Failed to split orders" | "Items split successfully";
+    split:
+      | "404 Order items not found"
+      | "409 This was already saved with different choices"
+      | "500 Failed to split orders"
+      | "Items split successfully";
     moveItems:
       | "404 Order items not found"
       | "404 Order not found"

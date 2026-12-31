@@ -1,8 +1,9 @@
 import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import { collection, item, list, listMember, order } from "@myakiba/db/schema/figure";
 import type { Tx } from "@myakiba/db/tx";
-import type { ListInput, ListTarget } from "@myakiba/contracts/lists/schema";
+import type { ListInput, ListTarget, NewList } from "@myakiba/contracts/lists/schema";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
+import { commitOnce } from "@/lib/commit-record";
 import {
   addListMembers,
   canTarget,
@@ -55,6 +56,29 @@ async function ownedListForUpdate(tx: Tx, userId: string, listId: string) {
     .limit(1)
     .for("update");
   return owned;
+}
+
+async function appendList(
+  tx: Tx,
+  userId: string,
+  input: ListInput,
+): Promise<Result<{ readonly id: string }, TooManyLists>> {
+  await lockListOrder(tx, userId);
+
+  const [held] = await tx
+    .select({
+      lists: count(),
+      position: sql<number>`COALESCE(MAX(${list.position}), -1)::integer`,
+    })
+    .from(list)
+    .where(eq(list.userId, userId));
+  if ((held?.lists ?? 0) >= MAX_LISTS_PER_ACCOUNT) return Result.err(new TooManyLists());
+  const [created] = await tx
+    .insert(list)
+    .values({ userId, ...input, position: (held?.position ?? -1) + 1 })
+    .returning({ id: list.id });
+  if (!created) panic("Inserting the list returned no row, so lists.create has no list to answer");
+  return Result.ok(created);
 }
 
 export const Lists = {
@@ -138,27 +162,22 @@ export const Lists = {
 
   create: command(
     { action: "lists.create", internalErrorMessage: "Failed to create list" },
-    async (scope, input: ListInput) => {
+    async (scope, { commitId, ...choices }: NewList) => {
       const userId = scope.viewer.userId;
-      await lockListOrder(scope.tx, userId);
-
-      const [held] = await scope.tx
-        .select({
-          lists: count(),
-          position: sql<number>`COALESCE(MAX(${list.position}), -1)::integer`,
-        })
-        .from(list)
-        .where(eq(list.userId, userId));
-      if ((held?.lists ?? 0) >= MAX_LISTS_PER_ACCOUNT) return Result.err(new TooManyLists());
-      const [created] = await scope.tx
-        .insert(list)
-        .values({ userId, ...input, position: (held?.position ?? -1) + 1 })
-        .returning({ id: list.id });
-      if (!created)
-        panic("Inserting the list returned no row, so lists.create has no list to answer");
-
-      scope.log.set({ list: { id: created.id } });
-      return Result.ok(created);
+      const once = await commitOnce(
+        scope.tx,
+        { userId, commitId, operation: "lists.create", choices },
+        () => appendList(scope.tx, userId, choices),
+        async ({ id }) => {
+          const owned = and(eq(list.id, id), eq(list.userId, userId));
+          const found = await scope.tx.$count(list, owned);
+          return found > 0;
+        },
+      );
+      if (once.isErr()) return once;
+      const { answer, repeated } = once.value;
+      scope.log.set({ list: { id: answer.id, repeated } });
+      return Result.ok(answer);
     },
   ),
 

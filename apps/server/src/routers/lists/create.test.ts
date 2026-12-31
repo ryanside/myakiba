@@ -57,7 +57,10 @@ async function send(method: string, path: string, body: JsonBody) {
   return { status: response.status, body: json ? await response.json() : await response.text() };
 }
 
-const create = () => send("POST", "/lists", { title: "Grails", description: "" });
+type Repeat = { readonly commitId: string };
+
+const create = (repeat?: Repeat) =>
+  send("POST", "/lists", { title: "Grails", description: "", ...repeat });
 
 const holdLists = (count: number, owner = userId) =>
   db.execute(sql`
@@ -82,6 +85,32 @@ test("two Lists created at once at 999 make one", async () => {
 
   expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 409]);
   expect(await listCount()).toBe(1000);
+});
+
+test.each([
+  ["at once", (repeat: Repeat) => Promise.all([create(repeat), create(repeat)])],
+  [
+    "again after its answer",
+    async (repeat: Repeat) => [await create(repeat), await create(repeat)],
+  ],
+] as const)("the 1,000th List sent twice %s answers both with that List", async (_, twice) => {
+  await holdLists(999);
+
+  const [first, second] = await twice({ commitId: crypto.randomUUID() });
+
+  expect(first).toMatchObject({ status: 200 });
+  expect(second).toEqual(first);
+  expect(await listCount()).toBe(1000);
+});
+
+test("a List with a field the route does not know answers 422 and creates nothing", async () => {
+  const body = { title: "Grails", description: "", unknownField: "x" };
+
+  expect(await send("POST", "/lists", body)).toMatchObject({
+    status: 422,
+    body: { errors: [{ code: "unrecognized_keys", keys: ["unknownField"] }] },
+  });
+  expect(await listCount()).toBe(0);
 });
 
 test("another account's Lists count for that account alone", async () => {

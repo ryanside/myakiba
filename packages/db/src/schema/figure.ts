@@ -26,7 +26,6 @@ import {
   RELEASE_DATE_PRECISIONS,
 } from "@myakiba/contracts/shared/constants";
 import { NO_SCALE } from "@myakiba/contracts/shared/scale";
-import type { AddCommitResponse } from "@myakiba/contracts/add/schema";
 import { TRASH_KINDS } from "@myakiba/contracts/trash/schema";
 
 const releasePrecisionIn = (column: AnyPgColumn) => sql`${column} IN ('day', 'month', 'year')`;
@@ -375,7 +374,7 @@ export const addCommit = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     commitId: uuid("commit_id").notNull(),
     bodyHash: text("body_hash").notNull(),
-    answer: jsonb("answer").$type<AddCommitResponse>(),
+    answer: jsonb("answer"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   // Not a composite primary key: drizzle-kit 0.31.10 reads one's columns in no fixed order, so

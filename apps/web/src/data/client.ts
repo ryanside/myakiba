@@ -18,6 +18,7 @@ import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
 import { WriteFailed } from "@/lib/errors/write-failed";
 import { inFamilies } from "./catalog";
 import type { Family, RootOf, WritableFamily } from "./catalog";
+import { forgetUnsavedCreates } from "./create-once";
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -289,6 +290,7 @@ export function forgetWrites(queryClient: QueryClient) {
   accounts.delete(queryClient);
   last?.abort();
   queryClient.getMutationCache().clear();
+  forgetUnsavedCreates();
 }
 
 type Unanswered<Input, Output> = {

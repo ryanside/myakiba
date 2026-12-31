@@ -6816,6 +6816,173 @@
       "fixed": ["a stylesheet that fails does not end the wait for another still on its way"]
     },
     {
+      "fix": "89749738aba6df1e5286ea060db7f7be6bf6573e",
+      "bug": "A List create sent twice, by a double click or a retry after a lost answer, made two Lists.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": ["two of the same write at once leave what one leaves > POST /api/lists"]
+    },
+    {
+      "fix": "c35cae0d84d0907072c802102aab156d2b257654",
+      "bug": "A move of items to a new Order sent twice made a second new Order and left the first one empty.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": [
+        "two of the same write at once leave what one leaves > POST /api/orders/split of Order Items",
+        "two of the same write at once leave what one leaves > POST /api/orders/split of a loose Collection Item"
+      ]
+    },
+    {
+      "fix": "3f02b6a53cc26fe0c8c30f0920ff615763886ad7",
+      "bug": "A move of Order Items that named their Orders answered 404 to its repeat, though the move had worked.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": [
+        "two of the same write at once leave what one leaves > PUT /api/orders/move-items from a named Order"
+      ]
+    },
+    {
+      "fix": "1e52b8b2f148c3bb51eb28823672e9c3cb4a2c0a",
+      "bug": "The web app sent a double click or a retry of a new List or new Order as another create, so the server could not tell it was a repeat.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a List > sent by two clicks in one tick goes out under one commit id",
+        "a List > keeps its commit id for a retry when the answer was lost",
+        "a List > keeps its commit id for a retry when the answer was a 502 of the proxy",
+        "a List > made again after it was saved is a new one",
+        "a List > with other choices is a new one while the first waits",
+        "a List from the Add to Lists dialog > sent by two clicks in one tick goes out under one commit id",
+        "a List from the Add to Lists dialog > keeps its commit id for a retry when the answer was lost",
+        "a List from the Add to Lists dialog > keeps its commit id for a retry when the answer was a 502 of the proxy",
+        "a List from the Add to Lists dialog > made again after it was saved is a new one",
+        "a List from the Add to Lists dialog > with other choices is a new one while the first waits",
+        "a new Order on the Orders page > sent by two clicks in one tick goes out under one commit id",
+        "a new Order on the Orders page > keeps its commit id for a retry when the answer was lost",
+        "a new Order on the Orders page > keeps its commit id for a retry when the answer was a 502 of the proxy",
+        "a new Order on the Orders page > made again after it was saved is a new one",
+        "a new Order on the Orders page > with other choices is a new one while the first waits",
+        "a new Order on the Collection page > sent by two clicks in one tick goes out under one commit id",
+        "a new Order on the Collection page > keeps its commit id for a retry when the answer was lost",
+        "a new Order on the Collection page > keeps its commit id for a retry when the answer was a 502 of the proxy",
+        "a new Order on the Collection page > made again after it was saved is a new one",
+        "a new Order on the Collection page > with other choices is a new one while the first waits"
+      ]
+    },
+    {
+      "fix": "7f10d8094cf1fe9d161315e06b8bb0c6f9acdb7c",
+      "bug": "A retry that was refused, by a 401 or a 429, made the web app forget the commit id of a create that may have been saved, so the next try made a second one.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a List > keeps its commit id for a retry when the answer was a refusal",
+        "a List > keeps its commit id when a retry of a lost answer is refused",
+        "a List from the Add to Lists dialog > keeps its commit id for a retry when the answer was a refusal",
+        "a List from the Add to Lists dialog > keeps its commit id when a retry of a lost answer is refused",
+        "a new Order on the Orders page > keeps its commit id for a retry when the answer was a refusal",
+        "a new Order on the Orders page > keeps its commit id when a retry of a lost answer is refused",
+        "a new Order on the Collection page > keeps its commit id for a retry when the answer was a refusal",
+        "a new Order on the Collection page > keeps its commit id when a retry of a lost answer is refused"
+      ]
+    },
+    {
+      "fix": "48e7ca304c0bbc6ba3cc035671b77a9c86929c0d",
+      "bug": "Two db-push runs at once each changed a database the other had already read, so one failed.",
+      "test": "packages/db/src/scripts/push-schema.test.ts",
+      "fixed": ["db-push waits for another one before it reads or changes anything"]
+    },
+    {
+      "fix": "c7f0e68eb3cf48dc8e9cfad2361284e90862fcbd",
+      "bug": "Two Google sign-ins at once saved the same Google account twice, because no unique key stopped the second.",
+      "test": "packages/db/src/account-key/push.test.ts",
+      "fixed": [
+        "db-push keeps the latest of one user's duplicate sign-ins, then the database refuses another; a second run changes nothing",
+        "db-push stops at a sign-in that different users hold before it changes anything, and names its rows"
+      ]
+    },
+    {
+      "fix": "f7048205c499f056e022d5d955530775d9bf06fd",
+      "bug": "The request that lost a race to create a row failed: a second Google sign-in ended on an error page, and an admin's second create-user answered 500.",
+      "test": "apps/server/src/boundary/create-races.test.ts",
+      "fixed": [
+        "a Google account that the same person's other request linked first is answered with its row",
+        "the same holds in a Better Auth transaction, which a first Google sign-in runs in",
+        "two of an admin's create-user at once make one user, and the second answers 400"
+      ]
+    },
+    {
+      "fix": "b679486514a9c47fa0d514cf45fa5a0149cbcd9c",
+      "bug": "Of two sign-ins at once, one was missing from its user's session list, so Settings did not show it and it could not be signed out there.",
+      "test": "packages/auth/src/session-list.test.ts",
+      "fixed": [
+        "two sign-ins that both read the list before either wrote it are both on it",
+        "a write keeps the later expiry of a session, drops expired ones and lasts as long as the last",
+        "a deleted session leaves its user's list and the others stay",
+        "deleting a list that was read as empty keeps a session created since"
+      ]
+    },
+    {
+      "fix": "c077ff1ba660e417b8b608e603d709fb8476ccb2",
+      "bug": "An edit that set a status or Paid with its date blank, sent twice, erased the date the first send had filled in.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": [
+        "two of the same write at once leave what one leaves > PUT /api/collection/:id with a blank date beside its status",
+        "two of the same write at once leave what one leaves > PUT /api/orders/:orderId with blank dates beside their status and Paid"
+      ]
+    },
+    {
+      "fix": "c4e9a92cc8d7eae1c75394f16dfa0e5b60ed6b02",
+      "bug": "A retry of a create sent 9 to 10 minutes after a lost answer went out under a new commit id and made a second record.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a List > keeps its commit id however late the retry is, so the server decides",
+        "a List from the Add to Lists dialog > keeps its commit id however late the retry is, so the server decides",
+        "a new Order on the Orders page > keeps its commit id however late the retry is, so the server decides",
+        "a new Order on the Collection page > keeps its commit id however late the retry is, so the server decides"
+      ]
+    },
+    {
+      "fix": "26c65df5322513dc12e68e83e7a02b25b80e3569",
+      "bug": "A Paid edit with a blank payment date, sent twice, erased the payment date of an Order Item paid that day.",
+      "test": "apps/server/src/boundary/twice-api.test.ts",
+      "fixed": [
+        "two of the same write at once leave what one leaves > PUT /api/orders/:orderId with a blank payment date beside Paid, for an Order Item paid today"
+      ]
+    },
+    {
+      "fix": "4011bbf79e771038e1a670760ed4b17e5a225bca",
+      "bug": "A List or Order made again after a lost answer and a delete answered with the deleted one and made nothing.",
+      "test": "apps/server/src/lib/commit-record.test.ts",
+      "fixed": [
+        "a create sent again under its commit id > makes a new List after the first was deleted",
+        "a create sent again under its commit id > makes a new Order after its items were moved away and it was deleted"
+      ]
+    },
+    {
+      "fix": "d0cf520411bd2515e08d4497ca636082aab3a55f",
+      "bug": "A retry of a new Order whose items were picked in another order went out under a new commit id, made a second Order and left the first one empty.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a new Order on the Orders page keeps its commit id when its items are picked in another order",
+        "a new Order on the Collection page keeps its commit id when its items are picked in another order"
+      ]
+    },
+    {
+      "fix": "099b7061bfeac20fd2093c0897b28ccc136370fe",
+      "bug": "A create of the next account in a tab went out under the last account's commit id.",
+      "test": "apps/web/src/data/create-once.test.ts",
+      "fixed": [
+        "a List > does not go out under the last account's commit id",
+        "a List from the Add to Lists dialog > does not go out under the last account's commit id",
+        "a new Order on the Orders page > does not go out under the last account's commit id",
+        "a new Order on the Collection page > does not go out under the last account's commit id"
+      ]
+    },
+    {
+      "fix": "62e225af6727d6744ddc1c2130c2864dab081f8a",
+      "bug": "A split sent again after one of its items was moved away made a second Order and pulled the item back, or answered 404 after one was deleted.",
+      "test": "apps/server/src/lib/commit-record.test.ts",
+      "fixed": [
+        "a create sent again under its commit id > stays a repeat after one of its items was moved to another Order",
+        "a create sent again under its commit id > stays a repeat after one of its items was deleted"
+      ]
+    },
+    {
       "fix": "75e88f5f65f4c0893d05993258ed720ff3c2016b",
       "bug": "The drag handle and row expand columns were narrower than their padding and button, so the next cell covered the button's right side and took its clicks.",
       "test": "apps/web/src/components/data-table/fixed-columns.test.tsx",
@@ -6939,6 +7106,18 @@
         "a server with a web app folder without scripts starts without an error",
         "a server with no web app folder starts without an error"
       ]
+    },
+    {
+      "fix": "7b7e223f5dab1ad72f9fd2da25ae6002f0a36def",
+      "bug": "A db-push that had waited over a second for another one did its work, then kept running until 10 s after its wait began.",
+      "test": "packages/db/src/scripts/push-schema.test.ts",
+      "fixed": ["a db-push that waited for another one ends with its last step"]
+    },
+    {
+      "fix": "1e6ced2aca5fb12c9e85d398314799fa60445a2c",
+      "bug": "A new List with a field the route does not know was saved without it, so a misspelled commitId went unnoticed and a repeat made a second List.",
+      "test": "apps/server/src/routers/lists/create.test.ts",
+      "fixed": ["a List with a field the route does not know answers 422 and creates nothing"]
     }
   ]
 }

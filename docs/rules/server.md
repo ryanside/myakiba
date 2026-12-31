@@ -25,6 +25,17 @@ Enforced by: `apps/server/src/domain/kernel.type-test.ts`, `apps/server/src/doma
 
 Enforced by: `apps/server/src/domain/kernel.type-test.ts`, `apps/server/src/domain/paginate.test.ts`, `apps/server/src/routers/list-totals.test.ts`, `apps/server/src/routers/list-snapshot.test.ts` and `myakiba/no-window-total` (S2, S9).
 
+## Creates
+
+- A route that creates a row takes an optional `commitId` and writes inside `commitOnce` from `apps/server/src/lib/commit-record.ts`, so a double click or a retry after a lost answer gets the first send's answer for 10 minutes. A create that uses up its source, as an Order Merge does, needs none, because its repeat answers 404.
+- Claim the commit id before any other lock. A repeat then waits there and holds nothing.
+- Name the operation, so an id used for one create cannot answer another. An id reused with other choices answers 409.
+- A repeat is a new create once what the first send made is gone, so pass `commitOnce` a check that it is still there: the List exists, or a split item is still in the Order it made. Only the server knows, so the web app never guesses.
+- A request without a `commitId` writes each time, because tabs opened before a deploy send none.
+- The web app sends the create through `createOnce` in `apps/web/src/data/create-once.ts`, which keeps one id for the same body until it is saved or another account signs in. The Add page keeps its own in `sessionStorage`, so a reload keeps it too.
+
+Enforced by: `apps/server/src/boundary/twice-api.test.ts`, which sends every write route of the API twice at once and fails when a new one is missing, `apps/server/src/lib/commit-record.test.ts` and `apps/web/src/data/create-once.test.ts`.
+
 ## User deletion
 
 A deletion of a user that fails or is cancelled leaves the account as it was, with every way to sign in, so the person can try again. Better Auth deletes the `account` rows in a statement of their own before the user row, so `USER_DELETION_PATHS` in `packages/auth/src/server.ts` names each of its routes that deletes a user, and there the hook skips that statement and the rows go with the user row, by their foreign key.

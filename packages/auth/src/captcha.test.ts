@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { initLogger } from "evlog";
-import { storage } from "../test/redis";
+import { clearRedis } from "../test/redis";
 
 initLogger({ silent: true });
 const { auth } = await import("./server");
@@ -16,7 +16,7 @@ const BODIES = {
 test.each(Object.keys(BODIES) as (keyof typeof BODIES)[])(
   "%s without a Turnstile token answers 400",
   async (path) => {
-    storage.clear();
+    await clearRedis();
     const response = await auth.handler(
       new Request(`http://localhost:3000/api/auth${path}`, {
         method: "POST",
