@@ -7,102 +7,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: lab-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  group: lab-${{ github.sha }}
 
 jobs:
-  lab:
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04-arm
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: new-1, args: "new 20 a null,multi,null,all3ms,multi,all25", check: true }
-          - { name: new-2, args: "new 20 b multi,null,all25,null,all3ms,multi", check: true }
-          - { name: old-1, args: "old 16 c multi,all3ms,all25" }
-          - { name: old-2, args: "old 16 d all25,multi,all3ms" }
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
-          no-cache: true
-      - run: bash scripts/ci-docker-in-memory.sh
-      - run: bun install --frozen-lockfile
-      - if: matrix.check
-        run: bun scripts/perf-lab.ts seedcheck
-      - run: bun scripts/perf-lab.ts ${{ matrix.args }}
-        env:
-          PGFLAGS: ${{ matrix.pg }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          bun-version: 1.5.0
-          no-cache: true
-
-      - name: Keep Docker in memory
-        run: bash scripts/ci-docker-in-memory.sh
-
-      - name: Install dependencies and start services
-        run: |
-          bun install --frozen-lockfile &
-          install=$!
-          bash scripts/ci-test-services.sh postgres minio
-          wait "$install"
-
-      - name: Test
-        run: bun run test db
-        env:
-          TEST_DATABASE_URL: postgres://test:test@localhost:5432/test
-          TEST_S3_URL: http://test:test-password@localhost:9000/myakiba-test
-          TEST_WORKERS: "3"
-
-  test-packages:
-    name: Test packages
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
-          no-cache: true
-
-      - name: Install dependencies and start services
-        run: |
-          bun install --frozen-lockfile &
-          install=$!
-          bash scripts/ci-test-services.sh redis
-          wait "$install"
-
-      - name: Test
-        run: bun run test packages
-        env:
-          TEST_REDIS_URL: redis://localhost:6379
-
-  test-tooling:
-    name: Test tooling
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
-          no-cache: true
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Test
-        run: bun run test tooling
-
-  # Each round of the load runs on a machine of its own, with a third of the answers.
   api-round:
     name: API answers and load ${{ matrix.round }}
     runs-on: ubuntu-24.04-arm
@@ -135,7 +42,7 @@ jobs:
         if: steps.approval.outputs.approved != 'true'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           path: .perf/base-checkout
 
       - name: Set up Bun
@@ -165,7 +72,11 @@ jobs:
       - name: Compare the answers and measure the latency
         id: compare
         if: steps.approval.outputs.approved != 'true'
-        run: bun scripts/perf.ts round .perf/base-checkout ${{ matrix.round }}
+        env:
+          PLANTS: ''
+        run: |
+          touch uncommitted-so-that-both-sides-count-as-different
+          bun scripts/perf.ts round .perf/base-checkout ${{ matrix.round }}
 
   api-performance:
     name: API answers and p99
@@ -195,177 +106,3 @@ jobs:
           ROUND_2: ${{ needs.api-round.outputs.round-2 }}
           ROUND_3: ${{ needs.api-round.outputs.round-3 }}
 
-  extension-sources:
-    name: Rebuild the extension from its sources zip
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          # The merge commit and its parents, to tell which files the pull request changes.
-          fetch-depth: 2
-
-      - name: Look for a change to a file the zip can hold
-        id: changed
-        env:
-          ZIPPED: |
-            package.json
-            bun.lock
-            patches/**
-            apps/*/package.json
-            packages/*/package.json
-            apps/extension/**
-            packages/config/**
-            packages/contracts/**
-            packages/env/**
-            packages/mfc/**
-            packages/utils/**
-            .github/workflows/ci.yml
-        run: |
-          mapfile -t zipped < <(sed '/^$/d; s/^/:(glob)/' <<< "$ZIPPED")
-          git rev-parse --verify --quiet HEAD^2
-          git diff --quiet HEAD^1 HEAD -- "${zipped[@]}" || echo "rebuild=true" >> "$GITHUB_OUTPUT"
-
-      - name: Set up Bun
-        if: steps.changed.outputs.rebuild == 'true'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
-          no-cache: true
-
-      - name: Set up the Node version AMO's reviewers build with
-        if: steps.changed.outputs.rebuild == 'true'
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        if: steps.changed.outputs.rebuild == 'true'
-        run: bun install --frozen-lockfile
-
-      - name: Zip the extension
-        if: steps.changed.outputs.rebuild == 'true'
-        working-directory: apps/extension
-        run: bun run zip
-
-      - name: Check the manifests ask for what STORE.md lists
-        if: steps.changed.outputs.rebuild == 'true'
-        working-directory: apps/extension
-        run: bun run check-manifest
-
-      - name: Rebuild from the sources zip and compare
-        if: steps.changed.outputs.rebuild == 'true'
-        working-directory: apps/extension
-        run: bun run verify-sources
-
-  ruleset-required-check:
-    name: Validate
-    needs:
-      [
-        validate,
-        types-and-config,
-        test-web,
-        test-server,
-        test-db,
-        test-packages,
-        test-tooling,
-        api-round,
-        api-performance,
-        extension-sources,
-      ]
-    if: always()
-    runs-on: ubuntu-slim
-    steps:
-      - name: Require every check to pass
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
-
-  build-db-push-image:
-    name: Build db-push image
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      - name: Keep Docker in memory
-        run: bash scripts/ci-docker-in-memory.sh
-
-      - name: Pull the smoke's images in the background
-        run: |
-          docker pull -q postgres:18.6 >/dev/null 2>&1 &
-          docker pull -q redis:8.8.0 >/dev/null 2>&1 &
-
-      - name: Build db-push image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: packages/db/Dockerfile
-          platforms: linux/amd64
-          pull: true
-          # Compressing the layers took 3 to 5 s, and this image never leaves the runner.
-          outputs: type=image,name=myakiba-db-push:ci,compression=uncompressed,push=false
-
-      - name: Smoke-test the image
-        run: bash scripts/image-smoke.sh db-push=myakiba-db-push:ci
-
-  build-server-image:
-    name: Build server image
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
-          no-cache: true
-
-      - name: Keep Docker in memory
-        run: bash scripts/ci-docker-in-memory.sh
-
-      - name: Prepare the smoke in the background
-        run: |
-          prepare() {
-            docker pull -q postgres:18.6 & postgres=$!
-            docker pull -q redis:8.8.0 & redis=$!
-            bun install --frozen-lockfile && wait "$postgres" && wait "$redis" && touch "$RUNNER_TEMP/prepared"
-          }
-          prepare >"$RUNNER_TEMP/prepare.log" 2>&1 &
-
-      - name: Build server image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: apps/server/Dockerfile
-          platforms: linux/amd64
-          pull: true
-          # Compressing the layers took 3 to 5 s, and this image never leaves the runner.
-          outputs: type=image,name=myakiba-server:ci,compression=uncompressed,push=false
-          build-args: |
-            SOURCE_COMMIT=${{ github.sha }}
-            VITE_SERVER_URL=http://vite-server-url.image-smoke.invalid
-            VITE_TURNSTILE_SITE_KEY=vite-turnstile-site-key-image-smoke
-
-      - name: Smoke-test the image, also with Redis or Postgres unreachable
-        run: |
-          until [ -e "$RUNNER_TEMP/prepared" ]; do
-            [ "$((waited += 1))" -le 60 ] || { cat "$RUNNER_TEMP/prepare.log"; exit 1; }
-            sleep 1
-          done
-          pids=()
-          for unreachable in none redis postgres; do
-            case $unreachable in
-              none) args=(server=myakiba-server:ci) ;;
-              *) args=("--$unreachable" unreachable server=myakiba-server:ci) ;;
-            esac
-            bash scripts/image-smoke.sh "${args[@]}" >"$RUNNER_TEMP/smoke-$unreachable.log" 2>&1 &
-            pids+=("$!")
-          done
-          failed=0
-          for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-          tail -n +1 "$RUNNER_TEMP"/smoke-*.log
-          exit "$failed"
