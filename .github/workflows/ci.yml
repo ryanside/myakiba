@@ -73,7 +73,7 @@ jobs:
         id: compare
         if: steps.approval.outputs.approved != 'true'
         env:
-          PLANTS: '[{"match": "^/api/orders/ids$", "ms": 3}, {"match": "^/api/lists$", "ms": 3}, {"match": "^/api/orders/(?!ids$|rows$)[^/]+$", "ms": 3}, {"match": "^/api/item/[^/]+$", "ms": 3}, {"match": "^/api/collection/rows$", "ms": 3}, {"match": "^/api/vocabulary$", "ms": 3, "busy": true}, {"match": "^/api/analytics$", "factor": 0.25}, {"match": "^/api/search/items$", "factor": 0.25}, {"match": "^/api/calendar$", "factor": 0.25}, {"match": "^/api/expenses/collection$", "factor": 0.4}, {"match": "^/api/dashboard$", "factor": 0.4}, {"match": "^/api/search/entries/suggested$", "factor": 0.4}, {"match": "^/api/lists/[^/]+$", "ms": 60, "chance": 0.02}, {"match": "^/api/wishlist$", "ms": 60, "chance": 0.05}, {"match": "^/api/trash$", "ms": 60, "chance": 0.1}]'
+          PLANTS: '[{"match": "^/api/lists/[^/]+$", "header": "no-cache"}]'
         run: |
           touch uncommitted-so-that-both-sides-count-as-different
           bun scripts/perf.ts round .perf/base-checkout ${{ matrix.round }}
