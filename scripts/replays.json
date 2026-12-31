@@ -6171,6 +6171,14 @@
       ]
     },
     {
+      "fix": "862ef59418201b0a15c3c8afffe008cc8959b4bb",
+      "bug": "An item added to an Order while its delete waited was not counted, so the delete took more than 5,000 items.",
+      "test": "apps/server/src/routers/bulk-rows.test.ts",
+      "fixed": [
+        "one request takes at most 5,000 items out of Orders or Trash > an item that joins a 5,000 item Order while its delete waits is counted"
+      ]
+    },
+    {
       "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
       "bug": "The Orders page removed selected items a second time while their Orders were being deleted.",
       "test": "apps/web/src/components/removed-rows-leave-selection.test.tsx",
