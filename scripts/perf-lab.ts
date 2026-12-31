@@ -390,10 +390,7 @@ if (import.meta.main && process.argv[2] === "warm") {
     const [warm = "", plan = ""] = (cycle[n % cycle.length] ?? "").split("+");
     const round = (Math.floor(n / cycle.length) + Number(process.argv[6])) % 3;
     const three = await servers(plan, true);
-    const asked = lockedRequests(all).filter(
-      ({ key }) => warm === "full" || Number(Bun.hash(key) % 3n) === round,
-    );
-    await timed(`answers ${warm}`, () => Promise.all(three.map((side) => takeLock(side, asked))));
+    await timed(`answers ${warm}`, () => Promise.all(three.map((side) => takeLock(side, all))));
     const sides = await Promise.all(
       three.map(async (side) => ({ side, cookieOf: await stack.cookies(side) })),
     );
