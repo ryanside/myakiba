@@ -71,3 +71,10 @@ export async function writeUnguarded(
     await write(tx);
   });
 }
+
+/** Lets one connection write many rows it knows are valid without a guard and a key check for each. */
+export async function withoutTriggers(connection: SQL, write: () => Promise<void>) {
+  await connection`SET session_replication_role = replica`;
+  await write();
+  await connection`SET session_replication_role = origin`;
+}
