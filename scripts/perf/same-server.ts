@@ -19,6 +19,10 @@ const PROGRAMS = [
 const ONLY_THROUGH_A_BUNDLE =
   /^(?:apps\/(?!.*\/(?:\.env|package\.json$))|docs\/|tools\/|scripts\/(?!perf)|readme-assets\/|store-assets\/|\.github\/(?!workflows\/ci\.yml$)|\.(?:agents|claude|husky)\/|[^/]+\.md$)/;
 
+/**
+ * The bundler's own NODE_ENV is always production. Without it, Bun takes a package's development export, which no
+ * program here runs with.
+ */
 async function bundle(
   checkout: string,
   { entry, nodeEnv }: (typeof PROGRAMS)[number],
@@ -27,7 +31,7 @@ async function bundle(
   try {
     await $`bun build --minify --target=bun --define process.env.NODE_ENV=${JSON.stringify(nodeEnv) ?? "undefined"} ${`./${entry}`} --outdir ${out}`
       .cwd(checkout)
-      .env({ ...process.env, NODE_ENV: nodeEnv })
+      .env({ ...process.env, NODE_ENV: "production" })
       .quiet();
     const files = await readdir(out, { recursive: true, withFileTypes: true });
     const bytes = files

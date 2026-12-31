@@ -108,6 +108,24 @@ describe("the API comparison is skipped only when nothing it runs can differ", (
     },
   );
 
+  test("the file a package gives code without NODE_ENV is compared, not its development one", async () => {
+    const withPackage = await editedCopy(
+      "node_modules/both/package.json",
+      `{"exports":{"development":"./dev.js","default":"./default.js"}}`,
+    );
+    await Bun.write(path.join(withPackage, "node_modules/both/dev.js"), "export const limit = 1;");
+    await Bun.write(
+      path.join(withPackage, "node_modules/both/default.js"),
+      "export const limit = 1;",
+    );
+    await Bun.write(path.join(withPackage, "scripts/limit.ts"), `export { limit } from "both";`);
+    await commit(withPackage);
+    const head = path.join(await mkdtemp(path.join(root, "head-")), "checkout");
+    await cp(withPackage, head, { recursive: true });
+    await Bun.write(path.join(head, "node_modules/both/default.js"), "export const limit = 2;");
+    expect(await serverDifference(withPackage, head)).toBe("the bundle of scripts/perf.ts");
+  });
+
   test("an installed package that differs is compared", async () => {
     expect(await differenceAfter("node_modules/old/index.js", "module.exports = 2;")).toBe(
       "the bundle of apps/server/src/index.ts",
