@@ -5,5 +5,4 @@ export async function pickDay(user: UserEvent, trigger: HTMLElement, day: string
   await user.click(trigger);
   const calendar = await screen.findByRole("grid");
   await user.click(within(calendar).getByRole("button", { name: new RegExp(day) }));
-  if (trigger.getAttribute("aria-expanded") === "true") await user.keyboard("{Escape}");
 }

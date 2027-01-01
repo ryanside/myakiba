@@ -61,8 +61,6 @@ function groupReleases(releases: readonly OrderItemRelease[]): readonly GroupedR
   return [...grouped.values()];
 }
 
-const CLEAR_VALUE = "__clear__";
-
 function ReleaseSelect({
   orderId,
   value,
@@ -72,7 +70,7 @@ function ReleaseSelect({
   readonly orderId: string;
   readonly value: ReleaseDate | null;
   readonly dateFormat: DateFormat;
-  readonly onSelect: (date: ReleaseDate | null) => void;
+  readonly onSelect: (date: ReleaseDate) => void;
 }) {
   const {
     data: releases,
@@ -114,10 +112,6 @@ function ReleaseSelect({
       <Select
         value={matchedValue}
         onValueChange={(val) => {
-          if (val === CLEAR_VALUE) {
-            onSelect(null);
-            return;
-          }
           const picked = itemReleaseDates.find((release) => release.key === val);
           if (picked) onSelect(picked.date);
         }}
@@ -128,11 +122,6 @@ function ReleaseSelect({
         </SelectTrigger>
         <SelectContent align="start">
           <SelectGroup>
-            {value && (
-              <SelectItem value={CLEAR_VALUE} className="text-muted-foreground">
-                Clear
-              </SelectItem>
-            )}
             {itemReleaseDates.map((release) => (
               <SelectItem key={release.key} value={release.key}>
                 <div className="flex items-center gap-2">
@@ -220,13 +209,12 @@ export function PopoverReleaseDateCell({
   const isNamedByOuterLabel = Boolean(id);
   const dateValue = value ? parseLocalDateOnly(value.start) : undefined;
 
-  const handleReleaseSelect = ignoredWhileFadingOut(async (picked: ReleaseDate | null) => {
+  const pick = ignoredWhileFadingOut(async (picked: ReleaseDate | null) => {
     setIsOpen(false);
-    await onSubmit(picked);
+    const isSame =
+      picked && value ? releaseDateKey(picked) === releaseDateKey(value) : picked === value;
+    if (!isSame) await onSubmit(picked);
   });
-
-  const handleSelect = (date: Date | undefined): Promise<void> =>
-    handleReleaseSelect(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
 
   const getDisplayValue = (): string | null => {
     if (!(value && dateValue)) return null;
@@ -266,17 +254,14 @@ export function PopoverReleaseDateCell({
       <PopoverTrigger render={trigger ?? defaultTrigger} />
       <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
         {orderId && (
-          <ReleaseSelect
-            orderId={orderId}
-            value={value}
-            dateFormat={dateFormat}
-            onSelect={handleReleaseSelect}
-          />
+          <ReleaseSelect orderId={orderId} value={value} dateFormat={dateFormat} onSelect={pick} />
         )}
-        {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
+        {offerMonths && <MonthSelect value={value} onSelect={pick} />}
         <Calendar
           selected={value?.precision === "day" ? dateValue : undefined}
-          onSelect={handleSelect}
+          onSelect={(day) => pick(releaseDateOnDay(format(day, "yyyy-MM-dd")))}
+          onClear={() => pick(null)}
+          canClear={Boolean(value)}
           defaultMonth={dateValue ?? new Date()}
           autoFocus={!orderId}
         />

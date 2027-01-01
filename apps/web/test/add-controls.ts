@@ -18,6 +18,5 @@ export const pickDay = async (user: UserEvent, name: string) => {
   });
   if (day === undefined) throw new Error(`no 15th in the ${name} calendar`);
   await user.click(day);
-  await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
 };
