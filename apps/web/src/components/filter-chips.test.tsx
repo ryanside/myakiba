@@ -70,6 +70,7 @@ const chips = () => {
     : [];
 };
 const chip = (text: string) => screen.getByRole("button", { name: `Remove filter ${text}` });
+const clearAll = () => screen.queryByRole("button", { name: "Clear all" });
 const lastListed = () => Object.fromEntries(listed.at(-1) ?? []);
 
 test("Collection lists each active filter, and a click removes one and keeps the rest", async () => {
@@ -176,14 +177,52 @@ test("the keyboard removes chips one after another and ends on Filters", async (
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filters" }));
 });
 
-test("Reset Filters removes every chip", async () => {
+test("Clear all on Orders removes every chip and keeps the search, the sort and the pressed quick filters", async () => {
   const user = await open(
-    '/orders?status=["Owned"]&shop=["AmiAmi"]&totalMin=100&releaseMonth=this',
+    '/orders?status=["Ordered"]&paid=false&overdue=true&releaseMonth=this&search=miku&sort=total&order=asc&shop=["AmiAmi"]&totalMin=100',
   );
-  expect(chips()).toHaveLength(2);
+  expect(chips()).toEqual(["Shop: AmiAmi", "Total: $1.00 or more"]);
+  const { shop: _shop, totalMin: _totalMin, ...kept } = lastListed();
 
-  await user.click(screen.getByRole("button", { name: "Reset Filters" }));
+  await user.click(screen.getByRole("button", { name: "Clear all" }));
 
   await waitFor(() => expect(row()).toBeNull());
-  await waitFor(() => expect(lastListed()).not.toHaveProperty("status"));
+  await waitFor(() => expect(lastListed()).toEqual(kept));
+  expect(kept).toMatchObject({
+    status: "Ordered",
+    paid: "false",
+    overdue: "true",
+    releaseDateStart: expect.any(String),
+    search: "miku",
+    sort: "total",
+    order: "asc",
+  });
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filters" }));
+});
+
+test("Clear all on Collection removes every chip and keeps the search, the sort and the pressed category groups", async () => {
+  const figures = ITEM_CATEGORY_GROUPS.Figures;
+  const [other] = ITEM_CATEGORY_GROUPS.Goods;
+  const user = await open(
+    `/collection?category=${JSON.stringify([...figures, other])}&tags=["Grail"]&search=miku&sort=price&order=asc`,
+  );
+  expect(chips()).toEqual([`Category: ${other}`, "Tags: Grail"]);
+
+  await user.click(screen.getByRole("button", { name: "Clear all" }));
+
+  await waitFor(() => expect(row()).toBeNull());
+  await waitFor(() => expect(listed.at(-1)?.getAll("category")).toEqual([...figures]));
+  const { category: _category, ...rest } = lastListed();
+  expect(rest).toEqual({ search: "miku", sort: "price", order: "asc" });
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filters" }));
+});
+
+test("Clear all shows only beside two or more chips", async () => {
+  const user = await open('/orders?shop=["AmiAmi"]&totalMin=100');
+  expect(clearAll()).not.toBeNull();
+
+  await user.click(chip("Shop: AmiAmi"));
+
+  await waitFor(() => expect(chips()).toEqual(["Total: $1.00 or more"]));
+  expect(clearAll()).toBeNull();
 });
