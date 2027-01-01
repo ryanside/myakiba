@@ -31,7 +31,7 @@ function Timeouts(): React.JSX.Element {
   );
 }
 
-test("an error toast stays until dismissed, while other toasts still time out", () => {
+test("an error or a warning stays until dismissed, while other toasts still time out", () => {
   render(
     <Toaster>
       <Timeouts />
@@ -42,11 +42,13 @@ test("an error toast stays until dismissed, while other toasts still time out", 
     toast.add({ type: "error", title: "Couldn't save" });
     toast.add({ type: "success", title: "Saved" });
     toast.add({ type: "error", title: "Brief error", timeout: 3000 });
+    toast.add({ type: "warning", title: "Saved without pictures" });
   });
 
   expect(screen.getByRole("status").textContent?.split("|").toSorted()).toEqual([
     "Brief error:3000",
     "Couldn't save:0",
+    "Saved without pictures:0",
     "Saved:default",
   ]);
 });
@@ -70,12 +72,33 @@ test("repeated errors leave one toast and dismiss without revealing an older cop
   expect(screen.getAllByText("Invalid email or password")).toHaveLength(1);
 });
 
-test("a toast of any type with an id replaces the one before it", () => {
+test("a repeated warning leaves one toast, unless each links to its own record", () => {
+  render(<Toaster limit={10} />);
+
+  act(() => {
+    for (const record of ["Miku", "Rin"]) {
+      toast.add({ type: "warning", title: "New picture not saved" });
+      toast.add({
+        type: "warning",
+        title: "Item details refreshed",
+        data: { link: <a href={`/item/${record}`}>View {record}</a> },
+      });
+    }
+  });
+
+  expect(screen.getAllByText("New picture not saved")).toHaveLength(1);
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "View Rin",
+    "View Miku",
+  ]);
+});
+
+test.each(["warning", "success"])("a %s toast with an id replaces the one before it", (type) => {
   render(<Toaster />);
 
   act(() => {
     for (let pick = 0; pick < 3; pick++) {
-      toast.add({ id: "picture-quota", type: "warning", title: "Saved without pictures" });
+      toast.add({ id: "picture-quota", type, title: "Saved without pictures" });
     }
   });
 

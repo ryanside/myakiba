@@ -123,7 +123,6 @@ const savePickCommand = defineCommand({
           id: "picture-quota",
           title: "Saved without pictures",
           description: `${PICTURE_QUOTA_FULL}, so new items are saved without them.`,
-          timeout: 0,
         }
       : undefined;
   },

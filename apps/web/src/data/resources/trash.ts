@@ -107,7 +107,6 @@ export const restoreTrashCommand = defineCommand({
           ...(noticeId !== undefined && { id: noticeId }),
           title: "Not fully restored",
           description: [describe(restored, false), ...missing].join("\n"),
-          timeout: 0,
         };
   },
   failureToast: (_input, failure) => ({

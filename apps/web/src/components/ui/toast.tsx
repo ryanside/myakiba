@@ -21,12 +21,13 @@ function isText(value: React.ReactNode): value is string {
 const toast: typeof baseToast = {
   ...baseToast,
   add: (options) => {
-    if (options.type !== "error") return baseToast.add(options);
+    const { type, title, description, data } = options;
+    if (type !== "error" && type !== "warning") return baseToast.add(options);
 
-    const { title, description } = options;
-    const isPlainText = isText(title) && (description === undefined || isText(description));
+    const isPlainText =
+      data === undefined && isText(title) && (description === undefined || isText(description));
     const id =
-      options.id ?? (isPlainText ? `error:${JSON.stringify([title, description])}` : undefined);
+      options.id ?? (isPlainText ? `${type}:${JSON.stringify([title, description])}` : undefined);
     // Close before adding, so Base UI removes the ending toast with this id and puts the new one in front. An in-place update would keep its old place.
     if (id !== undefined) baseToast.close(id);
 
