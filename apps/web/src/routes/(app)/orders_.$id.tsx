@@ -2,15 +2,12 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui/back-link";
-import { InlineNotesCell } from "@/components/cells/inline-notes-cell";
-import { AlsoUpdateItems } from "@/components/orders/also-update-items";
 import { OrderDetailItems } from "@/components/orders/order-detail-items";
 import { OrderHero } from "@/components/orders/order-hero";
 import { OrderItemsActionBar } from "@/components/orders/order-items-action-bar";
 import { OrderPendingContext } from "@/components/orders/order-pending-context";
 import { OrderSummary } from "@/components/orders/order-summary";
 import { RecordTitle } from "@/components/record-title";
-import { Skeleton } from "@/components/ui/skeleton";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { lists, orderListTargets } from "@/data/resources/lists";
 import { useWaitingEdits } from "@/data/order-edits";
@@ -119,16 +116,6 @@ function RouteComponent(): ReactNode {
       />
 
       <div className={cn("flex flex-col gap-8", !order && "max-lg:invisible")}>
-        <div className="min-h-4.25">
-          {order?.itemCount === 0 ? null : (
-            <AlsoUpdateItems
-              checked={alsoUpdateItems}
-              onCheckedChange={setAlsoUpdateItems}
-              disabled={!order}
-            />
-          )}
-        </div>
-
         <OrderSummary
           order={order}
           currency={currency}
@@ -136,26 +123,11 @@ function RouteComponent(): ReactNode {
           dateFormat={dateFormat}
           onEditField={handleEditField}
           onSetPaid={(paid) => handleSetOrderPaid(id, paid)}
+          alsoUpdateItems={alsoUpdateItems}
+          onAlsoUpdateItemsChange={setAlsoUpdateItems}
         />
 
-        <div className="flex flex-col gap-4">
-          <section className="flex max-w-prose flex-col gap-1.5">
-            <h2 className="text-base font-medium text-foreground">Notes</h2>
-            {order ? (
-              <div className="animate-data-in">
-                <InlineNotesCell
-                  value={order.notes}
-                  onSubmit={(notes) => handleEditField("notes", notes)}
-                />
-              </div>
-            ) : (
-              <div className="flex h-8.75 items-center">
-                <Skeleton className="h-4 w-40" />
-              </div>
-            )}
-          </section>
-          {order ? <InLists targets={orderListTargets(id)} /> : null}
-        </div>
+        {order ? <InLists targets={orderListTargets(id)} /> : null}
       </div>
 
       <OrderPendingContext value={pendingContextValue}>

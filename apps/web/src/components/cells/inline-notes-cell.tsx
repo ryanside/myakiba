@@ -13,9 +13,14 @@ const PLACEHOLDER = "Add notes";
 interface InlineNotesCellProps {
   readonly value: string;
   readonly onSubmit: (value: string) => Saving;
+  readonly previewClassName?: string;
 }
 
-export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): React.JSX.Element {
+export function InlineNotesCell({
+  value,
+  onSubmit,
+  previewClassName,
+}: InlineNotesCellProps): React.JSX.Element {
   const { triggerRef, ...edit } = useInlineEdit({
     label: "Notes",
     value,
@@ -68,6 +73,7 @@ export function InlineNotesCell({ value, onSubmit }: InlineNotesCellProps): Reac
       className={cn(
         CELL_TRIGGER_CLASS_NAME,
         "h-auto min-h-8 cursor-text justify-start py-1.5 text-left leading-relaxed font-normal whitespace-pre-wrap",
+        previewClassName,
       )}
     >
       <span className="min-w-0 text-pretty wrap-break-word">

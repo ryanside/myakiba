@@ -119,7 +119,7 @@ async function openBoth(missing: readonly string[] = []) {
         total: /\$[\d.]+/u.exec(board.container.textContent)?.[0],
       },
       page: {
-        status: onPage.getByRole("combobox", { name: /status/iu }).textContent,
+        status: onPage.getByRole("button", { pressed: true }).textContent,
         orderDate: page.container.textContent.includes("11/20/2026"),
         paid: paidIn(onPage),
         total: /Total(\$[\d.]+)/u.exec(page.container.textContent)?.[1],

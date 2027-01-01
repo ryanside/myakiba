@@ -82,6 +82,10 @@ async function choose(user: UserEvent, field: string, option: string) {
   await user.click(await screen.findByRole("option", { name: option }));
 }
 
+const shownStatus = () =>
+  within(screen.getByRole("group", { name: "Status" })).getByRole("button", { pressed: true })
+    .textContent;
+
 async function type(user: UserEvent, trigger: string, text: string) {
   await press(user, trigger);
   await user.clear(document.activeElement as HTMLInputElement);
@@ -114,12 +118,7 @@ const EDITS: readonly Edit[] = [
     () => ({ shop: "Solaris" }),
     ["shop"],
   ],
-  [
-    "status",
-    (user) => choose(user, "Status", "Shipped"),
-    () => ({ status: "Shipped" }),
-    ["status"],
-  ],
+  ["status", (user) => press(user, "Shipped"), () => ({ status: "Shipped" }), ["status"]],
   [
     "Shipping Method",
     (user) => choose(user, "Shipping method", "DHL"),
@@ -156,7 +155,15 @@ const EDITS: readonly Edit[] = [
     () => ({ releaseDate: { start: today(), precision: "day" } }),
     [],
   ],
-  ["Taxes", (user) => type(user, "Add, edit Taxes", "12.5"), () => ({ taxes: 1250 }), []],
+  [
+    "Taxes",
+    async (user) => {
+      await press(user, "Add fee");
+      await type(user, "Add, edit Taxes", "12.5");
+    },
+    () => ({ taxes: 1250 }),
+    [],
+  ],
   [
     "Notes",
     async (user) => {
@@ -197,13 +204,13 @@ test("Paid is ticked at once and written to the Order alone", async () => {
 test("edits made while one is saving wait for it, in the order they were made", async () => {
   const { answers, answerWrite } = heldWrites();
   const { user, writes } = await openOrderPage({}, answerWrite);
-  await choose(user, "Status", "Shipped");
+  await press(user, "Shipped");
   await waitFor(() => expect(answers).toHaveLength(1));
 
-  await choose(user, "Status", "Owned");
+  await press(user, "Owned");
   await user.click(screen.getByRole("checkbox", { name: "Paid" }));
 
-  expect(screen.getByRole("combobox", { name: "Status" }).textContent).toContain("Owned");
+  expect(shownStatus()).toBe("Owned");
   expect(screen.getByRole("checkbox", { name: "Paid" }).getAttribute("aria-checked")).toBe("true");
   expect(writes).toHaveLength(1);
 
@@ -221,7 +228,7 @@ test("edits made while one is saving wait for it, in the order they were made", 
 test("the Edit Order sheet sends only what changed since it opened, not a date the server set meanwhile", async () => {
   const { answers, answerWrite } = heldWrites();
   const { user, writes, saved } = await openOrderPage({}, answerWrite);
-  await choose(user, "Status", "Shipped");
+  await press(user, "Shipped");
   await waitFor(() => expect(answers).toHaveLength(1));
 
   await press(user, "Edit");
@@ -239,7 +246,7 @@ test("the Edit Order sheet sends only what changed since it opened, not a date t
 test("the Edit Order sheet opens on the edits still waiting to save, and can set them back", async () => {
   const { answers, answerWrite } = heldWrites();
   const { user, writes } = await openOrderPage({}, answerWrite);
-  await choose(user, "Status", "Shipped");
+  await press(user, "Shipped");
   await type(user, "Alpha Order, edit Order title", "Beta");
   await user.click(screen.getByRole("checkbox", { name: "Paid" }));
   expect(answers).toHaveLength(1);
@@ -269,16 +276,16 @@ test("the Edit Order sheet opens on the edits still waiting to save, and can set
 test("a date the server sets with a save shows while the next save waits", async () => {
   const { answers, answerWrite } = heldWrites();
   const { user, saved } = await openOrderPage({}, answerWrite);
-  await choose(user, "Status", "Shipped");
+  await press(user, "Shipped");
   await elapse(50);
-  await choose(user, "Status", "Owned");
+  await press(user, "Owned");
   await waitFor(() => expect(answers).toHaveLength(1));
 
   Object.assign(saved, { status: "Shipped", shippingDate: "2026-03-10" });
   answers[0]?.();
   await waitFor(() => expect(answers).toHaveLength(2));
   await waitFor(() => expect(document.body.textContent).toContain("03/10/2026"));
-  expect(screen.getByRole("combobox", { name: "Status" }).textContent).toContain("Owned");
+  expect(shownStatus()).toBe("Owned");
   answers[1]?.();
 });
 
@@ -287,7 +294,7 @@ test("with the matching-items box unticked, an edit writes the Order and copies 
   await user.click(
     screen.getByRole("checkbox", { name: "Also update matching items in this order" }),
   );
-  await choose(user, "Status", "Owned");
+  await press(user, "Owned");
   await waitFor(() =>
     expect(writes).toEqual([
       {
@@ -298,11 +305,95 @@ test("with the matching-items box unticked, an edit writes the Order and copies 
   );
 });
 
-test("an Order without items offers no matching-items box, and keeps its line", async () => {
+test("an Order without items offers no matching-items box", async () => {
   await openOrderPage({ itemCount: 0 });
-  const kept = document.querySelector(".min-h-4\\.25");
-  expect(kept?.textContent).toBe("");
   expect(screen.queryByRole("checkbox", { name: /matching items/ })).toBeNull();
+});
+
+test("a click on the status the Order already has writes nothing", async () => {
+  const { user, writes } = await openOrderPage({ status: "Shipped" });
+  expect(shownStatus()).toBe("Shipped");
+  await press(user, "Shipped");
+  await elapse(50);
+  expect(writes).toEqual([]);
+
+  await press(user, "Ordered");
+  await waitFor(() =>
+    expect(writes.map(({ body }) => body)).toEqual([
+      { order: { status: "Ordered" }, cascadeOptions: ["status"] },
+    ]),
+  );
+});
+
+test("the page says each fact of the Order once above its items", async () => {
+  await openOrderPage({ status: "Shipped", paid: true });
+  const items = screen.getByRole("heading", { name: /^Items/ });
+  const aboveItems = (matches: HTMLElement[]) =>
+    matches.filter(
+      (match) => match.compareDocumentPosition(items) === Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  for (const fact of ["Shipped", "Paid", "AmiAmi", "EMS"]) {
+    expect([fact, aboveItems(screen.getAllByText(fact)).length]).toEqual([fact, 1]);
+  }
+});
+
+const feeRows = () =>
+  screen
+    .getAllByRole("button", { name: /, edit (?:Shipping|Taxes|Duties|Tariffs|Other fees)$/ })
+    .map((row) => row.getAttribute("aria-label"));
+
+test("fees of zero wait behind Add fee, which shows them and focuses the first", async () => {
+  const { user, writes } = await openOrderPage({ shippingFee: 1000, duties: 500 });
+  expect(feeRows()).toEqual(["$10.00, edit Shipping", "$5.00, edit Duties"]);
+
+  await press(user, "Add fee");
+  expect(feeRows()).toEqual([
+    "$10.00, edit Shipping",
+    "Add, edit Taxes",
+    "$5.00, edit Duties",
+    "Add, edit Tariffs",
+    "Add, edit Other fees",
+  ]);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add, edit Taxes" }));
+  expect(screen.queryByRole("button", { name: "Add fee" })).toBeNull();
+  expect(writes).toEqual([]);
+});
+
+test("an Order with every fee offers no Add fee", async () => {
+  await openOrderPage({ shippingFee: 1, taxes: 1, duties: 1, tariffs: 1, miscFees: 1 });
+  expect(feeRows()).toHaveLength(5);
+  expect(screen.queryByRole("button", { name: "Add fee" })).toBeNull();
+});
+
+async function clearShipping(leave: (user: UserEvent) => Promise<void>) {
+  const { user, writes, saved } = await openOrderPage({ shippingFee: 1000 });
+  await press(user, "$10.00, edit Shipping");
+  await user.clear(document.activeElement as HTMLInputElement);
+  Object.assign(saved, { shippingFee: 0 });
+  await leave(user);
+  await waitFor(() =>
+    expect(writes.map(({ body }) => body)).toEqual([
+      { order: { shippingFee: 0 }, cascadeOptions: [] },
+    ]),
+  );
+  return screen.getByRole("button", { name: "Add, edit Shipping" });
+}
+
+test("a fee cleared with Enter keeps its row and the focus", async () => {
+  const shipping = await clearShipping((user) => user.keyboard("{Enter}"));
+  expect(document.activeElement).toBe(shipping);
+});
+
+test("Tab out of a cleared fee goes to the next fee, not to the Add fee it removed", async () => {
+  await clearShipping((user) => user.tab());
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add, edit Taxes" }));
+});
+
+test("long notes open with their full text", async () => {
+  const notes = Array.from({ length: 12 }, (_, line) => `Line ${line}`).join("\n");
+  const { user } = await openOrderPage({ notes });
+  await user.click(screen.getByRole("button", { name: /, edit Notes$/ }));
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Notes" }).value).toBe(notes);
 });
 
 test("blank fields each offer a way in", async () => {
@@ -317,7 +408,7 @@ test("blank fields each offer a way in", async () => {
 test("Notes and Lists come before the items", async () => {
   await openOrderPage();
   const list = await screen.findByText("Waiting on");
-  const notes = screen.getByRole("heading", { name: "Notes" });
+  const notes = screen.getByRole("button", { name: "Ask about the box, edit Notes" });
   const items = screen.getByRole("heading", { name: /^Items/ });
   expect(notes.compareDocumentPosition(items)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(list.compareDocumentPosition(items)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

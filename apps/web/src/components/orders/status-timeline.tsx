@@ -12,13 +12,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-const STEPS = [
+export const STATUS_STEPS = [
   { status: "Ordered", field: "orderDate", label: "Order Date" },
   { status: "Shipped", field: "shippingDate", label: "Shipping Date" },
   { status: "Owned", field: "collectionDate", label: "Collection Date" },
 ] as const satisfies readonly { status: OrderStatus; field: string; label: string }[];
 
-type StepField = (typeof STEPS)[number]["field"];
+type StepField = (typeof STATUS_STEPS)[number]["field"];
 
 type StepDateCell = {
   readonly label: string;
@@ -33,10 +33,10 @@ export function StatusTimeline({
   readonly status: OrderStatus | undefined;
   readonly renderDate: (field: StepField, cell: StepDateCell) => ReactNode;
 }) {
-  const activeStep = STEPS.findIndex((step) => step.status === status) + 1;
+  const activeStep = STATUS_STEPS.findIndex((step) => step.status === status) + 1;
   return (
     <Timeline orientation="horizontal" value={activeStep}>
-      {STEPS.map(({ status: title, field, label }, index) => {
+      {STATUS_STEPS.map(({ status: title, field, label }, index) => {
         const step = index + 1;
         const ahead = status !== undefined && step > activeStep;
         return (
