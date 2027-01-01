@@ -278,7 +278,7 @@ test("Disconnect after an old sign-in says it did nothing, and stays until the p
 
   fireEvent.click(button);
 
-  await screen.findByText("Google not disconnected");
+  await screen.findByText("Google still connected");
   expect(screen.getByRole("button", { name: "Sign in again" })).toBeTruthy();
   expect(added.mock.lastCall?.[0]).toMatchObject({ timeout: 0 });
   added.mockRestore();

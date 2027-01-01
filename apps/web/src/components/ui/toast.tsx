@@ -219,7 +219,11 @@ function ToastList() {
               <ToastClose />
             </div>
             <ToastDescription
-              className={cn("pe-1", media && "text-xs", (media || primaryAction) && "line-clamp-3")}
+              className={cn(
+                "pe-1 pt-1",
+                media && "text-xs",
+                (media || primaryAction) && "line-clamp-3",
+              )}
             />
             {secondaryActions.length > 0 ? (
               <div className="flex flex-wrap gap-x-3 gap-y-1 pt-2">
