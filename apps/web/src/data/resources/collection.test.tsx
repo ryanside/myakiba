@@ -146,7 +146,10 @@ const toastAdd = spyOn(toast, "add");
 afterEach(async () => {
   cleanup();
   // A page reads its rows in a batch on the next timer, which would count for the next test.
-  await Bun.sleep(0);
+  // Bun.sleep(0) ends before a setTimeout of 0 that was set first.
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
   server.items = [MIKU, RIN, LEN];
   server.listReads = 0;
   server.rowReads.length = 0;
