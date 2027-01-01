@@ -58,6 +58,7 @@ test("a filter that only the quick filters show is found by its title, and one w
 
 test("a field's title and a value together find that value", () => {
   expect(search("shop: aMI").toSorted()).toEqual(["AmiAmi"]);
+  expect(search("shop:aMI")).toEqual(["AmiAmi"]);
   expect(search("order date last")).toEqual([
     "orderDateStart Last 30 days",
     "orderDateStart Last month",

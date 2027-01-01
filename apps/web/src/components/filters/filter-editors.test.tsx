@@ -108,6 +108,19 @@ test("a longer list has a search, which lists names that start with the text fir
   expect(within(shop).getByText("Nothing found")).toBeTruthy();
 });
 
+test("only a field of saved values says that they did not load", async () => {
+  const page = await openFilterPage("/orders", { vocabulary: "fails" });
+  const method = await page.openField("Shipping Method");
+  await within(method).findByRole("option", { name: "EMS" });
+  expect(within(method).queryByText(/Couldn't load/)).toBeNull();
+
+  await page.user.click(within(method).getByRole("button", { name: "Back to all filters" }));
+  await page.user.click(within(await page.popup("Filters")).getByText("Shop"));
+  expect(
+    await within(await page.popup("Shop")).findByText("Couldn't load your shops"),
+  ).toBeTruthy();
+});
+
 test("a field with nothing saved says so", async () => {
   const page = await openFilterPage("/collection");
 

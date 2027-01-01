@@ -126,7 +126,7 @@ function PickedEditor({
   const noun = isSaved ? vocabularyNoun(field.list) : "";
   return (
     <>
-      {isError && !data ? (
+      {isSaved && isError && !data ? (
         <p className="p-3 text-sm text-muted-foreground">Couldn&apos;t load your {noun}</p>
       ) : null}
       <OptionList
