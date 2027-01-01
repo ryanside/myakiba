@@ -339,6 +339,15 @@ describe("the months that hold releases", () => {
     ]);
   });
 
+  test("start at the first year the Calendar opens, so a year typed as 27 names no month", async () => {
+    await db
+      .insert(order)
+      .values({ id: "order-27", userId, title: "Typo", releaseDate: "0027-04-01" });
+
+    const listed = await months("view=orders");
+    expect(listed.map(({ year }) => year)).toEqual([2026, 2026]);
+  });
+
   test("show the first picture of each Order, and four at most", async () => {
     expect(await months("view=orders")).toEqual([
       { year: 2026, month: 3, count: 2, images: ["/rin.jpg", "/luka.jpg"] },

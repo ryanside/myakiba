@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import type { CalendarMonthSummary } from "@myakiba/contracts/calendar/schema";
 import { MediaImage } from "@/components/media-tile";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { MONTH_NAMES } from "@/lib/date-display";
 import { cn } from "@/lib/utils";
 
 interface CalendarYearStripProps {
+  readonly ref?: Ref<HTMLDivElement>;
   readonly months: readonly CalendarMonthSummary[];
   readonly isLoaded: boolean;
   readonly shownMonth: number;
@@ -14,6 +15,7 @@ interface CalendarYearStripProps {
 }
 
 export function CalendarYearStrip({
+  ref,
   months,
   isLoaded,
   shownMonth,
@@ -27,10 +29,10 @@ export function CalendarYearStrip({
   return (
     <div className="@container">
       <div
+        ref={ref}
         role="group"
         aria-label="Months"
         className="grid grid-cols-6 gap-1 @3xl:grid-cols-12"
-        aria-busy={!isLoaded}
       >
         {months.map(({ year, month, count, images }) => {
           const name = MONTH_NAMES[month - 1] ?? "";

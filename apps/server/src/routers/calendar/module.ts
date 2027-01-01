@@ -6,7 +6,7 @@ import { getDateOnlyMonthBounds } from "@myakiba/utils/date-only";
 import { orderPreviewImagesSql } from "@/lib/order-preview";
 import { Result } from "better-result";
 import { query } from "@/domain/kernel";
-import { MONTH_COVERS } from "@myakiba/contracts/calendar/schema";
+import { CALENDAR_FIRST_YEAR, MONTH_COVERS } from "@myakiba/contracts/calendar/schema";
 import type {
   CalendarMoneyQuery,
   CalendarMonth,
@@ -24,6 +24,9 @@ import {
   selectOrderTotals,
 } from "@/lib/order-money";
 import { releaseDateOf } from "@/lib/release-date";
+
+/** The Calendar's first month, so a date typed as year 27 cannot name a month it cannot open. */
+const CALENDAR_FIRST_DAY = getDateOnlyMonthBounds(CALENDAR_FIRST_YEAR, 1).start;
 
 function releasesIn({ month, year }: CalendarMonth) {
   const { start, end } = getDateOnlyMonthBounds(year, month);
@@ -195,6 +198,7 @@ export const Calendar = {
             ),
         })
         .from(cards)
+        .where(gte(cards.date, CALENDAR_FIRST_DAY))
         .as("ranked");
       const isCover = lte(ranked.cover, MONTH_COVERS);
 

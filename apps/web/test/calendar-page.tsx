@@ -12,13 +12,17 @@ export type CalendarAnswer =
 
 export async function openCalendarPage(
   search: string,
-  respond: (url: URL, method: string) => CalendarAnswer | Promise<CalendarAnswer>,
+  respond: (
+    url: URL,
+    method: string,
+  ) => CalendarAnswer | Response | Promise<CalendarAnswer | Response>,
 ) {
   const requests: URL[] = [];
   stubFetch(async (request) => {
     const url = new URL(request.url);
     requests.push(url);
-    return Response.json(await respond(url, request.method));
+    const answer = await respond(url, request.method);
+    return answer instanceof Response ? answer : Response.json(answer);
   });
   const opened = await openFileRoutes(`/calendar${search}`, [
     [calendarRoute, "/calendar", "/calendar"],

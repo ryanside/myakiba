@@ -7,7 +7,6 @@ import type { CalendarMoney } from "@/queries/calendar";
 interface CalendarMonthLineProps {
   readonly money: CalendarMoney | undefined;
   readonly isPending: boolean;
-  readonly emptyText: string | null;
   readonly currency: Currency;
   readonly locale: string;
 }
@@ -15,13 +14,12 @@ interface CalendarMonthLineProps {
 export function CalendarMonthLine({
   money,
   isPending,
-  emptyText,
   currency,
   locale,
 }: CalendarMonthLineProps): ReactNode {
   if (isPending) return <Skeleton className="h-5 w-64 max-w-full" />;
   if (!money || money.orderCount === 0) {
-    return <p className="animate-data-in h-5 text-sm text-muted-foreground">{emptyText}</p>;
+    return <div className="h-5" />;
   }
   const amount = (minorUnits: number) => formatCurrencyFromMinorUnits(minorUnits, currency, locale);
   return (

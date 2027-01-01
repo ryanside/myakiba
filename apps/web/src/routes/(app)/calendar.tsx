@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { preload, preloadPage, useRead } from "@/data/client";
@@ -151,7 +151,8 @@ function RouteComponent(): ReactNode {
     [months.data, month, year],
   );
   const unloaded = failed ?? [money, months].find((read) => read.isLoadingError);
-  const isEmptyMonth = !isPending && !failed && releases.length === 0;
+  const isEmptyMonth = !isPending && releases.length === 0;
+  const yearStrip = useRef<HTMLDivElement>(null);
   const hasNoReleases = months.data?.length === 0;
 
   const yearOptions = useMemo(() => {
@@ -188,15 +189,13 @@ function RouteComponent(): ReactNode {
         <CalendarMonthLine
           money={money.data}
           isPending={money.isPending}
-          emptyText={
-            isEmptyMonth && !months.isPending && !hasNoReleases ? emptyMonthText(view, paid) : null
-          }
           currency={currency}
           locale={locale}
         />
       </div>
 
       <CalendarYearStrip
+        ref={yearStrip}
         months={around.year}
         isLoaded={months.data !== undefined}
         shownMonth={month}
@@ -219,16 +218,21 @@ function RouteComponent(): ReactNode {
             </div>
           )}
           <div className="min-w-0 flex-1">
-            {failed ? null : (
+            {failed && isEmptyMonth ? null : (
               <MonthShelf
                 releases={releases}
                 isPending={isPending || (isEmptyMonth && months.isPending)}
+                emptyText={emptyMonthText(view, paid)}
                 selectedDays={showsDayPicker ? selectedDaysSet : NO_DAYS}
                 nearest={around.next ?? around.previous}
                 hasNoReleases={hasNoReleases}
                 query={query}
                 showsWishlist={showsWishlist}
-                onGoTo={updateSearch}
+                onGoTo={(nearest) => {
+                  updateSearch(nearest);
+                  // "Go to April" goes away with the empty month, and would take the focus with it.
+                  yearStrip.current?.querySelectorAll("button")[nearest.month - 1]?.focus();
+                }}
               />
             )}
           </div>

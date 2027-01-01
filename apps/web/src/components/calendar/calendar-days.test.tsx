@@ -148,6 +148,7 @@ test("a selected day with no release says so, and can be cleared", async () => {
 
   await screen.findByText("Figure Day");
   expect(pressable()).toHaveLength(2);
+  expect(document.activeElement).toBe(screen.getByRole("group", { name: "Days" }));
 });
 
 describe("the days in a time zone that skipped one", () => {

@@ -45,7 +45,8 @@ export function CalendarDayPicker({
     <div
       role="group"
       aria-label="Days"
-      className="grid w-fit grid-cols-[repeat(7,--spacing(7.5))] gap-1 text-center text-xs tabular-nums"
+      tabIndex={-1}
+      className="grid w-fit grid-cols-[repeat(7,--spacing(7.5))] gap-1 text-center text-xs tabular-nums outline-none pointer-coarse:grid-cols-[repeat(7,--spacing(10))]"
     >
       {WEEKDAYS.map((weekday) => (
         <span
@@ -71,7 +72,7 @@ export function CalendarDayPicker({
               key={day}
               {...shared}
               className={cn(
-                "flex size-7.5 items-center justify-center rounded-full border border-transparent text-muted-foreground",
+                "flex size-7.5 items-center justify-center rounded-full border border-transparent text-muted-foreground pointer-coarse:size-10",
                 isToday && "border-muted-foreground text-foreground",
               )}
             >
@@ -87,9 +88,13 @@ export function CalendarDayPicker({
             variant={isSelected ? "default" : "secondary"}
             aria-pressed={isSelected}
             aria-label={dayLabel(date, onDay, isSelected)}
-            onClick={() => onToggleDay(day)}
+            onClick={(event) => {
+              // Clearing a day with no releases turns its button into text, which cannot hold the focus.
+              if (onDay.length === 0) event.currentTarget.parentElement?.focus();
+              onToggleDay(day);
+            }}
             className={cn(
-              "fill-gap size-7.5 text-xs [--half-gap-x:2px] [--half-gap-y:2px]",
+              "fill-gap size-7.5 text-xs [--half-gap-x:2px] [--half-gap-y:2px] pointer-coarse:size-10",
               isToday && "border-muted-foreground",
             )}
           >

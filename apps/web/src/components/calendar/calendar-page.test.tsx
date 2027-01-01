@@ -64,6 +64,7 @@ function answer(url: URL): CalendarAnswer {
 }
 
 const open = (search = "") => openCalendarPage(`?month=11&year=2026${search}`, answer);
+const failure = () => Response.json({ error: "No answer" }, { status: 500 });
 const amount = (label: string) =>
   [...document.querySelectorAll("dt")].find((term) => term.textContent === label)
     ?.nextElementSibling?.textContent;
@@ -158,6 +159,15 @@ describe("Wishlist releases", () => {
 
     await screen.findByText("Wished Month");
     expect(screen.getAllByText("Wished Day").map(isMarked)).toEqual([true]);
+  });
+
+  test("that fail to load leave the month's own releases on the page", async () => {
+    await openCalendarPage("?month=11&year=2026&view=orders&wishlist=true", (url) =>
+      url.pathname === "/api/calendar/wishlist" ? failure() : answer(url),
+    );
+
+    await screen.findByText(/^Failed to load calendar/u);
+    expect(screen.queryAllByText("Paid Order")).not.toBeEmpty();
   });
 
   test("are read again once an Item is starred or unstarred", async () => {
@@ -329,6 +339,23 @@ describe("a month with no releases", () => {
     await screen.findByText("Release 7 of 4/2027");
     expect(heading()).toBe("April 2027");
     expect(router.state.location.search).toMatchObject({ month: 4, year: 2027 });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^April 2027/u }));
+  });
+
+  test.each([
+    ["with its Orders' money", () => [summary(2026, 11, 2)], "Most recent in November"],
+    ["when the other months fail to load", failure, undefined],
+  ])("says so %s", async (_, months, nearest) => {
+    await openCalendarPage("?month=12&year=2026", (url) => {
+      if (url.pathname === "/api/calendar/months") return months();
+      if (url.pathname === "/api/calendar/money")
+        return { orderCount: 1, orderTotal: 5000, unpaidCosts: 0 };
+      return answer(url);
+    });
+
+    await screen.findByText("Nothing releasing this month");
+    expect(amount("Order Total")).toBe("$50.00");
+    if (nearest) await screen.findByRole("heading", { name: nearest });
   });
 
   test("names the year of a next month in another one", async () => {

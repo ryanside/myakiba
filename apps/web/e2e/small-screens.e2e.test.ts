@@ -317,6 +317,18 @@ test.each([320, 390])(
   },
 );
 
+test.each([768, 1280])(
+  "at %d px a finger has 44 px for each of the Calendar's days",
+  async (browser, width) => {
+    const page = await open(browser, CALENDAR, { width });
+    const days = page.getByRole("group", { name: "Days" }).getByRole("button");
+    await days.nth(1).waitFor();
+    const [tenth, eleventh] = await Promise.all([boxOf(days.nth(0)), boxOf(days.nth(1))]);
+    expect(eleventh.left - tenth.left).toBeGreaterThanOrEqual(44);
+    expect(await pageWidth(page)).toBe(width);
+  },
+);
+
 test.each([375, 1280])(
   "at %d px a Calendar order shows its whole title and its badges on one line",
   async (browser, width) => {

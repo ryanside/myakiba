@@ -26,6 +26,7 @@ const CARD_CLASS_NAME = "min-w-0 @md:w-35";
 interface MonthShelfProps {
   readonly releases: readonly CalendarRelease[];
   readonly isPending: boolean;
+  readonly emptyText: string;
   readonly selectedDays: ReadonlySet<number>;
   readonly nearest: CalendarMonth | undefined;
   readonly hasNoReleases: boolean;
@@ -37,6 +38,7 @@ interface MonthShelfProps {
 export function MonthShelf({
   releases,
   isPending,
+  emptyText,
   selectedDays,
   nearest,
   hasNoReleases,
@@ -48,14 +50,17 @@ export function MonthShelf({
   if (releases.length === 0) {
     if (hasNoReleases) return <NoReleases view={query.view} paid={query.paid} />;
     return (
-      nearest && (
-        <NearestReleases
-          nearest={nearest}
-          query={query}
-          showsWishlist={showsWishlist}
-          onGoTo={onGoTo}
-        />
-      )
+      <div className="flex flex-col gap-5">
+        <p className="animate-data-in text-sm text-muted-foreground">{emptyText}</p>
+        {nearest && (
+          <NearestReleases
+            nearest={nearest}
+            query={query}
+            showsWishlist={showsWishlist}
+            onGoTo={onGoTo}
+          />
+        )}
+      </div>
     );
   }
   const shown =
@@ -92,7 +97,7 @@ function CalendarShelf({ releases }: { readonly releases: readonly CalendarRelea
                     <p
                       aria-hidden="true"
                       className={cn(
-                        "mb-2.5 truncate text-sm font-medium @md:hidden",
+                        "mb-2.5 truncate text-sm font-medium @max-xs:text-xs/5 @md:hidden",
                         index > 0 && "text-muted-foreground",
                       )}
                     >
