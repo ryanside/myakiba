@@ -320,6 +320,18 @@ const FIELDS: readonly FieldCase[] = [
     },
   },
   {
+    place: "orders",
+    field: "the Filters search",
+    mousePx: 13,
+    show: (page) => button(page, "Filters").click(),
+  },
+  {
+    place: "orders?totalMin=100",
+    field: "a filter's amounts",
+    mousePx: 13,
+    show: (page) => button(page, /^Edit filter Total/).click(),
+  },
+  {
     place: "orders/order-1",
     field: "a date picker's month and year",
     mousePx: 13,
@@ -365,6 +377,121 @@ describe("a field a finger can focus is 16 px or more, so iOS does not zoom", ()
     await button(page, /edit order title/i).click();
     expect(await fieldSizes(page)).toContain(24);
   });
+});
+
+const filtersSheet = (page: Page) => page.locator('[data-slot="sheet-content"]');
+const filtersPopover = (page: Page) => page.locator('[data-slot="popover-content"]').first();
+
+async function openFilter(page: Page, title: string): Promise<void> {
+  await button(page, "Filters").click();
+  await page.getByRole("option", { name: title, exact: true }).click();
+  await page.getByRole("heading", { name: title, exact: true }).waitFor();
+}
+const filtersIn = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
+
+const SHEETS: [place: string, width: number, height: number, field: string, done: string][] = [
+  ["orders", 320, 568, "Total", "Show 2,000 orders"],
+  ["orders", 390, 844, "Total", "Show 2,000 orders"],
+  ["collection", 390, 844, "Price", "Show 2,000 items"],
+];
+
+test.each(SHEETS)(
+  "the Filters sheet of /%s at %d by %d keeps one height, and a finger hits each row",
+  async (browser, place, width, height, field, done) => {
+    const page = await open(browser, place, { width, height });
+    await button(page, "Filters").click();
+    const fields = await boxOf(filtersSheet(page));
+    await expectInWindow(page, filtersSheet(page));
+    expect(fields.height).toBeCloseTo(Math.min(512, height * 0.85), 0);
+    const options = await page.getByRole("option").all();
+    const rows = await Promise.all(options.map(boxOf));
+    expect(Math.min(...rows.map((row) => row.height))).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("DIV");
+
+    await page.getByRole("option", { name: field, exact: true }).click();
+    await page.getByLabel("Min").waitFor();
+    expect(await boxOf(filtersSheet(page))).toEqual(fields);
+    await expectInWindow(page, page.getByRole("button", { name: "Back to all filters" }));
+    await page.getByLabel("Min").fill("12");
+    await button(page, done).click();
+    await filtersSheet(page).waitFor({ state: "detached" });
+    expect(Object.values(filtersIn(page))).toEqual(["1200"]);
+  },
+);
+
+test.each([1024, 1440])(
+  "at %d px the Filters menu stays in place while the first chip and more rows appear",
+  async (browser, width) => {
+    const page = await open(browser, "orders", { width, mouse: true });
+    await openFilter(page, "Shop");
+    const before = await boxOf(filtersPopover(page));
+    const list = page.locator("table").first();
+    const { top } = await boxOf(list);
+
+    for (const shop of ["AmiAmi", "Mandarake", "Solaris Japan", "HobbyLink Japan"])
+      await page.getByRole("option", { name: shop }).click();
+    await button(page, /^Edit filter Shop: AmiAmi, Mandarake, Solaris Japan, Hobby/).waitFor();
+
+    const moved = await boxOf(list);
+    expect(moved.top).toBeGreaterThan(top);
+    expect(await boxOf(filtersPopover(page))).toEqual(before);
+  },
+);
+
+test("a chip's editor stays in place while its chip grows onto the next line", async (browser) => {
+  const shops = JSON.stringify(["AmiAmi", "HobbyLink Japan"]);
+  const page = await open(browser, `orders?totalMin=100&shop=${shops}`, {
+    width: 768,
+    mouse: true,
+  });
+  const chip = button(page, /^Edit filter Total/);
+  const { top } = await boxOf(chip);
+  await chip.click();
+  const before = await boxOf(filtersPopover(page));
+
+  await page.getByLabel("Max").fill("123456789");
+  await page.keyboard.press("Enter");
+  await button(page, /^Edit filter Total: .* – /).waitFor();
+
+  const wrapped = await boxOf(chip);
+  expect(wrapped.top).toBeGreaterThan(top);
+  expect(await boxOf(filtersPopover(page))).toEqual(before);
+});
+
+test.each([390, 1024])(
+  "at %d px a day picked in a filter's calendar leaves the filter open",
+  async (browser, width) => {
+    const page = await open(browser, "orders", { width });
+    await openFilter(page, "Order Date");
+    const from = page.getByLabel("From");
+
+    await from.click();
+    await page
+      .getByRole("grid")
+      .getByRole("button", { name: /\b12th\b/ })
+      .click();
+    await page.waitForURL(/orderDateStart=\d{4}-\d{2}-12/u);
+    await page.getByRole("heading", { name: "Order Date" }).waitFor();
+
+    if (!(await page.getByRole("grid").isVisible())) await from.click();
+    await page.getByRole("grid").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("grid").waitFor({ state: "detached" });
+    expect(await page.getByRole("heading", { name: "Order Date" }).isVisible()).toBe(true);
+  },
+);
+
+test("a typed amount filters when a click outside closes the menu", async (browser) => {
+  const page = await open(browser, "orders", { width: 1024, mouse: true });
+  await openFilter(page, "Total");
+  await page.keyboard.type("45.5");
+  expect(filtersIn(page)).toEqual({});
+
+  await page.getByRole("heading", { name: "Orders", level: 1 }).click();
+
+  await filtersPopover(page).waitFor({ state: "detached" });
+  await button(page, "Edit filter Total: $45.50 or more").waitFor();
+  expect(filtersIn(page)).toEqual({ totalMin: "4550" });
 });
 
 const BARS: [place: string, width: number, height: number][] = [
