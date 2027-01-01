@@ -110,6 +110,9 @@ const KEEPS_CARD_DOWN = {
   onTouchStart: (event: React.TouchEvent) => event.stopPropagation(),
 };
 
+// Without this, Firefox follows a link that is not draggable wherever the press on it is let go.
+const ignorePressLetGoElsewhere = (event: React.MouseEvent) => event.preventDefault();
+
 interface OrderCardProps {
   order: DashboardKanbanOrder;
   currency: Currency;
@@ -139,6 +142,7 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
             tabIndex={-1}
             aria-hidden="true"
             className="shrink-0 [-webkit-touch-callout:none]"
+            onMouseDown={ignorePressLetGoElsewhere}
             {...KEEPS_CARD_DOWN}
           >
             <ImageThumbnail
@@ -154,6 +158,7 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
               record={{ kind: "order", id: order.orderId }}
               draggable={false}
               className="max-w-full self-start truncate text-sm leading-tight font-medium [-webkit-touch-callout:none] hover:underline"
+              onMouseDown={ignorePressLetGoElsewhere}
               onPointerDown={(e) => e.stopPropagation()}
             >
               {order.title}

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { chromium } from "playwright";
+import { chromium, firefox } from "playwright";
 import type { Browser, Locator, Page } from "playwright";
 import { serveHarness } from "./serve";
 
@@ -147,8 +147,8 @@ test("the Overdue badge stays inside a card with a long title and a long Shop", 
   await close();
 });
 
-async function openWithKeys(width: number) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+async function openWithKeys(width: number, inBrowser = browser) {
+  const page = await inBrowser.newPage({ viewport: { width, height: 900 } });
   await page.goto(`${server.href}dashboard?cards=3`);
   await page.locator('[data-slot="kanban-item"]').first().waitFor();
   await scrollToBoard(page);
@@ -267,6 +267,36 @@ test("a press on a card's picture never picks the card up, and a click on it ope
   await phone.touch("touchEnd");
   await phone.close();
 });
+
+test.each(["picture", "title"])(
+  "in Firefox, a press on a card's %s that is let go elsewhere opens nothing",
+  async (part) => {
+    const ownBrowser = await firefox.launch();
+    const page = await openWithKeys(1280, ownBrowser);
+    const card = await handleOf(page, "Ordered-0").boundingBox();
+    if (!card) throw new Error("the card is not on screen");
+    const [x, y] = [
+      card.x + (part === "picture" ? 30 : 80),
+      card.y + (part === "picture" ? 30 : 25),
+    ];
+    const pressed = await page.evaluate(
+      ([left, top]) => document.elementFromPoint(left, top)?.closest("a") !== null,
+      [x, y] as const,
+    );
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 200, y + 150, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+
+    expect(pressed).toBe(true);
+    expect(page.url()).toContain("/dashboard");
+    await page.mouse.click(x, y);
+    await page.waitForURL(/\/orders\/Ordered-0/u, { timeout: 5000 });
+    await ownBrowser.close();
+  },
+);
 
 test("a held card shows the grabbing hand over every part of the board", async () => {
   const page = await openWithKeys(1280);
