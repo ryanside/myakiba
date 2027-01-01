@@ -6,6 +6,7 @@ import type { EditorBodyProps } from "@/components/filters/filter-rows";
 import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { MaskInput, NO_CURRENCY } from "@/components/ui/mask-input";
+import { useAfterPress } from "@/hooks/use-after-press";
 import type { AmountField } from "@/lib/filter-fields";
 import { getCurrencyLocale } from "@/lib/locale";
 import {
@@ -47,6 +48,7 @@ export function AmountsEditor({
   const most = filters[field.max];
   const [min, setMin] = useAmountText(least, currency);
   const [max, setMax] = useAmountText(most, currency);
+  const afterPress = useAfterPress();
   const [problem, setProblem] = useState<string | null>(null);
 
   const apply = (): void => {
@@ -64,7 +66,13 @@ export function AmountsEditor({
     setFilters(() => ({ [field.min]: next.min, [field.max]: next.max }));
   };
 
-  const shared = { currency, showsCurrency, invalid: problem !== null, onApply: apply };
+  const shared = {
+    currency,
+    showsCurrency,
+    invalid: problem !== null,
+    onEnter: apply,
+    onLeave: () => afterPress(apply),
+  };
   return (
     <div className="grid shrink-0 grid-cols-2 gap-2 p-3 in-data-[slot=sheet-content]:**:data-[slot=mask-input]:h-11">
       <Bound
@@ -91,7 +99,8 @@ function Bound({
   invalid,
   text,
   onType,
-  onApply,
+  onEnter,
+  onLeave,
 }: {
   readonly ref?: Ref<HTMLInputElement>;
   readonly label: string;
@@ -101,7 +110,8 @@ function Bound({
   readonly invalid: boolean;
   readonly text: string;
   readonly onType: (text: string) => void;
-  readonly onApply: () => void;
+  readonly onEnter: () => void;
+  readonly onLeave: () => void;
 }): React.JSX.Element {
   const id = useId();
   return (
@@ -118,9 +128,9 @@ function Bound({
         invalid={invalid}
         value={text}
         onValueChange={(_masked, unmasked) => onType(unmasked)}
-        onBlur={onApply}
+        onBlur={onLeave}
         onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-          if (event.key === "Enter" && !event.nativeEvent.isComposing) onApply();
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) onEnter();
         }}
       />
     </div>

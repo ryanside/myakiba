@@ -495,18 +495,52 @@ test("a typed amount filters when a click outside closes the menu", async (brows
   expect(filtersIn(page)).toEqual({ totalMin: "4550" });
 });
 
-test("the × of a chip removes its filter while a wider amount waits in its editor", async (browser) => {
-  const page = await open(browser, "orders?totalMin=100", { width: 1280, mouse: true });
-  await button(page, /^Edit filter Total/).click();
-  await page.getByLabel("Min").fill("1200000");
+describe("a click while a typed amount waits reaches what it is on, before the page moves", () => {
+  async function typeWideAmount(page: Page): Promise<void> {
+    await button(page, /^Edit filter Total/).click();
+    await page.getByLabel("Max").fill("1234567");
+  }
+  async function pressSlowly(page: Page, target: Locator): Promise<void> {
+    await target.hover();
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+  }
+  const start = "orders?totalMin=100&orderDateStart=2026-01-02";
 
-  await button(page, /^Remove filter Total/).hover();
-  await page.mouse.down();
-  await button(page, "Edit filter Total: $1,200,000.00 or more").waitFor();
-  await page.mouse.up();
+  const CHIPS: [title: string, left: Record<string, string>][] = [
+    ["Total", { orderDateStart: "2026-01-02" }],
+    ["Order Date", { totalMin: "100", totalMax: "123456700" }],
+  ];
+  test.each(CHIPS)("the × of the %s chip", async (browser, title, left) => {
+    const page = await open(browser, start, { width: 1280, mouse: true });
+    await typeWideAmount(page);
+    await pressSlowly(page, button(page, new RegExp(`^Remove filter ${title}`)));
+    await button(page, new RegExp(`^Remove filter ${title}`)).waitFor({ state: "detached" });
+    await page.waitForTimeout(300);
+    expect(filtersIn(page)).toEqual(left);
+  });
 
-  await filtersPopover(page).waitFor({ state: "detached" });
-  await page.waitForURL((url) => url.search === "");
+  test("an order's checkbox", async (browser) => {
+    const page = await open(browser, "orders", { width: 1280, mouse: true });
+    await openFilter(page, "Total");
+    await page.keyboard.type("1");
+    const order = page.getByRole("checkbox", { name: /^Select (?!all)/ }).nth(3);
+    await pressSlowly(page, order);
+    await button(page, /^Edit filter Total/).waitFor();
+    expect(await order.isChecked()).toBe(true);
+  });
+
+  test("Clear", async (browser) => {
+    const page = await open(browser, "orders", { width: 1280, mouse: true });
+    await openFilter(page, "Total");
+    await page.keyboard.type("45");
+    await pressSlowly(page, button(page, "Clear"));
+    await page.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[data-slot="mask-input"]')?.value === "",
+    );
+    expect(filtersIn(page)).toEqual({});
+  });
 });
 
 const BARS: [place: string, width: number, height: number][] = [

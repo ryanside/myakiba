@@ -78,7 +78,7 @@ export function FilterEditor({
         <Button
           variant="ghost"
           size="sm"
-          disabled={!isSet(field, filters)}
+          disabled={field.kind !== "amounts" && !isSet(field, filters)}
           onClick={() => {
             setFilters(() => clearedOf(keysOf(field)));
             setTimesCleared((count) => count + 1);

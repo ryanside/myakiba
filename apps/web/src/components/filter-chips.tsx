@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { ComponentProps, PointerEvent, Ref } from "react";
+import type { ComponentProps, Ref } from "react";
 import { FilterEditor } from "@/components/filters/filter-editor";
 import { FilterPopup, filtersButton } from "@/components/filters/filter-popup";
 import { XIcon } from "@/components/icons/x-icon";
@@ -62,10 +62,6 @@ export function FilterChips(props: PageProps): React.JSX.Element | null {
   );
 }
 
-/** The press closes an open editor, whose typed amount can widen the chip and move this button away. */
-const keepPress = ({ currentTarget, pointerId }: PointerEvent): void =>
-  currentTarget.setPointerCapture(pointerId);
-
 const handsFocusOnWhenRemoved = (chip: HTMLElement | null) => () => {
   if (chip?.contains(document.activeElement)) filtersButton()?.focus();
 };
@@ -126,7 +122,6 @@ function EditableChip({
         variant="secondary"
         size="sm"
         className="press-none rounded-l-none pr-2.5 pl-1 focus-visible:z-10"
-        onPointerDown={keepPress}
         {...removes(text, onRemove)}
       >
         <XIcon aria-hidden="true" />

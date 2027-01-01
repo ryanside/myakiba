@@ -48,6 +48,7 @@ export function EntriesEditor({
     ? []
     : (suggested.data?.entries ?? []).filter(({ id }) => !onTop.includes(id));
 
+  const goBackOnEmpty = backOnEmpty(onBack);
   const toggle = (entry: SearchEntryResult): void => {
     if (!chosen.includes(entry.id)) namePicked(chosen, entry);
     setFilters(toggleOption(field, entry.id));
@@ -76,7 +77,11 @@ export function EntriesEditor({
           if (next === "") setOnTop(chosen);
           setSearch(next);
         }}
-        onKeyDown={backOnEmpty(onBack)}
+        onKeyDown={(event) => {
+          const isOfOlderText = event.currentTarget.value !== search;
+          if (event.key === "Enter" && isOfOlderText) event.preventDefault();
+          else goBackOnEmpty(event);
+        }}
       />
       <CommandList label="Entries" className={LIST_CLASS}>
         {search === "" ? (

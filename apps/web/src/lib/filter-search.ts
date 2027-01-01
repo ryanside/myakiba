@@ -35,7 +35,8 @@ export function matchRank(label: string, query: string, title = ""): number | un
   if (text.startsWith(typed)) return STARTS;
   if (text.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(typed))) return STARTS_A_WORD;
   if (text.includes(typed)) return HOLDS;
-  const isTitleAndValue = typed.includes(" ") && `${title} ${label}`.toLowerCase().includes(typed);
+  const isTitleAndValue =
+    typed.includes(" ") && `${title} ${label}`.toLowerCase().includes(typed.replace(/:\s*/u, " "));
   return isTitleAndValue ? HOLDS : undefined;
 }
 

@@ -87,7 +87,8 @@ export const CollectionDataGrid = () => {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useCollectionFilters();
-  const { ids, totalCount, isPending, isOfOldFilter, everyItemId } = useCollectionQuery();
+  const { ids, totalCount, isPending, isLoadingError, isOfOldFilter, everyItemId } =
+    useCollectionQuery();
   const { heights } = useKeptView(newCollectionView);
   const withWaitingEdits = useWaitingItemEdits();
   const {
@@ -108,7 +109,8 @@ export const CollectionDataGrid = () => {
   } = useCollectionOrderMutations();
   const { currency, locale, dateFormat } = useUserPreferences();
 
-  const shownTotal = isPending ? undefined : totalCount;
+  const isTotalKnown = !isPending && !isLoadingError && !isOfOldFilter;
+  const shownTotal = isTotalKnown ? totalCount : undefined;
   const dragBlocked = dragBlockedBy({
     rows: "items",
     filters,

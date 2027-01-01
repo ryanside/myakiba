@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act, waitFor, within } from "@testing-library/react";
-import { runOnFakeTime } from "../../../test/fake-time";
+import { elapse, runOnFakeTime } from "../../../test/fake-time";
 import { openFilterPage, shopTerm } from "../../../test/filter-page";
 
 runOnFakeTime();
@@ -54,6 +54,25 @@ test("on a phone a chip opens the same sheet, and a typed amount filters when it
 
   await page.closed();
   await waitFor(() => expect(page.filters()).toEqual({ totalMin: 100, totalMax: 5000 }));
+});
+
+test("the button names no count while the list loads or after it failed to", async () => {
+  const fewer = Promise.withResolvers<Response>();
+  const page = await openFilterPage("/orders", {
+    vocabulary,
+    orderCount: 3,
+    answer: ({ pathname, search }) =>
+      pathname.startsWith("/api/orders/") && search.includes("Shop") ? fewer.promise : undefined,
+  });
+  const shop = await page.openField("Shop");
+  await within(shop).findByRole("button", { name: "Show 3 orders" });
+
+  await page.user.click(within(shop).getByRole("option", { name: /Shop 0/ }));
+  expect(await within(shop).findByRole("button", { name: "Show orders" })).toBeTruthy();
+
+  fewer.resolve(new Response("Internal failure", { status: 503 }));
+  await elapse(1000);
+  expect(within(shop).getByRole("button", { name: "Show orders" })).toBeTruthy();
 });
 
 test("a typed amount stays when the window gets a phone's width while the menu is open", async () => {

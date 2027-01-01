@@ -109,7 +109,8 @@ export default function OrdersDataGrid() {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useOrdersFilters();
-  const { ids, totalCount, isPending, isOfOldFilter, everyOrderId } = useOrdersQuery();
+  const { ids, totalCount, isPending, isLoadingError, isOfOldFilter, everyOrderId } =
+    useOrdersQuery();
   const withWaitingEdits = useWaitingEdits();
   const view = useKeptView(newOrdersView);
   const {
@@ -137,7 +138,8 @@ export default function OrdersDataGrid() {
   } = useOrdersMutations();
   const { currency, locale, dateFormat } = useUserPreferences();
 
-  const shownTotal = isPending ? undefined : totalCount;
+  const isTotalKnown = !isPending && !isLoadingError && !isOfOldFilter;
+  const shownTotal = isTotalKnown ? totalCount : undefined;
   const dragBlocked = dragBlockedBy({
     rows: "Orders",
     filters,
