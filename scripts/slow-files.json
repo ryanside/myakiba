@@ -4,6 +4,7 @@
     "tools/oxlint/lint-budget.test.ts": 120000,
     "scripts/knip-budget.test.ts": 100000,
     "scripts/replay.test.ts": 10000,
-    "scripts/same-server.test.ts": 8000
+    "scripts/same-server.test.ts": 8000,
+    "scripts/time-limit.test.ts": 5100
   }
 }
