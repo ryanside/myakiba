@@ -521,6 +521,15 @@ describe("a click while a typed amount waits reaches what it is on, before the p
     expect(filtersIn(page)).toEqual(left);
   });
 
+  test("the × of a chip under a finger", async (browser) => {
+    const page = await open(browser, start, { width: 1024 });
+    await typeWideAmount(page);
+    await button(page, /^Remove filter Total/).tap();
+    await button(page, /^Remove filter Total/).waitFor({ state: "detached" });
+    await page.waitForTimeout(600);
+    expect(filtersIn(page)).toEqual({ orderDateStart: "2026-01-02" });
+  });
+
   test("an order's checkbox", async (browser) => {
     const page = await open(browser, "orders", { width: 1280, mouse: true });
     await openFilter(page, "Total");
