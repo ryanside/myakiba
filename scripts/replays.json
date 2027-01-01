@@ -1065,15 +1065,6 @@
       ]
     },
     {
-      "fix": "957eb72cd00f0e04182717bb0eadfdcc39f651ae",
-      "bug": "a move the server refused with JSON showed [object Object], and one refused without a body showed an empty toast",
-      "test": "apps/web/src/hooks/use-orders-move-toast.test.tsx",
-      "fixed": [
-        "a move refused with JSON keeps the retry advice",
-        "a move refused with nothing keeps the retry advice"
-      ]
-    },
-    {
       "fix": "6bdc882362a1c12429c8e2914c04f3cbc67fd39b",
       "bug": "a list page and its totals read two snapshots, so a committed delete left rows the totals did not count",
       "test": "apps/server/src/routers/list-snapshot.test.ts",
@@ -1219,6 +1210,11 @@
         "a failed kanban status write > shows retry advice when the server cannot be reached",
         "a failed kanban status write > shows the server's message when the order no longer exists"
       ],
+      "headTestNames": [
+        "a failed kanban status write > says only what failed when it answers 500 with a JSON body",
+        "a failed kanban status write > says only what failed when it cannot be reached",
+        "a failed kanban status write > shows the server's message when the order no longer exists"
+      ],
       "testAt": "d5c6cc9f14c3868e71144018b64bbaf6d5df8b04",
       "reason": "The change that made Paid its own yes/no imports the kanban Paid command into this file, and that command does not exist at this fix, so its harness stays at the fix."
     },
@@ -1255,6 +1251,9 @@
       "fixed": [
         "a failed kanban status write > shows retry advice when the server answers 400 with a blank body"
       ],
+      "headTestNames": [
+        "a failed kanban status write > says only what failed when it answers 400 with a blank body"
+      ],
       "testAt": "196f8159e485655be27439ed72e3b1c1f3037ff6",
       "reason": "The change that made Paid its own yes/no imports the kanban Paid command into this file, and that command does not exist at this fix, so its harness stays at the fix."
     },
@@ -1264,6 +1263,9 @@
       "test": "apps/web/src/data/resources/dashboard.test.tsx",
       "fixed": [
         "a failed kanban status write > shows retry advice when the server answers 400 with only zero-width spaces"
+      ],
+      "headTestNames": [
+        "a failed kanban status write > says only what failed when it answers 400 with only zero-width spaces"
       ],
       "testAt": "f7607e13b6bfb6ebb85863934b8c13a04804581f",
       "reason": "The change that made Paid its own yes/no imports the kanban Paid command into this file, and that command does not exist at this fix, so its harness stays at the fix."
@@ -1878,6 +1880,9 @@
       "test": "apps/web/src/data/command-failure-toasts.test.tsx",
       "fixed": [
         "a defect in a Kanban status write shows retry advice and the safe text, never its message"
+      ],
+      "headTestNames": [
+        "a defect in a Kanban status write shows what failed and the safe text, never its message"
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
@@ -3048,6 +3053,12 @@
         "a failed order edit from fees > keeps the fallback when the server cannot be reached",
         "a failed order edit from dialog > shows the server's message when the order no longer exists"
       ],
+      "headTestNames": [
+        "a failed order edit from fees > shows the server's message when the order no longer exists",
+        "a failed order edit from fees > says only what failed when the server answers 503",
+        "a failed order edit from fees > says only what failed when the server cannot be reached",
+        "a failed order edit from dialog > shows the server's message when the order no longer exists"
+      ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
       "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
@@ -3071,7 +3082,9 @@
         "two Lists created at once at 999 make one",
         "an Undo brings a List back to an account that filled up since",
         "the 120th List in an hour is created, and the 121st answers 429 and creates nothing"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the server's short refusal, which the fix and its parent do not send."
     },
     {
       "fix": "4d197fe735638dd72f08dd1e74cec28e04a56595",
@@ -3080,16 +3093,9 @@
       "fixed": [
         "a List refused for a full account says why and keeps the typed title",
         "a List refused for too many Lists in an hour says why and keeps the typed title"
-      ]
-    },
-    {
-      "fix": "4d197fe735638dd72f08dd1e74cec28e04a56595",
-      "bug": "The toast of a refused new List did not say why.",
-      "test": "apps/web/src/data/command-failure-toasts.test.tsx",
-      "fixed": [
-        "a new List refused for a full account says why",
-        "a new List refused for too many Lists in an hour says why"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "92606b557c48f582bc8edf480ec092b8d2342aa9",
@@ -3098,12 +3104,6 @@
       "fixed": [
         "the 120th split in an hour makes an Order, and the 121st answers 429 and makes none"
       ]
-    },
-    {
-      "fix": "92606b557c48f582bc8edf480ec092b8d2342aa9",
-      "bug": "The toast of a split refused for too many in an hour counted seconds.",
-      "test": "apps/web/src/data/command-failure-toasts.test.tsx",
-      "fixed": ["a move to a new Order refused for too many in an hour says why"]
     },
     {
       "fix": "b4c0aa03baa4c024c218a17cdfab22900e42f68e",
@@ -5144,7 +5144,9 @@
       "fix": "3efc623bbc981cd3dc352b1e5faf9d11753848ca",
       "bug": "One username check that failed left onboarding unable to save.",
       "test": "apps/web/src/components/onboarding/onboarding-preferences.test.tsx",
-      "fixed": ["a username check that fails during onboarding lets Continue save"]
+      "fixed": ["a username check that fails during onboarding lets Continue save"],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "f893cac2e44126ce7671a757accc02826f77e05d",
@@ -5578,14 +5580,6 @@
       "fixed": ["Bob's pick of an MFC id they both hold refreshes only his own Item"],
       "testAt": "c57aef43d023293a8a9f7ccc49df5aa3ca8f1267",
       "reason": "The Trash PR made this file import the Trash router, which this revision lacks, so the replay takes main's copy from before it."
-    },
-    {
-      "fix": "d3eac9b81cef8ee14cf6520ad2736393572092b1",
-      "bug": "the Add page showed no toast when a pick's new picture was left out of an Item that did not change",
-      "test": "apps/web/src/data/resources/add.test.tsx",
-      "fixed": [
-        "a pick of an Item already saved > a new picture over the quota says it was left out when nothing else changed"
-      ]
     },
     {
       "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
@@ -6402,15 +6396,6 @@
       ]
     },
     {
-      "fix": "bd2e0428ea70026f9edd8a32326dfa9d0f82486d",
-      "bug": "A refused delete of Orders gave no reason, and a refused restore counted seconds.",
-      "test": "apps/web/src/data/command-failure-toasts.test.tsx",
-      "fixed": [
-        "a delete of Orders refused for too many items says why",
-        "a restore refused for too many in an hour says why"
-      ]
-    },
-    {
       "fix": "b2d5acb7e063d58524239e867129cff873c7590a",
       "bug": "An Order with more than 5,000 items that was deleted before the limit could not be restored, and an add that did not fit was told the Lists were already full.",
       "test": "apps/server/src/routers/bulk-rows.test.ts",
@@ -6418,7 +6403,9 @@
         "one request takes at most 5,000 items out of Orders or Trash > an Order with more than 5,000 items that was deleted before the limit is restored",
         "an account's Lists hold 50,000 List Members > the 50,000th is added, and an add past it adds nothing",
         "an account's Lists hold 50,000 List Members > an Undo that no longer fits is refused and keeps the List in Trash"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the server's short refusal, which the fix and its parent do not send."
     },
     {
       "fix": "862ef59418201b0a15c3c8afffe008cc8959b4bb",
@@ -6426,7 +6413,9 @@
       "test": "apps/server/src/routers/bulk-rows.test.ts",
       "fixed": [
         "one request takes at most 5,000 items out of Orders or Trash > an item that joins a 5,000 item Order while its delete waits is counted"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the server's short refusal, which the fix and its parent do not send."
     },
     {
       "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",
@@ -6444,6 +6433,16 @@
       "test": "apps/web/src/data/undo.test.tsx",
       "fixed": [
         "Delete order items that took { count: 3, trashed: 2, title: null } says [ \"Removed from order\", \"2 in Trash, 1 still in Collection\" ], and once undone [ \"Back in order\", \"3 items\" ]",
+        "an Undo that brought back only part names the delete, what stayed and why",
+        "an Undo never says an item is back in its order when it stayed in another",
+        "an Undo that left many rows never says they are in Trash, which hides some",
+        "two presses of Delete Miku with no gap between them send one delete",
+        "two presses of Remove member with no gap between them send one delete",
+        "two presses of Delete order items with no gap between them send one delete",
+        "the keys undo while focus rests on a closed dropdown"
+      ],
+      "headTestNames": [
+        "Delete order items that took { count: 3, trashed: 2, title: null } says [ \"Removed from Order\", \"2 in Trash, 1 in Collection\" ], and once undone [ \"Back in Order\", \"3 items\" ]",
         "an Undo that brought back only part names the delete, what stayed and why",
         "an Undo never says an item is back in its order when it stayed in another",
         "an Undo that left many rows never says they are in Trash, which hides some",
@@ -6668,7 +6667,9 @@
         "Removing from a List > the last row leaves an empty List at once, and a failure brings it back",
         "Removing from a List > the only row of the last page leaves at once, and stays gone",
         "Removing from a List > two removals that both fail, the last one first, put every row back at its place, across a page's edge"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "3764cad984a5c87f2b0423f43ece8e733d3dafb4",
@@ -6731,7 +6732,9 @@
         "a verification link that failed with USER_NOT_FOUND blames the email, not Google",
         "a bad verification link is no longer mentioned once a new email is sent",
         "Disconnect does not bring up a link error that came while Google was connected"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "1a837e3bb7568a17910bb3dbe59fc22bbd46da9e",
@@ -6785,7 +6788,9 @@
       "test": "apps/web/src/components/add/row-release.test.tsx",
       "fixed": [
         "a row that chose its Item's latest release drops it once a pick deletes it, though the Item fails to reload"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "5b2ca4d9f782fa15275f368184f29b606f562b5a",
@@ -7002,7 +7007,9 @@
       "fixed": [
         "an auth transport rejection answers an Err with its cause and no server status",
         "a refusal without text leaves the words to the page, and its error still says what failed"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "4799080d33ade5595b8c4a05c0bca1e6f3440289",
@@ -7148,13 +7155,47 @@
         "signing out while a keyboard drag waits for a refresh reads nothing more",
         "the end of the Lists stops loading when a List is added elsewhere while a move saves",
         "removing a row that a page load repeated lowers the count by one"
-      ]
+      ],
+      "headTestNames": [
+        "the Wishlist > a row added elsewhere between two pages leaves every row shown once",
+        "the Wishlist > a row deleted elsewhere between two pages leaves every row shown once",
+        "the Lists page > a row added elsewhere between two pages leaves every row shown once",
+        "the Lists page > a row deleted elsewhere between two pages leaves every row shown once",
+        "a List's page > a row added elsewhere between two pages leaves every row shown once",
+        "a List's page > a row deleted elsewhere between two pages leaves every row shown once",
+        "Trash > a row added elsewhere between two pages leaves every row shown once",
+        "Trash > a row deleted elsewhere between two pages leaves every row shown once",
+        "the Wishlist > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "the Lists page > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "a List's page > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "after a failed keyboard drag, the list's Retry refreshes a page whose refresh failed since",
+        "signing out while a keyboard drag waits for a refresh reads nothing more",
+        "the end of the Lists stops loading when a List is added elsewhere while a move saves",
+        "removing a row that a page load repeated lowers the count by one"
+      ],
+      "testAt": "f4093890019734c0e2701392c5ab7f438cdac966",
+      "reason": "The message of a failed keyboard drag had its own Retry button at this fix and has none since, so the test file and harness stay at the fix."
     },
     {
       "fix": "f4093890019734c0e2701392c5ab7f438cdac966",
       "bug": "Dragging a row that a page load had repeated failed as if the saved order had changed.",
       "test": "apps/web/src/data/position-order.test.ts",
       "fixed": ["position order moves > a row that a page load repeated moves once, and saves"]
+    },
+    {
+      "fix": "2f56a3e8fb6cc7a87fd714c337a42fe12cf154bd",
+      "bug": "A link styled as an outline button had no border in light mode, because it kept two border colors and the transparent one won.",
+      "test": "apps/web/src/components/ui/button.test.tsx",
+      "fixed": ["a link styled as the outline button has that button's border color and no other"]
+    },
+    {
+      "fix": "ea3a6bbe5a3f97f14076564730f56c9b212f7374",
+      "bug": "A warning left the screen after a few seconds unless its caller turned the timeout off, so what went wrong could go unread.",
+      "test": "apps/web/src/components/ui/toast.test.tsx",
+      "fixed": [
+        "an error or a warning stays until dismissed, while other toasts still time out",
+        "a repeated warning leaves one toast, unless each links to its own record"
+      ]
     }
   ]
 }

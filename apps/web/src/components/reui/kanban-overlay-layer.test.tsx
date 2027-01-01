@@ -72,9 +72,9 @@ describe("a toast raised during a kanban drag", () => {
 
     const drop = await startDrag(screen.getByText("card"), { x: 100, y: 10 }, { x: 400, y: 10 });
     act(() => {
-      toast.add({ title: "Failed to update order status", type: "error" });
+      toast.add({ title: "Couldn't update Order status", type: "error" });
     });
-    const toastTitle = await screen.findByText("Failed to update order status");
+    const toastTitle = await screen.findByText("Couldn't update Order status");
     const draggedCard = screen.getByText("dragging card");
 
     expect(rootStackLevel(toastTitle)).toBeGreaterThan(rootStackLevel(draggedCard));

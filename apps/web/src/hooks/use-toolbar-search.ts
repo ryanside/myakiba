@@ -16,7 +16,7 @@ export function useToolbarSearch(resetFilters: () => Promise<void>) {
     try {
       await resetFilters();
     } catch {
-      toast.add({ type: "error", title: "Failed to reset filters. Please try again." });
+      toast.add({ type: "error", title: "Couldn't reset filters" });
     } finally {
       requestAnimationFrame(() => inputRef.current?.focus());
     }

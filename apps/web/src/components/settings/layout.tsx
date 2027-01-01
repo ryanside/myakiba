@@ -98,7 +98,6 @@ function TableRow({ setting, keys }: (typeof TABLE_ROWS)[number]) {
           const toastId = toast.add({
             type: "success",
             title: `${title} reset`,
-            description: "Its columns are back to how myakiba sets them up.",
             actionProps: {
               children: "Undo",
               onClick() {

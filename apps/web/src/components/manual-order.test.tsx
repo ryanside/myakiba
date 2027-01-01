@@ -96,7 +96,7 @@ describe.each(EVERY_PAGE)("%s", (_name, page) => {
     const toasts = added.mock.calls.map(([options]) => options);
     added.mockRestore();
     expect(toasts).toContainEqual(
-      expect.objectContaining({ type: "error", title: "The server refused the move" }),
+      expect.objectContaining({ type: "error", description: "The server refused the move" }),
     );
     await waitFor(() => expect(list.server.moves).toHaveLength(2));
     await list.server.moves[1]?.answer();

@@ -6,7 +6,7 @@ import type { Result } from "better-result";
 import { useMemo } from "react";
 import type { ApiFailure } from "./api";
 import type { WritableFamily } from "./catalog";
-import { defineCommand, invalidate, messageAs } from "./client";
+import { defineCommand, invalidate, withReason } from "./client";
 import type { RefetchKey } from "./client";
 import { NO_IDS } from "./ordered-list";
 import type { OrderedIds } from "./ordered-list";
@@ -84,6 +84,6 @@ export function manualOrderCommand<
       if (anchorId !== null) return;
       return placement === "before" ? "Moved to top" : "Moved to bottom";
     },
-    failureToast: messageAs("title", () => failureTitle),
+    failureToast: withReason(() => failureTitle),
   });
 }

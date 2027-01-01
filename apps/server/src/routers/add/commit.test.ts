@@ -408,7 +408,7 @@ test("a chosen release an Item Refresh deletes meanwhile answers 404 and writes 
 
   expect(await sent).toMatchObject({
     status: 404,
-    body: "A chosen release is not a release of its item",
+    body: "Chosen release doesn't match this item",
   });
   expect(await ownedRows()).toEqual([]);
   expect(await records()).toEqual([]);
@@ -460,7 +460,7 @@ test.each([
 
   expect(sent).toMatchObject({
     status: 404,
-    body: "A chosen release is not a release of its item",
+    body: "Chosen release doesn't match this item",
   });
   expect(await written()).toEqual(untouched);
   expect(await records()).toEqual([]);
@@ -672,7 +672,7 @@ test("an Item deleted from the item database answers ItemsMissing and writes not
 
   expect(sent).toMatchObject({
     status: 404,
-    body: "Some items are no longer in the item database",
+    body: "Some items aren't in your Item Database",
   });
   expect(await written()).toEqual(untouched);
 });
@@ -759,7 +759,7 @@ test("a commit id reused with different choices answers 409 and writes nothing m
 
   expect(reused).toMatchObject({
     status: 409,
-    body: "This was already saved with different choices",
+    body: "Already saved with different choices",
   });
   expect(await written()).toEqual(afterFirst);
 });

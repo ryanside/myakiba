@@ -26,9 +26,9 @@ export type Deleted = {
 export type TrashReason = "orderGone" | "itemGone" | "listGone" | "recordGone" | "unreadable";
 
 export const TRASH_REASON_TEXT = {
-  orderGone: "Its order is gone. Restore the order first.",
-  itemGone: "Its item is no longer in your item database.",
-  listGone: "Its list is gone. Restore the list first.",
+  orderGone: "Restore its Order first",
+  itemGone: "Not in your Item Database",
+  listGone: "Restore its List first",
   recordGone: "What you removed was deleted too. Restore that first.",
   unreadable: "This can't be restored.",
 } as const satisfies Record<TrashReason, string>;

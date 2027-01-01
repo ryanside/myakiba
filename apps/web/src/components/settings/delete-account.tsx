@@ -1,5 +1,6 @@
 import { TrashIcon } from "@/components/icons/trash-icon";
 import { authClient, endSession } from "@/lib/auth-client";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { toast } from "@/components/ui/toast";
 import { useForm } from "@tanstack/react-form";
 import { useRead } from "@/data/client";
@@ -55,13 +56,10 @@ export function DeleteAccount() {
           setNeedsFreshSignIn(true);
           return;
         }
-        toast.add({
-          type: "error",
-          title: deleted.error.shown || "Couldn't delete account. Try again.",
-        });
+        showAuthFailure("Couldn't delete account", deleted.error);
         return;
       }
-      toast.add({ type: "success", title: "Account deleted successfully" });
+      toast.add({ type: "success", title: "Account deleted" });
     },
   });
 

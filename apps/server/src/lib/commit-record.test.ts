@@ -22,7 +22,7 @@ const CREATES = {
   },
 };
 
-const REUSED = { status: 409, body: "This was already saved with different choices" };
+const REUSED = { status: 409, body: "Already saved with different choices" };
 
 async function count(made: SQL) {
   const [row] = await db.execute<{ made: number }>(made);

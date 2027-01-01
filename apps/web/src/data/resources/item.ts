@@ -1,6 +1,7 @@
 import type { InferOk } from "better-result";
 import { createElement } from "react";
-import { ViewItemLink } from "@/components/item/view-item-link";
+import { ToastLink } from "@/components/toast-link";
+import { formatCount } from "@/lib/list-text";
 import { PICTURE_QUOTA_FULL } from "@/lib/pick-failure";
 import {
   getItem,
@@ -9,7 +10,7 @@ import {
   getItemReleases,
 } from "@/queries/item";
 import { refreshResultFamilies } from "../catalog";
-import { defineCommand, rootedRead } from "../client";
+import { defineCommand, rootedRead, withReason } from "../client";
 import type { FailureToast } from "../client";
 import { refreshItemWithExtension } from "../item-refresh";
 
@@ -39,37 +40,34 @@ export const items = {
 };
 
 function clearedReleasesText(cleared: number): string {
-  return cleared === 1
-    ? "Release date cleared on 1 item in your collection. Edit it to select a release."
-    : `Release date cleared on ${cleared} items in your collection. Edit them to select a release.`;
+  return `${formatCount(cleared, "release date", "release dates")} cleared. Edit to choose one.`;
 }
 
 type Refreshed = InferOk<Awaited<ReturnType<typeof refreshItemWithExtension>>>;
 
-export function refreshWarning(
-  externalId: number,
-  {
-    saved,
-    picture,
-    selections,
-  }: Omit<Refreshed, "saved"> & { readonly saved: Refreshed["saved"] | "existing" },
-): FailureToast | undefined {
+export function refreshWarning({
+  picture,
+  selections,
+}: Pick<Refreshed, "picture" | "selections">): FailureToast | undefined {
   const overQuota = picture === "over_quota";
   if (!overQuota && selections.cleared === 0) return;
-  const overQuotaTitle =
-    saved === "refreshed"
-      ? "Item details refreshed without the new picture"
-      : "Item details are up to date, without the new picture";
   return {
-    title: overQuota ? overQuotaTitle : "Item details refreshed",
+    title: overQuota ? "New picture not saved" : "Item details refreshed",
     description: [
-      ...(overQuota ? [`${PICTURE_QUOTA_FULL}.`] : []),
+      ...(overQuota ? [PICTURE_QUOTA_FULL] : []),
       ...(selections.cleared > 0 ? [clearedReleasesText(selections.cleared)] : []),
-    ].join(" "),
-    ...(selections.cleared > 0 && {
-      data: { link: createElement(ViewItemLink, { externalId }) },
-    }),
+    ].join(".\n"),
   };
+}
+
+export function refreshWarningWithView(
+  externalId: number,
+  refreshed: Parameters<typeof refreshWarning>[0],
+): FailureToast | undefined {
+  const warning = refreshWarning(refreshed);
+  if (warning === undefined || refreshed.selections.cleared === 0) return warning;
+  const destination = { to: "/item/$externalId", params: { externalId } } as const;
+  return { ...warning, data: { link: createElement(ToastLink, { destination, label: "View" }) } };
 }
 
 export const refreshItemCommand = defineCommand({
@@ -77,13 +75,8 @@ export const refreshItemCommand = defineCommand({
   persist: (externalId: number) => refreshItemWithExtension(externalId),
   successTitle: (_externalId, refreshed) => {
     if (refreshed.picture === "over_quota" || refreshed.selections.cleared > 0) return;
-    return refreshed.saved === "refreshed"
-      ? "Item details refreshed"
-      : "Item details are up to date";
+    return refreshed.saved === "refreshed" ? "Item details refreshed" : "Item details up to date";
   },
-  warningToast: refreshWarning,
-  failureToast: (_externalId, failure) => ({
-    title: "Failed to request item refresh",
-    ...(failure && { description: failure.message }),
-  }),
+  warningToast: (_externalId, refreshed) => refreshWarning(refreshed),
+  failureToast: withReason(() => "Couldn't refresh item"),
 });

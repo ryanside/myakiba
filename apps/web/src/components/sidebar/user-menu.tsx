@@ -21,6 +21,7 @@ import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { useTheme } from "next-themes";
 import type { Session } from "@/lib/session";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { toast } from "@/components/ui/toast";
 import { THEME_OPTIONS } from "@/lib/theme-options";
 import type { ThemeValue } from "@/lib/theme-options";
@@ -41,13 +42,10 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
   const handleSignOut = async () => {
     const result = await endSession(() => authClient.signOut());
     if (result.isErr()) {
-      toast.add({
-        type: "error",
-        title: result.error.shown || "Couldn't sign out. Try again.",
-      });
+      showAuthFailure("Couldn't sign out", result.error);
       return;
     }
-    toast.add({ type: "success", title: "Signed out successfully" });
+    toast.add({ type: "success", title: "Signed out" });
   };
 
   return (

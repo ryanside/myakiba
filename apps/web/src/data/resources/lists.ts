@@ -28,6 +28,7 @@ import {
   preload,
   rootedInfiniteRead,
   rootedRead,
+  withReason,
 } from "../client";
 import { listMembersRemoved, movedToTrash } from "../deleted-words";
 import { positionOrderCommand } from "../position-order";
@@ -135,7 +136,7 @@ export const listsMove = positionOrderCommand({
   queryKey: overviewKey,
   persist: moveLists,
   additionalInvalidations: [anyTargetOptions],
-  failureTitle: "Failed to save List order",
+  failureTitle: "Couldn't save List order",
 });
 
 export const listMembersMove = (listId: string) =>
@@ -144,7 +145,7 @@ export const listMembersMove = (listId: string) =>
     queryKey: membersKey(listId),
     persist: (intent) => moveListMembers(listId, intent),
     additionalInvalidations: [overview],
-    failureTitle: "Failed to save List order",
+    failureTitle: "Couldn't save List order",
   });
 
 const createListSpec = {
@@ -153,14 +154,14 @@ const createListSpec = {
   persist: createList,
 } as const;
 
-export const createListFailure = (failure: Error | null, fallback: string) =>
-  shownMessageOf(failure, fallback, "You've created a lot of Lists this hour. Try again later.");
+const NEW_LISTS_LIMITED = "Too many Lists this hour. Try again later.";
+
+export const createListFailure = (failure: Error) =>
+  shownMessageOf(failure, "Couldn't create List. Try again.", NEW_LISTS_LIMITED);
 
 export const createListCommand = defineCommand({
   ...createListSpec,
-  failureToast: (_input, failure) => ({
-    title: createListFailure(failure, "Failed to create list"),
-  }),
+  failureToast: withReason(() => "Couldn't create List", NEW_LISTS_LIMITED),
 });
 
 export const createListQuietlyCommand = defineCommand(createListSpec);
@@ -176,7 +177,7 @@ export const updateListCommand = defineCommand({
   persist: ({ listId, ...input }: { readonly listId: string } & ListInput) =>
     updateList(listId, input),
   successTitle: () => "List updated",
-  failureToast: () => ({ title: "Failed to update list" }),
+  failureToast: () => ({ title: "Couldn't update List" }),
 });
 
 export const deleteListsCommand = defineCommand({
@@ -190,7 +191,7 @@ export const deleteListsCommand = defineCommand({
   },
   sentOnce: offersUndo(movedToTrash({ one: "List", many: "Lists" })),
   failureToast: (listIds) => ({
-    title: `Failed to delete ${listIds.length === 1 ? "List" : "Lists"}`,
+    title: `Couldn't delete ${listIds.length === 1 ? "List" : "Lists"}`,
   }),
   failed: (queryClient) => {
     void invalidate(queryClient, overview);
@@ -285,7 +286,7 @@ export const removeListMembersCommand = defineCommand({
       withoutMembers(list, new Set(memberIds)),
     ),
   sentOnce: offersUndo(listMembersRemoved),
-  failureToast: () => ({ title: "Failed to remove from List" }),
+  failureToast: () => ({ title: "Couldn't remove from List" }),
   failed: (queryClient, { listId }) => {
     void invalidate(queryClient, { queryKey: membersKey(listId), exact: true });
   },

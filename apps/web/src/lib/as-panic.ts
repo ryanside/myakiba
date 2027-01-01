@@ -1,6 +1,6 @@
 import { isTaggedError, Panic, UnhandledException } from "better-result";
 
-export const DEFECT_TEXT = "Something went wrong. Reload the page and try again";
+export const DEFECT_TEXT = "Reload the page and try again";
 
 export function asPanic(cause: unknown): Panic {
   if (Panic.is(cause) && cause.message === DEFECT_TEXT) return cause;

@@ -142,7 +142,7 @@ test("saved preferences say so and reload the route data", async () => {
 
   await savePreferences();
 
-  expect(await screen.findByText("Preferences updated successfully")).toBeTruthy();
+  expect(await screen.findByText("Preferences updated")).toBeTruthy();
   expect(invalidations).toBe(1);
   expect(requests.filter(({ path }) => path === "/update-user")).toEqual([
     { path: "/update-user", body: { dateFormat: "DD/MM/YYYY" } },
@@ -163,7 +163,7 @@ test("preferences refused without a message show the form's own text", async () 
 
   await savePreferences();
 
-  expect(await screen.findByText("Failed to update preferences")).toBeTruthy();
+  expect(await screen.findByText("Couldn't update preferences")).toBeTruthy();
 });
 
 test("a saved profile says so and reloads the route data", async () => {
@@ -171,7 +171,7 @@ test("a saved profile says so and reloads the route data", async () => {
 
   await saveProfile();
 
-  expect(await screen.findByText("Profile updated successfully")).toBeTruthy();
+  expect(await screen.findByText("Profile updated")).toBeTruthy();
   expect(invalidations).toBe(1);
 });
 
@@ -180,7 +180,7 @@ test("a profile refused without a message shows the form's own text", async () =
 
   await saveProfile();
 
-  expect(await screen.findByText("Failed to update profile")).toBeTruthy();
+  expect(await screen.findByText("Couldn't update profile")).toBeTruthy();
 });
 
 test("a username check the server refuses shows its text in the profile", async () => {
@@ -210,9 +210,7 @@ test.each([
       });
     }
     await submit();
-    expect(
-      await screen.findByText("Couldn't connect. Check your connection and try again."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
     expect(invalidations).toBe(0);
   },
 );
@@ -224,7 +222,5 @@ test("a network failure checking a profile username shows safe feedback", async 
   renderSettings(() => <Profile user={user} />);
   await screen.findByLabelText("Username");
   type("Username", "collector2");
-  expect(
-    await screen.findByText("Couldn't connect. Check your connection and try again."),
-  ).toBeTruthy();
+  expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
 });

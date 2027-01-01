@@ -57,7 +57,7 @@ test("a commit that empties the page goes back to where the link was, with its t
   await waitFor(() => expect(router.state.location.href).toBe("/collection?page=2"));
   await screen.findByRole("heading", { name: "/collection" });
   const notifications = screen.getByRole("region", { name: /Notifications/u });
-  expect(within(notifications).getByText("Added 1 to your collection")).toBeDefined();
+  expect(within(notifications).getByText("Added to Collection")).toBeDefined();
   expect(draftItemIds()).toEqual([]);
 });
 
@@ -83,7 +83,7 @@ test("Keep in Item Database goes back too, since saving the pick already added t
   await user.click(screen.getByRole("button", { name: "Keep 1 in Item Database" }));
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/items"));
-  await screen.findByText("This item is in the Item Database");
+  await screen.findByText("Kept in Item Database");
   expect(server.commits).toEqual([]);
 });
 
@@ -113,7 +113,7 @@ test("an unselected row keeps the user here, and the commit that empties the pag
   await waitFor(() =>
     expect(screen.queryByRole("checkbox", { name: "Select Hatsune Miku" })).toBeNull(),
   );
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(router.state.location.pathname).toBe("/add");
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Search myakiba" }));
 
@@ -145,7 +145,7 @@ test("a pick still saving keeps the user here", async () => {
 
   answer();
 
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(router.state.location.pathname).toBe("/add");
   expect(screen.getByText("Still saving")).toBeDefined();
   finish();
@@ -157,12 +157,12 @@ test("a failed pick keeps the user here", async () => {
   draft(ITEM_ID);
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const router = openAddPage(addTo("/collection", "collection"));
-  await screen.findByText("myakiba could not save this item.");
+  await screen.findByText("Couldn't save this item");
   await rowsLoaded();
 
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
 
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(router.state.location.pathname).toBe("/add");
   expect(screen.getByRole("button", { name: "Retry Failed pick" })).toBeDefined();
 });
@@ -183,7 +183,7 @@ test("a pick saved while the commit is in flight keeps the user here", async () 
   await screen.findByRole("checkbox", { name: "Select Late pick" });
   release();
 
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(router.state.location.pathname).toBe("/add");
   expect(screen.getByRole("checkbox", { name: "Select Late pick" })).toBeDefined();
 });
@@ -211,7 +211,7 @@ test("a link without a way back, as the sidebar's, stays on the Add page", async
 
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
 
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(router.state.location.pathname).toBe("/add");
 });
 

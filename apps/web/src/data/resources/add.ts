@@ -6,7 +6,6 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
 import { AccountChanged } from "@/lib/errors/account-changed";
-import { ApiRejected } from "@/lib/errors/api-rejected";
 import { extensionBridge } from "@/lib/extension-bridge";
 import type { TakenPick } from "@/lib/extension-bridge";
 import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
@@ -15,18 +14,18 @@ import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
-import { accountOf, defineCommand, rootedRead, useResourceMutation } from "../client";
+import { accountOf, defineCommand, rootedRead, useResourceMutation, withReason } from "../client";
 import { createPickIntake, settledCaptures } from "../picks";
 import type { PickContext, SettledCaptures } from "../picks";
 import { inUploadSlot } from "../upload-slots";
-import { refreshWarning } from "./item";
+import { refreshWarningWithView } from "./item";
 import { searches } from "./search";
 
 type AddCommit = Parameters<typeof app.api.add.commit.post>[0];
 
 export type AddChoices = Omit<AddCommit, "commitId">;
 
-const COMMIT_BUSY = "You've added a lot of items this hour. Try again in a few minutes.";
+const COMMIT_BUSY = "Too many added this hour. Try again soon.";
 
 export const add = {
   items: rootedRead("itemDatabase", {
@@ -42,10 +41,6 @@ export const add = {
   search: searches.itemDatabase,
 };
 
-function commitFailureText(failure: ApiFailure): string {
-  return ApiRejected.is(failure) && failure.status === 429 ? COMMIT_BUSY : failure.message;
-}
-
 const commitAddCommand = defineCommand({
   invalidates: ["wishlist", ...collectionWriteFamilies],
   persist: (commit: AddCommit) =>
@@ -54,10 +49,7 @@ const commitAddCommand = defineCommand({
     }),
   // An account change skips this, so a late answer leaves the next account's commit alone.
   saved: async () => unansweredCommit.clear(),
-  failureToast: (_commit, failure) => ({
-    title: "Failed to add the items",
-    ...(failure && { description: commitFailureText(failure) }),
-  }),
+  failureToast: withReason(() => "Couldn't add items", COMMIT_BUSY),
 });
 
 function choicesKey(choices: AddChoices): string {
@@ -117,21 +109,20 @@ const savePickCommand = defineCommand({
       );
     }),
   warningToast: ({ mfcItemId }, saved) => {
-    if (saved.saved !== "created") return refreshWarning(mfcItemId, saved);
+    if (saved.saved !== "created") return refreshWarningWithView(mfcItemId, saved);
     return saved.picture === "over_quota"
       ? {
           id: "picture-quota",
           title: "Saved without pictures",
-          description: `${PICTURE_QUOTA_FULL}, so new items are saved without them.`,
-          timeout: 0,
+          description: PICTURE_QUOTA_FULL,
         }
       : undefined;
   },
   failureToast: (_pick, failure) =>
     pickFailureOf(failure).kind === "full"
       ? {
-          title: "Your Item Database is full",
-          description: "One account can hold 20,000 Items. Your picks stay in the extension.",
+          title: "Item Database is full",
+          description: "Max 20,000 Items. Picks stay in the extension.",
         }
       : undefined,
 });

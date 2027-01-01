@@ -27,7 +27,7 @@ const { toast, Toaster } = await import("@/components/ui/toast");
 
 const OLD = "1111111111111111111111111111111111111111";
 const NEW = "2222222222222222222222222222222222222222";
-const NOTICE = "A new version is available";
+const NOTICE = "New version available";
 
 afterEach(() => {
   act(() => toast.close());

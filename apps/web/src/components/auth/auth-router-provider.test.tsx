@@ -420,8 +420,8 @@ test.each(["signing out", "deleting an account"])(
 );
 
 test.each([
-  ["signing out", "Signed out successfully"],
-  ["deleting an account", "Account deleted successfully"],
+  ["signing out", "Signed out"],
+  ["deleting an account", "Account deleted"],
 ])("%s closes the account's toasts and still says it worked", async (action, notice) => {
   deletingAccount = action === "deleting an account";
   await openApp(true);
@@ -446,7 +446,7 @@ test("saved preferences reach the route context without a page reload", async ()
 
   fireEvent.click(screen.getByRole("button", { name: "DD/MM/YYYY" }));
   fireEvent.click(screen.getByRole("button", { name: "Save formats" }));
-  await screen.findByText("Preferences updated successfully");
+  await screen.findByText("Preferences updated");
   await waitFor(() => expect(sessionRequests).toBeGreaterThan(requests));
   check.resolve(null);
 
@@ -498,7 +498,7 @@ test("signing out settles before the follow-up session check, then stays on logi
   const unsubscribe = router.history.subscribe(({ location }) => visited.push(location.pathname));
 
   await endCurrentSession();
-  await screen.findByText("Signed out successfully");
+  await screen.findByText("Signed out");
   await waitFor(() => expect(endingSession).toBe(true));
   await waitFor(() => expect(sessionRequests).toBeGreaterThan(requests));
   await screen.findByRole("heading", { name: "Login" });
@@ -531,9 +531,7 @@ test.each([
 
     try {
       await endCurrentSession();
-      await screen.findByText(
-        deletingAccount ? "Account deleted successfully" : "Signed out successfully",
-      );
+      await screen.findByText(deletingAccount ? "Account deleted" : "Signed out");
       await waitFor(() => expect(endingSession).toBe(true));
       await waitFor(() => expect(sessionRequests).toBeGreaterThan(requests));
       await screen.findByRole("heading", { name: "Login" });
@@ -583,7 +581,7 @@ test("signing out stays final when an in-flight check restores the old session b
   });
   try {
     await endCurrentSession();
-    await screen.findByText("Signed out successfully");
+    await screen.findByText("Signed out");
     await act(() => checking);
     await waitFor(() => expect(sessionRequests).toBeGreaterThan(requests));
     await screen.findByRole("heading", { name: "Login" });
@@ -624,18 +622,18 @@ test.each([
     const { router, queryClient } = await openApp(true);
     await screen.findByText("Collector's collection");
     await endCurrentSession();
+    const title = deleteAccount ? "Couldn't delete account" : "Couldn't sign out";
     const messages = {
       password: "Invalid password",
       expired: "Sign in again to delete your account",
       server: "Please try again",
-      network: "Couldn't connect. Check your connection and try again.",
-      "no-message": deleteAccount
-        ? "Couldn't delete account. Try again."
-        : "Couldn't sign out. Try again.",
+      network: "Check your connection and try again",
+      "no-message": title,
     };
     await screen.findByText(messages[failure]);
-    expect(screen.queryByText("Signed out successfully")).toBeNull();
-    expect(screen.queryByText("Account deleted successfully")).toBeNull();
+    if (failure !== "expired") expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.queryByText("Signed out")).toBeNull();
+    expect(screen.queryByText("Account deleted")).toBeNull();
     expect(router.state.location.pathname).toBe("/dashboard");
     expect(screen.getByTestId("app-shell")).toBeTruthy();
     expect(queryClient.getQueryData<string>(ownerKey)).toBe("Collector");
@@ -652,9 +650,8 @@ test("a session change whose route reload fails asks for a refresh", async () =>
     account = otherSession;
     await act(refetch);
 
-    expect(
-      await screen.findByText("Couldn't update your session. Refresh to try again."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Couldn't update session")).toBeTruthy();
+    expect(screen.getByText("Refresh to try again")).toBeTruthy();
   } finally {
     invalidate.mockRestore();
   }

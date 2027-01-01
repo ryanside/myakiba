@@ -1,13 +1,21 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { InferOk } from "better-result";
+import { createElement } from "react";
 import { LIST_PAGE_SIZE } from "@myakiba/contracts/lists/schema";
-import { TRASH_REASON_TEXT } from "@myakiba/contracts/trash/schema";
 import type { PurgeBody, RestoreBody, Restored } from "@myakiba/contracts/trash/schema";
+import { ToastLink } from "@/components/toast-link";
+import type { ToastExtras } from "@/components/ui/toast";
+import { formatCount } from "@/lib/list-text";
 import { getTrash, purgeTrash, restoreTrash } from "@/queries/trash";
-import { shownMessageOf } from "../api";
 import { collectionWriteFamilies } from "../catalog";
-import { defineCommand, itemsShifted, offsetAfterLoaded, rootedInfiniteRead } from "../client";
+import {
+  defineCommand,
+  itemsShifted,
+  offsetAfterLoaded,
+  rootedInfiniteRead,
+  withReason,
+} from "../client";
 
 const trashKey = ["trash"] as const;
 
@@ -43,53 +51,54 @@ async function takeRowsOut(queryClient: QueryClient, ids: readonly string[]) {
   };
 }
 
-const NAMED_ROWS = 3;
-
-function missingFrom({ left, skipped }: Restored): readonly string[] {
-  const { itemsInAnotherOrder, itemsGone, ordersGone, releasesGone, listPlaces } = skipped;
-  const sentence = (count: number, one: string, many: string) => {
-    if (count <= 0) return [];
-    return [count === 1 ? one : `${count} ${many}`];
-  };
-  return [
-    ...left
-      .slice(0, NAMED_ROWS)
-      .map(({ title, reason }) => `${title}: ${TRASH_REASON_TEXT[reason]}`),
-    ...sentence(left.length - NAMED_ROWS, "1 more didn't come back.", "more didn't come back."),
-    ...sentence(
-      itemsInAnotherOrder,
-      "1 item is in another order now, so it stayed there.",
-      "items are in other orders now, so they stayed there.",
-    ),
-    ...sentence(
-      itemsGone,
-      "1 item was deleted since, so it didn't come back.",
-      "items were deleted since, so they didn't come back.",
-    ),
-    ...sentence(
-      ordersGone,
-      "1 item came back outside an order, because its order is gone.",
-      "items came back outside an order, because their orders are gone.",
-    ),
-    ...sentence(
-      releasesGone,
-      "1 item came back without its release, which is gone.",
-      "items came back without their releases, which are gone.",
-    ),
-    ...sentence(
-      listPlaces,
-      "1 place in a List didn't come back, because the List or the record is gone.",
-      "places in Lists didn't come back, because the List or the record is gone.",
-    ),
-  ];
-}
+export const VIEW_TRASH: ToastExtras = {
+  link: createElement(ToastLink, { destination: { to: "/trash" }, label: "View Trash" }),
+};
 
 export type Restore = {
   readonly body: RestoreBody;
   readonly title: string;
-  readonly describe: (restored: Restored, isAll: boolean) => string;
+  readonly describe: (restored: Restored, isAll: boolean) => string | undefined;
+  readonly countsItems?: boolean;
+  readonly isInTrash?: true;
   readonly noticeId?: string;
 };
+
+const isPartial = ({ left, skipped }: Restored) =>
+  left.length > 0 || Object.values(skipped).some((count) => count > 0);
+
+function notAsItWas({ countsItems }: Restore, { skipped }: Restored): string {
+  const { itemsInAnotherOrder, itemsGone, ordersGone, releasesGone, listPlaces } = skipped;
+  const items = [
+    [itemsInAnotherOrder, "stayed in another Order"],
+    [itemsGone, "deleted since"],
+    [ordersGone, "without Order"],
+    [releasesGone, "without release"],
+  ] as const;
+  const clauses = items
+    .filter(([count]) => count > 0)
+    .map(([count, what], index) =>
+      index === 0 && !countsItems
+        ? `${formatCount(count, "item", "items")} ${what}`
+        : `${count.toLocaleString()} ${what}`,
+    );
+  if (listPlaces > 0)
+    clauses.push(`${formatCount(listPlaces, "List place", "List places")} not restored`);
+  return clauses.join(", ");
+}
+
+function partialDescription(restore: Restore, restored: Restored): string {
+  const leftCount = restored.left.length;
+  const where = restore.isInTrash ? "in Trash" : "not restored";
+  const records = [
+    restore.describe(restored, false),
+    leftCount > 0 && `${leftCount.toLocaleString()} ${where}`,
+  ];
+  return [records.filter(Boolean).join(", "), notAsItWas(restore, restored)]
+    .filter((line) => line !== "")
+    .map((line) => `${line}.`)
+    .join("\n");
+}
 
 export const restoreTrashCommand = defineCommand({
   invalidates: collectionWriteFamilies,
@@ -97,27 +106,18 @@ export const restoreTrashCommand = defineCommand({
   persist: ({ body }: Restore) => restoreTrash(body),
   optimistic: async (queryClient, { body }) =>
     Result.ok("ids" in body ? await takeRowsOut(queryClient, body.ids) : null),
-  successTitle: ({ title }, restored) => (missingFrom(restored).length === 0 ? title : undefined),
+  successTitle: ({ title }, restored) => (isPartial(restored) ? undefined : title),
   successDescription: ({ describe }, restored) => describe(restored, true),
-  warningToast: ({ describe, noticeId }, restored) => {
-    const missing = missingFrom(restored);
-    return missing.length === 0
-      ? undefined
-      : {
-          ...(noticeId !== undefined && { id: noticeId }),
+  warningToast: (restore, restored) =>
+    isPartial(restored)
+      ? {
+          ...(restore.noticeId !== undefined && { id: restore.noticeId }),
           title: "Not fully restored",
-          description: [describe(restored, false), ...missing].join("\n"),
-          timeout: 0,
-        };
-  },
-  failureToast: (_input, failure) => ({
-    title: "Couldn't restore",
-    description: shownMessageOf(
-      failure,
-      undefined,
-      "You've restored a lot this hour. Try again later.",
-    ),
-  }),
+          description: partialDescription(restore, restored),
+          ...(restore.isInTrash && restored.left.length > 0 && { data: VIEW_TRASH }),
+        }
+      : undefined,
+  failureToast: withReason(() => "Couldn't restore", "Hourly limit reached. Try again later."),
 });
 
 export const purgeTrashCommand = defineCommand({
@@ -125,8 +125,5 @@ export const purgeTrashCommand = defineCommand({
   networkMode: "always",
   persist: (body: PurgeBody) => purgeTrash(body),
   successTitle: (body) => ("all" in body ? "Trash emptied" : "Deleted forever"),
-  failureToast: (body, failure) => ({
-    title: "all" in body ? "Couldn't empty Trash" : "Couldn't delete",
-    description: shownMessageOf(failure),
-  }),
+  failureToast: withReason((body) => ("all" in body ? "Couldn't empty Trash" : "Couldn't delete")),
 });

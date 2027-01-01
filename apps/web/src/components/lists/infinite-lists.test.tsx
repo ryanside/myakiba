@@ -235,7 +235,7 @@ test("a row deleted elsewhere between two pages of Trash shows no row twice, the
   await waitFor(() => expect(shown()).toEqual(figures(0, 2 * PAGE_SIZE - 1)));
 });
 
-test("Retry in the message of a failed keyboard drag refreshes a page whose refresh failed since", async () => {
+test("after a failed keyboard drag, the list's Retry refreshes a page whose refresh failed since", async () => {
   const { server, queryClient } = await open(LISTS);
   render(
     <QueryClientProvider client={queryClient}>
@@ -245,15 +245,17 @@ test("Retry in the message of a failed keyboard drag refreshes a page whose refr
   );
   server.isDown = true;
   await dragToEnd();
-  const message = await screen.findByText("Could not load more. Your saved order has not changed.");
+  const message = await screen.findByText("Saved order unchanged");
   const toastBox = message.closest<HTMLElement>("[data-slot=toast]");
   if (!toastBox) throw new Error("The message is not in a toast.");
+  expect(toastBox.textContent).toContain("Couldn't load more");
+  expect(within(toastBox).queryByRole("button", { name: "Retry" })).toBeNull();
   server.titles = ["Figure 101", ...figures(2, TOTAL)];
   await act(() => queryClient.invalidateQueries());
   await screen.findByText("May be out of date");
 
   server.isDown = false;
-  await userEvent.click(within(toastBox).getByRole("button", { name: "Retry" }));
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(() => expect(shown()).toEqual(["Figure 101", ...figures(2, 2 * PAGE_SIZE)]));
 });
 

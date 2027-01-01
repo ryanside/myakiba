@@ -174,7 +174,7 @@ test("a commit starts the next Order clean, whichever kind was tried before it",
   await user.type(screen.getByRole("combobox", { name: "Shop" }), "AmiAmi");
   await user.click(screen.getByRole("checkbox", { name: "Select Rem" }));
   await user.click(await screen.findByRole("button", { name: "Create order with 1" }));
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   await user.click(await screen.findByRole("checkbox", { name: "Select Rem" }));
   await waitFor(() =>
     expect((screen.getByRole("combobox", { name: "Shop" }) as HTMLInputElement).value).toBe(""),
@@ -184,11 +184,11 @@ test("a commit starts the next Order clean, whichever kind was tried before it",
   expect((screen.getByRole("combobox", { name: "Shop" }) as HTMLInputElement).value).toBe("");
 });
 
-test("Wishlist and Lists work with any destination, and the toast offers View list", async () => {
+test("Wishlist and Lists work with any destination, and the toast names them", async () => {
   draft(ITEM_ID);
   server.lists.push({ id: "shelf0000001", title: "Display shelf" });
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  const router = openAddPage("/add?to=collection");
+  openAddPage("/add?to=collection");
   await rowsLoaded();
   await user.click(screen.getByRole("checkbox", { name: "Wishlist" }));
   await user.click(screen.getByRole("button", { name: "Lists" }));
@@ -196,16 +196,11 @@ test("Wishlist and Lists work with any destination, and the toast offers View li
   await user.keyboard("{Escape}");
   await click(user, "Add 1 to collection");
 
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   const notifications = screen.getByRole("region", { name: /Notifications/u });
-  expect(
-    within(notifications).getByText("Also on your Wishlist and in ‘Display shelf’."),
-  ).toBeDefined();
+  expect(within(notifications).getByText("Also on Wishlist, 1 List")).toBeDefined();
   expect(server.commits[0]?.wishlist).toBe(true);
   expect(server.commits[0]?.listIds).toEqual(["shelf0000001"]);
-
-  await user.click(within(notifications).getByRole("button", { name: "View list" }));
-  await waitFor(() => expect(router.state.location.pathname).toBe("/lists/shelf0000001"));
 });
 
 test("New list at the limit of 20 Lists creates the List and does not choose it", async () => {
@@ -685,7 +680,7 @@ test("the commit toast's View and Close are both there for assistive technology"
   openAddPage("/add?to=collection");
   await rowsLoaded();
   await click(user, "Add 1 to collection");
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   const notifications = within(screen.getByRole("region", { name: /Notifications/u }));
   expect(notifications.getByRole("button", { name: "View" })).toBeDefined();
   expect(notifications.getByRole("button", { name: "Close toast" })).toBeDefined();
@@ -781,7 +776,7 @@ test("nothing on the page can change while a commit is in flight, and its answer
   expect(server.commits).toHaveLength(1);
 
   await act(async () => release());
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(document.querySelector("[inert]")).toBeNull();
   expect(document.activeElement).toBe(searchButton);
 });
@@ -809,10 +804,10 @@ test("the toast of a commit dismisses itself", async () => {
   openAddPage("/add?to=collection");
   await rowsLoaded();
   await click(user, "Add 1 to collection");
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
 
   await elapse(6500);
-  expect(screen.queryByText("Added 1 to your collection")).toBeNull();
+  expect(screen.queryByText("Added to Collection")).toBeNull();
 });
 
 test("a pick saved after a commit answers cannot bring its rows back on a reload", async () => {
@@ -875,7 +870,7 @@ test("a commit resets the form to its preset, with issues gone", async () => {
   await destination(user, "Collection");
   await click(user, "Add 1 to collection");
 
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   await waitFor(() =>
     expect(screen.getByRole("combobox", { name: "Where these go" }).textContent).toBe(
       "choose where",
@@ -958,7 +953,7 @@ test("View on a single kept Item opens that Item's page", async () => {
   await rowsLoaded();
   await click(user, "Keep 1 in Item Database");
 
-  await screen.findByText("This item is in the Item Database");
+  await screen.findByText("Kept in Item Database");
   const notifications = screen.getByRole("region", { name: /Notifications/u });
   await user.click(within(notifications).getByRole("button", { name: "View" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));
@@ -984,7 +979,7 @@ test("a typed zero differs from a blank price, and Not owned sends bare rows", a
   await click(user, "Add 1 to collection");
   await waitFor(() => expect(server.commits).toHaveLength(1));
   expect(server.commits[0]?.rows[0]?.price).toBe(0);
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   cleanup();
 
   draftWith(ITEM_ID, { price: "12.50", count: 4, shop: "AmiAmi", shippingMethod: "EMS" });

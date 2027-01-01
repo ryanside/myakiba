@@ -89,14 +89,14 @@ export function Profile({ user }: { user: User }) {
     }
     setIsSaving(true);
     const updated = await run(
-      () => updateUser.run({ changes: { username: draft }, fallback: "Failed to update profile" }),
+      () => updateUser.run({ changes: { username: draft }, fallback: "Couldn't update profile" }),
       (result) => result.isOk(),
     );
     setIsSaving(false);
     if (updated.isErr()) return;
     setSaved(draft);
     await router.invalidate();
-    toast.add({ type: "success", title: "Profile updated successfully" });
+    toast.add({ type: "success", title: "Profile updated" });
   };
 
   return (

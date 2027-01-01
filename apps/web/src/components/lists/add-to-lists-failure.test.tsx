@@ -72,13 +72,13 @@ test("a List that fails to create shows the inline error and keeps the dialog op
 test.each([
   [
     "a full account",
-    { status: 409, text: "You have reached the limit of 1,000 Lists." },
-    "You have reached the limit of 1,000 Lists.",
+    { status: 409, text: "Limit is 1,000 Lists. Delete one first." },
+    "Limit is 1,000 Lists. Delete one first.",
   ],
   [
     "too many Lists in an hour",
     { status: 429, text: "Rate limit exceeded, try again in 1800 seconds" },
-    "You've created a lot of Lists this hour. Try again later.",
+    "Too many Lists this hour. Try again later.",
   ],
 ])(
   "a List refused for %s says why and keeps the typed title",

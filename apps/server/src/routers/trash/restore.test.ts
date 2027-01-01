@@ -36,7 +36,7 @@ const without = (skipped: Partial<typeof NOTHING_SKIPPED>, restored = 1) => ({
   body: { restored, left: [], missing: 0, skipped: { ...NOTHING_SKIPPED, ...skipped } },
 });
 const NOT_IN_TRASH = { status: 404, body: "This is no longer in Trash" };
-const ORDER_GONE = { status: 409, body: "Its order is gone. Restore the order first." };
+const ORDER_GONE = { status: 409, body: "Restore its Order first" };
 const RECORD_GONE = {
   status: 409,
   body: "What you removed was deleted too. Restore that first.",
@@ -373,7 +373,7 @@ describe("what changed since the delete stays, and the answer says what did not 
 
     expect(await undo(loose)).toEqual({
       status: 409,
-      body: "Its item is no longer in your item database.",
+      body: "Not in your Item Database",
     });
     expect(await undo(deleted)).toEqual(without({ itemsGone: 1, listPlaces: 1 }));
     expect(await placeOf("c-ordered")).toBeUndefined();
@@ -435,7 +435,7 @@ describe("what changed since the delete stays, and the answer says what did not 
 
     expect(await undo(members)).toEqual({
       status: 409,
-      body: "Its list is gone. Restore the list first.",
+      body: "Restore its List first",
     });
     await undo(list1);
     expect(await undo(members)).toEqual(allBack(1));

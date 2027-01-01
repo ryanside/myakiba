@@ -13,7 +13,6 @@ type Refreshed = Result<
   },
   ApiRejected
 >;
-const viewItem = { link: expect.objectContaining({ props: { externalId: 98_777 } }) };
 const kept = { moved: 0, cleared: 0 };
 const refreshed = async (): Promise<Refreshed> =>
   Result.ok({ saved: "refreshed", picture: "absent", selections: kept });
@@ -72,12 +71,9 @@ test("an Item Refresh refetches the item, its releases and every page that shows
   expect(toastAdd).toHaveBeenCalledWith({ type: "success", title: "Item details refreshed" });
 });
 
-test.each([
-  ["refreshed", "Item details refreshed without the new picture"],
-  ["unchanged", "Item details are up to date, without the new picture"],
-] as const)(
-  "an Item Refresh %s over the picture quota says the picture was left out",
-  async (saved, title) => {
+test.each(["refreshed", "unchanged"] as const)(
+  "an Item Refresh %s over the picture quota says the picture was not saved",
+  async (saved) => {
     refresh = async () => Result.ok({ saved, picture: "over_quota", selections: kept });
     const { result } = renderRefresh(new QueryClient());
 
@@ -89,8 +85,8 @@ test.each([
       [
         {
           type: "warning",
-          title,
-          description: "Your pictures already take the 2 GB one account can store.",
+          title: "New picture not saved",
+          description: "2 GB picture limit reached",
         },
       ],
     ]);
@@ -110,8 +106,8 @@ test("an Item Refresh that moved release choices shows only that it refreshed", 
 });
 
 test.each([
-  [1, "Release date cleared on 1 item in your collection. Edit it to select a release."],
-  [2, "Release date cleared on 2 items in your collection. Edit them to select a release."],
+  [1, "1 release date cleared. Edit to choose one."],
+  [2, "2 release dates cleared. Edit to choose one."],
 ])(
   "an Item Refresh that cleared the release on %i items says to select a release again",
   async (cleared, description) => {
@@ -124,7 +120,7 @@ test.each([
     });
 
     expect(toastAdd.mock.calls).toEqual([
-      [{ type: "warning", title: "Item details refreshed", description, data: viewItem }],
+      [{ type: "warning", title: "Item details refreshed", description }],
     ]);
   },
 );
@@ -142,10 +138,8 @@ test("an Item Refresh over the picture quota that cleared a release choice says 
     [
       {
         type: "warning",
-        title: "Item details refreshed without the new picture",
-        description:
-          "Your pictures already take the 2 GB one account can store. Release date cleared on 1 item in your collection. Edit it to select a release.",
-        data: viewItem,
+        title: "New picture not saved",
+        description: "2 GB picture limit reached.\n1 release date cleared. Edit to choose one.",
       },
     ],
   ]);

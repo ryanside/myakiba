@@ -1,7 +1,7 @@
 import { LockPasswordIcon } from "@/components/icons/lock-password-icon";
 import { useState } from "react";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import type { SettingsSectionId } from "./settings-registry";
 
@@ -11,10 +11,7 @@ export const RETURN_TO_ACCOUNT: `/settings?section=${SettingsSectionId}` =
 export async function signInAgain(): Promise<void> {
   const signedOut = await decodeAuth(() => authClient.signOut());
   if (signedOut.isErr()) {
-    toast.add({
-      type: "error",
-      title: signedOut.error.shown || "Couldn't sign out. Try again.",
-    });
+    showAuthFailure("Couldn't sign out", signedOut.error);
     return;
   }
   window.location.assign(`/login?redirect=${encodeURIComponent(RETURN_TO_ACCOUNT)}`);

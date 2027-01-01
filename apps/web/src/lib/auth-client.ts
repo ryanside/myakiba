@@ -67,7 +67,7 @@ function decodeAuthAnswer<Answer extends AuthAnswer<unknown>>(
   );
 }
 
-const NO_CONNECTION = "Couldn't connect. Check your connection and try again.";
+const NO_CONNECTION = "Check your connection and try again";
 
 export async function decodeAuth<Answer extends AuthAnswer<unknown>>(
   operation: () => PromiseLike<Answer>,

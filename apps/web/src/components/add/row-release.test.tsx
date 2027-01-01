@@ -56,7 +56,7 @@ beforeEach(() => {
         (server.releases.get(itemId) ?? []).some(({ id }) => id === releaseId),
     )
       ? commitAnswer(body)
-      : refused(404, "A chosen release is not a release of its item");
+      : refused(404, "Chosen release doesn't match this item");
 });
 
 const storedDraft = z.object({
@@ -72,7 +72,7 @@ async function addsWithNoChosenRelease(user: ReturnType<typeof userEvent.setup>)
   await waitFor(() => expect(storedChoices()).toEqual([null]));
   expect(releaseControl().textContent).toContain("01/15/2027");
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(server.commits).toHaveLength(1);
   expect(server.commits[0]?.rows[0]?.releaseId).toBeUndefined();
 }
@@ -145,7 +145,7 @@ test("a row keeps a chosen release its Item still has", async () => {
   await waitFor(() => expect(releaseControl().textContent).toContain("05/01/2026"));
 
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(server.commits[0]?.rows[0]?.releaseId).toBe(GONE_RELEASE);
   expect(storedChoices()).toEqual([]);
 });

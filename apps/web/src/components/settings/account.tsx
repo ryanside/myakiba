@@ -24,6 +24,7 @@ import {
   loadingWhileSubmitting,
   useButtonStatus,
 } from "@/components/ui/status-button";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation } from "@/data/client";
 import { Captcha } from "@/components/auth/captcha";
@@ -300,8 +301,9 @@ function ChangePasswordDialog() {
 function showFreshSignInToast() {
   const toastId = toast.add({
     type: "info",
-    title: "Sign in again to disconnect Google",
-    description: "myakiba asks for a sign-in from the last day before removing a sign-in method.",
+    title: "Google still connected",
+    description: "Signed in over a day ago",
+    timeout: 0,
     actionProps: {
       children: "Sign in again",
       onClick() {
@@ -341,10 +343,7 @@ function GoogleRow({ linkError }: { readonly linkError: string | undefined }) {
     );
     if (linked.isErr()) {
       setIsConnecting(false);
-      toast.add({
-        type: "error",
-        title: linked.error.shown || "Couldn't connect Google",
-      });
+      showAuthFailure("Couldn't connect Google", linked.error);
     }
   };
 

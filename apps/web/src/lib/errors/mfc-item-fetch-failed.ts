@@ -4,14 +4,13 @@ import { tagged } from "@myakiba/utils/errors/tagged";
 type Code = ItemFetchErrorCode | "unknown";
 
 const MESSAGE = {
-  mfc_signed_out: "Sign in to MyFigureCollection to refresh this item",
-  hidden_or_missing:
-    "MyFigureCollection did not find this item. It may be gone, or your Content level in MyFigureCollection's Settings > Account may hide it",
-  challenge_unsolved: "The MyFigureCollection security check was not completed",
-  rate_limited: "MyFigureCollection asked us to slow down. Try again later",
-  timeout: "MyFigureCollection took too long to answer",
-  unexpected_page: "MyFigureCollection showed an unexpected page",
-  unknown: "The extension could not fetch this item",
+  mfc_signed_out: "Sign in to MFC first",
+  hidden_or_missing: "Not found on MFC. May be gone or hidden by Content level.",
+  challenge_unsolved: "MFC security check wasn't finished",
+  rate_limited: "MFC asked us to slow down. Try again later.",
+  timeout: "MFC timed out",
+  unexpected_page: "MFC returned an unexpected page",
+  unknown: "The extension couldn't fetch this item",
 } as const satisfies Record<Code, string>;
 
 export class MfcItemFetchFailed extends tagged("MfcItemFetchFailed")<{

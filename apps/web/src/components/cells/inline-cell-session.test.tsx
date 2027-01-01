@@ -144,7 +144,7 @@ describe("an inline text cell", () => {
           label="Title"
           value="Spring order"
           onSubmit={onSubmit}
-          validate={(value) => (value.trim() === "" ? "Order title cannot be empty" : true)}
+          validate={(value) => (value.trim() === "" ? "Order title can't be empty" : true)}
         />
       </Toaster>,
     );
@@ -153,7 +153,7 @@ describe("an inline text cell", () => {
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "  " } });
     fireEvent.keyDown(screen.getByLabelText("Title"), { key: "Enter" });
 
-    expect(await screen.findByText("Order title cannot be empty")).toBeDefined();
+    expect(await screen.findByText("Order title can't be empty")).toBeDefined();
     expect(writes).toEqual([]);
   });
 

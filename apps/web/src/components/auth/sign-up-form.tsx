@@ -1,7 +1,7 @@
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { toast } from "@/components/ui/toast";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { z } from "zod";
 import { StatusButton, loadingWhileSubmitting, useButtonStatus } from "../ui/status-button";
 import { Input } from "../ui/input";
@@ -58,11 +58,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         (result) => result.isOk(),
       );
       if (signedUp.isErr()) {
-        toast.add({
-          type: "error",
-          title:
-            signedUp.error.shown || signedUp.error.statusText || "Couldn't create your account",
-        });
+        showAuthFailure("Couldn't create account", signedUp.error);
         return;
       }
       navigate({

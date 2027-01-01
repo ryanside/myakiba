@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
-import { toast } from "@/components/ui/toast";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { BackLink } from "@/components/ui/back-link";
 import {
   StatusButton,
@@ -57,10 +57,7 @@ function RouteComponent() {
       (result) => result.isOk(),
     );
     if (requested.isErr()) {
-      toast.add({
-        type: "error",
-        title: requested.error.shown || "Failed to send password reset email",
-      });
+      showAuthFailure("Couldn't send reset email", requested.error);
       return;
     }
     setSentEmail(email);

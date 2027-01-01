@@ -78,7 +78,7 @@ const FIRST_STEP = 1;
 const LAST_STEP = STEPS.length;
 const EXTENSION_STEP = STEPS.find((meta) => meta.id === "extension")?.step ?? FIRST_STEP;
 const SEEN_WHEN_SESSION_LACKS_FIELD = true;
-const SAVE_FAILED = "Couldn't save onboarding.";
+const SAVE_FAILED = "Couldn't save setup";
 const USERNAME_SCHEMA = z
   .string()
   .min(USERNAME_LENGTH.min, `Username must be at least ${USERNAME_LENGTH.min} characters`)
@@ -160,7 +160,7 @@ function OnboardingProvider({ children }: OnboardingProviderProps) {
         return;
       }
 
-      const updated = await updateUser({ changes, fallback: "Couldn't save preferences." });
+      const updated = await updateUser({ changes, fallback: "Couldn't save preferences" });
       if (updated.isErr()) return;
       await router.invalidate();
       advance();

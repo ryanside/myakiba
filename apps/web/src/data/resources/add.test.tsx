@@ -335,7 +335,7 @@ describe("an Add commit", () => {
   test("starts a new commit when the choices change after a failure", async () => {
     const commit = renderCommit();
 
-    server.commitAnswer = () => refused(404, "Some items are no longer in the item database");
+    server.commitAnswer = () => refused(404, "Some items aren't in your Item Database");
     await act(() => commit.current.run(CHOICES));
     await act(() => commit.current.run({ ...CHOICES, rows: [{ itemId: "item-2", price: null }] }));
 
@@ -346,21 +346,20 @@ describe("an Add commit", () => {
   test.each([
     [
       "an Item gone",
-      refused(404, "Some items are no longer in the item database"),
-      "Some items are no longer in the item database",
+      refused(404, "Some items aren't in your Item Database"),
+      "Some items aren't in your Item Database",
     ],
     [
       "a reused commitId",
-      refused(409, "This was already saved with different choices"),
-      "This was already saved with different choices",
+      refused(409, "Already saved with different choices"),
+      "Already saved with different choices",
     ],
     ["an unverified email", refused(403, EMAIL_VERIFICATION_REQUIRED), EMAIL_VERIFICATION_REQUIRED],
     [
       "the hourly limit",
       refused(429, "Rate limit exceeded, try again in 60 seconds"),
-      "You've added a lot of items this hour. Try again in a few minutes.",
+      "Too many added this hour. Try again soon.",
     ],
-    ["a server error", refused(500, "boom"), "myakiba could not add these items. Try again."],
   ])("refused for %s says why", async (_cause, answer, description) => {
     server.commitAnswer = () => answer;
     const commit = renderCommit();
@@ -370,9 +369,19 @@ describe("an Add commit", () => {
     expect(committed.isErr()).toBe(true);
     expect(toastAdd).toHaveBeenCalledWith({
       type: "error",
-      title: "Failed to add the items",
+      title: "Couldn't add items",
       description,
     });
+  });
+
+  test("refused by a server error says only what failed", async () => {
+    server.commitAnswer = () => refused(500, "boom");
+    const commit = renderCommit();
+
+    const committed = await act(() => commit.current.run(CHOICES));
+
+    expect(committed.isErr()).toBe(true);
+    expect(toastAdd).toHaveBeenCalledWith({ type: "error", title: "Couldn't add items" });
   });
 });
 
@@ -481,10 +490,10 @@ describe("pick intake", () => {
   test.each([
     [
       "an NSFW page under SFW mode",
-      refused(400, "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item"),
+      refused(400, "Turn off SFW mode on MFC to save NSFW items"),
       {
         kind: "rejected",
-        message: "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item",
+        message: "Turn off SFW mode on MFC to save NSFW items",
       },
     ],
     ["an unverified email", refused(403, EMAIL_VERIFICATION_REQUIRED), { kind: "unverified" }],
@@ -936,17 +945,12 @@ describe("an account's limits", () => {
 
     await waitFor(() => expect(draft.toSorted()).toEqual(["item-1", "item-2", "item-3"]));
     expect(screen.getAllByText("Saved without pictures")).toHaveLength(1);
-    expect(
-      screen.getByText(
-        "Your pictures already take the 2 GB one account can store, so new items are saved without them.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("2 GB picture limit reached")).toBeTruthy();
   });
 
   test("a full Item Database keeps the pick and says why on its row and in a toast", async () => {
     loadExtension([fakePick(1)]);
-    server.uploadAnswer = async () =>
-      refused(409, "Your Item Database is full. One account can hold 20,000 Items.");
+    server.uploadAnswer = async () => refused(409, "Item Database full. Limit is 20,000 Items.");
 
     const { result, draft } = renderIntake();
 
@@ -956,8 +960,8 @@ describe("an account's limits", () => {
     expect(extension.picks()).toHaveLength(1);
     expect(toastAdd).toHaveBeenCalledWith({
       type: "error",
-      title: "Your Item Database is full",
-      description: "One account can hold 20,000 Items. Your picks stay in the extension.",
+      title: "Item Database is full",
+      description: "Max 20,000 Items. Picks stay in the extension.",
     });
   });
 });
@@ -1019,7 +1023,7 @@ describe("a pick of an Item already saved", () => {
     });
   });
 
-  test("a refresh that cleared a release choice says so as the Item page's Refresh does", async () => {
+  test("a refresh that cleared a release choice says so and opens that Item", async () => {
     loadExtension([fakePick(1)]);
     server.uploadAnswer = refreshed("absent", 1);
 
@@ -1031,9 +1035,15 @@ describe("a pick of an Item already saved", () => {
         {
           type: "warning",
           title: "Item details refreshed",
-          description:
-            "Release date cleared on 1 item in your collection. Edit it to select a release.",
-          data: { link: expect.objectContaining({ props: { externalId: 1 } }) },
+          description: "1 release date cleared. Edit to choose one.",
+          data: {
+            link: expect.objectContaining({
+              props: {
+                destination: { to: "/item/$externalId", params: { externalId: 1 } },
+                label: "View",
+              },
+            }),
+          },
         },
       ],
     ]);
@@ -1050,8 +1060,8 @@ describe("a pick of an Item already saved", () => {
       [
         {
           type: "warning",
-          title: "Item details refreshed without the new picture",
-          description: "Your pictures already take the 2 GB one account can store.",
+          title: "New picture not saved",
+          description: "2 GB picture limit reached",
         },
       ],
     ]);
@@ -1065,14 +1075,14 @@ describe("a pick of an Item already saved", () => {
 
     await waitFor(() => expect(draft).toEqual(["item-1"]));
     expect(toastAdd.mock.calls).toMatchObject([
-      [{ type: "warning", title: "Item details are up to date, without the new picture" }],
+      [{ type: "warning", title: "New picture not saved" }],
     ]);
   });
 });
 
 describe("pick failure copy", () => {
-  test("offers Retry and the Item's MFC page when the server rejects with: Turn off SFW mode in your MyFigureCollection menu to save this NSFW item", () => {
-    const message = "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item";
+  test("offers Retry and the Item's MFC page when the server rejects with: Turn off SFW mode on MFC to save NSFW items", () => {
+    const message = "Turn off SFW mode on MFC to save NSFW items";
     expect(pickFailureCopy({ kind: "rejected", message }, 98_777)).toEqual({
       text: message,
       actions: [
@@ -1084,14 +1094,10 @@ describe("pick failure copy", () => {
 
   test.each([
     ["unverified", "Verify your email to add these.", []],
-    [
-      "busy",
-      "You've added a lot of items this hour. Try again in a few minutes.",
-      [{ kind: "retry" }],
-    ],
-    ["unsaved", "myakiba could not save this item.", [{ kind: "retry" }]],
-    ["full", "Your Item Database is full.", []],
-    ["stopped", "The extension stopped. Reload the page to see your picks.", []],
+    ["busy", "Too many added this hour. Try again soon.", [{ kind: "retry" }]],
+    ["unsaved", "Couldn't save this item", [{ kind: "retry" }]],
+    ["full", "Item Database is full", []],
+    ["stopped", "Extension stopped. Reload to see your picks.", []],
   ] as const)("words %s", (kind, text, actions) => {
     expect(pickFailureCopy({ kind }, 1)).toEqual({ text, actions });
   });

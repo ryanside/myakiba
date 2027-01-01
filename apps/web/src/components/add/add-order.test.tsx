@@ -59,7 +59,7 @@ test("typing on the prefilled Order title replaces it, and a cleared one falls b
     "Hatsune Miku + 1 more",
   );
   await click(user, "Create order with 2");
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   expect(server.commits[0]?.ownership.order?.fields?.title).toBe("Hatsune Miku + 1 more");
 });
 
@@ -105,7 +105,7 @@ test("New Order's fees and title reach the commit", async () => {
   await user.type(screen.getByRole("textbox", { name: "Taxes" }), "12.50");
   await screen.findByText("Fees $12.50");
   await click(user, "Create order with 1");
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   await screen.findByText("Hatsune Miku");
 
   const fields = server.commits[0]?.ownership.order?.fields ?? {};
@@ -134,7 +134,7 @@ test("a New Order's status, Paid, Shipping Method and dates all reach the commit
   }
 
   await click(user, "Create order with 1");
-  await screen.findByText(/^Created order/u);
+  await screen.findByText(/^Order created/u);
 
   const fields = server.commits[0]?.ownership.order?.fields ?? {};
   expect(fields.status).toBe("Shipped");

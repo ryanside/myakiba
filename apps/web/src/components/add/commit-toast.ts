@@ -5,9 +5,8 @@ import { createElement } from "react";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { toast } from "@/components/ui/toast";
 import { recordDestination } from "@/components/record-link";
-import type { Saving } from "@/data/client";
+import { formatCount } from "@/lib/list-text";
 import type { CommitAnswer } from "./commit-button";
-import { namedTargets, quoted } from "./commit-input";
 import type { ChosenList, Ownership } from "./commit-input";
 
 type Navigate = (target: NavigateOptions) => void | Promise<void>;
@@ -18,100 +17,72 @@ export type CommitOutcome = {
   readonly wishlist: boolean;
   readonly lists: readonly ChosenList[];
   readonly answer: CommitAnswer;
-  readonly wishlisted: ReadonlySet<string>;
 };
 
-type CommittedItem = CommitAnswer["committed"][number];
-
-export type ViewAction = { readonly label: string; readonly target: NavigateOptions };
-
-const listView = (lists: readonly ChosenList[], label: string): ViewAction | null => {
-  const [first, ...rest] = lists;
-  if (first === undefined) return null;
-  return rest.length === 0
-    ? { label, target: recordDestination({ kind: "list", id: first.id }) }
-    : { label, target: { to: "/lists" } };
-};
-
-export function commitView(outcome: CommitOutcome): ViewAction {
-  const { ownership, answer, wishlist, lists } = outcome;
+export function commitView({ ownership, answer, wishlist, lists }: CommitOutcome): NavigateOptions {
   const { committed, orderId } = answer;
   switch (ownership.kind) {
     case "collection": {
       const ids = committed.flatMap(({ collectionId }) => (collectionId ? [collectionId] : []));
-      return { label: "View", target: { to: "/collection", search: { ids } } };
+      return { to: "/collection", search: { ids } };
     }
     case "order":
       return orderId === null
-        ? { label: "View", target: { to: "/orders" } }
-        : { label: "View", target: recordDestination({ kind: "order", id: orderId }) };
+        ? { to: "/orders" }
+        : recordDestination({ kind: "order", id: orderId });
     case "none": {
-      if (wishlist) return { label: "View", target: { to: "/wishlist" } };
-      const list = listView(lists, "View");
-      if (list !== null) return list;
+      if (wishlist) return { to: "/wishlist" };
+      const [list, ...otherLists] = lists;
+      if (list !== undefined) {
+        return otherLists.length === 0
+          ? recordDestination({ kind: "list", id: list.id })
+          : { to: "/lists" };
+      }
       const [first, ...rest] = committed;
       return first !== undefined && rest.length === 0
-        ? {
-            label: "View",
-            target: recordDestination({
-              kind: "item",
-              id: first.itemId,
-              externalId: first.externalId,
-            }) as NavigateOptions,
-          }
-        : { label: "View", target: { to: "/items" } };
+        ? (recordDestination({
+            kind: "item",
+            id: first.itemId,
+            externalId: first.externalId,
+          }) as NavigateOptions)
+        : { to: "/items" };
     }
   }
 }
 
-export function commitListView(outcome: CommitOutcome): ViewAction | null {
-  const { ownership, wishlist, lists } = outcome;
-  if (ownership.kind === "none" && !wishlist) return null;
-  return listView(lists, lists.length === 1 ? "View list" : "View lists");
-}
-
-export function commitRemoval(
-  outcome: CommitOutcome,
-): { readonly label: string; readonly items: readonly CommittedItem[] } | null {
-  const { ownership, wishlist, wishlisted, answer } = outcome;
-  if (ownership.kind === "none" || wishlist) return null;
-  const items = answer.committed.filter(({ itemId }) => wishlisted.has(itemId));
-  if (items.length === 0) return null;
-  const which = answer.committed.length === 1 ? "" : ` ${items.length}`;
-  return { label: `Remove${which} from Wishlist`, items };
-}
-
-export function commitToastTitle(outcome: CommitOutcome): string {
-  const { ownership, wishlist, lists, answer } = outcome;
+export function commitToastTitle({ ownership, wishlist, lists, answer }: CommitOutcome): string {
   const count = answer.committed.length;
+  const addedTo = (place: string) =>
+    count === 1 ? `Added to ${place}` : `Added ${count} to ${place}`;
   switch (ownership.kind) {
     case "collection":
-      return `Added ${count} to your collection`;
+      return addedTo("Collection");
     case "order":
-      return ownership.order.kind === "new" ? "Created order" : `Added ${count} to order`;
+      return ownership.order.kind === "new" ? "Order created" : addedTo("Order");
     case "none": {
-      const targets = namedTargets(wishlist ? "your Wishlist" : null, lists);
-      if (targets !== null) return `Added ${count} to ${targets}`;
-      return count === 1
-        ? "This item is in the Item Database"
-        : `${count} items are in the Item Database`;
+      if (wishlist) return addedTo("Wishlist");
+      if (lists.length > 0) return addedTo(lists.length === 1 ? "List" : `${lists.length} Lists`);
+      return count === 1 ? "Kept in Item Database" : `Kept ${count} in Item Database`;
     }
   }
+}
+
+function alsoAddedTo({ ownership, wishlist, lists }: CommitOutcome): string | null {
+  const [list, ...otherLists] = lists;
+  const listCount = formatCount(lists.length, "List", "Lists");
+  if (ownership.kind !== "none" && wishlist)
+    return list === undefined ? "Also on Wishlist" : `Also on Wishlist, ${listCount}`;
+  if (list === undefined) return null;
+  return otherLists.length === 0 ? `Also in “${list.title}”` : `Also in ${listCount}`;
 }
 
 export function commitToastDescription(outcome: CommitOutcome): string | undefined {
   const { ownership, orderTitle, wishlist, lists } = outcome;
-  if (ownership.kind === "none") return undefined;
-  const targets = [
-    wishlist ? "on your Wishlist" : null,
-    ...lists.map(({ title }) => `in ${quoted(title)}`),
-  ]
-    .filter((target) => target !== null)
-    .join(" and ");
-  const lines = [
-    ownership.kind === "order" ? orderTitle : null,
-    targets === "" ? null : `Also ${targets}.`,
-  ].filter((line) => line !== null);
+  if (ownership.kind === "none" && !wishlist)
+    return lists.length === 1 ? lists[0]?.title : undefined;
+  const lines = [ownership.kind === "order" ? orderTitle : null, alsoAddedTo(outcome)].filter(
+    (line) => line !== null,
+  );
   return lines.length === 0 ? undefined : lines.join("\n");
 }
 
@@ -119,38 +90,17 @@ export function focusMain() {
   document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
 }
 
-export function showCommitToast(
-  outcome: CommitOutcome,
-  navigate: Navigate,
-  removeFromWishlist: (item: CommittedItem) => Saving,
-) {
-  const view = commitView(outcome);
-  const list = commitListView(outcome);
-  const removal = commitRemoval(outcome);
-  const go = (target: NavigateOptions) => async () => {
+export function showCommitToast(outcome: CommitOutcome, navigate: Navigate) {
+  const open = async () => {
     toast.close(id);
-    await navigate(target);
+    await navigate(commitView(outcome));
     focusMain();
   };
-  const remove = (items: readonly CommittedItem[]) => async () => {
-    toast.close(id);
-    const removals = await Promise.all(items.map(removeFromWishlist));
-    const offWishlistCount = removals.filter((answer) => answer.isOk()).length;
-    if (offWishlistCount === 0) return;
-    toast.add({
-      type: "success",
-      title: `${offWishlistCount === 1 ? "1 item is" : `${offWishlistCount} items are`} no longer on your Wishlist`,
-    });
-  };
-  const secondaryActions = [
-    ...(removal ? [{ label: removal.label, onClick: remove(removal.items) }] : []),
-    ...(list ? [{ label: list.label, onClick: go(list.target) }] : []),
-  ];
   const id = toast.add({
     type: "success",
     title: commitToastTitle(outcome),
     description: commitToastDescription(outcome),
-    actionProps: { children: view.label, onClick: go(view.target) },
+    actionProps: { children: "View", onClick: open },
     data: {
       media: createElement(ImageThumbnail, {
         images: outcome.answer.committed.flatMap(({ image }) => (image ? [image] : [])),
@@ -164,7 +114,6 @@ export function showCommitToast(
           "aria-hidden": true,
         }),
       }),
-      secondaryActions,
     },
   });
 }

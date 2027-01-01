@@ -21,12 +21,13 @@ function isText(value: React.ReactNode): value is string {
 const toast: typeof baseToast = {
   ...baseToast,
   add: (options) => {
-    if (options.type !== "error") return baseToast.add(options);
+    const { type, title, description, data } = options;
+    if (type !== "error" && type !== "warning") return baseToast.add(options);
 
-    const { title, description } = options;
-    const isPlainText = isText(title) && (description === undefined || isText(description));
+    const isPlainText =
+      data === undefined && isText(title) && (description === undefined || isText(description));
     const id =
-      options.id ?? (isPlainText ? `error:${JSON.stringify([title, description])}` : undefined);
+      options.id ?? (isPlainText ? `${type}:${JSON.stringify([title, description])}` : undefined);
     // Close before adding, so Base UI removes the ending toast with this id and puts the new one in front. An in-place update would keep its old place.
     if (id !== undefined) baseToast.close(id);
 
@@ -199,14 +200,13 @@ type ToastExtras = {
   readonly media?: React.ReactNode;
   readonly primaryAction?: true;
   readonly link?: React.ReactNode;
-  readonly secondaryActions?: readonly { readonly label: string; readonly onClick: () => void }[];
 };
 
 function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager();
 
   return toasts.map((toastItem) => {
-    const { media, primaryAction, secondaryActions = [], link }: ToastExtras = toastItem.data ?? {};
+    const { media, primaryAction, link }: ToastExtras = toastItem.data ?? {};
     return (
       <Toast key={toastItem.id} toast={toastItem}>
         <ToastContent className={media ? "p-3" : undefined}>
@@ -216,21 +216,6 @@ function ToastList() {
             <ToastDescription
               className={cn(media && "line-clamp-3 text-xs", primaryAction && "line-clamp-2")}
             />
-            {secondaryActions.length > 0 ? (
-              <div className="flex flex-wrap gap-x-3">
-                {secondaryActions.map(({ label, onClick }) => (
-                  <Button
-                    key={label}
-                    variant="link"
-                    size="sm"
-                    className="px-0"
-                    onClick={() => onClick()}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
           </div>
           {link ?? <ToastAction render={primaryAction && PRIMARY_TOAST_ACTION_RENDER} />}
           <ToastClose />

@@ -34,6 +34,7 @@ const UNREACHABLE = [
 let isGoogleLinked = false;
 let areReadsFailing = false;
 let areWritesWorking = false;
+let isSignInStale = false;
 let devicesAnswer: Promise<Response> | undefined;
 let unlinkBodies: unknown[] = [];
 
@@ -70,6 +71,9 @@ const otherSession = session(
 answerFetch(async (request) => {
   const { pathname } = new URL(request.url);
   if (pathname.endsWith("/unlink-account")) unlinkBodies.push(await request.json());
+  if (isSignInStale && pathname.endsWith("/unlink-account")) {
+    return Response.json({ code: "SESSION_NOT_FRESH" }, { status: 403 });
+  }
   if (UNREACHABLE.some((path) => pathname.endsWith(path))) {
     if (areWritesWorking) {
       if (pathname.endsWith("/unlink-account")) isGoogleLinked = false;
@@ -94,12 +98,13 @@ answerFetch(async (request) => {
 });
 
 const { Route: SettingsRoute } = await import("@/routes/(app)/settings");
-const { Toaster } = await import("@/components/ui/toast");
+const { toast, Toaster } = await import("@/components/ui/toast");
 
 afterEach(() => {
   isGoogleLinked = false;
   areReadsFailing = false;
   areWritesWorking = false;
+  isSignInStale = false;
   devicesAnswer = undefined;
   unlinkBodies = [];
 });
@@ -147,14 +152,19 @@ function openAccount({
 }
 
 test.each([
-  ["Resend verification email", "Resend verification email", false],
-  ["Connect", "Connect", false],
-  ["Disconnect", "Disconnect", true],
-  ["Sign out of a device", /^Sign out of /, false],
-  ["Sign out others", "Sign out others", false],
+  [
+    "Resend verification email",
+    "Resend verification email",
+    false,
+    "Couldn't send verification email",
+  ],
+  ["Connect", "Connect", false, "Couldn't connect Google"],
+  ["Disconnect", "Disconnect", true, "Couldn't disconnect Google"],
+  ["Sign out of a device", /^Sign out of /, false, /^Couldn't sign out of /],
+  ["Sign out others", "Sign out others", false, "Couldn't sign out of other devices"],
 ] as const)(
   "%s says it failed and can be tried again when the server is unreachable",
-  async (_action, name, googleLinked) => {
+  async (_action, name, googleLinked, title) => {
     isGoogleLinked = googleLinked;
     openAccount();
     const button = await screen.findByRole("button", { name });
@@ -162,7 +172,8 @@ test.each([
 
     fireEvent.click(button);
 
-    expect(await screen.findByText(/^Couldn't/)).toBeTruthy();
+    expect(await screen.findByText(title)).toBeTruthy();
+    expect(screen.getByText("Check your connection and try again")).toBeTruthy();
     await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
   },
 );
@@ -217,7 +228,8 @@ test("a bad verification link is no longer mentioned once a new email is sent", 
 
   fireEvent.click(screen.getByRole("button", { name: "Resend verification email" }));
 
-  await screen.findByText(`Verification email sent to ${user.email}`);
+  const title = await screen.findByText("Verification email sent");
+  expect(title.closest("[data-slot='toast']")?.textContent).toContain(user.email);
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
@@ -260,6 +272,22 @@ test("Disconnect unlinks the Google account by its local id", async () => {
   fireEvent.click(button);
 
   await waitFor(() => expect(unlinkBodies).toEqual([{ accountId: "google-account" }]));
+});
+
+test("Disconnect after an old sign-in says it did nothing, and stays until the person acts", async () => {
+  isGoogleLinked = true;
+  isSignInStale = true;
+  const added = spyOn(toast, "add");
+  openAccount();
+  const button = await screen.findByRole("button", { name: "Disconnect" });
+  await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+
+  fireEvent.click(button);
+
+  await screen.findByText("Google still connected");
+  expect(screen.getByRole("button", { name: "Sign in again" })).toBeTruthy();
+  expect(added.mock.lastCall?.[0]).toMatchObject({ timeout: 0 });
+  added.mockRestore();
 });
 
 const deleteAccount = () => screen.queryByRole("button", { name: "Delete Account" });

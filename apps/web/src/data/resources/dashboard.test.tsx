@@ -38,21 +38,21 @@ const moveCardAndReadToast = () =>
     beside: null,
   });
 
-const RETRY_ADVICE = { type: "error", title: "Failed to update order status. Please try again." };
+const NOT_SAVED = { type: "error", title: "Couldn't update Order status" };
 
 describe("a failed kanban status write", () => {
-  test("shows retry advice when the server answers 500 with a JSON body", async () => {
+  test("says only what failed when it answers 500 with a JSON body", async () => {
     answerFetch(async () => Response.json({ message: "lane forced failure" }, { status: 500 }));
 
-    expect(await moveCardAndReadToast()).toEqual([RETRY_ADVICE]);
+    expect(await moveCardAndReadToast()).toEqual([NOT_SAVED]);
   });
 
-  test("shows retry advice when the server cannot be reached", async () => {
+  test("says only what failed when it cannot be reached", async () => {
     answerFetch(async () => {
       throw new TypeError("Failed to fetch");
     });
 
-    expect(await moveCardAndReadToast()).toEqual([RETRY_ADVICE]);
+    expect(await moveCardAndReadToast()).toEqual([NOT_SAVED]);
   });
 
   test("shows the server's message when the order no longer exists", async () => {
@@ -64,19 +64,21 @@ describe("a failed kanban status write", () => {
         }),
     );
 
-    expect(await moveCardAndReadToast()).toEqual([{ type: "error", title: "Order not found" }]);
+    expect(await moveCardAndReadToast()).toEqual([
+      { ...NOT_SAVED, description: "Order not found" },
+    ]);
   });
 
-  test("shows retry advice when the server answers 400 with a blank body", async () => {
+  test("says only what failed when it answers 400 with a blank body", async () => {
     answerFetch(async () => new Response(" \n\t ", { status: 400 }));
 
-    expect(await moveCardAndReadToast()).toEqual([RETRY_ADVICE]);
+    expect(await moveCardAndReadToast()).toEqual([NOT_SAVED]);
   });
 
-  test("shows retry advice when the server answers 400 with only zero-width spaces", async () => {
+  test("says only what failed when it answers 400 with only zero-width spaces", async () => {
     answerFetch(async () => new Response("\u200B\u200B", { status: 400 }));
 
-    expect(await moveCardAndReadToast()).toEqual([RETRY_ADVICE]);
+    expect(await moveCardAndReadToast()).toEqual([NOT_SAVED]);
   });
 });
 
@@ -108,12 +110,10 @@ describe("a kanban Paid write", () => {
     ]);
   });
 
-  test("shows retry advice when the server answers 500", async () => {
+  test("says only what failed when it answers 500", async () => {
     answerFetch(async () => Response.json({ message: "lane forced failure" }, { status: 500 }));
 
-    expect(await markPaid(false)).toEqual([
-      { type: "error", title: "Failed to update Paid. Please try again." },
-    ]);
+    expect(await markPaid(false)).toEqual([{ type: "error", title: "Couldn't update Paid" }]);
   });
 });
 
@@ -124,21 +124,21 @@ describe("a failed kanban date write", () => {
       change: { field: "orderDate", date: "2026-11-05" },
     });
 
-  test("describes the failure when the server cannot be reached", async () => {
+  test("says only what failed when it cannot be reached", async () => {
     answerFetch(async () => {
       throw new TypeError("Failed to fetch");
     });
 
     expect(await changeDateAndReadToast()).toEqual([
-      { type: "error", title: "Failed to update date", description: "Failed to update order date" },
+      { type: "error", title: "Couldn't update date" },
     ]);
   });
 
-  test("describes the failure when the server answers 503", async () => {
+  test("says only what failed when it answers 503", async () => {
     answerFetch(async () => new Response("Internal failure", { status: 503 }));
 
     expect(await changeDateAndReadToast()).toEqual([
-      { type: "error", title: "Failed to update date", description: "Failed to update order date" },
+      { type: "error", title: "Couldn't update date" },
     ]);
   });
 
@@ -146,7 +146,7 @@ describe("a failed kanban date write", () => {
     answerFetch(async () => new Response("Order not found", { status: 404 }));
 
     expect(await changeDateAndReadToast()).toEqual([
-      { type: "error", title: "Failed to update date", description: "Order not found" },
+      { type: "error", title: "Couldn't update date", description: "Order not found" },
     ]);
   });
 });

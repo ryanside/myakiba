@@ -74,7 +74,7 @@ export function useListMutations({
           type: "success",
           title: "List created",
           actionProps: {
-            children: "Open List",
+            children: "View",
             onClick() {
               toast.close(toastId);
               void navigate(recordDestination({ kind: "list", id: created.id }));
@@ -102,41 +102,42 @@ export function useMoveListsMutation() {
   return usePositionOrderMutation(listsMove);
 }
 
+function addedToLists(targetCount: number, listCount: number, addedCount: number) {
+  if (addedCount === 0) {
+    return { type: "info", title: `Already in ${listCount === 1 ? "that List" : "those Lists"}` };
+  }
+  const where = listCount === 1 ? "List" : `${listCount} Lists`;
+  const alreadyThere = targetCount * listCount - addedCount;
+  if (alreadyThere > 0) {
+    return {
+      type: "success",
+      title: `Now in ${where}`,
+      description: `${addedCount} added, ${alreadyThere} already there`,
+    };
+  }
+  return {
+    type: "success",
+    title: targetCount === 1 ? `Added to ${where}` : `Added ${targetCount} to ${where}`,
+  };
+}
+
 export function useAddTargetsToListsMutation() {
   const navigate = useNavigate();
   return useResourceMutation(addTargetsToListsCommand, {
-    onSaved: ({ targets, listIds }, data) => {
-      const targetCount = targets.length;
-      const listCount = listIds.length;
-      const targetLabel = `${targetCount} ${targetNoun(targets, targetCount)}`;
-      const listLabel = `${listCount} ${listCount === 1 ? "List" : "Lists"}`;
-      const possibleAdditionCount = targetCount * listCount;
-      const alreadyAddedCount = possibleAdditionCount - data.addedCount;
-      let title = `${targetLabel} added to ${listLabel}`;
-      if (data.addedCount === 0) {
-        title = `${targetLabel} ${targetCount === 1 ? "is" : "are"} already in ${listCount === 1 ? "that List" : "those Lists"}`;
-      } else if (alreadyAddedCount > 0) {
-        title = `${targetLabel} ${targetCount === 1 ? "is" : "are"} now in ${listLabel}`;
-      }
+    onSaved: ({ targets, listIds }, { addedCount }) => {
+      const [listId, ...otherListIds] = listIds;
+      const canView = listId !== undefined && otherListIds.length === 0 && addedCount > 0;
       const toastId = toast.add({
-        type: "success",
-        title,
-        description:
-          alreadyAddedCount > 0 && data.addedCount > 0
-            ? `${data.addedCount} added; ${alreadyAddedCount} ${alreadyAddedCount === 1 ? "was" : "were"} already there.`
-            : undefined,
-        actionProps: {
-          children: listIds.length === 1 ? "Open List" : "Open Lists",
-          onClick() {
-            toast.close(toastId);
-            if (listIds.length === 1 && listIds[0] !== undefined) {
-              void navigate(recordDestination({ kind: "list", id: listIds[0] }));
-              return;
-            }
-
-            void navigate({ to: "/lists" });
+        ...addedToLists(targets.length, listIds.length, addedCount),
+        ...(canView && {
+          actionProps: {
+            children: "View",
+            onClick() {
+              toast.close(toastId);
+              void navigate(recordDestination({ kind: "list", id: listId }));
+            },
           },
-        },
+        }),
       });
     },
   });

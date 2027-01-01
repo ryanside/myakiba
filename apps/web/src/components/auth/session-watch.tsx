@@ -41,7 +41,13 @@ export function SessionWatch({ router, sessions }: { router: AnyRouter; sessions
         try: () => Promise.all([resetting, router.invalidate()]),
         catch: (cause) => new SessionReloadFailed({ cause }),
       });
-      if (reloaded.isErr()) toast.add({ type: "error", title: reloaded.error.message });
+      if (reloaded.isErr()) {
+        toast.add({
+          type: "error",
+          title: "Couldn't update session",
+          description: "Refresh to try again",
+        });
+      }
     }
     void reload();
   }, [router, sessions, session, userId, state, clearServerData, resetServerData]);

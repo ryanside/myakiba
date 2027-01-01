@@ -7,6 +7,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  RouterContextProvider,
   RouterProvider,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -122,12 +123,13 @@ async function openApp(restored = ALL_BACK) {
     defaultPendingMinMs: 0,
   });
   render(
-    <QueryClientProvider client={queryClient}>
-      <Toaster>
+    <RouterContextProvider router={router}>
+      <QueryClientProvider client={queryClient}>
+        <Toaster />
         <RouterProvider router={router} />
         <SessionWatch router={router} sessions={sessions} />
-      </Toaster>
-    </QueryClientProvider>,
+      </QueryClientProvider>
+    </RouterContextProvider>,
   );
   await screen.findByRole("button", { name: "Delete" });
   const signInAs = async (next: typeof account) => {

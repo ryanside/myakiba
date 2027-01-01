@@ -3,7 +3,7 @@ import { describeUses } from "@/lib/vocabulary-suggestions";
 import { app } from "@/lib/treaty-client";
 import { dataOf } from "../api";
 import { collectionWriteFamilies } from "../catalog";
-import { defineCommand, messageAs, rootedRead } from "../client";
+import { defineCommand, rootedRead, withReason } from "../client";
 
 export const vocabulary = rootedRead("vocabulary", {
   key: () => ["vocabulary"] as const,
@@ -20,6 +20,6 @@ export const renameShopsCommand = defineCommand({
   refetchBy: "settled",
   persist: renameShops,
   successTitle: ({ to }) => `Saved as “${to.trim()}”`,
-  successDescription: (_input, renamed) => `${describeUses(renamed)} changed.`,
-  failureToast: messageAs("description", ({ to }: RenameShop) => `Couldn't save “${to.trim()}”`),
+  successDescription: (_input, renamed) => `${describeUses(renamed)} changed`,
+  failureToast: withReason(({ to }: RenameShop) => `Couldn't save “${to.trim()}”`),
 });

@@ -14,15 +14,15 @@ beforeEach(async () => {
 
 const FULL = {
   status: 409,
-  body: "That would put more than 50,000 entries in your Lists. Remove some, then try again.",
+  body: "Max 50,000 entries in Lists. Remove some.",
 };
 const TOO_MANY_ITEMS = {
   status: 409,
-  body: "These orders hold more than 5,000 items. Delete fewer orders at once, or remove some items first.",
+  body: "Over 5,000 items. Delete fewer, or remove items first.",
 };
 const TOO_LARGE = {
   status: 409,
-  body: "This is too much to restore at once. Restore fewer things at a time.",
+  body: "Restore fewer at a time",
 };
 
 const held = () => db.$count(listMember, eq(listMember.userId, ALICE));

@@ -307,7 +307,7 @@ export type CommitPlan = { readonly verb: CommitVerb; readonly label: string } &
   | { readonly kind: "commit" }
 );
 
-export const quoted = (text: string) => `‘${text}’`;
+const quoted = (text: string) => `‘${text}’`;
 
 export function namedTargets(wishlist: string | null, lists: readonly ChosenList[]): string | null {
   const [first] = lists;

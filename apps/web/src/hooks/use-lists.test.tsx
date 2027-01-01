@@ -27,6 +27,7 @@ const server = {
   heldFetches: [] as (() => void)[],
   writes: [] as string[],
   failWrites: false,
+  addedCount: undefined as number | undefined,
 };
 
 const written = async <Data,>(label: string, data: Data) => {
@@ -114,7 +115,9 @@ const fakeApp = {
           },
         },
         put: async ({ listIds }: { listIds: string[] }) =>
-          written(`add to ${listIds.join(",")}`, { addedCount: listIds.length }),
+          written(`add to ${listIds.join(",")}`, {
+            addedCount: server.addedCount ?? listIds.length,
+          }),
         delete: async ({ listId }: { listId: string }) =>
           written(`remove target from ${listId}`, { removedCount: 1 }),
       },
@@ -182,6 +185,7 @@ afterEach(() => {
   server.heldFetches.length = 0;
   server.writes.length = 0;
   server.failWrites = false;
+  server.addedCount = undefined;
   toastAdd.mockClear();
   moves.clear();
   currentActions = undefined;
@@ -541,14 +545,14 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["create Shelf"],
-      toasts: ["success: List created: Open List"],
+      toasts: ["success: List created: View"],
       refetchedBeforeResolve: ["options", "overview"],
       refetched: ["options", "overview"],
     },
     failed: {
       outcome: "error",
       writes: ["create Shelf"],
-      toasts: ["error: Failed to create list"],
+      toasts: ["error: Couldn't create List"],
       refetchedBeforeResolve: [],
       refetched: [],
     },
@@ -559,7 +563,7 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["create Shelf"],
-      toasts: ["success: List created: Open List"],
+      toasts: ["success: List created: View"],
       refetchedBeforeResolve: ["options", "overview"],
       refetched: ["options", "overview"],
     },
@@ -584,7 +588,7 @@ const LIST_WRITES: readonly {
     failed: {
       outcome: "error",
       writes: ["update l1"],
-      toasts: ["error: Failed to update list"],
+      toasts: ["error: Couldn't update List"],
       refetchedBeforeResolve: [],
       refetched: [],
     },
@@ -602,7 +606,7 @@ const LIST_WRITES: readonly {
     failed: {
       outcome: "error",
       writes: ["delete l1"],
-      toasts: ["error: Failed to delete List"],
+      toasts: ["error: Couldn't delete List"],
       refetchedBeforeResolve: ["overview"],
       refetched: ["overview"],
     },
@@ -620,7 +624,7 @@ const LIST_WRITES: readonly {
     failed: {
       outcome: "error",
       writes: ["delete l1,l2"],
-      toasts: ["error: Failed to delete Lists"],
+      toasts: ["error: Couldn't delete Lists"],
       refetchedBeforeResolve: ["overview"],
       refetched: ["overview"],
     },
@@ -631,7 +635,7 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["add to l1,l2"],
-      toasts: ["success: 1 Item added to 2 Lists: Open Lists"],
+      toasts: ["success: Added to 2 Lists"],
       refetchedBeforeResolve: ["l1", "options", "overview"],
       refetched: ["l1", "options", "overview"],
     },
@@ -674,7 +678,7 @@ const LIST_WRITES: readonly {
     failed: {
       outcome: "error",
       writes: ["remove m1,m2 from l1"],
-      toasts: ["error: Failed to remove from List"],
+      toasts: ["error: Couldn't remove from List"],
       refetchedBeforeResolve: ["l1"],
       refetched: ["l1"],
     },
@@ -692,4 +696,56 @@ describe("list writes", () => {
       expect(await writeToLists(run)).toEqual(failed);
     });
   }
+});
+
+test.each([
+  ["some are", ["l1", "l2"], 1, "success", "Now in 2 Lists", "1 added, 1 already there"],
+  ["all are", ["l1", "l2"], 0, "info", "Already in those Lists", undefined],
+  ["all are", ["l1"], 0, "info", "Already in that List", undefined],
+])(
+  "an add to Lists when %s already in %p says so",
+  async (_which, listIds, addedCount, type, title, description) => {
+    server.addedCount = addedCount;
+    await writeToLists(({ add }) => add.run({ targets: [...TARGETS], listIds }));
+    expect(toastAdd.mock.calls.map(([options]) => options)).toEqual([
+      expect.objectContaining({ type, title, ...(description && { description }) }),
+    ]);
+    expect(toastAdd.mock.calls[0]?.[0].description).toBe(description);
+  },
+);
+
+const TWO_TARGETS = [...TARGETS, { type: "item", id: "i2" }] as const;
+
+test.each([
+  ["one Item to one List", 1, ["l1"], "Added to List"],
+  ["three Items to one List", 3, ["l1"], "Added 3 to List"],
+  ["three Items to two Lists", 3, ["l1", "l2"], "Added 3 to 2 Lists"],
+])("an add of %s says so", async (_what, count, listIds, title) => {
+  server.addedCount = count * listIds.length;
+  const targets = Array.from({ length: count }, (_, index) => ({
+    type: "item" as const,
+    id: `i${index}`,
+  }));
+  await writeToLists(({ add }) => add.run({ targets, listIds }));
+  expect(toastAdd.mock.calls.map(([options]) => options.title)).toEqual([title]);
+});
+
+test("an add to one List that had some of them says how many", async () => {
+  server.addedCount = 1;
+  await writeToLists(({ add }) => add.run({ targets: [...TWO_TARGETS], listIds: ["l1"] }));
+  expect(toastAdd.mock.calls.map(([options]) => options)).toMatchObject([
+    { title: "Now in List", description: "1 added, 1 already there" },
+  ]);
+});
+
+test.each([
+  ["one List", TARGETS, ["l1"], 1, "View"],
+  ["one List that had some of them", TWO_TARGETS, ["l1"], 1, "View"],
+  ["one List that had them all", TARGETS, ["l1"], 0, undefined],
+  ["several Lists", TARGETS, ["l1", "l2"], 2, undefined],
+  ["several Lists that had some of them", TARGETS, ["l1", "l2"], 1, undefined],
+])("an add to %s offers the button %p", async (_lists, targets, listIds, addedCount, button) => {
+  server.addedCount = addedCount;
+  await writeToLists(({ add }) => add.run({ targets: [...targets], listIds }));
+  expect(toastAdd.mock.calls.map(([options]) => options.actionProps?.children)).toEqual([button]);
 });

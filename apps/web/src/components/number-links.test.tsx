@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import type { ExpenseFilters } from "@myakiba/contracts/expenses/schema";
 import { toast, Toaster } from "@/components/ui/toast";
 import { expenses } from "@/data/resources/expenses";
-import { refreshWarning } from "@/data/resources/item";
+import * as itemResource from "@/data/resources/item";
 import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
 import { signedInSession } from "../../test/session";
 import { MonthlyTab } from "./dashboard/monthly-tab";
@@ -364,8 +364,7 @@ test("an Item Entry badge opens Collection filtered to it, unless nothing there 
 });
 
 const cleared = (count: number) =>
-  refreshWarning(98_777, {
-    saved: "refreshed",
+  itemResource.refreshWarningWithView(98_777, {
     picture: count > 0 ? "absent" : "over_quota",
     selections: { moved: 0, cleared: count },
   });
@@ -376,26 +375,41 @@ test("a refresh that cleared releases opens the Item that lists them, then drops
     toast.add({ type: "warning", ...cleared(2) });
   });
 
-  const link = await screen.findByRole("link", { name: "View item" });
+  const link = await screen.findByRole("link", { name: "View" });
   expect(link.getAttribute("href")).toBe("/item/98777");
   fireEvent.click(link);
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
-  expect(screen.queryByRole("link", { name: "View item" })).toBeNull();
-  expect(screen.getByText(/^Release date cleared on 2 items/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "View" })).toBeNull();
+  expect(screen.getByText("2 release dates cleared. Edit to choose one.")).toBeTruthy();
 });
 
-test("a Cmd+click on View item leaves this page as it is", async () => {
+test("a Cmd+click on View leaves this page as it is", async () => {
   const router = await renderInApp(<p>Add page</p>);
   act(() => {
     toast.add({ type: "warning", ...cleared(1) });
   });
 
-  fireEvent.click(await screen.findByRole("link", { name: "View item" }), { metaKey: true });
+  fireEvent.click(await screen.findByRole("link", { name: "View" }), { metaKey: true });
 
   await act(async () => {});
   expect(router.state.location.pathname).toBe("/");
+});
+
+test("the Item page's own refresh that cleared releases offers no button", async () => {
+  await renderInApp(<p>Add page</p>);
+  const warning = itemResource.refreshWarning({
+    picture: "absent",
+    selections: { moved: 0, cleared: 2 },
+  });
+  act(() => {
+    toast.add({ type: "warning", ...warning });
+  });
+
+  const title = await screen.findByText("Item details refreshed");
+  const box = title.closest<HTMLElement>("[data-slot='toast']");
+  expect(box?.querySelectorAll("a, button:not([data-slot='toast-close'])")).toHaveLength(0);
 });
 
 test("a refresh that cleared no release has nothing to open", async () => {
@@ -404,6 +418,6 @@ test("a refresh that cleared no release has nothing to open", async () => {
     toast.add({ type: "warning", ...cleared(0) });
   });
 
-  expect(await screen.findByText(/without the new picture/)).toBeTruthy();
+  expect(await screen.findByText("New picture not saved")).toBeTruthy();
   expect(screen.queryByRole("link")).toBeNull();
 });
