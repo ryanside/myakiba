@@ -18,8 +18,7 @@ import { itemDatabaseSearchSchema } from "@myakiba/contracts/search/schema";
 import type { ComponentProps, ReactNode } from "react";
 import { ExpandedRowContent } from "./analytics/section-expanded-row";
 import { SectionRelationships } from "./analytics/section-relationships";
-import { CalendarItemRow } from "./calendar/calendar-item-row";
-import { CalendarOrderRow } from "./calendar/calendar-order-row";
+import { CalendarItemCard, CalendarOrderCard } from "./calendar/calendar-cards";
 import { CollectionCardGrid } from "./collection/collection-card-grid";
 import { CollectionGalleryGrid } from "./collection/collection-gallery-grid";
 import { CollectionPendingContext } from "./collection/collection-pending-context";
@@ -482,6 +481,18 @@ const SCREENS: readonly {
     select: '[data-slot="kanban-item-handle"] > *',
   },
   {
+    name: "Calendar item card",
+    surface: "card",
+    hasFloatingControls: false,
+    ui: () => <CalendarItemCard item={calendarItem} wishlisted currency="JPY" />,
+  },
+  {
+    name: "Calendar order card",
+    surface: "card",
+    hasFloatingControls: false,
+    ui: () => <CalendarOrderCard order={calendarOrder} currency="JPY" locale="en-US" />,
+  },
+  {
     name: "Wishlist gallery",
     surface: "gallery",
     hasFloatingControls: true,
@@ -564,20 +575,6 @@ const SCREENS: readonly {
     hasFloatingControls: false,
     ui: () => (ListsScreen ? <ListsScreen /> : null),
     storage: { "lists:viewMode": "list" },
-  },
-  {
-    name: "Calendar item row",
-    surface: "row",
-    hasFloatingControls: false,
-    ui: () => <CalendarItemRow item={calendarItem} currency="JPY" />,
-    select: "a",
-  },
-  {
-    name: "Calendar order row",
-    surface: "row",
-    hasFloatingControls: false,
-    ui: () => <CalendarOrderRow order={calendarOrder} currency="JPY" locale="en-US" />,
-    select: "a",
   },
   {
     name: "Dashboard release row",

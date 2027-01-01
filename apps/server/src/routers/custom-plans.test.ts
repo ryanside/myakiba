@@ -48,6 +48,7 @@ test.each([
   ["/analytics/shops/items?match=AmiAmi"],
   ["/calendar?view=items&month=11&year=2026"],
   ["/calendar?view=orders&month=11&year=2026"],
+  ["/calendar/months?view=items"],
   ["/dashboard/monthly?month=11&year=2026"],
   ["/search/items?search=miku"],
 ])("%s keeps to the shared pool", async (path) => {

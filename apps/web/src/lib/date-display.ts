@@ -103,14 +103,21 @@ export function releasePeriodEnd({ start, precision }: ReleaseDate): string {
   return formatDateFns(end, "yyyy-MM-dd");
 }
 
-export function releaseGroupCaption(date: ReleaseDate): string | null {
-  return date.precision === "month" ? null : formatReleaseDate(date, "weekday");
+export function releaseGroupCaption(date: ReleaseDate): string {
+  if (date.precision === "day") return formatReleaseDate(date, "weekday");
+  const month = MONTH_NAMES[Number(date.start.slice(5, 7)) - 1];
+  return `Sometime in ${date.precision === "month" ? month : formatReleaseDate(date)}`;
 }
 
 const breadth = (date: ReleaseDate) => RELEASE_DATE_PRECISIONS.indexOf(date.precision);
+const monthStart = (date: ReleaseDate) => date.start.slice(0, 7);
 
 export function releaseCalendarOrder(a: ReleaseDate, b: ReleaseDate): number {
-  return a.start.localeCompare(b.start) || breadth(b) - breadth(a);
+  return (
+    monthStart(a).localeCompare(monthStart(b)) ||
+    breadth(a) - breadth(b) ||
+    a.start.localeCompare(b.start)
+  );
 }
 
 export function formatTimestampForDisplay(value: string, format: DateFormat): string {

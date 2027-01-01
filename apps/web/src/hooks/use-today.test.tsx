@@ -1,7 +1,7 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { act, render, screen } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
-import { CalendarMonthGrid } from "@/components/calendar/calendar-month-grid";
+import { CalendarDayPicker } from "@/components/calendar/calendar-day-picker";
 import { useToday } from "./use-today";
 import { advanceTo, heldTimers, holdLongTimers, releaseTimers } from "../../test/held-midnight";
 
@@ -46,12 +46,20 @@ test("an unmounted page leaves no midnight timer behind after the tab regains fo
   expect(heldTimers()).toEqual([]);
 });
 
-test("the Calendar's month grid moves its mark to the new day at midnight", () => {
+test("the Calendar's days move their mark to the new day at midnight", () => {
   process.env.TZ = "America/New_York";
   setSystemTime(new Date("2026-10-16T16:00:00Z"));
   holdLongTimers();
-  render(<CalendarMonthGrid month={10} year={2026} data={undefined} selectedDays={new Set()} />);
-  const marked = () => [...document.querySelectorAll(".bg-primary")].map((day) => day.textContent);
+  render(
+    <CalendarDayPicker
+      shown={{ month: 10, year: 2026 }}
+      releases={[]}
+      selectedDays={new Set()}
+      onToggleDay={() => {}}
+    />,
+  );
+  const marked = () =>
+    [...document.querySelectorAll("[aria-current=date]")].map((day) => day.textContent);
   expect(marked()).toEqual(["16"]);
 
   advanceTo("2026-10-17T04:00:01Z");

@@ -43,4 +43,4 @@ export const MIKU_MAGICAL = item(
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-export const priceOf = ({ cents }: DemoItem): string => usd.format(cents / 100);
+export const priceOf = ({ cents }: Pick<DemoItem, "cents">): string => usd.format(cents / 100);

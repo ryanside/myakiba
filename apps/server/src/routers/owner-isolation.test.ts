@@ -904,7 +904,7 @@ test("the item database search shows each user only their own Items", async () =
   expect(itemId).not.toBe(held.itemId);
 });
 
-test("the Calendar shows each user only their own Orders' money and Wishlist releases", async () => {
+test("the Calendar shows each user only their own Orders' money, Wishlist releases and months", async () => {
   const held = await aliceHolds();
   const [release] = await db
     .select({ date: item_release.date })
@@ -920,4 +920,9 @@ test("the Calendar shows each user only their own Orders' money and Wishlist rel
   expect(await read(ALICE, "wishlist")).toMatchObject([{ itemId: held.itemId }]);
   expect(await read(BOB, "money")).toEqual({ orderCount: 0, orderTotal: 0, unpaidCosts: 0 });
   expect(await read(BOB, "wishlist")).toEqual([]);
+  for (const view of ["items", "orders"]) {
+    const months = (as: string) => bodyOf(as, "GET", `/calendar/months?view=${view}&wishlist=true`);
+    expect(await months(ALICE)).toMatchObject([{ year, month }]);
+    expect(await months(BOB)).toEqual([]);
+  }
 });

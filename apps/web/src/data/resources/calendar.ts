@@ -1,9 +1,15 @@
 import type {
   CalendarMoneyQuery,
   CalendarMonth,
+  CalendarMonthsQuery,
   CalendarQuery,
 } from "@myakiba/contracts/calendar/schema";
-import { getCalendar, getCalendarMoney, getWishlistReleases } from "@/queries/calendar";
+import {
+  getCalendar,
+  getCalendarMoney,
+  getCalendarMonths,
+  getWishlistReleases,
+} from "@/queries/calendar";
 import { getReleaseCalendar } from "@/queries/dashboard";
 import { rootedRead } from "../client";
 
@@ -23,6 +29,13 @@ export const calendar = {
     key: ({ month, year, paid }: CalendarMoneyQuery) =>
       ["calendar", "money", month, year, paid] as const,
     load: ({ month, year, paid }) => getCalendarMoney({ month, year, paid }),
+    staleTime: 1000 * 60 * 5,
+    retry: false,
+  }),
+  months: rootedRead("calendar", {
+    key: ({ view, paid, wishlist }: CalendarMonthsQuery) =>
+      ["calendar", "months", view, paid, wishlist] as const,
+    load: getCalendarMonths,
     staleTime: 1000 * 60 * 5,
     retry: false,
   }),

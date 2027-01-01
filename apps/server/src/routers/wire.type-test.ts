@@ -74,6 +74,7 @@ void (true satisfies Equal<
     items: "500 Failed to get calendar items";
     orders: "500 Failed to get calendar orders";
     money: "500 Failed to get the month's costs";
+    months: "500 Failed to get calendar months";
     wishlist: "500 Failed to get Wishlist releases";
   }
 >);

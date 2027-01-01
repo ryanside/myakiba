@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { ImageIcon } from "@/components/icons/image-icon";
-import { StarIcon } from "@/components/icons/star-icon";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { CategoryLabel, MediaImage, ROW_LINK_CLASS_NAME } from "@/components/media-tile";
@@ -17,11 +16,9 @@ type ReleaseRowItem = Pick<
 
 export function CalendarItemRow({
   item,
-  wishlisted = false,
   currency,
 }: {
   readonly item: ReleaseRowItem;
-  readonly wishlisted?: boolean;
   readonly currency: Currency;
 }): ReactNode {
   const price = formatReleasePrice(item.price, item.priceCurrency, currency);
@@ -49,12 +46,6 @@ export function CalendarItemRow({
         <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
           {item.category != null && <CategoryLabel category={item.category} />}
           {price && <span className="shrink-0 tabular-nums">{price}</span>}
-          {wishlisted && (
-            <span className="inline-flex shrink-0 items-center gap-1">
-              <StarIcon className="size-3 text-yellow-400" aria-hidden="true" />
-              Wishlist
-            </span>
-          )}
         </div>
       </div>
     </RecordLink>
@@ -66,7 +57,7 @@ export const CALENDAR_SKELETON_ROWS = [
   { id: "second", titleWidth: "w-28", detailWidth: "w-20" },
 ] as const;
 
-export interface CalendarRowSkeletonProps {
+interface CalendarRowSkeletonProps {
   readonly titleWidth: string;
   readonly detailWidth: string;
 }

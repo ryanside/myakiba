@@ -224,29 +224,138 @@ describe("the arrow that opens an Order from the table", () => {
   });
 });
 
-test.each([600, 700, 768, 900, 1024, 1440])(
-  "at %d px the Calendar's month and view controls share one row, beside or under the title",
+const CALENDAR = "calendar?month=12&year=2026";
+
+test.each([320, 390, 600, 768, 1024, 1440])(
+  "at %d px the Calendar's buttons stay beside or under its title, and keep their place as its months change and load",
   async (browser, width) => {
-    const page = await open(browser, "calendar?month=12&year=2026", { width });
-    const title = await boxOf(page.getByRole("heading", { name: "Calendar" }));
-    const month = await boxOf(page.getByRole("group", { name: "Select month" }));
-    const view = await boxOf(page.getByRole("tablist"));
-    expect(isOneRow([month, view])).toBe(true);
-    expect(isOneRow([title, month]) || title.bottom <= month.top).toBe(true);
+    const held = Promise.withResolvers<true>();
+    const page = await open(browser, CALENDAR, {
+      width,
+      before: hold("**/api/calendar**", held.promise),
+    });
+    const title = page.getByRole("heading", { level: 1 });
+    const controls = {
+      month: page.getByRole("group", { name: "Select month" }),
+      view: page.getByRole("tablist"),
+      strip: page.getByRole("group", { name: "Months" }),
+    };
+    const places = async () => ({
+      month: await boxOf(controls.month),
+      view: await boxOf(controls.view),
+      strip: await boxOf(controls.strip),
+    });
+    const loading = await places();
+    expect(isOneRow([await boxOf(title), loading.month])).toBe(width >= 390);
+    expect(isOneRow([loading.month, loading.view])).toBe(width >= 1440);
+
+    held.resolve(true);
+    await button(page, "December 2026, 2 releases").waitFor();
+    expect(await places()).toEqual(loading);
+
+    await button(page, "Previous month").click();
+    await page.getByRole("heading", { name: "Next up in December" }).waitFor();
+    expect(await places()).toEqual(loading);
+    expect(await pageWidth(page)).toBe(width);
+  },
+);
+
+test.each([320, 390])(
+  "at %d px the Calendar's months fit beside each other, big enough to press, with its money on one line",
+  async (browser, width) => {
+    const page = await open(browser, CALENDAR, { width });
+    await button(page, "December 2026, 2 releases").waitFor();
+    const monthButtons = page.getByRole("group", { name: "Months" }).getByRole("button");
+    const shownMonths = await monthButtons.all();
+    const months = await Promise.all(shownMonths.map(boxOf));
+    expect(Math.min(...months.map(({ height }) => height))).toBeGreaterThanOrEqual(44);
+    expect(Math.max(...months.map(({ right }) => right))).toBeLessThanOrEqual(width - EDGE_GAP);
+    expect(isOneRow(months.slice(0, 6))).toBe(true);
+    expect(isOneRow(months.slice(6))).toBe(true);
+
+    const shownAmounts = await page.locator("dd").all();
+    const amounts = await Promise.all(shownAmounts.map(boxOf));
+    expect(amounts).toHaveLength(2);
+    expect(isOneRow(amounts)).toBe(true);
+    expect(Math.max(...amounts.map(({ right }) => right))).toBeLessThanOrEqual(width - EDGE_GAP);
+  },
+);
+
+test("at 320 px Calendar totals too long for one line take two", async (browser) => {
+  const page = await open(browser, CALENDAR, {
+    width: 320,
+    before: async (opened) => {
+      await opened.route("**/api/calendar/money**", (route) =>
+        route.fulfill({
+          json: { orderCount: 1, orderTotal: 12_345_678_901, unpaidCosts: 12_345_678_901 },
+        }),
+      );
+    },
+  });
+  const unpaid = page.locator("dd").nth(1);
+  await expectInWindow(page, unpaid);
+});
+
+test.each([320, 1024, 1440])(
+  "at %d px the Calendar's year shows only whole covers",
+  async (browser, width) => {
+    const page = await open(browser, CALENDAR, { width });
+    const month = button(page, "December 2026, 2 releases");
+    await month.waitFor();
+    const row = await month.locator("span[aria-hidden]").evaluate((covers) => {
+      const { bottom, right } = covers.getBoundingClientRect();
+      const shown = [...covers.children].flatMap((cover) => {
+        const box = cover.getBoundingClientRect();
+        return box.width > 0 && box.top < bottom ? [box] : [];
+      });
+      return {
+        shown: shown.length,
+        cut: shown.filter((box) => box.right > right || box.bottom > bottom).length,
+      };
+    });
+    expect(row).toEqual({ shown: width === 320 ? 0 : 4, cut: 0 });
+  },
+);
+
+test.each([320, 390])(
+  "at %d px the Calendar puts two cards side by side though their dates differ, each under its own",
+  async (browser, width) => {
+    const page = await open(browser, CALENDAR, { width });
+    const cards = page.locator("ol li li");
+    await cards.nth(1).waitFor();
+    expect(isOneRow(await Promise.all([cards.nth(0), cards.nth(1)].map(boxOf)))).toBe(true);
+    const captions = page.locator("ol li li > p");
+    const shown = await captions.allInnerTexts();
+    expect(shown).toHaveLength(2);
+    expect(new Set(shown).size).toBe(2);
+    await expectInWindow(page, captions.nth(1));
+  },
+);
+
+test.each([768, 1280])(
+  "at %d px a finger has 44 px for each of the Calendar's days",
+  async (browser, width) => {
+    const page = await open(browser, CALENDAR, { width });
+    const days = page.getByRole("group", { name: "Days" }).getByRole("button");
+    await days.nth(1).waitFor();
+    const [tenth, eleventh] = await Promise.all([boxOf(days.nth(0)), boxOf(days.nth(1))]);
+    expect(eleventh.left - tenth.left).toBeGreaterThanOrEqual(44);
+    expect(await pageWidth(page)).toBe(width);
   },
 );
 
 test.each([375, 1280])(
-  "at %d px a Calendar order shows its whole title, level with its total",
+  "at %d px a Calendar order shows its whole title and its badges on one line",
   async (browser, width) => {
-    const page = await open(browser, "calendar?view=orders&month=12&year=2026", { width });
-    const title = page.getByText("Saya and Kurisu", { exact: true });
+    const page = await open(browser, `${CALENDAR}&view=orders`, { width });
+    const title = page.getByRole("heading", { name: "Saya and Kurisu" });
     await title.waitFor();
-    const hidden = await title.evaluate((element) => element.scrollWidth - element.clientWidth);
+    const hidden = await title.evaluate((element) => element.scrollHeight - element.clientHeight);
     expect(hidden).toBe(0);
-    const { top } = await boxOf(title);
-    const total = await boxOf(page.getByText(/401\.00/u));
-    expect(total.top).toBeCloseTo(top, 1);
+    const card = page.locator("ol li li");
+    const badges = ["Shipped", "Unpaid"].map((name) => card.getByText(name, { exact: true }));
+    expect(isOneRow(await Promise.all(badges.map(boxOf)))).toBe(true);
+    await expectInWindow(page, card.getByText(/401\.00/u));
   },
 );
 
@@ -290,7 +399,7 @@ type FieldCase = {
 };
 const FIELDS: readonly FieldCase[] = [
   { place: "analytics/artists", field: "the search", mousePx: 13 },
-  { place: "calendar", field: "the month and year", mousePx: 13 },
+  { place: "calendar", field: "the year", mousePx: 22 },
   {
     place: "settings",
     field: "the search",

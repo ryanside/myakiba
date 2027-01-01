@@ -77,6 +77,12 @@ const LEFT_BEHIND = {
   "the Dashboard's Overview": () => preload(queryClient, dashboard.overview),
   "the Dashboard's month": () => preload(queryClient, dashboard.monthly, JUNE),
   "the Calendar": () => preload(queryClient, calendar.view, { ...JUNE, view: "orders" }),
+  "the Calendar's year": () =>
+    preload(queryClient, calendar.months, {
+      view: "orders",
+      paid: undefined,
+      wishlist: undefined,
+    }),
   "a Shop's Orders on Expenses": () =>
     preload(queryClient, expenses.shopExpansion, {
       shopId: "shop:AmiAmi",

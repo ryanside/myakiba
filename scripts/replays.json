@@ -892,7 +892,10 @@
       "fix": "b995434c637b2d96cd4dc329a61d4790bde6bbd1",
       "bug": "The Calendar's month grid kept marking yesterday as today after midnight",
       "test": "apps/web/src/hooks/use-today.test.tsx",
-      "fixed": ["the Calendar's month grid moves its mark to the new day at midnight"]
+      "fixed": ["the Calendar's month grid moves its mark to the new day at midnight"],
+      "testAt": "313703a4d",
+      "headTestNames": ["the Calendar's days move their mark to the new day at midnight"],
+      "reason": "The month grid is gone from the Calendar page, so the head's test reads the days beside the month's releases, which this fix's page does not have."
     },
     {
       "fix": "0f97416af904563f3da19dc1294bdded08a1c6c4",
@@ -3404,16 +3407,6 @@
       ],
       "testAt": "dd00a72f",
       "reason": "Pinned at its fix because the merge with main changed this test file for the other side's code, so HEAD's copy no longer loads at the fix's revisions."
-    },
-    {
-      "fix": "073dd622",
-      "bug": "the calendar's release list faded its rows in inside the scroll area, so the scrollbar was fully drawn before the rows",
-      "test": "apps/web/src/components/calendar/calendar-release-list.test.tsx",
-      "fixed": [
-        "the calendar's release list > fades in around its scroll area, so the scrollbar appears with the rows instead of ahead of them"
-      ],
-      "testAt": "073dd62264dc6d261893f9280cf6e5d3e70ea5ea",
-      "reason": "This PR made the head's calendar releases carry their dates as date-and-precision pairs, which this fix's calendar cannot read, so the test file and harness stay at the fix."
     },
     {
       "fix": "766f1efc884b8acbfee9a2add929fc7406ae03d4",
@@ -6681,7 +6674,24 @@
         "three quick moves ask for the Orders on screen once, when the last is saved",
         "a page that shows while more moves wait is asked again, though the first is saved",
         "a last move that fails still asks for what the moves before it changed"
-      ]
+      ],
+      "testAt": "313703a4d",
+      "headTestNames": [
+        "the Order's own page is asked again when it next shows after an item of the Order moved, and not before",
+        "the Orders page is asked again when it next shows after an item of the Order moved, and not before",
+        "the Order picker is asked again when it next shows after an item of the Order moved, and not before",
+        "the Dashboard's Overview is asked again when it next shows after an item of the Order moved, and not before",
+        "the Dashboard's month is asked again when it next shows after an item of the Order moved, and not before",
+        "the Calendar is asked again when it next shows after an item of the Order moved, and not before",
+        "a Shop's Orders on Expenses is asked again when it next shows after an item of the Order moved, and not before",
+        "the tiles on Lists is asked again when it next shows after an item of the Order moved, and not before",
+        "an open List is asked again when it next shows after an item of the Order moved, and not before",
+        "a search in Cmd+K is asked again when it next shows after an item of the Order moved, and not before",
+        "three quick moves ask for the Orders on screen once, when the last is saved",
+        "a page that shows while more moves wait is asked again, though the first is saved",
+        "a last move that fails still asks for what the moves before it changed"
+      ],
+      "reason": "The head's test also reads the Calendar's year, which this fix does not have."
     },
     {
       "fix": "30d91e442ca70b13c9263a7bf9d168e8f2265557",

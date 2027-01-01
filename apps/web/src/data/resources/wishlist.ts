@@ -44,7 +44,7 @@ export const wishlist = {
 export type WishlistPage = NonNullable<Awaited<ReturnType<typeof app.api.wishlist.get>>["data"]>;
 
 export const setWishlistMembership = defineCommand({
-  invalidates: ["wishlist", "commandSearch"],
+  invalidates: ["wishlist", "calendar", "commandSearch"],
   failureToast: ({ wishlisted }: Membership) => ({
     title: wishlisted ? "Couldn't add to Wishlist" : "Couldn't remove from Wishlist",
   }),

@@ -74,7 +74,7 @@ const DEMOS = {
       const { ReleaseCalendarDemo } = await import("@/components/demos/release-calendar");
       return ReleaseCalendarDemo;
     },
-    { tall: 551, compactTall: 460, folds: true },
+    { tall: 551, compactTall: 540 },
   ),
   expenses: demo(
     async () => {

@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { CalendarOrderRow } from "./calendar/calendar-order-row";
+import { CalendarOrderCard } from "./calendar/calendar-cards";
 import { OverviewTab } from "./dashboard/overview-tab";
 import type { CalendarOrder } from "@/queries/calendar";
 import type { DashboardResponse } from "@/queries/dashboard";
@@ -85,7 +85,7 @@ test.each([
   [2, "2 items"],
 ])("a Calendar Order holding %i Collection Items reads %p", async (itemCount, label) => {
   await renderInApp(
-    <CalendarOrderRow order={{ ...calendarOrder, itemCount }} currency="USD" locale="en-US" />,
+    <CalendarOrderCard order={{ ...calendarOrder, itemCount }} currency="USD" locale="en-US" />,
   );
 
   expect(screen.getByText(label)).not.toBeNull();
