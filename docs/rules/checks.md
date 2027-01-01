@@ -18,6 +18,16 @@ Enforced by: `myakiba/require-suppression-reason` and `scripts/lint-budget.ts` (
 - `TEST_S3_URL` names an S3-compatible bucket, such as MinIO's, for `pictures:reconcile`'s tests; without it they skip outside CI and fail in CI.
 - CI sets `TEST_WORKERS` to run that many test files at once, against a Postgres that skips disk flushes. Without it `server` runs four files at a time and `db` three, and each package in `packages` runs one. A test file's admin pool opens one connection, and a hook that drops a database gets 60 seconds, because a drop is slow on a disk that flushes.
 
+## API answers and load
+
+CI builds a pull request and its base and asks both the same 19,503 questions, as the signed-in user, as another user, without a session and with bad input. Three `API answers and load` jobs run at once. Each asks all of the questions, fails when an answer changes, and then sends one of the three rounds of load. The base runs twice and the pull request once, each with a copy of the database of its own. They get the same load in turn, 100 requests a second for 30 seconds, so each request meets the same other requests on every server.
+
+The `API answers and p99` job takes the median of the three rounds. It fails when the p99 of all requests gets worse by a tenth, or an endpoint's p95 and p99 both get worse by a quarter, by at least 2 ms and by more than the noise. With 3 ms added to every answer of the pull request, it failed as it should.
+
+The jobs stop early when nothing they run can differ. That takes the same bundle of the server, of the schema push and of the load test on both sides, and no other difference in a file that could reach the job another way. [scripts/perf/same-server.ts](../../scripts/perf/same-server.ts) decides it.
+
+You need Docker. `bun scripts/perf.ts ci <checkout of the base>` does the work of all four jobs on your machine. The top of [scripts/perf.ts](../../scripts/perf.ts) lists the other commands.
+
 ## Gated tooling
 
 - A commit that raises a budget or changes the gated tooling needs a `Lint-Budget-Approved-By: <approver>` Git trailer.
