@@ -73,10 +73,11 @@ Enforced by: `apps/web/src/lib/masonry.test.ts`, and `apps/web/e2e/ordered-list.
 
 ## Icons
 
-- The icons are solid Lunicons. The Lunicons CLI copies each one into `apps/web/src/components/icons/` as a component that fills with the text color, so color it with a text class. An icon has no stroke, and `fill="none"` makes it invisible, so an on and an off state differ by color.
+- The icons are Lunicons, solid by default. The Lunicons CLI copies each one into `apps/web/src/components/icons/` as a component that draws in the text color, so color it with a text class. A solid icon is all fill and an outline icon is all stroke, so never set `fill` or `stroke` on one. An on and an off state differ by color, as the stars do.
+- Take the outline when the fill covers what the drawing is meant to show: the glass of a lens, the iris of an eye, the panes of a window, or an arrow crossing a frame. An icon next to one of these in the same toolbar follows it, as Filter follows Search.
 - Take every chevron and direction arrow, and every other icon that `apps/web/src/lib/icons.ts` names, from that file by its meaning. Add a new meaning there.
 - Import every other icon from its own file, such as `@/components/icons/package-icon`. Never import from an index of the folder: it pulls every icon into the homepage's chunk.
-- To add an icon, run `bunx lunicons-cli@0.1.0 add <name>` in `apps/web`. It takes the solid style from `apps/web/lunicons.json`, and most icons need the owner's key in `LUNICONS_KEY`. Then delete the `index.ts` it writes, rename the new file to kebab case, as in `package-icon.tsx`, because the lint rejects the CLI's `PackageIcon.tsx`, and run `bunx oxfmt` on it.
+- To add an icon, run `bunx lunicons-cli@0.1.0 add <name>` in `apps/web`. It takes the solid style from `apps/web/lunicons.json`. Add `--style outline` for an outline. Most icons need the owner's key in `LUNICONS_KEY`. Then delete the `index.ts` it writes, rename the new file to kebab case, as in `package-icon.tsx`, because the lint rejects the CLI's `PackageIcon.tsx`, and run `bunx oxfmt` on it.
 - Add only icons the app uses, and never edit their paths. The root `NOTICE` covers the folder, as the Lunicons license asks, so keep every Lunicons icon in it. The one copy outside it is the loading sign in `apps/web/index.html`, which shows before any script loads and matches `loader-3-icon.tsx`, so change the two together.
 
 Enforced by: `apps/web/src/lib/icons.test.ts` checks the imports, and `bun run knip` fails on an icon nothing uses. An on and an off state that look the same are judgment, except the Wishlist button's in `apps/web/src/components/wishlist/wishlist-toggle-button.test.tsx`.

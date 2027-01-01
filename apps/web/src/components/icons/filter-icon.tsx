@@ -7,10 +7,14 @@ export function FilterIcon(props: SVGProps<SVGSVGElement>) {
       height="24"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       {...props}
     >
-      <path d="M6.17 4H17.83Q18.42 4 18.91 4.32Q19.4 4.63 19.65 5.16Q19.89 5.7 19.81 6.28Q19.73 6.86 19.35 7.3L15.07 12.29Q15 12.37 15 12.48V19Q15 19.83 14.41 20.41Q13.83 21 13 21H11Q10.17 21 9.59 20.41Q9 19.83 9 19V12.48Q9 12.37 8.93 12.29L4.65 7.3Q4.27 6.86 4.19 6.28Q4.11 5.7 4.35 5.16Q4.6 4.63 5.09 4.32Q5.58 4 6.17 4Z" />
+      <path d="M6.17 5H17.83A1 1 0 0 1 18.59 6.65L14.12 11.86A.5.5 0 0 0 14 12.18V19A1 1 0 0 1 13 20H11A1 1 0 0 1 10 19V12.18A.5.5 0 0 0 9.88 11.86L5.41 6.65A1 1 0 0 1 6.17 5Z" />
     </svg>
   );
 }
