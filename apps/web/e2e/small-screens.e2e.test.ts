@@ -935,7 +935,6 @@ describe("a dialog taller than a landscape phone stays in the window and scrolls
 const toolbar = (main: Locator) => ({
   Filters: main.getByRole("button", { name: "Filters", exact: true }),
   Sort: main.getByRole("combobox", { name: "Sorted by Manual" }),
-  "Reset Filters": main.getByRole("button", { name: "Reset Filters" }),
   Add: main.getByRole("link", { name: "Add", exact: true }),
 });
 type IconOnly = readonly [
@@ -957,7 +956,7 @@ const ICON_ONLY: readonly IconOnly[] = [
   [
     "expenses?shop=%5B%22AmiAmi%22%5D",
     390,
-    (main) => ({ "Reset Filters": toolbar(main)["Reset Filters"] }),
+    (main) => ({ "Reset Filters": main.getByRole("button", { name: "Reset Filters" }) }),
   ],
   ["add", 390, (main) => ({ Lists: main.getByRole("button", { name: "Lists", exact: true }) })],
   ["add", 320, (main) => ({ Lists: main.getByRole("button", { name: "Wishlist and Lists" }) })],

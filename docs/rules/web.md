@@ -107,7 +107,7 @@ Enforced by: `apps/web/e2e/fill-menu.e2e.test.ts`, which neither `bun run test` 
 - Tabs that show the same kinds of parts lay them out with the same component, as the Dashboard's tabs do with `apps/web/src/components/dashboard/tab-layout.tsx`. `TabsContent` hides the closing panel at once, because Base UI keeps it on the page for a frame or more and the new panel would open under it.
 - A tab, filter or sort that changes the URL navigates with `resetScroll: false`, as `useFilters` does, or the page jumps to the top. A new page of rows starts at the top.
 - A page that gets shorter than the window while it loads loses its scroll place, so a loading Dashboard board is as tall as the window. A month or a filter with too little to fill the window still moves up, because nothing is left to scroll.
-- A control that is only sometimes useful, such as Reset Filters, is disabled rather than absent.
+- A control that is only sometimes useful is disabled rather than absent, unless nothing moves when it comes and goes, as with the × in a search box and Clear all at the end of the chip row.
 - Opening a row, sorting and adding a filter from the Filters menu move what they change. So does a quick filter that replaces a filter with a chip of its own, because that chip goes. The Filters menu and a chip's editor stay where they opened while the chips and rows under them change.
 
 Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at seven widths, and `apps/web/e2e/small-screens.e2e.test.ts` the Filters menu. Other pages are judgment.

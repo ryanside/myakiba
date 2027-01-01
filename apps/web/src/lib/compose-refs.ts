@@ -35,4 +35,4 @@ function useComposedRefs<T>(
   return React.useCallback((node) => composeRefs(firstRef, secondRef)(node), [firstRef, secondRef]);
 }
 
-export { composeRefs, useComposedRefs };
+export { useComposedRefs };

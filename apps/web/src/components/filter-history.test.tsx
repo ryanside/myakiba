@@ -58,13 +58,13 @@ describe("changing a page's own search state leaves Back pointing at the previou
     await expectBackOnStart(opened);
   });
 
-  test("orders search and Reset Filters, then browser Back", async () => {
+  test("orders search and Clear search, then browser Back", async () => {
     const opened = await openFromStart("/orders");
     await opened.user.type(await screen.findByPlaceholderText("Search"), "mi");
     await waitFor(() => {
       expect(opened.router.state.location.search).toMatchObject({ search: "mi" });
     });
-    await opened.user.click(screen.getByRole("button", { name: "Reset Filters" }));
+    await opened.user.click(screen.getByRole("button", { name: "Clear search" }));
     await waitFor(() => {
       expect(opened.router.state.location.search).not.toHaveProperty("search");
     });

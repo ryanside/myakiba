@@ -1,24 +1,60 @@
+import { SEARCH_MAX_LENGTH } from "@myakiba/contracts/shared/constants";
 import { SearchIcon } from "@/components/icons/search-icon";
-import type { ComponentProps } from "react";
-import { DebouncedInput } from "@/components/debounced-input";
+import { XIcon } from "@/components/icons/x-icon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useDebouncedText } from "@/hooks/use-debounced-text";
 import { cn } from "@/lib/utils";
 
 export function SearchPill({
+  value,
+  onChange,
   className,
-  ref,
   ...props
-}: ComponentProps<typeof DebouncedInput>): React.JSX.Element {
+}: {
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly placeholder: string;
+  readonly "aria-label": string;
+  readonly className?: string;
+}): React.JSX.Element {
+  const { inputRef, text, changeText, handleBlur } = useDebouncedText({ value, onChange });
+  const hasText = text !== "";
   return (
     <div className={cn("relative w-full min-w-0", className)}>
       <SearchIcon
         aria-hidden
         className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
       />
-      <DebouncedInput
+      <Input
         {...props}
-        ref={ref}
-        className="h-8 rounded-full border-transparent bg-muted ps-9 pe-3.5 shadow-none dark:bg-muted"
+        ref={inputRef}
+        maxLength={SEARCH_MAX_LENGTH}
+        value={text}
+        onChange={(event) => changeText(event.target.value)}
+        onBlur={handleBlur}
+        className={cn(
+          "h-8 rounded-full border-transparent bg-muted ps-9 shadow-none dark:bg-muted",
+          hasText ? "pe-8" : "pe-3.5",
+        )}
       />
+      {hasText && (
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Clear search"
+          className="absolute end-1 top-1 text-muted-foreground"
+          onMouseDown={keepFocusInBox}
+          onClick={() => {
+            changeText("");
+            inputRef.current?.focus();
+          }}
+        >
+          <XIcon aria-hidden="true" />
+        </Button>
+      )}
     </div>
   );
 }
+
+const keepFocusInBox = (event: React.MouseEvent): void => event.preventDefault();

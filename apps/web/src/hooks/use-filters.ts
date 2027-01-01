@@ -22,7 +22,6 @@ export function useFilters<T extends RouteIds<RegisteredRouter["routeTree"]>>(ro
       replace: true,
       resetScroll: false,
     });
-  const resetFilters = () => navigate({ to: ".", search: {}, replace: true, resetScroll: false });
 
-  return { filters, setFilters, resetFilters };
+  return { filters, setFilters };
 }
