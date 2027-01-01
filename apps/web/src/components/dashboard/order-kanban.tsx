@@ -138,7 +138,8 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
             draggable={false}
             tabIndex={-1}
             aria-hidden="true"
-            className="shrink-0 [-webkit-touch-callout:none] in-data-[dragging=true]:cursor-grabbing"
+            className="shrink-0 [-webkit-touch-callout:none]"
+            {...KEEPS_CARD_DOWN}
           >
             <ImageThumbnail
               images={order.itemImages.slice(0, 4)}

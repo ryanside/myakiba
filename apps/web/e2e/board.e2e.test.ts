@@ -155,6 +155,9 @@ async function openWithKeys(width: number) {
   return page;
 }
 
+// The space beside the word Paid, from the card's corner.
+const IN_EMPTY_SPACE = { x: 150, y: 85 };
+
 const handleOf = (page: Page, orderId: string) =>
   page.locator(`[data-value="${orderId}"] [data-slot="kanban-item-handle"]`);
 
@@ -164,7 +167,7 @@ test("a mouse drops a card in the column under it, at 1280 px", async () => {
   const to = await handleOf(page, "Owned-1").boundingBox();
   if (!from || !to) throw new Error("the cards are not on screen");
 
-  await page.mouse.move(from.x + 30, from.y + 20);
+  await page.mouse.move(from.x + IN_EMPTY_SPACE.x, from.y + IN_EMPTY_SPACE.y);
   await page.mouse.down();
   await page.mouse.move(to.x + 30, to.y + 10, { steps: 20 });
   await page.waitForTimeout(200);
@@ -236,25 +239,51 @@ test("a card's empty space and words hold it, and only its picture, title, date 
   await page.close();
 });
 
-test("a click on a card's picture opens the Order, and a drag by it only moves the card", async () => {
+test("a press on a card's picture never picks the card up, and a click on it opens the Order", async () => {
   const page = await openWithKeys(1280);
-  const moved = await handleOf(page, "Ordered-0").boundingBox();
-  const to = await handleOf(page, "Shipped-1").boundingBox();
-  if (!moved || !to) throw new Error("the cards are not on screen");
+  const card = await handleOf(page, "Ordered-0").boundingBox();
+  if (!card) throw new Error("the card is not on screen");
+  const held = () => page.locator('[data-slot="kanban"][data-dragging="true"]').count();
 
-  await page.mouse.move(moved.x + 30, moved.y + 30);
+  await page.mouse.move(card.x + 30, card.y + 30);
   await page.mouse.down();
-  await page.mouse.move(to.x + 30, to.y + 10, { steps: 20 });
+  await page.mouse.move(card.x + 200, card.y + 150, { steps: 10 });
   await page.waitForTimeout(200);
+  expect(await held()).toBe(0);
   await page.mouse.up();
-  await page.waitForTimeout(600);
-  expect(await cardsOf(page, "Shipped")).toContain("Ordered-0");
+  await page.waitForTimeout(300);
   expect(page.url()).toContain("/dashboard");
 
-  const clicked = await handleOf(page, "Ordered-2").boundingBox();
-  if (!clicked) throw new Error("the card is not on screen");
-  await page.mouse.click(clicked.x + 30, clicked.y + 30);
-  await page.waitForURL(/\/orders\/Ordered-2/u, { timeout: 5000 });
+  await page.mouse.click(card.x + 30, card.y + 30);
+  await page.waitForURL(/\/orders\/Ordered-0/u, { timeout: 5000 });
+  await page.close();
+
+  const phone = await openOnPhone(3);
+  const onPhone = await handleOf(phone.page, "Ordered-0").boundingBox();
+  if (!onPhone) throw new Error("the card is not on screen");
+  await phone.touch("touchStart", [onPhone.x + 30, onPhone.y + 30]);
+  await phone.page.waitForTimeout(400);
+  expect(await phone.page.locator('[data-slot="kanban"][data-dragging="true"]').count()).toBe(0);
+  await phone.touch("touchEnd");
+  await phone.close();
+});
+
+test("a held card shows the grabbing hand over every part of the board", async () => {
+  const page = await openWithKeys(1280);
+  const card = await handleOf(page, "Ordered-0").boundingBox();
+  if (!card) throw new Error("the card is not on screen");
+  await page.mouse.move(card.x + IN_EMPTY_SPACE.x, card.y + IN_EMPTY_SPACE.y);
+  await page.mouse.down();
+  await page.mouse.move(card.x + IN_EMPTY_SPACE.x + 20, card.y + IN_EMPTY_SPACE.y, { steps: 5 });
+  await page.waitForTimeout(200);
+
+  const cursors = await page
+    .locator(
+      '[data-slot="kanban"] :is(a, button, [role="checkbox"], [data-slot="kanban-item-handle"])',
+    )
+    .evaluateAll((parts) => [...new Set(parts.map((part) => getComputedStyle(part).cursor))]);
+
+  expect(cursors).toEqual(["grabbing"]);
   await page.close();
 });
 
@@ -389,7 +418,7 @@ test("a finger, a mouse and the keyboard each move a card within its column", as
   const phone = await openOnPhone(3);
   const start = await handleOf(phone.page, "Ordered-0").boundingBox();
   if (!start) throw new Error("the card is not on screen");
-  const from: Point = [start.x + 60, start.y + 20];
+  const from: Point = [start.x + IN_EMPTY_SPACE.x, start.y + IN_EMPTY_SPACE.y];
   await phone.touch("touchStart", from);
   await phone.page.waitForTimeout(400);
   await phone.slide(from, [from[0], from[1] + start.height]);
@@ -403,9 +432,10 @@ test("a finger, a mouse and the keyboard each move a card within its column", as
   const mouse = await openWithKeys(1280);
   const card = await handleOf(mouse, "Ordered-0").boundingBox();
   if (!card) throw new Error("the card is not on screen");
-  await mouse.mouse.move(card.x + 60, card.y + 20);
+  const [x, y] = [card.x + IN_EMPTY_SPACE.x, card.y + IN_EMPTY_SPACE.y];
+  await mouse.mouse.move(x, y);
   await mouse.mouse.down();
-  await mouse.mouse.move(card.x + 60, card.y + 20 + card.height, { steps: 15 });
+  await mouse.mouse.move(x, y + card.height, { steps: 15 });
   await mouse.waitForTimeout(200);
   await mouse.mouse.up();
   await mouse.waitForTimeout(600);
