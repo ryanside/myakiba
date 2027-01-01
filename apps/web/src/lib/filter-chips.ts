@@ -4,6 +4,8 @@ import { CURRENCIES } from "@myakiba/contracts/shared/constants";
 import type { Currency, DateFormat } from "@myakiba/contracts/shared/types";
 import { formatCurrencyFromMinorUnits } from "@myakiba/utils/currency";
 import { formatDateOnlyForDisplay } from "@/lib/date-display";
+import { isPresetRange } from "@/lib/date-presets";
+import type { DatePreset } from "@/lib/date-presets";
 import { RELEASE_MONTH_LABELS } from "@/lib/release-month";
 import { shopName } from "@/lib/shop-name";
 
@@ -11,42 +13,49 @@ type WithoutChip = "sort" | "order" | "search";
 
 export type ChipFilters = Omit<CollectionFilters, WithoutChip> &
   Omit<OrdersPageSearch, WithoutChip>;
-type FilterKey = keyof ChipFilters;
-type KeyOf<Value> = {
-  [Key in FilterKey]-?: NonNullable<ChipFilters[Key]> extends Value ? Key : never;
-}[FilterKey];
+export type FilterKey = keyof ChipFilters;
+export type KeyOf<Search, Value> = {
+  [Key in keyof Search]-?: NonNullable<Search[Key]> extends Value ? Key : never;
+}[keyof Search];
+type ChipKeyOf<Value> = KeyOf<ChipFilters, Value>;
 
 export type ClearedFilters = Partial<Record<FilterKey, undefined>>;
 
-type Formats = {
+export type Formats = {
   readonly currency: Currency;
   readonly locale: string;
   readonly dateFormat: DateFormat;
   readonly entryName: (id: string) => string;
+  readonly today: string;
+  readonly presetsOf: (start: FilterKey) => readonly DatePreset[];
 };
 
 type FilterChip = {
   readonly keys: readonly FilterKey[];
-  readonly text: (filters: ChipFilters, formats: Formats) => string | undefined;
+  readonly title: string;
+  readonly value: (filters: ChipFilters, formats: Formats) => string | undefined;
+  readonly namesItself?: boolean;
 };
 
 function chip<Key extends FilterKey>(
   keys: readonly Key[],
-  text: FilterChip["text"],
+  title: string,
+  value: FilterChip["value"],
+  { namesItself = false } = {},
 ): Record<Key, FilterChip> {
-  const shared: FilterChip = { keys, text };
+  const shared: FilterChip = { keys, title, value, namesItself };
   return Object.fromEntries(keys.map((key) => [key, shared])) as Record<Key, FilterChip>;
 }
 
-function values<Key extends KeyOf<readonly string[]>>(
+function values<Key extends ChipKeyOf<readonly string[]>>(
   key: Key,
   label: string,
   nameOf: (value: string, formats: Formats) => string = (value) => value,
 ) {
-  return chip([key], (filters, formats) => {
+  return chip([key], label, (filters, formats) => {
     const chosen: readonly string[] = filters[key] ?? [];
     if (chosen.length === 0) return;
-    return `${label}: ${chosen.map((value) => nameOf(value, formats)).join(", ")}`;
+    return chosen.map((value) => nameOf(value, formats)).join(", ");
   });
 }
 
@@ -66,57 +75,62 @@ const unconvertedReleasePrice: ShowAmount = (minorUnits, { relCurrency }, { loca
   }).format(minorUnits / 100);
 };
 
-function amounts<Min extends KeyOf<number>, Max extends KeyOf<number>>(
+function amounts<Min extends ChipKeyOf<number>, Max extends ChipKeyOf<number>>(
   min: Min,
   max: Max,
   label: string,
   show: ShowAmount = inUserCurrency,
 ) {
-  return chip<Min | Max>([min, max], (filters, formats) => {
+  return chip<Min | Max>([min, max], label, (filters, formats) => {
     const shown = (amount: number) => show(amount, filters, formats);
     const least: number | undefined = filters[min];
     const most: number | undefined = filters[max];
-    if (least === undefined)
-      return most === undefined ? undefined : `${label}: ${shown(most)} or less`;
-    if (most === undefined) return `${label}: ${shown(least)} or more`;
-    return `${label}: ${shown(least)} – ${shown(most)}`;
+    if (least === undefined) return most === undefined ? undefined : `${shown(most)} or less`;
+    if (most === undefined) return `${shown(least)} or more`;
+    return `${shown(least)} – ${shown(most)}`;
   });
 }
 
 function dateRange(
-  label: string,
+  startKey: FilterKey,
   start: string | undefined,
   end: string | undefined,
-  { dateFormat }: Formats,
+  { dateFormat, presetsOf, today }: Formats,
 ): string | undefined {
   const shown = (date: string) => formatDateOnlyForDisplay(date, dateFormat);
-  if (!start) return end ? `${label}: until ${shown(end)}` : undefined;
-  if (!end) return `${label}: from ${shown(start)}`;
-  return `${label}: ${shown(start)} – ${shown(end)}`;
+  if (!start) return end ? `until ${shown(end)}` : undefined;
+  if (!end) return `from ${shown(start)}`;
+  const preset = presetsOf(startKey).find((known) => isPresetRange(known, { start, end }, today));
+  return preset ?? `${shown(start)} – ${shown(end)}`;
 }
 
-function dates<Start extends KeyOf<string>, End extends KeyOf<string>>(
+function dates<Start extends ChipKeyOf<string>, End extends ChipKeyOf<string>>(
   start: Start,
   end: End,
   label: string,
 ) {
-  return chip<Start | End>([start, end], (filters, formats) =>
-    dateRange(label, filters[start], filters[end], formats),
+  return chip<Start | End>([start, end], label, (filters, formats) =>
+    dateRange(start, filters[start], filters[end], formats),
   );
 }
 
 const FILTER_CHIPS = {
-  ...chip(["ids"], ({ ids = [] }) =>
-    ids.length === 0
-      ? undefined
-      : `Just added: ${ids.length} ${ids.length === 1 ? "item" : "items"}`,
+  ...chip(["ids"], "Just added", ({ ids = [] }) =>
+    ids.length === 0 ? undefined : `${ids.length} ${ids.length === 1 ? "item" : "items"}`,
   ),
   ...values("status", "Status"),
-  ...chip(["paid"], ({ paid }) => {
-    if (paid === undefined) return;
-    return paid ? "Paid" : "Unpaid";
+  ...chip(
+    ["paid"],
+    "Paid",
+    ({ paid }) => {
+      if (paid === undefined) return;
+      return paid ? "Paid" : "Unpaid";
+    },
+    { namesItself: true },
+  ),
+  ...chip(["overdue"], "Overdue", ({ overdue }) => (overdue ? "Overdue" : undefined), {
+    namesItself: true,
   }),
-  ...chip(["overdue"], ({ overdue }) => (overdue ? "Overdue" : undefined)),
   ...values("category", "Category"),
   ...values("entries", "Entries", (id, { entryName }) => entryName(id)),
   ...values("shop", "Shop", shopName),
@@ -127,15 +141,16 @@ const FILTER_CHIPS = {
   ...amounts("paidMin", "paidMax", "Price"),
   ...amounts("totalMin", "totalMax", "Total"),
   ...amounts("shippingFeeMin", "shippingFeeMax", "Shipping Fee"),
-  ...chip(["paidItemsMin"], ({ paidItemsMin }) =>
-    paidItemsMin === undefined ? undefined : `Paid Items: ${paidItemsMin} or more`,
+  ...chip(["paidItemsMin"], "Paid Items", ({ paidItemsMin }) =>
+    paidItemsMin === undefined ? undefined : `${paidItemsMin} or more`,
   ),
   ...chip(
     ["releaseMonth", "releaseDateStart", "releaseDateEnd"],
+    "Release Date",
     ({ releaseMonth, releaseDateStart, releaseDateEnd }, formats) =>
       releaseMonth === undefined
-        ? dateRange("Release Date", releaseDateStart, releaseDateEnd, formats)
-        : `Release Date: ${RELEASE_MONTH_LABELS[releaseMonth]}`,
+        ? dateRange("releaseDateStart", releaseDateStart, releaseDateEnd, formats)
+        : RELEASE_MONTH_LABELS[releaseMonth],
   ),
   ...dates("relDateStart", "relDateEnd", "Release Date"),
   ...dates("orderDateStart", "orderDateEnd", "Order Date"),
@@ -143,18 +158,38 @@ const FILTER_CHIPS = {
   ...dates("shipDateStart", "shipDateEnd", "Shipping Date"),
   ...dates("colDateStart", "colDateEnd", "Collection Date"),
   ...dates("expenseDateStart", "expenseDateEnd", "Expense Date"),
-  ...chip(["undated"], ({ undated }) => (undated ? "No date" : undefined)),
+  ...chip(["undated"], "No date", ({ undated }) => (undated ? "No date" : undefined), {
+    namesItself: true,
+  }),
   ...amounts("relPriceMin", "relPriceMax", "Release Price", unconvertedReleasePrice),
   ...values("relCurrency", "Release Price Currency"),
 } satisfies Record<FilterKey, FilterChip>;
 
 const CHIPS: ReadonlySet<FilterChip> = new Set(Object.values(FILTER_CHIPS));
 
+const NO_VALUE = "Any";
+
+export const filterTitle = (key: FilterKey): string => FILTER_CHIPS[key].title;
+
+export const filterValue = (
+  key: FilterKey,
+  filters: ChipFilters,
+  formats: Formats,
+): string | undefined => FILTER_CHIPS[key].value(filters, formats);
+
 export type ActiveChip = { readonly keys: readonly FilterKey[]; readonly text: string };
 
-export function activeChips(filters: ChipFilters, formats: Formats): readonly ActiveChip[] {
-  return [...CHIPS].flatMap(({ keys, text }) => {
-    const shown = text(filters, formats);
-    return shown === undefined ? [] : [{ keys, text: shown }];
+/** `held` is a filter whose chip stays without a value to show, because its editor is open under it. */
+export function activeChips(
+  filters: ChipFilters,
+  formats: Formats,
+  held?: { readonly key: FilterKey; readonly filters: ChipFilters },
+): readonly ActiveChip[] {
+  return [...CHIPS].flatMap(({ keys, title, value, namesItself }) => {
+    const isHeld = held !== undefined && keys.includes(held.key);
+    const shown =
+      value(filters, formats) ?? (isHeld ? (value(held.filters, formats) ?? NO_VALUE) : undefined);
+    if (shown === undefined) return [];
+    return [{ keys, text: namesItself ? shown : `${title}: ${shown}` }];
   });
 }

@@ -15,6 +15,8 @@ const chipsOf = (filters: ChipFilters) =>
     locale: "en-GB",
     dateFormat: "DD/MM/YYYY",
     entryName: (id) => NAMES.get(id) ?? "Unknown entry",
+    today: "2026-03-15",
+    presetsOf: (start) => (start === "orderDateStart" ? ["Last month", "This year"] : []),
   });
 
 const CASES: readonly [ChipFilters, string][] = [
@@ -48,6 +50,7 @@ const CASES: readonly [ChipFilters, string][] = [
     "Release Date: 01/06/2026 – 30/06/2026",
   ],
   [{ orderDateStart: "2026-06-01" }, "Order Date: from 01/06/2026"],
+  [{ orderDateStart: "2026-02-01", orderDateEnd: "2026-02-28" }, "Order Date: Last month"],
   [{ orderDateEnd: "2026-06-30" }, "Order Date: until 30/06/2026"],
   [
     { payDateStart: "2026-06-01", payDateEnd: "2026-06-30" },

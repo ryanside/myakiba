@@ -65,8 +65,8 @@ const chips = () => {
   const shown = row();
   return shown
     ? within(shown)
-        .getAllByRole("button")
-        .map((chip) => chip.textContent)
+        .getAllByRole("button", { name: /^Remove filter / })
+        .map((chip) => chip.getAttribute("aria-label")?.replace("Remove filter ", ""))
     : [];
 };
 const chip = (text: string) => screen.getByRole("button", { name: `Remove filter ${text}` });

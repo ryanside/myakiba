@@ -1,22 +1,6 @@
-import { describe, expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ComponentType, ReactElement } from "react";
-import CollectionFiltersForm from "./collection/filters-form";
-import OrdersFiltersForm from "./orders/orders-filters-form";
+import { expect, test } from "bun:test";
+import { render } from "@testing-library/react";
 import { ExpensesFilters } from "./expenses/filters";
-
-type FiltersFormProps = {
-  renderTrigger: ReactElement;
-  onApplyFilters: () => void;
-  currency: "USD";
-};
-
-const FORMS: readonly (readonly [string, ComponentType<FiltersFormProps>])[] = [
-  ["collection", CollectionFiltersForm],
-  ["orders", OrdersFiltersForm],
-];
 
 function presses(element: Element): boolean {
   const classes = element.classList;
@@ -25,42 +9,18 @@ function presses(element: Element): boolean {
   );
 }
 
-function pressingFieldTriggers(container: HTMLElement): string[] {
-  return [...container.querySelectorAll("[aria-haspopup], [role=combobox]")]
-    .filter(presses)
-    .map((element) => element.textContent?.trim() ?? "");
-}
+test("the field triggers of the Expenses filters keep still when pressed", () => {
+  const { container } = render(
+    <ExpensesFilters
+      filters={{}}
+      isLoading={false}
+      shopOptions={["AmiAmi"]}
+      onChange={() => {}}
+      onClear={() => {}}
+    />,
+  );
+  const triggers = [...container.querySelectorAll("[aria-haspopup], [role=combobox]")];
 
-describe("field triggers keep still when pressed", () => {
-  for (const [name, FiltersForm] of FORMS) {
-    test(`${name} filters`, async () => {
-      render(
-        <QueryClientProvider client={new QueryClient()}>
-          <FiltersForm
-            renderTrigger={<button type="button">Filters</button>}
-            onApplyFilters={() => {}}
-            currency="USD"
-          />
-        </QueryClientProvider>,
-      );
-      await userEvent.setup({ delay: null }).click(screen.getByRole("button", { name: "Filters" }));
-      const dialog = await screen.findByRole("dialog");
-
-      expect(pressingFieldTriggers(dialog)).toEqual([]);
-    });
-  }
-
-  test("expenses filters", () => {
-    const { container } = render(
-      <ExpensesFilters
-        filters={{}}
-        isLoading={false}
-        shopOptions={["AmiAmi"]}
-        onChange={() => {}}
-        onClear={() => {}}
-      />,
-    );
-
-    expect(pressingFieldTriggers(container)).toEqual([]);
-  });
+  expect(triggers.length).toBeGreaterThan(0);
+  expect(triggers.filter(presses)).toEqual([]);
 });

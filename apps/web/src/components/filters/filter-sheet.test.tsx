@@ -1,0 +1,57 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { waitFor, within } from "@testing-library/react";
+import { runOnFakeTime } from "../../../test/fake-time";
+import { openFilterPage, shopTerm } from "../../../test/filter-page";
+
+runOnFakeTime();
+
+const realWidth = window.innerWidth;
+beforeEach(() => {
+  window.happyDOM.setInnerWidth(390);
+});
+afterEach(() => {
+  window.happyDOM.setInnerWidth(realWidth);
+});
+
+const shops = Array.from({ length: 8 }, (_, index) => shopTerm(`Shop ${index}`, 9 - index));
+const vocabulary = { shops };
+
+test("on a phone the menu opens without the keyboard, and its bottom button only closes it", async () => {
+  const page = await openFilterPage("/orders", { vocabulary, orderCount: 3 });
+  const menu = await page.openMenu();
+  const input = within(menu).getByRole("combobox");
+  expect(document.activeElement).not.toBe(input);
+
+  await page.user.click(within(menu).getByText("Shop"));
+  const shop = await page.popup("Shop");
+  expect(document.activeElement).not.toBe(within(shop).getByRole("combobox"));
+  await page.user.click(within(shop).getByRole("option", { name: /Shop 0/ }));
+  await page.user.click(await within(shop).findByRole("button", { name: "Show 3 orders" }));
+
+  await page.closed();
+  expect(page.filters()).toEqual({ shop: ["Shop 0"] });
+  expect(document.activeElement).toBe(page.filtersButton());
+});
+
+test.each([
+  ["/orders", 1, "Show 1 order"],
+  ["/orders", 0, "No orders match"],
+  ["/collection", 0, "No items match"],
+] as const)("on %s with %i results the button reads %s", async (url, orderCount, text) => {
+  const page = await openFilterPage(url, { orderCount });
+  const menu = await page.openMenu();
+
+  expect(await within(menu).findByRole("button", { name: text })).toBeTruthy();
+});
+
+test("on a phone a chip opens the same sheet, and a typed amount filters when its button closes it", async () => {
+  const page = await openFilterPage("/orders?totalMin=100");
+  await page.user.click(page.editChip("Total: $1.00 or more"));
+  const total = await page.popup("Total");
+
+  await page.user.type(within(total).getByLabelText("Max"), "50");
+  await page.user.click(within(total).getByRole("button", { name: /^Show/ }));
+
+  await page.closed();
+  await waitFor(() => expect(page.filters()).toEqual({ totalMin: 100, totalMax: 5000 }));
+});

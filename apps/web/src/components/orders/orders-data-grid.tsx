@@ -17,7 +17,7 @@ import {
 import type { Saving } from "@/data/client";
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { FilterChips } from "@/components/filter-chips";
-import { chipFilters } from "@/components/orders/orders-quick-filters";
+import { ORDERS_FILTERS } from "@/components/orders/orders-filters";
 import { OrdersToolbar } from "./orders-toolbar";
 import { OrdersActionBar } from "./orders-action-bar";
 import { OrdersCardGrid } from "./orders-card-grid";
@@ -137,6 +137,7 @@ export default function OrdersDataGrid() {
   } = useOrdersMutations();
   const { currency, locale, dateFormat } = useUserPreferences();
 
+  const shownTotal = isPending ? undefined : totalCount;
   const dragBlocked = dragBlockedBy({
     rows: "Orders",
     filters,
@@ -289,7 +290,7 @@ export default function OrdersDataGrid() {
   return (
     <>
       <DataToolbar
-        query={<OrdersToolbar dragBlocked={dragBlocked} />}
+        query={<OrdersToolbar dragBlocked={dragBlocked} total={shownTotal} />}
         columns={isTableView ? <DataGridColumnCombobox table={table} /> : null}
         view={
           <ViewToggle
@@ -299,7 +300,14 @@ export default function OrdersDataGrid() {
           />
         }
         add={<AddLink search={{ to: "order-new" }} />}
-        chips={<FilterChips filters={chipFilters(filters)} onRemove={setFilters} />}
+        chips={
+          <FilterChips
+            page={ORDERS_FILTERS}
+            filters={filters}
+            setFilters={setFilters}
+            total={shownTotal}
+          />
+        }
       />
       <OrdersActionBar
         selectedOrderIds={selectedOrderIds}

@@ -2,22 +2,31 @@ import { describe, expect, test } from "bun:test";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import type { QuickOption } from "@/lib/filter-fields";
 import { QuickFilterChips } from "./quick-filter-chips";
 
-const OPTIONS = ["Ordered", "Shipped", "Owned"] as const;
-type Option = (typeof OPTIONS)[number];
+type Search = { readonly chosen: readonly string[] };
 
-function Owner({ initial, isAll }: { readonly initial: Option[]; readonly isAll?: boolean }) {
-  const [selected, setSelected] = useState<Option[]>(initial);
+const OPTIONS = ["Ordered", "Shipped", "Owned"].map((label): QuickOption<Search> => ({
+  label,
+  isOn: ({ chosen }) => chosen.includes(label),
+  toggle: ({ chosen }) => ({
+    chosen: chosen.includes(label) ? chosen.filter((other) => other !== label) : [...chosen, label],
+  }),
+}));
+
+function Owner({ initial, isAll }: { readonly initial: string[]; readonly isAll?: boolean }) {
+  const [filters, setFilters] = useState<Search>({ chosen: initial });
   return (
     <>
       <QuickFilterChips
         options={OPTIONS}
-        selected={selected}
+        filters={filters}
         isAll={isAll}
-        onChange={setSelected}
+        toAll={() => ({ chosen: [] })}
+        setFilters={(change) => setFilters((current) => ({ ...current, ...change(current) }))}
       />
-      <output>{selected.join(",") || "none"}</output>
+      <output>{filters.chosen.join(",") || "none"}</output>
     </>
   );
 }
@@ -38,11 +47,10 @@ describe("QuickFilterChips", () => {
     expect(chip("All").getAttribute("aria-pressed")).toBe("false");
   });
 
-  test("options keep the order they were pressed in", async () => {
-    render(<Owner initial={[]} />);
-    await userEvent.click(chip("Owned"));
-    await userEvent.click(chip("Ordered"));
-    expect(screen.getByRole("status").textContent).toBe("Owned,Ordered");
+  test("a second press lifts only that option", async () => {
+    render(<Owner initial={["Shipped", "Owned"]} />);
+    await userEvent.click(chip("Shipped"));
+    expect(screen.getByRole("status").textContent).toBe("Owned");
   });
 
   test("pressing All clears the selection", async () => {
@@ -52,18 +60,10 @@ describe("QuickFilterChips", () => {
     expect(chip("All").getAttribute("aria-pressed")).toBe("true");
   });
 
-  test("a filter with no chip selected leaves All unpressed, and All clears it", async () => {
-    const cleared: Option[][] = [];
-    render(
-      <QuickFilterChips
-        options={OPTIONS}
-        selected={[]}
-        isAll={false}
-        onChange={(next) => cleared.push(next)}
-      />,
-    );
+  test("a filter that no chip shows leaves All unpressed, and All clears it", async () => {
+    render(<Owner initial={["Elsewhere"]} isAll={false} />);
     expect(chip("All").getAttribute("aria-pressed")).toBe("false");
     await userEvent.click(chip("All"));
-    expect(cleared).toEqual([[]]);
+    expect(screen.getByRole("status").textContent).toBe("none");
   });
 });

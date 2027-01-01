@@ -1,20 +1,19 @@
 import { expect, jest, test } from "bun:test";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
-import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { Currency } from "@myakiba/contracts/shared/types";
 import { InlineCurrencyCell } from "@/components/cells/inline-currency-cell";
 import { PopoverMultiInputCell } from "@/components/cells/popover-multi-input-cell";
 import CollectionItemForm from "@/components/collection/collection-item-form";
-import FiltersForm from "@/components/collection/filters-form";
 import { Button } from "@/components/ui/button";
 import { MaskInput } from "@/components/ui/mask-input";
 import { getCurrencyLocale } from "@/lib/locale";
 import { collectionItem } from "../../test/collection-item";
-import { shownMoney, withoutIcuVariants } from "../../test/money-text";
+import { openFilterPage } from "../../test/filter-page";
+import { shownMoney } from "../../test/money-text";
 import { runOnFakeTime } from "../../test/fake-time";
 
 runOnFakeTime();
@@ -286,33 +285,14 @@ test("Edit Item shows a stored yen fraction and saves it when no edit changes it
 });
 
 test("a yen price filter shows a stored fraction and applies it unchanged beside a typed whole amount", async () => {
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  const applied: CollectionFilters[] = [];
-  const client = new QueryClient();
-  client.setQueryData(["vocabulary"], { shops: [], tags: [], scales: [] });
-  client.setQueryData(["entry-uses"], { entries: [] });
-  render(
-    <QueryClientProvider client={client}>
-      <FiltersForm
-        renderTrigger={<Button>Filters</Button>}
-        currentFilters={{ paidMin: 5025 }}
-        onApplyFilters={(filters) => applied.push(filters)}
-        currency="JPY"
-      />
-    </QueryClientProvider>,
-  );
-  await user.click(screen.getByRole("button", { name: "Filters" }));
-  const min = await screen.findByDisplayValue<HTMLInputElement>(
-    (value) => withoutIcuVariants(value) === "¥50.25",
-  );
-  const max =
-    min.parentElement?.parentElement?.querySelector<HTMLInputElement>("[placeholder=Max]");
-  if (!max) throw new Error("the Price filter has no Max field");
-  await user.type(max, "9000");
-  expect(shownMoney(max)).toBe("¥9,000");
+  const page = await openFilterPage("/collection?paidMin=5025", { user: { currency: "JPY" } });
+  const price = within(await page.openField("Price"));
+  expect(shownMoney(price.getByLabelText<HTMLInputElement>("Min"))).toBe("¥50.25");
 
-  await user.click(screen.getByRole("button", { name: "Apply Filters" }));
-  await waitFor(() =>
-    expect(applied.map(({ paidMin, paidMax }) => [paidMin, paidMax])).toEqual([[5025, 900_000]]),
-  );
+  const max = price.getByLabelText<HTMLInputElement>("Max");
+  await page.user.type(max, "9000");
+  expect(shownMoney(max)).toBe("¥9,000");
+  await page.user.keyboard("{Enter}");
+
+  await waitFor(() => expect(page.filters()).toEqual({ paidMin: 5025, paidMax: 900_000 }));
 });

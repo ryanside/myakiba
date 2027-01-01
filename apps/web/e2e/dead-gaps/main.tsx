@@ -13,6 +13,7 @@ import ReactDOM from "react-dom/client";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { SavedFillMenu } from "@/components/fill/saved-fill-menu";
 import { MainLinks } from "@/components/homepage/nav-parts";
+import { ORDERS_FILTERS } from "@/components/orders/orders-filters";
 import { QuickFilterChips } from "@/components/quick-filter-chips";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -36,9 +37,10 @@ function Page() {
       </div>
       <div data-testid="wrapped filter chips" className="w-56">
         <QuickFilterChips
-          options={["Ordered", "Shipped", "Owned", "Overdue"]}
-          selected={[]}
-          onChange={ignore}
+          options={ORDERS_FILTERS.quickOptions.slice(0, 4)}
+          filters={{}}
+          toAll={ORDERS_FILTERS.withoutPills}
+          setFilters={ignore}
         />
       </div>
       <div data-testid="outlined toggles">

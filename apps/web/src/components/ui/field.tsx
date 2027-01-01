@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 
@@ -96,33 +96,6 @@ function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>)
   );
 }
 
-function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="field-label"
-      className={cn(
-        "flex w-fit items-center gap-2 text-sm leading-snug font-medium group-data-[disabled=true]/field:opacity-50",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-function TitledField({
-  title,
-  children,
-  ...props
-}: Omit<React.ComponentProps<typeof Field>, "title"> & { readonly title: string }) {
-  const titleId = useId();
-  return (
-    <Field aria-labelledby={titleId} {...props}>
-      <FieldTitle id={titleId}>{title}</FieldTitle>
-      {children}
-    </Field>
-  );
-}
-
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
@@ -204,5 +177,4 @@ export {
   FieldLegend,
   FieldSet,
   FieldContent,
-  TitledField,
 };
