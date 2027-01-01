@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { chromium } from "playwright";
-import type { Browser, Page } from "playwright";
+import { chromium, firefox } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
+import { testIn } from "./browser-test";
 import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
@@ -147,13 +148,16 @@ test("the Overdue badge stays inside a card with a long title and a long Shop", 
   await close();
 });
 
-async function openWithKeys(width: number) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+async function openWithKeys(width: number, inBrowser = browser) {
+  const page = await inBrowser.newPage({ viewport: { width, height: 900 } });
   await page.goto(`${server.href}dashboard?cards=3`);
   await page.locator('[data-slot="kanban-item"]').first().waitFor();
   await scrollToBoard(page);
   return page;
 }
+
+// The space beside the word Paid, from the card's corner.
+const IN_EMPTY_SPACE = { x: 150, y: 85 };
 
 const handleOf = (page: Page, orderId: string) =>
   page.locator(`[data-value="${orderId}"] [data-slot="kanban-item-handle"]`);
@@ -164,7 +168,7 @@ test("a mouse drops a card in the column under it, at 1280 px", async () => {
   const to = await handleOf(page, "Owned-1").boundingBox();
   if (!from || !to) throw new Error("the cards are not on screen");
 
-  await page.mouse.move(from.x + 30, from.y + 20);
+  await page.mouse.move(from.x + IN_EMPTY_SPACE.x, from.y + IN_EMPTY_SPACE.y);
   await page.mouse.down();
   await page.mouse.move(to.x + 30, to.y + 10, { steps: 20 });
   await page.waitForTimeout(200);
@@ -176,6 +180,175 @@ test("a mouse drops a card in the column under it, at 1280 px", async () => {
   expect(await page.evaluate(() => window.writes)).toMatchObject([
     { path: "/api/orders/Ordered-0/board-move", body: { status: "Owned" } },
   ]);
+  await page.close();
+});
+
+test("a card's empty space and words hold it, and only its picture, title, date values and Paid are for clicking", async () => {
+  const page = await openWithKeys(1280);
+  const card = page.locator('[data-slot="kanban-item"][data-value="Ordered-0"]');
+  const boxOf = async (part: Locator) => {
+    const box = await part.boundingBox();
+    if (!box) throw new Error("the part is not on screen");
+    return { ...box, right: box.x + box.width, middle: box.y + box.height / 2 };
+  };
+  const at = (x: number, y: number) =>
+    page.evaluate(
+      ([left, top]) => {
+        const element = document.elementFromPoint(left, top);
+        if (!element) throw new Error("nothing is there");
+        const control = element.closest("a, button, [role=checkbox]");
+        return `${control?.getAttribute("role") ?? control?.localName ?? "card"} ${getComputedStyle(element).cursor}`;
+      },
+      [x, y] as const,
+    );
+  const title = await boxOf(card.getByRole("link", { name: "Ordered 0" }));
+  const total = await boxOf(card.getByText("$100.00"));
+  const word = await boxOf(card.getByText("Ordered", { exact: true }));
+  const value = await boxOf(card.getByText("01/05/2026"));
+  const paid = await boxOf(card.getByText("Paid", { exact: true }));
+  const box = await boxOf(card.getByRole("checkbox"));
+  const handle = await boxOf(handleOf(page, "Ordered-0"));
+
+  expect({
+    picture: await at(handle.x + 30, handle.y + 30),
+    betweenPictureAndTitle: await at(title.x - 5, title.middle),
+    title: await at(title.x + 5, title.middle),
+    afterTitle: await at(total.right - 5, title.middle),
+    word: await at(word.x + 5, word.middle),
+    betweenWordAndValue: await at((word.right + value.x) / 2, word.middle),
+    value: await at(value.x + 5, value.middle),
+    besidePaid: await at(paid.right + 40, paid.middle),
+    paidBox: await at(box.x + box.width / 2, box.middle),
+  }).toEqual({
+    picture: "a pointer",
+    betweenPictureAndTitle: "a pointer",
+    title: "a pointer",
+    afterTitle: "card grab",
+    word: "card grab",
+    betweenWordAndValue: "card grab",
+    value: "button default",
+    besidePaid: "card grab",
+    paidBox: "checkbox default",
+  });
+
+  await page.mouse.move((word.right + value.x) / 2, word.middle);
+  await page.mouse.down();
+  const shipped = await boxOf(handleOf(page, "Shipped-1"));
+  await page.mouse.move(shipped.x + 100, shipped.y + 10, { steps: 20 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  expect(await cardsOf(page, "Shipped")).toContain("Ordered-0");
+  await page.close();
+});
+
+test("a press on a card's picture never picks the card up, and a click on it opens the Order", async () => {
+  const page = await openWithKeys(1280);
+  const card = await handleOf(page, "Ordered-0").boundingBox();
+  if (!card) throw new Error("the card is not on screen");
+  const held = () => page.locator('[data-slot="kanban"][data-dragging="true"]').count();
+
+  await page.mouse.move(card.x + 30, card.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(card.x + 200, card.y + 150, { steps: 10 });
+  await page.waitForTimeout(200);
+  expect(await held()).toBe(0);
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  expect(page.url()).toContain("/dashboard");
+
+  await page.mouse.click(card.x + 30, card.y + 30);
+  await page.waitForURL(/\/orders\/Ordered-0/u, { timeout: 5000 });
+  await page.close();
+
+  const phone = await openOnPhone(3);
+  const onPhone = await handleOf(phone.page, "Ordered-0").boundingBox();
+  if (!onPhone) throw new Error("the card is not on screen");
+  await phone.touch("touchStart", [onPhone.x + 30, onPhone.y + 30]);
+  await phone.page.waitForTimeout(400);
+  expect(await phone.page.locator('[data-slot="kanban"][data-dragging="true"]').count()).toBe(0);
+  await phone.touch("touchEnd");
+  await phone.close();
+});
+
+testIn(firefox, 60_000, { alone: true }).each(["picture", "title"])(
+  "in Firefox, a press on a card's %s that is let go elsewhere opens nothing",
+  async (ownBrowser, part) => {
+    const page = await openWithKeys(1280, ownBrowser);
+    const card = await handleOf(page, "Ordered-0").boundingBox();
+    if (!card) throw new Error("the card is not on screen");
+    const [x, y] = [
+      card.x + (part === "picture" ? 30 : 80),
+      card.y + (part === "picture" ? 30 : 25),
+    ];
+    const pressed = await page.evaluate(
+      ([left, top]) => document.elementFromPoint(left, top)?.closest("a") !== null,
+      [x, y] as const,
+    );
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 200, y + 150, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+
+    expect(pressed).toBe(true);
+    expect(page.url()).toContain("/dashboard");
+    await page.mouse.click(x, y);
+    await page.waitForURL(/\/orders\/Ordered-0/u, { timeout: 5000 });
+    await page.close();
+  },
+);
+
+test("a press held or dragged inside an open calendar sets a date and never moves the card behind it", async () => {
+  const phone = await openOnPhone(3);
+  const dated = phone.page.locator('[data-slot="kanban-item"][data-value="Ordered-0"]');
+  await dated.getByRole("button", { name: /^Ordered/u }).tap();
+  const day = await phone.page.getByRole("button", { name: /January 25th, 2026/u }).boundingBox();
+  if (!day) throw new Error("the day is not on screen");
+  await phone.touch("touchStart", [day.x + day.width / 2, day.y + day.height / 2]);
+  await phone.page.waitForTimeout(430);
+  await phone.touch("touchEnd");
+  await phone.page.waitForTimeout(600);
+  const byFinger = await phone.page.evaluate(() => window.writes);
+  await phone.close();
+
+  const page = await openWithKeys(1280);
+  const card = page.locator('[data-slot="kanban-item"][data-value="Ordered-0"]');
+  await card.getByRole("button", { name: /^Ordered/u }).click();
+  const from = await page.getByRole("button", { name: /January 25th, 2026/u }).boundingBox();
+  const to = await handleOf(page, "Shipped-1").boundingBox();
+  if (!from || !to) throw new Error("the day or the card is not on screen");
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width - 30, to.y + 10, { steps: 10 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  const byMouse = await page.evaluate(() => window.writes);
+  await page.close();
+
+  expect(JSON.stringify(byFinger)).toContain("2026-01-25");
+  expect(JSON.stringify(byFinger)).not.toContain("board-move");
+  expect(byMouse).toEqual([]);
+});
+
+test("a held card shows the grabbing hand over every part of the board", async () => {
+  const page = await openWithKeys(1280);
+  const card = await handleOf(page, "Ordered-0").boundingBox();
+  if (!card) throw new Error("the card is not on screen");
+  await page.mouse.move(card.x + IN_EMPTY_SPACE.x, card.y + IN_EMPTY_SPACE.y);
+  await page.mouse.down();
+  await page.mouse.move(card.x + IN_EMPTY_SPACE.x + 20, card.y + IN_EMPTY_SPACE.y, { steps: 5 });
+  await page.waitForTimeout(200);
+
+  const cursors = await page
+    .locator(
+      '[data-slot="kanban"] :is(a, button, [role="checkbox"], [data-slot="kanban-item-handle"])',
+    )
+    .evaluateAll((parts) => [...new Set(parts.map((part) => getComputedStyle(part).cursor))]);
+
+  expect(cursors).toEqual(["grabbing"]);
   await page.close();
 });
 
@@ -310,7 +483,7 @@ test("a finger, a mouse and the keyboard each move a card within its column", as
   const phone = await openOnPhone(3);
   const start = await handleOf(phone.page, "Ordered-0").boundingBox();
   if (!start) throw new Error("the card is not on screen");
-  const from: Point = [start.x + 60, start.y + 20];
+  const from: Point = [start.x + IN_EMPTY_SPACE.x, start.y + IN_EMPTY_SPACE.y];
   await phone.touch("touchStart", from);
   await phone.page.waitForTimeout(400);
   await phone.slide(from, [from[0], from[1] + start.height]);
@@ -324,9 +497,10 @@ test("a finger, a mouse and the keyboard each move a card within its column", as
   const mouse = await openWithKeys(1280);
   const card = await handleOf(mouse, "Ordered-0").boundingBox();
   if (!card) throw new Error("the card is not on screen");
-  await mouse.mouse.move(card.x + 60, card.y + 20);
+  const [x, y] = [card.x + IN_EMPTY_SPACE.x, card.y + IN_EMPTY_SPACE.y];
+  await mouse.mouse.move(x, y);
   await mouse.mouse.down();
-  await mouse.mouse.move(card.x + 60, card.y + 20 + card.height, { steps: 15 });
+  await mouse.mouse.move(x, y + card.height, { steps: 15 });
   await mouse.waitForTimeout(200);
   await mouse.mouse.up();
   await mouse.waitForTimeout(600);
