@@ -202,6 +202,7 @@ test("a card's empty space and words hold it, and only its picture, title, date 
   const word = await boxOf(card.getByText("Ordered", { exact: true }));
   const value = await boxOf(card.getByText("01/05/2026"));
   const paid = await boxOf(card.getByText("Paid", { exact: true }));
+  const box = await boxOf(card.getByRole("checkbox"));
   const handle = await boxOf(handleOf(page, "Ordered-0"));
 
   expect({
@@ -212,6 +213,7 @@ test("a card's empty space and words hold it, and only its picture, title, date 
     betweenWordAndValue: await at((word.right + value.x) / 2, word.middle),
     value: await at(value.x + 5, value.middle),
     besidePaid: await at(paid.right + 40, paid.middle),
+    paidBox: await at(box.x + box.width / 2, box.middle),
   }).toEqual({
     picture: "a pointer",
     title: "a pointer",
@@ -220,6 +222,7 @@ test("a card's empty space and words hold it, and only its picture, title, date 
     betweenWordAndValue: "card grab",
     value: "button default",
     besidePaid: "card grab",
+    paidBox: "checkbox default",
   });
 
   await page.mouse.move((word.right + value.x) / 2, word.middle);

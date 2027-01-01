@@ -174,7 +174,7 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
         <div className="flex flex-col">
           <div className="flex items-center justify-between gap-2 py-1">
             <span className="shrink-0 text-xs font-medium text-muted-foreground">Paid</span>
-            <span {...KEEPS_CARD_DOWN}>
+            <span className="cursor-default" {...KEEPS_CARD_DOWN}>
               <PaidCheckbox
                 label={`${order.title} paid`}
                 paid={order.paid}
