@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { chromium } from "playwright";
-import type { Browser, Page } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
 import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
@@ -176,6 +176,82 @@ test("a mouse drops a card in the column under it, at 1280 px", async () => {
   expect(await page.evaluate(() => window.writes)).toMatchObject([
     { path: "/api/orders/Ordered-0/board-move", body: { status: "Owned" } },
   ]);
+  await page.close();
+});
+
+test("a card's empty space and words hold it, and only its picture, title, date values and Paid are for clicking", async () => {
+  const page = await openWithKeys(1280);
+  const card = page.locator('[data-slot="kanban-item"][data-value="Ordered-0"]');
+  const boxOf = async (part: Locator) => {
+    const box = await part.boundingBox();
+    if (!box) throw new Error("the part is not on screen");
+    return { ...box, right: box.x + box.width, middle: box.y + box.height / 2 };
+  };
+  const at = (x: number, y: number) =>
+    page.evaluate(
+      ([left, top]) => {
+        const element = document.elementFromPoint(left, top);
+        if (!element) throw new Error("nothing is there");
+        const control = element.closest("a, button, [role=checkbox]");
+        return `${control?.getAttribute("role") ?? control?.localName ?? "card"} ${getComputedStyle(element).cursor}`;
+      },
+      [x, y] as const,
+    );
+  const title = await boxOf(card.getByRole("link", { name: "Ordered 0" }));
+  const total = await boxOf(card.getByText("$100.00"));
+  const word = await boxOf(card.getByText("Ordered", { exact: true }));
+  const value = await boxOf(card.getByText("01/05/2026"));
+  const paid = await boxOf(card.getByText("Paid", { exact: true }));
+  const handle = await boxOf(handleOf(page, "Ordered-0"));
+
+  expect({
+    picture: await at(handle.x + 30, handle.y + 30),
+    title: await at(title.x + 5, title.middle),
+    afterTitle: await at(total.right - 5, title.middle),
+    word: await at(word.x + 5, word.middle),
+    betweenWordAndValue: await at((word.right + value.x) / 2, word.middle),
+    value: await at(value.x + 5, value.middle),
+    besidePaid: await at(paid.right + 40, paid.middle),
+  }).toEqual({
+    picture: "a pointer",
+    title: "a pointer",
+    afterTitle: "card grab",
+    word: "card grab",
+    betweenWordAndValue: "card grab",
+    value: "button default",
+    besidePaid: "card grab",
+  });
+
+  await page.mouse.move((word.right + value.x) / 2, word.middle);
+  await page.mouse.down();
+  const shipped = await boxOf(handleOf(page, "Shipped-1"));
+  await page.mouse.move(shipped.x + 100, shipped.y + 10, { steps: 20 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  expect(await cardsOf(page, "Shipped")).toContain("Ordered-0");
+  await page.close();
+});
+
+test("a click on a card's picture opens the Order, and a drag by it only moves the card", async () => {
+  const page = await openWithKeys(1280);
+  const moved = await handleOf(page, "Ordered-0").boundingBox();
+  const to = await handleOf(page, "Shipped-1").boundingBox();
+  if (!moved || !to) throw new Error("the cards are not on screen");
+
+  await page.mouse.move(moved.x + 30, moved.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 30, to.y + 10, { steps: 20 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  expect(await cardsOf(page, "Shipped")).toContain("Ordered-0");
+  expect(page.url()).toContain("/dashboard");
+
+  const clicked = await handleOf(page, "Ordered-2").boundingBox();
+  if (!clicked) throw new Error("the card is not on screen");
+  await page.mouse.click(clicked.x + 30, clicked.y + 30);
+  await page.waitForURL(/\/orders\/Ordered-2/u, { timeout: 5000 });
   await page.close();
 });
 

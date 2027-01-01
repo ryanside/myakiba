@@ -105,6 +105,11 @@ function dateOf(order: DashboardKanbanOrder, field: OrderDateField): OrderDateCh
     : { field, date: order[field] ?? null };
 }
 
+const KEEPS_CARD_DOWN = {
+  onPointerDown: (event: React.PointerEvent) => event.stopPropagation(),
+  onTouchStart: (event: React.TouchEvent) => event.stopPropagation(),
+};
+
 interface OrderCardProps {
   order: DashboardKanbanOrder;
   currency: Currency;
@@ -128,18 +133,26 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
-          <ImageThumbnail
-            images={order.itemImages.slice(0, 4)}
-            title={order.title}
-            fallbackIcon={<PackageIcon className="size-4 text-muted-foreground" />}
-            className="size-12 shrink-0 rounded-inner [&_img]:pointer-events-none [&_img]:outline [&_img]:outline-black/10 dark:[&_img]:outline-white/10"
-            loading="lazy"
-          />
+          <RecordLink
+            record={{ kind: "order", id: order.orderId }}
+            draggable={false}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="shrink-0 [-webkit-touch-callout:none] in-data-[dragging=true]:cursor-grabbing"
+          >
+            <ImageThumbnail
+              images={order.itemImages.slice(0, 4)}
+              title={order.title}
+              fallbackIcon={<PackageIcon className="size-4 text-muted-foreground" />}
+              className="size-12 shrink-0 rounded-inner [&_img]:pointer-events-none [&_img]:outline [&_img]:outline-black/10 dark:[&_img]:outline-white/10"
+              loading="lazy"
+            />
+          </RecordLink>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <RecordLink
               record={{ kind: "order", id: order.orderId }}
               draggable={false}
-              className="line-clamp-1 text-sm leading-tight font-medium [-webkit-touch-callout:none] hover:underline"
+              className="max-w-full self-start truncate text-sm leading-tight font-medium [-webkit-touch-callout:none] hover:underline"
               onPointerDown={(e) => e.stopPropagation()}
             >
               {order.title}
@@ -158,18 +171,16 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
           </div>
         </div>
 
-        <div
-          className="-mx-1.5 flex flex-col"
-          onPointerDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-        >
-          <div className="flex cursor-default items-center justify-between gap-2 px-1.5 py-1">
+        <div className="flex flex-col">
+          <div className="flex items-center justify-between gap-2 py-1">
             <span className="shrink-0 text-xs font-medium text-muted-foreground">Paid</span>
-            <PaidCheckbox
-              label={`${order.title} paid`}
-              paid={order.paid}
-              onPaidChange={(paid) => onPaidChange(order.orderId, paid)}
-            />
+            <span {...KEEPS_CARD_DOWN}>
+              <PaidCheckbox
+                label={`${order.title} paid`}
+                paid={order.paid}
+                onPaidChange={(paid) => onPaidChange(order.orderId, paid)}
+              />
+            </span>
           </div>
           {DATE_FIELDS.map(({ field, label }) => {
             const current = dateOf(order, field);
@@ -181,9 +192,10 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
               <Button
                 type="button"
                 variant="ghost"
-                className="press-none h-auto w-full justify-between gap-2 rounded px-[calc(--spacing(1.5)-1px)] py-1 text-left font-normal"
+                aria-label={`${label} ${shown || "not set"}`}
+                className="press-none -mr-1.5 h-auto min-w-10 justify-end rounded px-[calc(--spacing(1.5)-1px)] py-1 font-normal"
+                {...KEEPS_CARD_DOWN}
               >
-                <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
                 <span
                   className={cn(
                     "text-xs tabular-nums",
@@ -213,7 +225,12 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
                 />
               );
 
-            return <React.Fragment key={field}>{DateCell}</React.Fragment>;
+            return (
+              <div key={field} className="flex items-center justify-between gap-2">
+                <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
+                {DateCell}
+              </div>
+            );
           })}
         </div>
       </div>

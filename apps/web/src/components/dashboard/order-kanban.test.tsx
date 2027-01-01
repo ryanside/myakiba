@@ -84,9 +84,13 @@ const drawnLinks: ReactNode[] = [];
 const realRouter = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
   ...realRouter,
-  Link: ({ children }: { children: ReactNode }) => {
-    drawnLinks.push(children);
-    return <a href="#order">{children}</a>;
+  Link: ({ children, "aria-hidden": hidden }: ComponentProps<"a">) => {
+    if (!hidden) drawnLinks.push(children);
+    return (
+      <a href="#order" aria-hidden={hidden}>
+        {children}
+      </a>
+    );
   },
 }));
 
@@ -253,8 +257,11 @@ const sentWrites = () => writes.map(({ orderId, change }) => ({ orderId, change 
 
 const shownTitle = (orderId: string) => within(card(orderId)).getByRole("link").textContent;
 
+const dateButton = (orderId: string, label: string) =>
+  within(card(orderId)).getByRole("button", { name: new RegExp(`^${label}`, "u") });
+
 const shownDate = (orderId: string, label: string) =>
-  within(card(orderId)).getByText(label).nextElementSibling?.textContent;
+  dateButton(orderId, label).lastElementChild?.textContent;
 
 async function settle(write: Write | undefined, outcome: "settle" | "fail" = "settle") {
   if (!write) throw new Error("no write in flight");
@@ -314,7 +321,7 @@ async function settleAsInBrowser(write: Write | undefined) {
 
 async function pickDate(orderId: string, label: string, dayLabel: RegExp) {
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  await user.click(within(card(orderId)).getByText(label));
+  await user.click(dateButton(orderId, label));
   await user.click(screen.getByRole("button", { name: dayLabel }));
   await waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
 }
@@ -1008,16 +1015,17 @@ describe("a finger that rests on a card", () => {
     return lifted;
   };
 
-  test("lifts it by its title, and leaves it on Paid and on a date", async () => {
+  test("lifts it by its title and by the word beside a date, and leaves it on Paid and on a date", async () => {
     await renderBoard([order("miku", "Ordered")]);
 
     const lifted = {
       title: await liftedByResting(within(card("miku")).getByRole("link")),
+      word: await liftedByResting(within(card("miku")).getByText("Payment")),
       paid: await liftedByResting(paidBox("miku")),
-      date: await liftedByResting(within(card("miku")).getByText("Payment")),
+      date: await liftedByResting(dateButton("miku", "Payment")),
     };
 
-    expect(lifted).toEqual({ title: true, paid: false, date: false });
+    expect(lifted).toEqual({ title: true, word: true, paid: false, date: false });
   });
 });
 
