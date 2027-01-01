@@ -510,7 +510,7 @@ function Toast({ s }: { readonly s: S }) {
       <span className={cls("toast-media")}>
         <img src={FIGURE} alt="" draggable={false} />
       </span>
-      <span className={cls("toast-title")}>Added 1 to your collection</span>
+      <span className={cls("toast-title")}>Added to Collection</span>
       <span className={cls("toast-view")} data-target="view">
         View
       </span>

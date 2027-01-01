@@ -399,7 +399,7 @@ test("a Cmd+click on View leaves this page as it is", async () => {
 
 test("the Item page's own refresh that cleared releases offers no button", async () => {
   await renderInApp(<p>Add page</p>);
-  const warning = itemResource.refreshWarning(98_777, {
+  const warning = itemResource.refreshWarning({
     picture: "absent",
     selections: { moved: 0, cleared: 2 },
   });

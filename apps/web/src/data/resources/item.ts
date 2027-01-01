@@ -45,10 +45,10 @@ function clearedReleasesText(cleared: number): string {
 
 type Refreshed = InferOk<Awaited<ReturnType<typeof refreshItemWithExtension>>>;
 
-export function refreshWarning(
-  _externalId: number,
-  { picture, selections }: Pick<Refreshed, "picture" | "selections">,
-): FailureToast | undefined {
+export function refreshWarning({
+  picture,
+  selections,
+}: Pick<Refreshed, "picture" | "selections">): FailureToast | undefined {
   const overQuota = picture === "over_quota";
   if (!overQuota && selections.cleared === 0) return;
   return {
@@ -62,9 +62,9 @@ export function refreshWarning(
 
 export function refreshWarningWithView(
   externalId: number,
-  refreshed: Parameters<typeof refreshWarning>[1],
+  refreshed: Parameters<typeof refreshWarning>[0],
 ): FailureToast | undefined {
-  const warning = refreshWarning(externalId, refreshed);
+  const warning = refreshWarning(refreshed);
   if (warning === undefined || refreshed.selections.cleared === 0) return warning;
   const destination = { to: "/item/$externalId", params: { externalId } } as const;
   return { ...warning, data: { link: createElement(ToastLink, { destination, label: "View" }) } };
@@ -77,6 +77,6 @@ export const refreshItemCommand = defineCommand({
     if (refreshed.picture === "over_quota" || refreshed.selections.cleared > 0) return;
     return refreshed.saved === "refreshed" ? "Item details refreshed" : "Item details up to date";
   },
-  warningToast: refreshWarning,
+  warningToast: (_externalId, refreshed) => refreshWarning(refreshed),
   failureToast: withReason(() => "Couldn't refresh item"),
 });
