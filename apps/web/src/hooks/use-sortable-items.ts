@@ -1,7 +1,7 @@
 import { KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import type { Active, DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
 import type { PositionOrderInput } from "@myakiba/contracts/shared/position-order";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AnimationEvent } from "react";
 import { useMotionPreference } from "@/hooks/use-appearance";
 import { centerKeyboardCoordinates, useDragOrder } from "@/hooks/use-drag-order";
@@ -44,6 +44,10 @@ export function useSortableItems<T extends SortableRecord>({
   const [dndEpoch, setDndEpoch] = useState(0);
   const keyboardDrag = useRef(false);
   const loadingNextPage = useRef(false);
+  const latestLoadMore = useRef(onLoadMore);
+  useEffect(() => {
+    latestLoadMore.current = onLoadMore;
+  }, [onLoadMore]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: centerKeyboardCoordinates }),
@@ -109,7 +113,7 @@ export function useSortableItems<T extends SortableRecord>({
         children: "Retry",
         onClick() {
           toast.close(toastId);
-          void onLoadMore();
+          void latestLoadMore.current();
         },
       },
     });

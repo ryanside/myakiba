@@ -13,11 +13,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { PurgeBody } from "@myakiba/contracts/trash/schema";
 import type { Saving } from "@/data/client";
 import {
+  loadedRows,
   preload,
   preloadPage,
+  useLoadMore,
   useResourceMutation,
   useRootedInfiniteRead,
-  withoutRepeats,
 } from "@/data/client";
 import { purgeTrashCommand, restoreTrashCommand, trash } from "@/data/resources/trash";
 
@@ -39,17 +40,14 @@ const pageContent = () => document.querySelector<HTMLElement>("#main-content");
 
 function RouteComponent(): React.JSX.Element {
   const query = useRootedInfiniteRead(trash.list);
-  const rows = withoutRepeats(
-    query.data?.pages.flatMap((page) => page.items) ?? [],
-    ({ id }) => id,
-  );
+  const rows = loadedRows(query.data?.pages);
   const loadFailed = query.isError && !query.data;
   const restoreMutation = useResourceMutation(restoreTrashCommand);
   const purgeMutation = useResourceMutation(purgeTrashCommand);
   const [purging, setPurging] = useState<TrashRow | null>(null);
   const [emptying, setEmptying] = useState(false);
   const list = useRef<HTMLUListElement>(null);
-  const handleLoadMore = query.fetchNextPage;
+  const handleLoadMore = useLoadMore(query);
   const nextFocus = useRef<HTMLElement | null>(null);
   const takeNextFocus = () => {
     const next = nextFocus.current;
@@ -160,8 +158,8 @@ function RouteComponent(): React.JSX.Element {
         <InfiniteListStatus
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
-          isFetchNextPageError={query.isFetchNextPageError}
-          disabled={query.isRefetching}
+          isFetchNextPageError={query.isFetchNextPageError || query.isRefetchError}
+          disabled={query.isRefetching || restoreMutation.isPending || purgeMutation.isPending}
           onLoadMore={handleLoadMore}
         />
       ) : null}

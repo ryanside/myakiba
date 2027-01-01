@@ -24,7 +24,7 @@ import {
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { buttonVariants } from "@/components/ui/button";
-import { preload, preloadPage, useResourceMutation } from "@/data/client";
+import { loadedRows, preload, preloadPage, useLoadMore, useResourceMutation } from "@/data/client";
 import { setWishlistMembership, wishlist } from "@/data/resources/wishlist";
 import { useMoveWishlistItemsMutation, useWishlistItemsQuery } from "@/hooks/use-wishlist";
 import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
@@ -60,16 +60,13 @@ function RouteComponent(): React.JSX.Element {
   const { releaseStatus } = Route.useSearch();
   const navigate = Route.useNavigate();
   const itemsQuery = useWishlistItemsQuery(releaseStatus);
-  const items = useMemo(
-    () => itemsQuery.data?.pages.flatMap((page) => page.items) ?? [],
-    [itemsQuery.data?.pages],
-  );
-  const totalCount = itemsQuery.data?.pages[0]?.totalCount ?? 0;
+  const items = useMemo(() => loadedRows(itemsQuery.data?.pages), [itemsQuery.data?.pages]);
+  const totalCount = itemsQuery.data?.pages.at(-1)?.totalCount ?? 0;
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.wishlist);
   const { currency, dateFormat } = useUserPreferences();
   const itemMutation = useResourceMutation(setWishlistMembership);
   const moveMutation = useMoveWishlistItemsMutation();
-  const handleLoadMore = itemsQuery.fetchNextPage;
+  const handleLoadMore = useLoadMore(itemsQuery);
   const isPending = itemsQuery.isPending;
   const hasInitialError = itemsQuery.isError && !itemsQuery.data;
 
@@ -179,7 +176,7 @@ function RouteComponent(): React.JSX.Element {
         <InfiniteListStatus
           hasNextPage={itemsQuery.hasNextPage}
           isFetchingNextPage={itemsQuery.isFetchingNextPage}
-          isFetchNextPageError={itemsQuery.isFetchNextPageError}
+          isFetchNextPageError={itemsQuery.isFetchNextPageError || itemsQuery.isRefetchError}
           disabled={itemMutation.isPending || itemsQuery.isRefetching}
           onLoadMore={handleLoadMore}
         />

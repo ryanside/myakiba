@@ -101,6 +101,21 @@ export const shiftedBy =
     );
   };
 
+type IdentifiedPage<Row extends { readonly id: string }> = { readonly items: readonly Row[] };
+
+export const loadedRows = <Row extends { readonly id: string }>(
+  pages: readonly IdentifiedPage<Row>[] = [],
+): readonly Row[] =>
+  withoutRepeats(
+    pages.flatMap((page) => page.items),
+    ({ id }) => id,
+  );
+
+export const itemsShifted = shiftedBy(
+  ({ items }: IdentifiedPage<{ readonly id: string }> & { readonly totalCount: number }) =>
+    items.map(({ id }) => id),
+);
+
 type ReadCache = {
   readonly staleTime?: number;
   readonly gcTime?: number;

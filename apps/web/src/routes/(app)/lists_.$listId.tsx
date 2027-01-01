@@ -37,7 +37,7 @@ import { VIEW_PREFERENCES, useViewPreference } from "@/lib/layout-preferences";
 import { useDeselectGone, useSelection, withSelected } from "@/hooks/use-selection";
 import { useCallback, useMemo } from "react";
 import type { Saving } from "@/data/client";
-import { preload, preloadPage } from "@/data/client";
+import { loadedRows, preload, preloadPage, useLoadMore } from "@/data/client";
 import { lists, useListWithoutWaitingRemovals } from "@/data/resources/lists";
 
 export const Route = createFileRoute("/(app)/lists_/$listId")({
@@ -56,15 +56,12 @@ function RouteComponent(): React.JSX.Element {
   const membersQuery = useListMembersQuery(listId);
   const data = listQuery.data;
   const shownMembers = useListWithoutWaitingRemovals(listId, membersQuery.data);
-  const members = useMemo(
-    () => shownMembers?.pages.flatMap((page) => page.items) ?? [],
-    [shownMembers?.pages],
-  );
+  const members = useMemo(() => loadedRows(shownMembers?.pages), [shownMembers?.pages]);
   const folderImages = useMemo(
     () => [...new Set(members.flatMap((member) => memberImages(member)))].slice(0, 4),
     [members],
   );
-  const totalCount = shownMembers?.pages[0]?.totalCount ?? 0;
+  const totalCount = shownMembers?.pages.at(-1)?.totalCount ?? 0;
   const isPending = listQuery.isPending || membersQuery.isPending;
   const loadError = listQuery.error ?? membersQuery.error;
   const hasInitialError =
@@ -74,7 +71,7 @@ function RouteComponent(): React.JSX.Element {
   });
   const removeMembersMutation = useRemoveListMembersMutation(listId);
   const moveMutation = useMoveListMembersMutation(listId);
-  const handleLoadMore = membersQuery.fetchNextPage;
+  const handleLoadMore = useLoadMore(membersQuery);
   const handleMove = moveMutation.move;
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.lists);
   const { selectedIds, setSelection, deselect } = useSelection();
@@ -259,7 +256,7 @@ function RouteComponent(): React.JSX.Element {
         <InfiniteListStatus
           hasNextPage={membersQuery.hasNextPage}
           isFetchingNextPage={membersQuery.isFetchingNextPage}
-          isFetchNextPageError={membersQuery.isFetchNextPageError}
+          isFetchNextPageError={membersQuery.isFetchNextPageError || membersQuery.isRefetchError}
           disabled={removeMembersMutation.isPending || membersQuery.isRefetching}
           onLoadMore={handleLoadMore}
         />
