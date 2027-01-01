@@ -439,6 +439,24 @@ test.each([1024, 1440])(
   },
 );
 
+test.each(["orders", "collection"])(
+  "the Filters menu of /%s fits under its button in a low window, and its list scrolls to the end",
+  async (browser, place) => {
+    const page = await open(browser, place, { width: 1280, height: 560, mouse: true });
+    await button(page, "Filters").click();
+    await expectInWindow(page, filtersPopover(page));
+
+    await page.keyboard.press("End");
+    await expectInWindow(page, page.getByRole("option").last());
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.keyboard.press("Escape");
+    await openFilter(page, "Release Date");
+    await expectInWindow(page, filtersPopover(page));
+    await expectInWindow(page, page.getByLabel("To", { exact: true }));
+  },
+);
+
 test("a chip's editor stays in place while its chip grows onto the next line", async (browser) => {
   const shops = JSON.stringify(["AmiAmi", "HobbyLink Japan"]);
   const page = await open(browser, `orders?totalMin=100&shop=${shops}`, {

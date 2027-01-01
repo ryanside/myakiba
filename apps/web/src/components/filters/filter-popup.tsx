@@ -133,7 +133,7 @@ export function FilterPopup({
         align="start"
         collisionAvoidance={STAY_UNDER_TRIGGER}
         disableAnchorTracking
-        className="max-h-[max(var(--available-height),20rem)] w-70 gap-0 overflow-hidden p-0"
+        className="max-h-[max(var(--available-height),12rem)] w-70 gap-0 overflow-hidden p-0"
       >
         {levels}
       </PopoverContent>
