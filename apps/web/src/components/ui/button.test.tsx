@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Button } from "./button";
+import { Button, buttonVariants } from "./button";
 
 function renderButton(width: number, onPointerDown?: () => void): HTMLElement {
   render(<Button onPointerDown={onPointerDown}>Save</Button>);
@@ -31,3 +31,23 @@ describe("Button press", () => {
     expect(calls).toBe(1);
   });
 });
+
+const borderColors = (element: HTMLElement) =>
+  [...element.classList].filter((name) => /^border-[a-z]/u.test(name));
+
+test.each(["default", "outline", "secondary", "ghost", "destructive", "link"] as const)(
+  "a link styled as the %s button has that button's border color and no other",
+  (variant) => {
+    render(
+      <>
+        <a href="/add" className={buttonVariants({ variant })}>
+          Add
+        </a>
+        <Button variant={variant}>Save</Button>
+      </>,
+    );
+    const color = variant === "outline" ? "border-border" : "border-transparent";
+    expect(borderColors(screen.getByRole("link"))).toEqual([color]);
+    expect(borderColors(screen.getByRole("button"))).toEqual([color]);
+  },
+);
