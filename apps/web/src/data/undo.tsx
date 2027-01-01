@@ -7,7 +7,7 @@ import { ApiRejected } from "@/lib/errors/api-rejected";
 import { isAppleKeyboard } from "@/lib/keyboard";
 import { runWrite } from "./client";
 import type { FailureToast } from "./client";
-import { restoreTrashCommand } from "./resources/trash";
+import { restoreTrashCommand, VIEW_TRASH } from "./resources/trash";
 import type { Restore } from "./resources/trash";
 
 const BUTTON_MS = 10_000;
@@ -125,7 +125,9 @@ async function restoreShowingNotice(
     deletion.queryClient,
     restoreTrashCommand,
     { body: { batchId }, ...undone, noticeId },
-    { onFailed: (_input, shown, failure) => undoFailed(deletion, shown, failure) },
+    {
+      onFailed: ({ isInTrash }, shown, failure) => undoFailed(deletion, shown, failure, isInTrash),
+    },
   );
   return saved.isOk() ? { id: noticeId, isPartial: saved.value.left.length > 0 } : null;
 }
@@ -144,16 +146,26 @@ async function restoreBatch(deletion: Deletion, answer: Answer) {
   closeToastsBehind(notice, deletion);
 }
 
-function undoFailed(deletion: Deletion, shown: FailureToast, failure: Error | null) {
-  const gone = ApiNotFound.is(failure);
-  if (gone) forget(deletion);
-  else if (ApiRejected.is(failure) && failure.status === 409) tryLast(deletion);
+function undoFailed(
+  deletion: Deletion,
+  shown: FailureToast,
+  failure: Error | null,
+  isInTrash?: true,
+) {
+  const failed = { ...shown, id: deletion.id, type: "error" };
+  if (ApiNotFound.is(failure)) {
+    forget(deletion);
+    toast.add(failed);
+    return;
+  }
+  const refused = ApiRejected.is(failure) && failure.status === 409;
+  if (refused) tryLast(deletion);
   else deletion.undoing = false;
   toast.add({
-    ...shown,
-    id: deletion.id,
-    type: "error",
-    ...(!gone && { actionProps: { children: "Try again", onClick: () => undo(deletion) } }),
+    ...failed,
+    ...(refused && isInTrash
+      ? { data: VIEW_TRASH }
+      : { actionProps: { children: "Try again", onClick: () => undo(deletion) } }),
   });
 }
 

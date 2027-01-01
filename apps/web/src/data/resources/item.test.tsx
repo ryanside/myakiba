@@ -13,7 +13,14 @@ type Refreshed = Result<
   },
   ApiRejected
 >;
-const viewItem = { link: expect.objectContaining({ props: { externalId: 98_777 } }) };
+const viewItem = {
+  link: expect.objectContaining({
+    props: {
+      destination: { to: "/item/$externalId", params: { externalId: 98_777 } },
+      label: "View item",
+    },
+  }),
+};
 const kept = { moved: 0, cleared: 0 };
 const refreshed = async (): Promise<Refreshed> =>
   Result.ok({ saved: "refreshed", picture: "absent", selections: kept });

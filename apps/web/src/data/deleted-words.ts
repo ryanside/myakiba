@@ -22,6 +22,7 @@ export const movedToTrash =
       undone: {
         title: "Restored",
         describe: whatCameBack(title, noun, ({ restored }) => restored),
+        isInTrash: true as const,
       },
     };
   };

@@ -10,9 +10,16 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { Result } from "better-result";
 import { useState } from "react";
-import type { Deleted } from "@myakiba/contracts/trash/schema";
+import type { Deleted, TrashReason } from "@myakiba/contracts/trash/schema";
 import { parseJson } from "@myakiba/utils/parse-json";
 import { z } from "zod";
 import { PopoverDatePickerCell } from "@/components/cells/popover-date-picker-cell";
@@ -119,20 +126,34 @@ function Screen() {
   );
 }
 
-function renderScreen() {
+async function renderScreen() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  const root = createRootRoute({
+    component: () => (
+      <Toaster>
+        <main tabIndex={-1}>
+          <Screen />
+        </main>
+      </Toaster>
+    ),
+  });
+  const page = (path: string) => createRoute({ getParentRoute: () => root, path });
+  const router = createRouter({
+    routeTree: root.addChildren(["/lists", "/trash"].map(page)),
+    history: createMemoryHistory({ initialEntries: ["/lists"] }),
+  });
+  await router.load();
   render(
     <QueryClientProvider client={queryClient}>
-      <Toaster>
-        <Screen />
-      </Toaster>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   const user = userEvent.setup({ delay: null });
   return {
     user,
+    currentPage: () => router.state.location.pathname,
     changeAccount: () => fireEvent.click(screen.getByRole("button", { name: "Change account" })),
     remove: (id: string) => user.click(screen.getByRole("button", { name: `Delete ${id}` })),
     undoKey: () => user.keyboard("{Meta>}z{/Meta}"),
@@ -158,6 +179,11 @@ async function toastSaying(title: string, description: string): Promise<HTMLElem
   });
 }
 
+const actionsOf = (shown: HTMLElement) =>
+  [...shown.querySelectorAll("a, button:not([data-slot='toast-close'])")].map(
+    ({ textContent }) => textContent,
+  );
+
 const settled = () => act(() => Bun.sleep(50));
 
 function heldAnswer() {
@@ -166,7 +192,7 @@ function heldAnswer() {
 }
 
 test("a delete says where the record went, and the toast's button brings that one back", async () => {
-  const { user, remove } = renderScreen();
+  const { user, remove } = await renderScreen();
   await remove("Miku");
   const miku = await toastSaying("Moved to Trash", "Miku");
   await remove("Rin");
@@ -179,7 +205,7 @@ test("a delete says where the record went, and the toast's button brings that on
 });
 
 test("the keys undo the newest delete, then the one before, and each only once", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   for (const id of ["Miku", "Rin", "Len"]) {
     await remove(id);
     await toastSaying("Moved to Trash", id);
@@ -201,7 +227,7 @@ test("the keys undo the newest delete, then the one before, and each only once",
 });
 
 test("Ctrl+Z works too, and Shift+Cmd+Z undoes nothing", async () => {
-  const { user, remove } = renderScreen();
+  const { user, remove } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
 
@@ -218,7 +244,7 @@ test.each([
   ["Greek", "ζ"],
   ["Hebrew", "ז"],
 ])("the Z key undoes on a %s keyboard, where it types %s", async (_layout, key) => {
-  const { remove } = renderScreen();
+  const { remove } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
 
@@ -230,7 +256,7 @@ test.each([
   ["German", "y"],
   ["Dvorak", ";"],
 ])("the key in Z's place on a %s keyboard types %s and undoes nothing", async (_layout, key) => {
-  const { remove } = renderScreen();
+  const { remove } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
 
@@ -240,7 +266,7 @@ test.each([
 });
 
 test("a delete the button undid is not undone again by the keys", async () => {
-  const { user, remove, undoKey } = renderScreen();
+  const { user, remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   await remove("Rin");
@@ -253,7 +279,7 @@ test("a delete the button undid is not undone again by the keys", async () => {
 });
 
 test("the keys undo a delete the server has not answered yet, not an older one", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   const answer = heldAnswer();
@@ -270,7 +296,7 @@ test("the keys undo a delete the server has not answered yet, not an older one",
 });
 
 test("the keys pressed during a delete that then fails restore nothing older", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   const answer = heldAnswer();
@@ -288,7 +314,7 @@ test("the keys pressed during a delete that then fails restore nothing older", a
 });
 
 test("the keys stay the browser's in a text field and in an open dialog", async () => {
-  const { user, remove, undoKey } = renderScreen();
+  const { user, remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
 
@@ -309,7 +335,7 @@ test("the keys stay the browser's in a text field and in an open dialog", async 
 });
 
 test("the keys undo while focus rests on a closed dropdown", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
 
@@ -319,7 +345,7 @@ test("the keys undo while focus rests on a closed dropdown", async () => {
 });
 
 test("the keys stay the browser's in a text field whose suggestions are closed", async () => {
-  const { user, remove, undoKey } = renderScreen();
+  const { user, remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
 
@@ -330,7 +356,7 @@ test("the keys stay the browser's in a text field whose suggestions are closed",
 });
 
 test("the keys stay the browser's in an open cell editor", async () => {
-  const { user, remove, undoKey } = renderScreen();
+  const { user, remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
 
@@ -351,7 +377,7 @@ test("the keys stay the browser's in an open cell editor", async () => {
 });
 
 test("an Undo that got no answer can be tried again", async () => {
-  const { user, remove } = renderScreen();
+  const { user, remove } = await renderScreen();
   await remove("Miku");
   const offered = await toastSaying("Moved to Trash", "Miku");
   server.onRestore = () => new Response(null, { status: 500 });
@@ -365,7 +391,7 @@ test("an Undo that got no answer can be tried again", async () => {
 });
 
 test("an Undo the server refuses says why and lets the keys reach the delete before it", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   await remove("Rin");
@@ -375,7 +401,8 @@ test("an Undo the server refuses says why and lets the keys reach the delete bef
     batchId === "batch-Rin" ? new Response(reason, { status: 409 }) : Response.json(ALL_BACK);
 
   await undoKey();
-  await toastSaying("Couldn't restore", reason);
+  const refused = await toastSaying("Couldn't restore", reason);
+  expect(actionsOf(refused)).toEqual(["View Trash"]);
   await undoKey();
   await toastSaying("Restored", "Miku");
 
@@ -384,8 +411,36 @@ test("an Undo the server refuses says why and lets the keys reach the delete bef
   await toastSaying("Restored", "Rin");
 });
 
+test("a refused Undo of a removal that the Trash page hides offers another try, not Trash", async () => {
+  const { user, undoKey } = await renderScreen();
+  server.onDelete = () => deleted("items", { trashed: 0, title: "Miku" });
+  await user.click(screen.getByRole("button", { name: "Delete order items" }));
+  await toastSaying("Removed from order", "Miku");
+  const reason = "Its order is gone. Restore the order first.";
+  server.onRestore = () => new Response(reason, { status: 409 });
+
+  await undoKey();
+
+  expect(actionsOf(await toastSaying("Couldn't restore", reason))).toEqual(["Try again"]);
+});
+
+test("View Trash opens the Trash page, and then is gone, as the page is already open", async () => {
+  const { user, remove, undoKey, currentPage } = await renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+  server.onRestore = () => new Response("Its list is gone.", { status: 409 });
+  await undoKey();
+  const refused = await toastSaying("Couldn't restore", "Its list is gone.");
+
+  await user.click(within(refused).getByRole("link", { name: "View Trash" }));
+
+  await waitFor(() => expect(currentPage()).toBe("/trash"));
+  await waitFor(() => expect(actionsOf(refused)).toEqual([]));
+  expect(document.activeElement).toBe(screen.getByRole("main"));
+});
+
 test("an Undo of something no longer in Trash says so and is not offered again", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   server.onRestore = () => new Response("This is no longer in Trash", { status: 404 });
@@ -399,7 +454,7 @@ test("an Undo of something no longer in Trash says so and is not offered again",
 });
 
 test("an Undo that brought back only part names the delete, what stayed and why", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   server.onDelete = (id) => deleted(id, { count: 3, trashed: 3, title: null });
   await remove("Miku");
   await toastSaying("Moved to Trash", "3 Lists");
@@ -413,19 +468,93 @@ test("an Undo that brought back only part names the delete, what stayed and why"
 
   await undoKey();
 
-  await toastSaying(
+  const partial = await toastSaying(
     "Not fully restored",
     [
       "2 Lists came back.",
       "Rin: Its order is gone. Restore the order first.",
-      "1 item is in another order now, so it stayed there.",
-      "2 places in Lists didn't come back, because the List or the record is gone.",
+      "1 item stayed in another order.",
+      "2 places in Lists didn't come back.",
+    ].join("\n"),
+  );
+  expect(actionsOf(partial)).toEqual(["View Trash"]);
+});
+
+const leftFor = (reason: TrashReason, count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `${reason}-${index}`,
+    title: `${reason} ${index}`,
+    reason,
+  }));
+
+test("an Undo that left several records says each reason once, with how many it holds for", async () => {
+  const { remove, undoKey } = await renderScreen();
+  server.onDelete = (id) => deleted(id, { count: 20, trashed: 20, title: null });
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "20 Lists");
+  server.onRestore = () =>
+    Response.json({
+      ...ALL_BACK,
+      restored: 7,
+      left: [
+        ...leftFor("unreadable", 2),
+        ...leftFor("orderGone", 3),
+        ...leftFor("itemGone", 2),
+        ...leftFor("listGone", 3),
+        ...leftFor("recordGone", 3),
+      ],
+      skipped: {
+        itemsInAnotherOrder: 2,
+        itemsGone: 1,
+        ordersGone: 1,
+        releasesGone: 1,
+        listPlaces: 1,
+      },
+    });
+
+  await undoKey();
+
+  await toastSaying(
+    "Not fully restored",
+    [
+      "7 Lists came back.",
+      "3 need their order restored first.",
+      "2 are no longer in your item database.",
+      "3 need their List restored first.",
+      "3 need the record they belong to restored first.",
+      "2 can't be restored.",
+      "2 items stayed in another order.",
+      "1 item was deleted since.",
+      "1 item came back without its order.",
+      "1 item came back without its release.",
+      "1 place in a List didn't come back.",
     ].join("\n"),
   );
 });
 
+test("an Undo that brought every record back offers no Trash, where none is left", async () => {
+  const { remove, undoKey } = await renderScreen();
+  await remove("Miku");
+  await toastSaying("Moved to Trash", "Miku");
+  const skipped = { ...ALL_BACK.skipped, itemsGone: 2, ordersGone: 2, releasesGone: 2 };
+  server.onRestore = () => Response.json({ ...ALL_BACK, skipped });
+
+  await undoKey();
+
+  const partial = await toastSaying(
+    "Not fully restored",
+    [
+      "Miku",
+      "2 items were deleted since.",
+      "2 items came back without their order.",
+      "2 items came back without their release.",
+    ].join("\n"),
+  );
+  expect(actionsOf(partial)).toEqual([]);
+});
+
 test("an Undo never says an item is back in its order when it stayed in another", async () => {
-  const { user, undoKey } = renderScreen();
+  const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("items", { trashed: 0, title: "Miku" });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
   await toastSaying("Removed from order", "Miku");
@@ -434,27 +563,23 @@ test("an Undo never says an item is back in its order when it stayed in another"
 
   await undoKey();
 
-  await toastSaying(
-    "Not fully restored",
-    "Miku\n1 item is in another order now, so it stayed there.",
-  );
+  await toastSaying("Not fully restored", "Miku\n1 item stayed in another order.");
 });
 
 test("an Undo that left many rows never says they are in Trash, which hides some", async () => {
-  const { user, undoKey } = renderScreen();
+  const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("items", { count: 6, trashed: 0, title: null });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
   await toastSaying("Removed from order", "6 items");
-  const left = ["Miku", "Rin", "Len", "Luka", "Kaito"].map((title) => ({
-    id: title,
-    title,
-    reason: "recordGone" as const,
-  }));
-  server.onRestore = () => Response.json({ ...ALL_BACK, left });
+  server.onRestore = () => Response.json({ ...ALL_BACK, left: leftFor("recordGone", 5) });
 
   await undoKey();
 
-  await screen.findByText(/2 more didn't come back\./u);
+  const partial = await toastSaying(
+    "Not fully restored",
+    "1 item came back.\n5 need the record they belong to restored first.",
+  );
+  expect(actionsOf(partial)).toEqual([]);
 });
 
 const DELETE_LIST = "Delete Miku";
@@ -500,7 +625,7 @@ test.each<[string, Partial<Deleted>, readonly [string, string], readonly [string
     ["Back in List", "Favorites"],
   ],
 ])("%s that took %o says %o, and once undone %o", async (button, answer, said, undone) => {
-  const { user, undoKey } = renderScreen();
+  const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("batch", answer);
   const restored = button === REMOVE_MEMBER ? 1 : (answer.count ?? 1);
   server.onRestore = () => Response.json({ ...ALL_BACK, restored });
@@ -517,7 +642,7 @@ test.each<[string, string, number, readonly [string, string]]>([
 ])(
   "an Undo of %s counts only what came back once one was deleted forever",
   async (_what, button, restored, undone) => {
-    const { user, undoKey } = renderScreen();
+    const { user, undoKey } = await renderScreen();
     const count = restored + 1;
     server.onDelete = () => deleted("batch", { count, trashed: 2, title: null });
     server.onRestore = () => Response.json({ ...ALL_BACK, restored });
@@ -530,7 +655,7 @@ test.each<[string, string, number, readonly [string, string]]>([
 );
 
 test("a second Undo of what stayed counts only what that one brought back", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   server.onDelete = (id) => deleted(id, { count: 3, trashed: 3, title: null });
   await remove("Miku");
   await toastSaying("Moved to Trash", "3 Lists");
@@ -545,7 +670,7 @@ test("a second Undo of what stayed counts only what that one brought back", asyn
 });
 
 test("the notice of a partial Undo stays until a retry brings the rest back", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   const leaves = (title: string) => () =>
@@ -572,7 +697,7 @@ test("the notice of a partial Undo stays until a retry brings the rest back", as
 });
 
 test("an Undo of items that all stayed in other orders never says one came back", async () => {
-  const { user, undoKey } = renderScreen();
+  const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("items", { count: 2, trashed: 0, title: null });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
   await toastSaying("Removed from order", "2 items");
@@ -580,14 +705,11 @@ test("an Undo of items that all stayed in other orders never says one came back"
   server.onRestore = () => Response.json({ ...ALL_BACK, restored: 2, skipped });
 
   await undoKey();
-  await toastSaying(
-    "Not fully restored",
-    "0 items came back.\n2 items are in other orders now, so they stayed there.",
-  );
+  await toastSaying("Not fully restored", "0 items came back.\n2 items stayed in another order.");
 });
 
 test("the toast offers Undo only once the server has answered the delete", async () => {
-  const { remove } = renderScreen();
+  const { remove } = await renderScreen();
   const answer = heldAnswer();
   server.onDelete = () => answer.promise;
   await remove("Miku");
@@ -608,7 +730,7 @@ test.each([
     "The server didn't answer.",
   ],
 ])("two presses of one Undo %s send one restore", async (_how, answerOf, title, description) => {
-  const { remove } = renderScreen();
+  const { remove } = await renderScreen();
   server.onRestore = answerOf;
   await remove("Miku");
   const button = await screen.findByRole("button", { name: /^Undo/u });
@@ -624,7 +746,7 @@ test.each([
 test.each([DELETE_LIST, REMOVE_MEMBER, DELETE_ITEMS])(
   "two presses of %s with no gap between them send one delete",
   async (name) => {
-    renderScreen();
+    await renderScreen();
     const button = screen.getByRole("button", { name });
     act(() => {
       button.click();
@@ -668,7 +790,7 @@ test.each([
 );
 
 test("a second record deleted at once is deleted too, and one brought back can go again", async () => {
-  const { remove, undoKey } = renderScreen();
+  const { remove, undoKey } = await renderScreen();
   act(() => {
     screen.getByRole("button", { name: "Delete Miku" }).click();
     screen.getByRole("button", { name: "Delete Rin" }).click();
@@ -681,7 +803,7 @@ test("a second record deleted at once is deleted too, and one brought back can g
 });
 
 test("an account change drops the Undos still waiting and says nothing about the one under way", async () => {
-  const { remove, undoKey, changeAccount } = renderScreen();
+  const { remove, undoKey, changeAccount } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   await remove("Rin");
@@ -704,7 +826,7 @@ test("an account change drops the Undos still waiting and says nothing about the
 });
 
 test("an account change says nothing about an Undo that then fails", async () => {
-  const { remove, undoKey, changeAccount } = renderScreen();
+  const { remove, undoKey, changeAccount } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
   const answer = heldAnswer();
@@ -720,7 +842,7 @@ test("an account change says nothing about an Undo that then fails", async () =>
 });
 
 test("an account change before Restoring… shows keeps it from showing later", async () => {
-  const { remove, undoKey, changeAccount } = renderScreen();
+  const { remove, undoKey, changeAccount } = await renderScreen();
   server.onDelete = () => new Promise(() => {});
   await remove("Miku");
   await undoKey();
@@ -730,7 +852,7 @@ test("an account change before Restoring… shows keeps it from showing later", 
 });
 
 test("a delete and its Undo still waiting for the network hold up nothing of the next account's", async () => {
-  const { remove, undoKey, changeAccount } = renderScreen();
+  const { remove, undoKey, changeAccount } = await renderScreen();
   onlineManager.setOnline(false);
   try {
     await remove("Miku");

@@ -1,6 +1,6 @@
 import type { InferOk } from "better-result";
 import { createElement } from "react";
-import { ViewItemLink } from "@/components/item/view-item-link";
+import { ToastLink } from "@/components/toast-link";
 import { PICTURE_QUOTA_FULL } from "@/lib/pick-failure";
 import {
   getItem,
@@ -59,7 +59,12 @@ export function refreshWarning(
       ...(selections.cleared > 0 ? [clearedReleasesText(selections.cleared)] : []),
     ].join("\n"),
     ...(selections.cleared > 0 && {
-      data: { link: createElement(ViewItemLink, { externalId }) },
+      data: {
+        link: createElement(ToastLink, {
+          destination: { to: "/item/$externalId", params: { externalId } },
+          label: "View item",
+        }),
+      },
     }),
   };
 }

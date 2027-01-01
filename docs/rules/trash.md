@@ -31,6 +31,7 @@ Enforced by: `apps/server/src/lib/trash/snapshot.test.ts` for a missing or extra
 - A List Member leaves its List before the server answers, and a failed removal puts back only its own rows, each at its place.
 - In a list that loads as it scrolls, an Undo puts each row back at its place, the count follows, and the window stays at its pixel.
 - The toast after an Undo counts what came back, not what was deleted.
+- A toast links to the Trash page with "View Trash" only when the delete put everything it took there (`movedToTrash` in `apps/web/src/data/deleted-words.ts`), and when a partial Undo left a record or the server refused the Undo with 409. The page hides the other removals, so their toasts never name it.
 - A page whose record was deleted is left only while the collector is still on it.
 - Only Delete forever and Empty Trash, on the Trash page, ask.
 

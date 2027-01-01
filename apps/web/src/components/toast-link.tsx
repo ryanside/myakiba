@@ -1,14 +1,20 @@
 import type { MouseEvent, ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import type { NavigateOptions } from "@tanstack/react-router";
 import { focusMain } from "@/components/add/commit-toast";
 import { buttonVariants } from "@/components/ui/button";
 
-export function ViewItemLink({ externalId }: { readonly externalId: number }): ReactNode {
+export function ToastLink({
+  destination,
+  label,
+}: {
+  readonly destination: NavigateOptions;
+  readonly label: string;
+}): ReactNode {
   const navigate = useNavigate();
-  const isShown = useLocation({ select: ({ pathname }) => pathname === `/item/${externalId}` });
-  if (isShown) return null;
+  const shownPath = useLocation({ select: ({ pathname }) => pathname });
+  if (useRouter().buildLocation(destination).pathname === shownPath) return null;
 
-  const destination = { to: "/item/$externalId", params: { externalId } } as const;
   const open = async (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -21,7 +27,7 @@ export function ViewItemLink({ externalId }: { readonly externalId: number }): R
       onClick={open}
       className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" })}
     >
-      View item
+      {label}
     </Link>
   );
 }

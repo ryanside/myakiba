@@ -1,9 +1,18 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { InferOk } from "better-result";
+import { createElement } from "react";
 import { LIST_PAGE_SIZE } from "@myakiba/contracts/lists/schema";
 import { TRASH_REASON_TEXT } from "@myakiba/contracts/trash/schema";
-import type { PurgeBody, RestoreBody, Restored } from "@myakiba/contracts/trash/schema";
+import type {
+  PurgeBody,
+  RestoreBody,
+  Restored,
+  TrashReason,
+} from "@myakiba/contracts/trash/schema";
+import { ToastLink } from "@/components/toast-link";
+import type { ToastExtras } from "@/components/ui/toast";
+import { formatCount } from "@/lib/list-text";
 import { getTrash, purgeTrash, restoreTrash } from "@/queries/trash";
 import { collectionWriteFamilies } from "../catalog";
 import {
@@ -48,51 +57,59 @@ async function takeRowsOut(queryClient: QueryClient, ids: readonly string[]) {
   };
 }
 
-const NAMED_ROWS = 3;
+const SEVERAL_LEFT = {
+  orderGone: "need their order restored first.",
+  itemGone: "are no longer in your item database.",
+  listGone: "need their List restored first.",
+  recordGone: "need the record they belong to restored first.",
+  unreadable: "can't be restored.",
+} as const satisfies Record<TrashReason, string>;
+
+const TRASH_REASONS = ["orderGone", "itemGone", "listGone", "recordGone", "unreadable"] as const;
+
+function leftBecause(reason: TrashReason, left: Restored["left"]): string | null {
+  const [first, ...others] = left.filter((record) => record.reason === reason);
+  if (first === undefined) return null;
+  return others.length === 0
+    ? `${first.title}: ${TRASH_REASON_TEXT[reason]}`
+    : `${(others.length + 1).toLocaleString()} ${SEVERAL_LEFT[reason]}`;
+}
 
 function missingFrom({ left, skipped }: Restored): readonly string[] {
   const { itemsInAnotherOrder, itemsGone, ordersGone, releasesGone, listPlaces } = skipped;
-  const sentence = (count: number, one: string, many: string) => {
-    if (count <= 0) return [];
-    return [count === 1 ? one : `${count} ${many}`];
-  };
+  const sentence = (count: number, one: string, many: string) =>
+    count > 0 ? formatCount(count, one, many) : null;
   return [
-    ...left
-      .slice(0, NAMED_ROWS)
-      .map(({ title, reason }) => `${title}: ${TRASH_REASON_TEXT[reason]}`),
-    ...sentence(left.length - NAMED_ROWS, "1 more didn't come back.", "more didn't come back."),
-    ...sentence(
+    ...TRASH_REASONS.map((reason) => leftBecause(reason, left)),
+    sentence(
       itemsInAnotherOrder,
-      "1 item is in another order now, so it stayed there.",
-      "items are in other orders now, so they stayed there.",
+      "item stayed in another order.",
+      "items stayed in another order.",
     ),
-    ...sentence(
-      itemsGone,
-      "1 item was deleted since, so it didn't come back.",
-      "items were deleted since, so they didn't come back.",
-    ),
-    ...sentence(
+    sentence(itemsGone, "item was deleted since.", "items were deleted since."),
+    sentence(
       ordersGone,
-      "1 item came back outside an order, because its order is gone.",
-      "items came back outside an order, because their orders are gone.",
+      "item came back without its order.",
+      "items came back without their order.",
     ),
-    ...sentence(
+    sentence(
       releasesGone,
-      "1 item came back without its release, which is gone.",
-      "items came back without their releases, which are gone.",
+      "item came back without its release.",
+      "items came back without their release.",
     ),
-    ...sentence(
-      listPlaces,
-      "1 place in a List didn't come back, because the List or the record is gone.",
-      "places in Lists didn't come back, because the List or the record is gone.",
-    ),
-  ];
+    sentence(listPlaces, "place in a List didn't come back.", "places in Lists didn't come back."),
+  ].filter((line) => line !== null);
 }
+
+export const VIEW_TRASH: ToastExtras = {
+  link: createElement(ToastLink, { destination: { to: "/trash" }, label: "View Trash" }),
+};
 
 export type Restore = {
   readonly body: RestoreBody;
   readonly title: string;
   readonly describe: (restored: Restored, isAll: boolean) => string;
+  readonly isInTrash?: true;
   readonly noticeId?: string;
 };
 
@@ -104,7 +121,7 @@ export const restoreTrashCommand = defineCommand({
     Result.ok("ids" in body ? await takeRowsOut(queryClient, body.ids) : null),
   successTitle: ({ title }, restored) => (missingFrom(restored).length === 0 ? title : undefined),
   successDescription: ({ describe }, restored) => describe(restored, true),
-  warningToast: ({ describe, noticeId }, restored) => {
+  warningToast: ({ describe, isInTrash, noticeId }, restored) => {
     const missing = missingFrom(restored);
     return missing.length === 0
       ? undefined
@@ -112,6 +129,7 @@ export const restoreTrashCommand = defineCommand({
           ...(noticeId !== undefined && { id: noticeId }),
           title: "Not fully restored",
           description: [describe(restored, false), ...missing].join("\n"),
+          ...(isInTrash && restored.left.length > 0 && { data: VIEW_TRASH }),
         };
   },
   failureToast: withReason(

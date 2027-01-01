@@ -1029,7 +1029,14 @@ describe("a pick of an Item already saved", () => {
           title: "Item details refreshed",
           description:
             "Release date cleared on 1 item in your collection. Edit it to select a release.",
-          data: { link: expect.objectContaining({ props: { externalId: 1 } }) },
+          data: {
+            link: expect.objectContaining({
+              props: {
+                destination: { to: "/item/$externalId", params: { externalId: 1 } },
+                label: "View item",
+              },
+            }),
+          },
         },
       ],
     ]);
