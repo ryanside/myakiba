@@ -7,7 +7,7 @@ import { ITEM_CATEGORY_GROUPS } from "@myakiba/contracts/shared/constants";
 import { renderAppRoute } from "../../../test/app-route";
 import { CollectionQuickFilters } from "./collection-quick-filters";
 
-test("a category chip keeps a category picked in the Filters dialog, and All clears it", async () => {
+test("a category chip keeps a category picked in the Filters menu, and All clears it", async () => {
   const { currentUrl } = await renderAppRoute(
     '/collection?category=["Prepainted"]',
     [

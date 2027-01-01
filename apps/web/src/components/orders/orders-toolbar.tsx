@@ -1,17 +1,14 @@
-import { FilterIcon } from "@/components/icons/filter-icon";
 import type { OrderFilters } from "@myakiba/contracts/orders/schema";
 import { useToolbarSearch } from "@/hooks/use-toolbar-search";
 import { SearchPill } from "@/components/search-pill";
 import { ToolbarSearchResetButton } from "@/components/toolbar-search-reset-button";
-import OrdersFiltersForm from "@/components/orders/orders-filters-form";
-import { Button } from "@/components/ui/button";
-import { ControlLabel, ControlTooltip } from "@/components/ui/control-tooltip";
-import { TOOLBAR_LABEL_CLASS, TOOLBAR_SEARCH_CLASS } from "@/components/ui/data-toolbar";
+import { FilterMenu } from "@/components/filters/filter-menu";
+import { ORDERS_FILTERS } from "@/components/orders/orders-filters";
+import { TOOLBAR_SEARCH_CLASS } from "@/components/ui/data-toolbar";
 import { SortCombobox } from "@/components/ui/sort-combobox";
 import type { SortableColumn } from "@/components/ui/sort-combobox";
 import { useOrdersFilters } from "@/hooks/use-orders";
 import { hasActiveFiltersOrSorting, isManual } from "@/lib/filters";
-import { useUserPreferences } from "@/hooks/use-user-preferences";
 
 const SORTABLE_COLUMNS: SortableColumn[] = [
   { id: "title", label: "Order" },
@@ -36,13 +33,14 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
 
 export function OrdersToolbar({
   dragBlocked = null,
+  total,
 }: {
   readonly dragBlocked?: string | null;
+  readonly total?: number;
 }): React.JSX.Element {
   const { filters, setFilters, resetFilters } = useOrdersFilters();
   const { inputRef, searchResetKey, hasSearchDraft, onSearchTextChange, resetSearch } =
     useToolbarSearch(resetFilters);
-  const { currency } = useUserPreferences();
   const currentSort = isManual(filters.sort)
     ? null
     : { columnId: filters.sort, direction: filters.order ?? "desc" };
@@ -66,19 +64,7 @@ export function OrdersToolbar({
         onTextChange={onSearchTextChange}
         className={TOOLBAR_SEARCH_CLASS}
       />
-      <OrdersFiltersForm
-        renderTrigger={
-          <ControlTooltip label="Filters">
-            <Button variant="outline" data-filters-trigger="">
-              <FilterIcon data-icon="inline-start" />
-              <ControlLabel className={TOOLBAR_LABEL_CLASS}>Filters</ControlLabel>
-            </Button>
-          </ControlTooltip>
-        }
-        currentFilters={{ ...filters }}
-        onApplyFilters={(newFilters) => setFilters({ ...filters, ...newFilters })}
-        currency={currency}
-      />
+      <FilterMenu page={ORDERS_FILTERS} filters={filters} setFilters={setFilters} total={total} />
       <SortCombobox
         columns={SORTABLE_COLUMNS}
         currentSort={currentSort}

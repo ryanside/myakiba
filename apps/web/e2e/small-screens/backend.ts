@@ -2,6 +2,7 @@ import type { ItemDatabaseItem, SearchCommandData } from "@myakiba/contracts/sea
 import type { CalendarOrdersResponse } from "@/queries/calendar";
 import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
+import type { VocabularyResponse } from "@myakiba/contracts/vocabulary/schema";
 import { answer as answerList } from "../ordered-list/backend";
 
 export const LONG_LIST_TITLE = "Things to sell before moving to the new apartment in spring";
@@ -120,6 +121,27 @@ const calendarOrders: CalendarOrdersResponse = {
   ],
 };
 
+const usedAt = "2026-11-29T00:00:00.000Z";
+const vocabulary: VocabularyResponse = {
+  shops: ["AmiAmi", "Solaris Japan", "Mandarake", "HobbyLink Japan", "Good Smile", "Suruga-ya"].map(
+    (value, index) => ({
+      value,
+      uses: 2 * (12 - index),
+      ownedUses: 12 - index,
+      orderUses: 12 - index,
+      lastUsedAt: usedAt,
+    }),
+  ),
+  unassignedShop: { ownedUses: 0, orderUses: 2 },
+  tags: ["Grail", "Gift"].map((value, index) => ({
+    value,
+    uses: 4 - index,
+    ownedUses: 4 - index,
+    lastUsedAt: usedAt,
+  })),
+  scales: [{ value: "1/7", ownedUses: 22 }],
+};
+
 const ANSWERS = {
   "/api/version": { buildId: "dev" },
   "/api/dashboard": dashboard,
@@ -158,6 +180,10 @@ const ANSWERS = {
     },
   },
   "/api/search/items": { items, totalCount: 85 },
+  "/api/search/entries/suggested": {
+    entries: [{ id: "entry-1", name: "Frieren", category: "Characters", uses: 8 }],
+  },
+  "/api/vocabulary": vocabulary,
   "/api/search/command": { searchData: command },
 };
 

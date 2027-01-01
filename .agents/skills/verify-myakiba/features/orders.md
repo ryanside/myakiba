@@ -6,7 +6,7 @@ A user creates an Order holding one or more Items, follows it from Ordered to Ow
 
 - `order-create` creates an Order from the toolbar's `Add` link, which opens the Add page with `New Order` preset.
 - `order-add-item` adds an Item to an existing Order from the Order page's items grid.
-- `order-filters` shows each active filter as a chip that removes it.
+- `order-filters` applies each pick in the `Filters` menu at once, and shows each active filter as a chip. Its text edits the filter and its × removes it.
 - `order-status` changes an Order's status in the orders table, which also updates its items.
 - `order-page-edit` edits any field of an Order in place on its page.
 - `order-paid` marks an Order paid from the orders table, its page or the dashboard board. Paid covers the Order's items and fees; items have no Paid of their own.

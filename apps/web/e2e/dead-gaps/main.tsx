@@ -13,6 +13,7 @@ import ReactDOM from "react-dom/client";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { SavedFillMenu } from "@/components/fill/saved-fill-menu";
 import { MainLinks } from "@/components/homepage/nav-parts";
+import { ORDERS_FILTERS } from "@/components/orders/orders-filters";
 import { QuickFilterChips } from "@/components/quick-filter-chips";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,6 +29,9 @@ const FILL_ROWS = [
   { target: "collection", ids: new Set(["row1"]), onFill: async () => Result.ok() },
 ] as const;
 
+const SHOWN = new Set(["Ordered", "Shipped", "Owned", "Overdue"]);
+const FOUR_PILLS = ORDERS_FILTERS.quickOptions.filter(({ label }) => SHOWN.has(label));
+
 function Page() {
   return (
     <main className="flex flex-col items-start gap-8 p-8">
@@ -36,9 +40,10 @@ function Page() {
       </div>
       <div data-testid="wrapped filter chips" className="w-56">
         <QuickFilterChips
-          options={["Ordered", "Shipped", "Owned", "Overdue"]}
-          selected={[]}
-          onChange={ignore}
+          options={FOUR_PILLS}
+          filters={{}}
+          toAll={ORDERS_FILTERS.withoutPills}
+          setFilters={ignore}
         />
       </div>
       <div data-testid="outlined toggles">

@@ -1,24 +1,10 @@
-import { XIcon } from "@/components/icons/x-icon";
-import type { ComponentProps, ReactNode } from "react";
-import { NO_SCALE } from "@myakiba/contracts/shared/scale";
+import type { ComponentProps } from "react";
 import { WRITE_LIMITS } from "@myakiba/contracts/shared/write-limits";
-import type { VocabularyResponse } from "@myakiba/contracts/vocabulary/schema";
 import { InlineTextCell } from "@/components/cells/inline-text-cell";
-import { Badge } from "@/components/reui/badge";
-import { Button } from "@/components/ui/button";
 import { ChipsInput } from "@/components/ui/chips-input";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { FieldTrigger } from "@/components/ui/field-trigger";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SuggestInput } from "@/components/ui/suggest-input";
 import { useRead } from "@/data/client";
 import { vocabulary } from "@/data/resources/vocabulary";
-import { shopName } from "@/lib/shop-name";
 import { rankTerms } from "@/lib/vocabulary-suggestions";
 
 export const MAX_TAGS = 20;
@@ -72,132 +58,4 @@ const TIGHTER_TAG_LIMITS = { maxValues: MAX_TAGS, maxLength: MAX_TAG_LENGTH };
 export function TagsInput({ limits = TIGHTER_TAG_LIMITS, ...props }: TagsInputProps) {
   const suggest = useSuggestions("tags");
   return <ChipsInput {...props} {...limits} noun="tag" suggest={suggest} />;
-}
-
-type FilterTerm = { readonly value: string; readonly count: number };
-
-type VocabularyFilter = {
-  readonly noun: string;
-  readonly terms: (vocabulary: VocabularyResponse) => FilterTerm[];
-  readonly label?: (value: string) => string;
-};
-
-const shopTerms = ({ shops, unassignedShop }: VocabularyResponse) => [
-  ...shops,
-  { value: "", ...unassignedShop },
-];
-
-const VOCABULARY_FILTERS = {
-  collectionShops: {
-    noun: "shops",
-    terms: (saved) => shopTerms(saved).map(({ value, ownedUses }) => ({ value, count: ownedUses })),
-    label: shopName,
-  },
-  orderShops: {
-    noun: "shops",
-    terms: (saved) => shopTerms(saved).map(({ value, orderUses }) => ({ value, count: orderUses })),
-    label: shopName,
-  },
-  collectionTags: {
-    noun: "tags",
-    terms: ({ tags }) => tags.map(({ value, ownedUses }) => ({ value, count: ownedUses })),
-  },
-  collectionScales: {
-    noun: "scales",
-    terms: ({ scales }) => scales.map(({ value, ownedUses }) => ({ value, count: ownedUses })),
-    label: (scale) => (scale === NO_SCALE ? `${NO_SCALE} (non-scale)` : scale),
-  },
-} satisfies Record<string, VocabularyFilter>;
-
-type VocabularyFilterFieldProps = {
-  readonly filter: keyof typeof VOCABULARY_FILTERS;
-  readonly value: readonly string[];
-  readonly onValueChange: (values: string[]) => void;
-};
-
-export function VocabularyFilterField({
-  filter,
-  value,
-  onValueChange,
-}: VocabularyFilterFieldProps) {
-  const {
-    noun,
-    terms,
-    label = (term: string) => term,
-  }: VocabularyFilter = VOCABULARY_FILTERS[filter];
-  const { data, isPending, isError } = useRead(vocabulary);
-  const chosen = new Set(value);
-  const options = data
-    ? terms(data)
-        .filter((term) => term.count > 0)
-        .toSorted((a, b) => b.count - a.count)
-    : [];
-  const toggle = (term: string, checked: boolean) =>
-    onValueChange(checked ? [...value, term] : value.filter((current) => current !== term));
-
-  let menu: ReactNode;
-  if (isPending) {
-    menu = (
-      <div className="flex flex-col gap-2 px-2 py-1.5" aria-hidden>
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-4 w-20" />
-      </div>
-    );
-  } else if (isError) {
-    menu = (
-      <div className="px-2 py-1.5 text-sm text-muted-foreground">
-        Couldn&apos;t load your {noun}
-      </div>
-    );
-  } else if (options.length === 0) {
-    menu = <div className="px-2 py-1.5 text-sm text-muted-foreground">No {noun} yet</div>;
-  } else {
-    menu = options.map((term) => (
-      <DropdownMenuCheckboxItem
-        key={term.value}
-        checked={chosen.has(term.value)}
-        onCheckedChange={(checked) => toggle(term.value, checked)}
-      >
-        <span className="min-w-0 truncate">{label(term.value)}</span>
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">{term.count}</span>
-      </DropdownMenuCheckboxItem>
-    ));
-  }
-
-  return (
-    <>
-      {value.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {value.map((term) => (
-            <Badge
-              key={term}
-              variant="outline"
-              className="flex h-auto max-w-full items-center gap-0.5 py-px pr-0 [overflow-wrap:anywhere] whitespace-normal"
-            >
-              {label(term)}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Remove ${label(term)}`}
-                onClick={() => toggle(term, false)}
-                className="-my-2 hover:text-red-500 hover:bg-transparent!"
-              >
-                <XIcon />
-              </Button>
-            </Badge>
-          ))}
-        </div>
-      )}
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<FieldTrigger>Select {noun}</FieldTrigger>} />
-        <DropdownMenuContent className="w-(--anchor-width)">
-          <div className="max-h-56 overflow-y-auto" aria-busy={isPending}>
-            {menu}
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
-  );
 }
