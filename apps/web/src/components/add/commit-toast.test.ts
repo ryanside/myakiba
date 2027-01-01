@@ -144,6 +144,10 @@ describe("Remove from Wishlist", () => {
 
 test("the description says where else the rows went", () => {
   expect(commitToastDescription(outcome({ ownership: NOT_OWNED, lists: [LIST] }))).toBeUndefined();
+  expect(commitToastDescription(outcome({ ownership: NOT_OWNED, wishlist: true }))).toBeUndefined();
+  expect(
+    commitToastDescription(outcome({ ownership: NOT_OWNED, wishlist: true, lists: [LIST] })),
+  ).toBe("Also in ‘Display shelf’.");
   expect(commitToastDescription(outcome({ ownership: OWNED, wishlist: true, lists: [LIST] }))).toBe(
     "Also on your Wishlist and in ‘Display shelf’.",
   );
@@ -178,9 +182,10 @@ test("the title says what happened", () => {
     ),
   ).toBe("Added 2 to order");
   expect(commitToastTitle(outcome({ ownership: NOT_OWNED, wishlist: true, lists: [LIST] }))).toBe(
-    "Added 2 to your Wishlist and ‘Display shelf’",
+    "Added 2 to your Wishlist",
   );
-  expect(commitToastTitle(outcome({ ownership: NOT_OWNED }))).toBe(
-    "2 items are in the Item Database",
+  expect(commitToastTitle(outcome({ ownership: NOT_OWNED, lists: [LIST] }))).toBe(
+    "Added 2 to ‘Display shelf’",
   );
+  expect(commitToastTitle(outcome({ ownership: NOT_OWNED }))).toBe("Kept 2 in Item Database");
 });

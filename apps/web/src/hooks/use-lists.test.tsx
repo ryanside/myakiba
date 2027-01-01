@@ -27,6 +27,7 @@ const server = {
   heldFetches: [] as (() => void)[],
   writes: [] as string[],
   failWrites: false,
+  addedCount: undefined as number | undefined,
 };
 
 const written = async <Data,>(label: string, data: Data) => {
@@ -114,7 +115,9 @@ const fakeApp = {
           },
         },
         put: async ({ listIds }: { listIds: string[] }) =>
-          written(`add to ${listIds.join(",")}`, { addedCount: listIds.length }),
+          written(`add to ${listIds.join(",")}`, {
+            addedCount: server.addedCount ?? listIds.length,
+          }),
         delete: async ({ listId }: { listId: string }) =>
           written(`remove target from ${listId}`, { removedCount: 1 }),
       },
@@ -182,6 +185,7 @@ afterEach(() => {
   server.heldFetches.length = 0;
   server.writes.length = 0;
   server.failWrites = false;
+  server.addedCount = undefined;
   toastAdd.mockClear();
   moves.clear();
   currentActions = undefined;
@@ -693,3 +697,19 @@ describe("list writes", () => {
     });
   }
 });
+
+test.each([
+  ["some are", ["l1", "l2"], 1, "success", "Now in 2 Lists", "1 added, 1 was already there."],
+  ["all are", ["l1", "l2"], 0, "info", "Already in those Lists", undefined],
+  ["all are", ["l1"], 0, "info", "Already in that List", undefined],
+])(
+  "an add to Lists when %s already in %p says so",
+  async (_which, listIds, addedCount, type, title, description) => {
+    server.addedCount = addedCount;
+    await writeToLists(({ add }) => add.run({ targets: [...TARGETS], listIds }));
+    expect(toastAdd.mock.calls.map(([options]) => options)).toEqual([
+      expect.objectContaining({ type, title, ...(description && { description }) }),
+    ]);
+    expect(toastAdd.mock.calls[0]?.[0].description).toBe(description);
+  },
+);

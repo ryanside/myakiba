@@ -301,8 +301,9 @@ function ChangePasswordDialog() {
 function showFreshSignInToast() {
   const toastId = toast.add({
     type: "info",
-    title: "Sign in again to disconnect Google",
-    description: "myakiba asks for a sign-in from the last day before removing a sign-in method.",
+    title: "Google not disconnected",
+    description: "Sign in again first. Your last sign-in was more than a day ago.",
+    timeout: 0,
     actionProps: {
       children: "Sign in again",
       onClick() {

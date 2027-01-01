@@ -72,12 +72,9 @@ test("an Item Refresh refetches the item, its releases and every page that shows
   expect(toastAdd).toHaveBeenCalledWith({ type: "success", title: "Item details refreshed" });
 });
 
-test.each([
-  ["refreshed", "Item details refreshed without the new picture"],
-  ["unchanged", "Item details are up to date, without the new picture"],
-] as const)(
-  "an Item Refresh %s over the picture quota says the picture was left out",
-  async (saved, title) => {
+test.each(["refreshed", "unchanged"] as const)(
+  "an Item Refresh %s over the picture quota says the picture was not saved",
+  async (saved) => {
     refresh = async () => Result.ok({ saved, picture: "over_quota", selections: kept });
     const { result } = renderRefresh(new QueryClient());
 
@@ -89,8 +86,8 @@ test.each([
       [
         {
           type: "warning",
-          title,
-          description: "Your pictures already take the 2 GB one account can store.",
+          title: "New picture not saved",
+          description: "Your 2 GB of picture storage is full.",
         },
       ],
     ]);
@@ -142,9 +139,9 @@ test("an Item Refresh over the picture quota that cleared a release choice says 
     [
       {
         type: "warning",
-        title: "Item details refreshed without the new picture",
+        title: "New picture not saved",
         description:
-          "Your pictures already take the 2 GB one account can store. Release date cleared on 1 item in your collection. Edit it to select a release.",
+          "Your 2 GB of picture storage is full.\nRelease date cleared on 1 item in your collection. Edit it to select a release.",
         data: viewItem,
       },
     ],

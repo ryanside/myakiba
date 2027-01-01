@@ -365,7 +365,6 @@ test("an Item Entry badge opens Collection filtered to it, unless nothing there 
 
 const cleared = (count: number) =>
   refreshWarning(98_777, {
-    saved: "refreshed",
     picture: count > 0 ? "absent" : "over_quota",
     selections: { moved: 0, cleared: count },
   });
@@ -404,6 +403,6 @@ test("a refresh that cleared no release has nothing to open", async () => {
     toast.add({ type: "warning", ...cleared(0) });
   });
 
-  expect(await screen.findByText(/without the new picture/)).toBeTruthy();
+  expect(await screen.findByText("New picture not saved")).toBeTruthy();
   expect(screen.queryByRole("link")).toBeNull();
 });

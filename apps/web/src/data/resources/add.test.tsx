@@ -936,11 +936,7 @@ describe("an account's limits", () => {
 
     await waitFor(() => expect(draft.toSorted()).toEqual(["item-1", "item-2", "item-3"]));
     expect(screen.getAllByText("Saved without pictures")).toHaveLength(1);
-    expect(
-      screen.getByText(
-        "Your pictures already take the 2 GB one account can store, so new items are saved without them.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("Your 2 GB of picture storage is full.")).toBeTruthy();
   });
 
   test("a full Item Database keeps the pick and says why on its row and in a toast", async () => {
@@ -1050,8 +1046,8 @@ describe("a pick of an Item already saved", () => {
       [
         {
           type: "warning",
-          title: "Item details refreshed without the new picture",
-          description: "Your pictures already take the 2 GB one account can store.",
+          title: "New picture not saved",
+          description: "Your 2 GB of picture storage is full.",
         },
       ],
     ]);
@@ -1065,7 +1061,7 @@ describe("a pick of an Item already saved", () => {
 
     await waitFor(() => expect(draft).toEqual(["item-1"]));
     expect(toastAdd.mock.calls).toMatchObject([
-      [{ type: "warning", title: "Item details are up to date, without the new picture" }],
+      [{ type: "warning", title: "New picture not saved" }],
     ]);
   });
 });

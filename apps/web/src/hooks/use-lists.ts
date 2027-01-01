@@ -102,29 +102,31 @@ export function useMoveListsMutation() {
   return usePositionOrderMutation(listsMove);
 }
 
+function addedToLists(targets: readonly ListTarget[], listCount: number, addedCount: number) {
+  if (addedCount === 0) {
+    return { type: "info", title: `Already in ${listCount === 1 ? "that List" : "those Lists"}` };
+  }
+  const listLabel = `${listCount} ${listCount === 1 ? "List" : "Lists"}`;
+  const alreadyThere = targets.length * listCount - addedCount;
+  if (alreadyThere > 0) {
+    return {
+      type: "success",
+      title: `Now in ${listLabel}`,
+      description: `${addedCount} added, ${alreadyThere} ${alreadyThere === 1 ? "was" : "were"} already there.`,
+    };
+  }
+  return {
+    type: "success",
+    title: `${targets.length} ${targetNoun(targets, targets.length)} added to ${listLabel}`,
+  };
+}
+
 export function useAddTargetsToListsMutation() {
   const navigate = useNavigate();
   return useResourceMutation(addTargetsToListsCommand, {
     onSaved: ({ targets, listIds }, data) => {
-      const targetCount = targets.length;
-      const listCount = listIds.length;
-      const targetLabel = `${targetCount} ${targetNoun(targets, targetCount)}`;
-      const listLabel = `${listCount} ${listCount === 1 ? "List" : "Lists"}`;
-      const possibleAdditionCount = targetCount * listCount;
-      const alreadyAddedCount = possibleAdditionCount - data.addedCount;
-      let title = `${targetLabel} added to ${listLabel}`;
-      if (data.addedCount === 0) {
-        title = `${targetLabel} ${targetCount === 1 ? "is" : "are"} already in ${listCount === 1 ? "that List" : "those Lists"}`;
-      } else if (alreadyAddedCount > 0) {
-        title = `${targetLabel} ${targetCount === 1 ? "is" : "are"} now in ${listLabel}`;
-      }
       const toastId = toast.add({
-        type: "success",
-        title,
-        description:
-          alreadyAddedCount > 0 && data.addedCount > 0
-            ? `${data.addedCount} added; ${alreadyAddedCount} ${alreadyAddedCount === 1 ? "was" : "were"} already there.`
-            : undefined,
+        ...addedToLists(targets, listIds.length, data.addedCount),
         actionProps: {
           children: listIds.length === 1 ? "Open List" : "Open Lists",
           onClick() {

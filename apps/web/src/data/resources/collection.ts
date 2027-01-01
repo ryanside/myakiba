@@ -137,7 +137,7 @@ export const assignToOrderCommand = defineCommand({
   successTitle: ({ collectionIds }) =>
     collectionIds.size === 1
       ? "Order assigned"
-      : `Successfully assigned ${collectionIds.size} items to an order`,
+      : `Assigned ${collectionIds.size} items to an order`,
   failureToast: withReason(() => "Failed to assign items to an order"),
 });
 
@@ -154,6 +154,6 @@ export const assignToNewOrderCommand = defineCommand({
   successTitle: ({ collectionIds }) =>
     collectionIds.size === 1
       ? "Order assigned"
-      : `Successfully assigned ${collectionIds.size} items to a new order`,
+      : `Assigned ${collectionIds.size} items to a new order`,
   failureToast: withReason(() => "Failed to assign items to a new order", NEW_ORDERS_LIMITED),
 });

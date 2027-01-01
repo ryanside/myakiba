@@ -83,7 +83,7 @@ test("Keep in Item Database goes back too, since saving the pick already added t
   await user.click(screen.getByRole("button", { name: "Keep 1 in Item Database" }));
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/items"));
-  await screen.findByText("This item is in the Item Database");
+  await screen.findByText("Kept 1 in Item Database");
   expect(server.commits).toEqual([]);
 });
 

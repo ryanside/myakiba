@@ -354,7 +354,7 @@ export const mergeOrdersCommand = defineCommand({
     mergeOrders(values, orderIds),
   optimistic: async (queryClient, { orderIds }) =>
     Result.ok(await dropIds(queryClient, ORDER_IDS_KEY, orderIds)),
-  successTitle: ({ orderIds }) => `Successfully merged ${orderIds.size} orders into one!`,
+  successTitle: ({ orderIds }) => `Merged ${orderIds.size} orders into one`,
   failureToast: withReason(() => "Failed to merge orders"),
 });
 
@@ -369,7 +369,7 @@ export const splitOrdersCommand = defineCommand({
     readonly collectionIds: Set<string>;
   }) => splitOrders(values, collectionIds),
   successTitle: ({ collectionIds }) =>
-    `Successfully moved ${collectionIds.size} items to a new order!`,
+    `Moved ${collectionIds.size} ${collectionIds.size === 1 ? "item" : "items"} to a new order`,
   failureToast: withReason(() => "Failed to move items to a new order", NEW_ORDERS_LIMITED),
 });
 
@@ -466,6 +466,6 @@ export const moveOrderItemsCommand = defineCommand({
     readonly orderIds?: Set<string>;
   }) => moveItem(targetOrderId, collectionIds, orderIds),
   successTitle: ({ collectionIds }) =>
-    collectionIds.size === 1 ? "Item moved" : `Successfully moved ${collectionIds.size} items`,
+    collectionIds.size === 1 ? "Item moved" : `Moved ${collectionIds.size} items`,
   failureToast: withReason(() => "Failed to move items"),
 });

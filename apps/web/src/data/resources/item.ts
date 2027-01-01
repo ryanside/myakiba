@@ -48,24 +48,16 @@ type Refreshed = InferOk<Awaited<ReturnType<typeof refreshItemWithExtension>>>;
 
 export function refreshWarning(
   externalId: number,
-  {
-    saved,
-    picture,
-    selections,
-  }: Omit<Refreshed, "saved"> & { readonly saved: Refreshed["saved"] | "existing" },
+  { picture, selections }: Pick<Refreshed, "picture" | "selections">,
 ): FailureToast | undefined {
   const overQuota = picture === "over_quota";
   if (!overQuota && selections.cleared === 0) return;
-  const overQuotaTitle =
-    saved === "refreshed"
-      ? "Item details refreshed without the new picture"
-      : "Item details are up to date, without the new picture";
   return {
-    title: overQuota ? overQuotaTitle : "Item details refreshed",
+    title: overQuota ? "New picture not saved" : "Item details refreshed",
     description: [
-      ...(overQuota ? [`${PICTURE_QUOTA_FULL}.`] : []),
+      ...(overQuota ? [PICTURE_QUOTA_FULL] : []),
       ...(selections.cleared > 0 ? [clearedReleasesText(selections.cleared)] : []),
-    ].join(" "),
+    ].join("\n"),
     ...(selections.cleared > 0 && {
       data: { link: createElement(ViewItemLink, { externalId }) },
     }),

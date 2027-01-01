@@ -22,7 +22,7 @@ export function pickFailureOf(cause: unknown): PickFailure {
   return { kind: "unsaved" };
 }
 
-export const PICTURE_QUOTA_FULL = "Your pictures already take the 2 GB one account can store";
+export const PICTURE_QUOTA_FULL = "Your 2 GB of picture storage is full.";
 
 export const EXTENSION_STOPPED_TEXT = "The extension stopped. Reload the page to see your picks.";
 

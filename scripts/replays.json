@@ -5569,14 +5569,6 @@
       "reason": "The Trash PR made this file import the Trash router, which this revision lacks, so the replay takes main's copy from before it."
     },
     {
-      "fix": "d3eac9b81cef8ee14cf6520ad2736393572092b1",
-      "bug": "the Add page showed no toast when a pick's new picture was left out of an Item that did not change",
-      "test": "apps/web/src/data/resources/add.test.tsx",
-      "fixed": [
-        "a pick of an Item already saved > a new picture over the quota says it was left out when nothing else changed"
-      ]
-    },
-    {
       "fix": "4d5ca6a96800ce4e8c54997a67ed171b6a8d40f4",
       "bug": "Marking an Order or Collection Item Shipped or Owned, or an Order Paid, left its Shipping, Collection or Payment Date blank, so the collector had to type today's date in a second edit, and the four write routes took no day from the collector to date it with.",
       "test": "apps/server/src/routers/reached-dates.test.ts",

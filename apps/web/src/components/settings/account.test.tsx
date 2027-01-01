@@ -34,6 +34,7 @@ const UNREACHABLE = [
 let isGoogleLinked = false;
 let areReadsFailing = false;
 let areWritesWorking = false;
+let isSignInStale = false;
 let devicesAnswer: Promise<Response> | undefined;
 let unlinkBodies: unknown[] = [];
 
@@ -70,6 +71,9 @@ const otherSession = session(
 answerFetch(async (request) => {
   const { pathname } = new URL(request.url);
   if (pathname.endsWith("/unlink-account")) unlinkBodies.push(await request.json());
+  if (isSignInStale && pathname.endsWith("/unlink-account")) {
+    return Response.json({ code: "SESSION_NOT_FRESH" }, { status: 403 });
+  }
   if (UNREACHABLE.some((path) => pathname.endsWith(path))) {
     if (areWritesWorking) {
       if (pathname.endsWith("/unlink-account")) isGoogleLinked = false;
@@ -94,12 +98,13 @@ answerFetch(async (request) => {
 });
 
 const { Route: SettingsRoute } = await import("@/routes/(app)/settings");
-const { Toaster } = await import("@/components/ui/toast");
+const { toast, Toaster } = await import("@/components/ui/toast");
 
 afterEach(() => {
   isGoogleLinked = false;
   areReadsFailing = false;
   areWritesWorking = false;
+  isSignInStale = false;
   devicesAnswer = undefined;
   unlinkBodies = [];
 });
@@ -261,6 +266,22 @@ test("Disconnect unlinks the Google account by its local id", async () => {
   fireEvent.click(button);
 
   await waitFor(() => expect(unlinkBodies).toEqual([{ accountId: "google-account" }]));
+});
+
+test("Disconnect after an old sign-in says it did nothing, and stays until the person acts", async () => {
+  isGoogleLinked = true;
+  isSignInStale = true;
+  const added = spyOn(toast, "add");
+  openAccount();
+  const button = await screen.findByRole("button", { name: "Disconnect" });
+  await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+
+  fireEvent.click(button);
+
+  await screen.findByText("Google not disconnected");
+  expect(screen.getByRole("button", { name: "Sign in again" })).toBeTruthy();
+  expect(added.mock.lastCall?.[0]).toMatchObject({ timeout: 0 });
+  added.mockRestore();
 });
 
 const deleteAccount = () => screen.queryByRole("button", { name: "Delete Account" });

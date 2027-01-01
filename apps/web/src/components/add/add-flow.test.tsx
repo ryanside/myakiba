@@ -958,7 +958,7 @@ test("View on a single kept Item opens that Item's page", async () => {
   await rowsLoaded();
   await click(user, "Keep 1 in Item Database");
 
-  await screen.findByText("This item is in the Item Database");
+  await screen.findByText("Kept 1 in Item Database");
   const notifications = screen.getByRole("region", { name: /Notifications/u });
   await user.click(within(notifications).getByRole("button", { name: "View" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));

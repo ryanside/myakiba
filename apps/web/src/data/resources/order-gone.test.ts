@@ -76,3 +76,13 @@ test("merging Orders says the server did not answer when it is down", async () =
     [{ type: "error", title: "Failed to merge orders", description: "The server didn't answer." }],
   ]);
 });
+
+test.each([
+  [1, "Moved 1 item to a new order"],
+  [12, "Moved 12 items to a new order"],
+])("a move of %i to a new Order says %p", async (count, title) => {
+  stubFetch(() => Response.json({}));
+  const moved = new Set(Array.from({ length: count }, (_, index) => `co-${index}`));
+  await runWrite(client, splitOrdersCommand, { values: NEW_ORDER, collectionIds: moved });
+  expect(toastAdd.mock.calls).toEqual([[{ type: "success", title }]]);
+});

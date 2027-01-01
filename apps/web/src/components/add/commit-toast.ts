@@ -90,20 +90,19 @@ export function commitToastTitle(outcome: CommitOutcome): string {
     case "order":
       return ownership.order.kind === "new" ? "Created order" : `Added ${count} to order`;
     case "none": {
-      const targets = namedTargets(wishlist ? "your Wishlist" : null, lists);
-      if (targets !== null) return `Added ${count} to ${targets}`;
-      return count === 1
-        ? "This item is in the Item Database"
-        : `${count} items are in the Item Database`;
+      if (wishlist) return `Added ${count} to your Wishlist`;
+      const targets = namedTargets(null, lists);
+      return targets === null ? `Kept ${count} in Item Database` : `Added ${count} to ${targets}`;
     }
   }
 }
 
 export function commitToastDescription(outcome: CommitOutcome): string | undefined {
   const { ownership, orderTitle, wishlist, lists } = outcome;
-  if (ownership.kind === "none") return undefined;
+  const isOwned = ownership.kind !== "none";
+  if (!isOwned && !wishlist) return undefined;
   const targets = [
-    wishlist ? "on your Wishlist" : null,
+    isOwned && wishlist ? "on your Wishlist" : null,
     ...lists.map(({ title }) => `in ${quoted(title)}`),
   ]
     .filter((target) => target !== null)

@@ -463,7 +463,7 @@ test("Keep on Item Database alone clears the rows with no request and says where
 
   await user.click(await screen.findByRole("button", { name: "Keep 1 in Item Database" }));
 
-  await screen.findByText("This item is in the Item Database");
+  await screen.findByText("Kept 1 in Item Database");
   expect(server.commits).toEqual([]);
   expect(screen.queryByRole("checkbox", { name: "Select Hatsune Miku" })).toBeNull();
 });
