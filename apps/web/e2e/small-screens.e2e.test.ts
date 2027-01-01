@@ -591,7 +591,7 @@ test.each([390, 1024])(
   async (browser, width) => {
     const page = await open(browser, "orders", { width });
     await openFilter(page, "Order Date");
-    const from = page.getByLabel("From");
+    const from = page.getByLabel("From", { exact: true });
 
     await from.click();
     await page
@@ -601,7 +601,8 @@ test.each([390, 1024])(
     await page.waitForURL(/orderDateStart=\d{4}-\d{2}-12/u);
     await page.getByRole("heading", { name: "Order Date" }).waitFor();
 
-    if (!(await page.getByRole("grid").isVisible())) await from.click();
+    await page.getByRole("grid").waitFor({ state: "detached" });
+    await from.click();
     await page.getByRole("grid").waitFor();
     await page.keyboard.press("Escape");
     await page.getByRole("grid").waitFor({ state: "detached" });

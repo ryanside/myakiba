@@ -32,7 +32,8 @@ Enforced by: `apps/web/src/hooks/use-window-rows.test.tsx`, `apps/web/src/compon
 
 ## Release dates
 
-- Every web screen shows an Item Release date, an Order Release Date, and a Realized Expense Date that falls back to one through `formatReleaseDate` in `apps/web/src/lib/date-display.ts` whenever the value carries a precision, never a date formatter of its own; the Add Page's own date picker for a typed Order date still shows a picked day in its own format.
+- Every web screen shows an Item Release date, an Order Release Date, and a Realized Expense Date that falls back to one through `formatReleaseDate` in `apps/web/src/lib/date-display.ts` whenever the value carries a precision, never a date formatter of its own.
+- Every field that edits an Order Release Date is a `PopoverReleaseDateCell`, so a month whose day nobody knows can be picked everywhere.
 - A date known to its month reads "Jun 2026" and one known to its year reads "2026", whatever the date format setting; only a date known to its day shows a day.
 - In the Calendar and the Dashboard's release calendar, a release known only to its month or year never sits on a day: it comes after its month's day groups, under "Sometime in February" or "Sometime in 2027" (a year-only release starts January 1, so it ends January), no day of the month calendar marks it, and a day filter never matches it. `releaseGroupCaption` and `releaseCalendarOrder` in `apps/web/src/lib/date-display.ts` decide both for the two pages.
 

@@ -149,6 +149,26 @@ test("a New Order's status, Paid, Shipping Method and dates all reach the commit
   });
 });
 
+test("a New Order can release in a month whose day nobody knows yet", async () => {
+  draft(ITEM_ID);
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  openAddPage("/add?to=order-new");
+  await rowsLoaded();
+
+  await user.click(screen.getByRole("button", { name: "Release Date" }));
+  await user.selectOptions(await screen.findByRole("combobox", { name: /year/i }), "2028");
+  await user.selectOptions(screen.getByRole("combobox", { name: /month/i }), "Mar");
+  await user.click(screen.getByRole("button", { name: "Sometime in Mar 2028" }));
+  expect(screen.getByRole("button", { name: "Release Date" }).textContent).toBe("Mar 2028");
+
+  await click(user, "Create order with 1");
+  await screen.findByText(/^Order created/u);
+  expect(server.commits[0]?.ownership.order?.fields?.releaseDate).toEqual({
+    start: "2028-03-01",
+    precision: "month",
+  });
+});
+
 test("a blank Release Date reads as the latest of the selected rows' releases", async () => {
   seedItems(
     item("later0000001", {

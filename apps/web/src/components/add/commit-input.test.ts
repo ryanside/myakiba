@@ -7,6 +7,7 @@ import {
   buildCommitChoices,
   commitPlan,
   defaultOrderTitle,
+  destinationFormSchema,
   destinationOf,
   presetDestination,
   priceFieldId,
@@ -260,4 +261,14 @@ describe("commitPlan", () => {
       expect(plan.verb).toBe(verb);
     },
   );
+});
+
+test("a form kept before a release date could be a month still opens, on its day", () => {
+  const fields = { ...DEFAULT_ORDER_FIELDS, releaseDate: "2027-02-18" };
+  const kept = { ...presetDestination(), kind: "order", order: { kind: "new", fields } };
+  const { order } = destinationFormSchema.parse(kept);
+  expect(order.kind === "new" && order.fields.releaseDate).toEqual({
+    start: "2027-02-18",
+    precision: "day",
+  });
 });

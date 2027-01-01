@@ -7254,6 +7254,23 @@
         "an error or a warning stays until dismissed, while other toasts still time out",
         "a repeated warning leaves one toast, unless each links to its own record"
       ]
+    },
+    {
+      "fix": "a68b6aa5a7758ffacdf4995d4c141af80a0efb9d",
+      "bug": "Pressing the day already selected in a date popup saved an empty date, and a form's date popup stayed open over the fields below it after a pick.",
+      "test": "apps/web/src/components/ui/calendar.test.tsx",
+      "fixed": [
+        "a form's date picker keeps its date when the selected day is pressed",
+        "a table's date cell keeps its date when the selected day is pressed",
+        "a release date cell keeps its date when the selected day is pressed",
+        "a form's date picker removes its date with Clear",
+        "a table's date cell removes its date with Clear",
+        "a release date cell removes its date with Clear",
+        "a form's date picker closes once a day is picked",
+        "a form's date picker without a date has nothing to clear",
+        "a table's date cell without a date has nothing to clear",
+        "a release date cell without a date has nothing to clear"
+      ]
     }
   ]
 }

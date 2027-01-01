@@ -1,6 +1,6 @@
 import { CalendarIcon } from "@/components/icons/calendar-icon";
 import { format } from "date-fns";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { parseLocalDateOnly } from "@myakiba/utils/date-only";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -18,19 +18,15 @@ export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }:
   const valueId = useId();
   const isNamedByOuterLabel = Boolean(id);
 
-  const handleSelect = (date: Date | undefined): void => {
-    if (!onChange) return;
+  const [isOpen, setIsOpen] = useState(false);
 
-    if (date) {
-      const formattedDate = format(date, "yyyy-MM-dd");
-      onChange(formattedDate);
-    } else {
-      onChange(null);
-    }
+  const pick = (picked: string | null): void => {
+    setIsOpen(false);
+    if (picked !== (value || null)) onChange?.(picked);
   };
 
   return (
-    <Popover>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger
         render={
           <Button
@@ -53,7 +49,14 @@ export function DatePicker({ id, value, onChange, placeholder = "Pick a date" }:
         }
       />
       <PopoverContent aria-label="Choose a date" className="w-auto p-0" align="start">
-        <Calendar defaultMonth={dateValue} selected={dateValue} onSelect={handleSelect} autoFocus />
+        <Calendar
+          defaultMonth={dateValue}
+          selected={dateValue}
+          onSelect={(day) => pick(format(day, "yyyy-MM-dd"))}
+          onClear={() => pick(null)}
+          canClear={Boolean(dateValue)}
+          autoFocus
+        />
       </PopoverContent>
     </Popover>
   );
