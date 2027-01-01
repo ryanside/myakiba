@@ -21,6 +21,7 @@ import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
 import { WriteFailed } from "@/lib/errors/write-failed";
+import { shownMessageOf } from "./api";
 import { inFamilies } from "./catalog";
 import type { Family, RootOf, WritableFamily } from "./catalog";
 import { forgetUnsavedCreates } from "./create-once";
@@ -316,11 +317,11 @@ export type FailureToast = {
   readonly data?: ToastExtras;
 };
 
-export function messageAs<Input>(place: "title" | "description", title: (input: Input) => string) {
+export function withReason<Input>(titleOf: (input: Input) => string, rateLimitedText?: string) {
   return (input: Input, failure: Error | null): FailureToast => {
-    if (failure === null) return { title: title(input) };
-    if (place === "title") return { title: failure.message };
-    return { title: title(input), description: failure.message };
+    const title = titleOf(input);
+    const reason = shownMessageOf(failure, undefined, rateLimitedText);
+    return reason === title ? { title } : { title, description: reason };
   };
 }
 

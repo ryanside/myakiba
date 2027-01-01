@@ -1,6 +1,6 @@
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
 
@@ -18,12 +18,7 @@ export function GoogleSignIn({ redirectTo, failureTitle }: GoogleSignInProps) {
         errorCallbackURL: window.location.href,
       }),
     );
-    if (started.isErr()) {
-      toast.add({
-        type: "error",
-        title: started.error.shown || started.error.statusText || failureTitle,
-      });
-    }
+    if (started.isErr()) showAuthFailure(failureTitle, started.error);
   };
 
   return (

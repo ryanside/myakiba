@@ -6,7 +6,7 @@ import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { OrderFill } from "@myakiba/contracts/orders/fill";
 import type { EditedOrder, NewOrder, OrderFilters } from "@myakiba/contracts/orders/schema";
 import type { Saving } from "@/data/client";
-import { ApiServerError } from "@/lib/errors/api-server-error";
+import { ApiRejected } from "@/lib/errors/api-rejected";
 import { Result } from "better-result";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { movedToTrash } from "../../../test/deleted";
@@ -94,8 +94,8 @@ const held =
         fail: () =>
           resolve(
             Result.err(
-              new ApiServerError({
-                status: 500,
+              new ApiRejected({
+                status: 409,
                 body: `${name} rejected by server`,
                 message: `${name} rejected by server`,
               }),
@@ -345,7 +345,11 @@ async function answer(index: number, outcome: "finish" | "fail") {
 }
 
 const toastTitles = () =>
-  toastAdd.mock.calls.map(([options]) => `${options.type}: ${String(options.title)}`);
+  toastAdd.mock.calls.map(([{ type, title, description }]) =>
+    type === "error"
+      ? `error: ${String(title)} (${String(description)})`
+      : `${type}: ${String(title)}`,
+  );
 
 const alphaWithShippingFee = (shippingFee: number) =>
   ({
@@ -412,7 +416,7 @@ describe("an Order write on the orders page", () => {
     await answer(0, "fail");
     expect({ settled: await editing, toasts: toastTitles() }).toEqual({
       settled: "error",
-      toasts: ["error: Failed to update order. Please try again."],
+      toasts: ["error: Failed to update order (edit order rejected by server)"],
     });
     await waitFor(() =>
       expect(shown()).toEqual({
@@ -530,7 +534,7 @@ describe("an Order write on the orders page", () => {
       expect(shown()).toEqual({ count: "2", orders: ["Bravo 500", "Charlie 200"] }),
     );
     expect(toastTitles()).toEqual([
-      "error: Failed to update order. Please try again.",
+      "error: Failed to update order (edit order rejected by server)",
       "trash: Moved to Trash",
     ]);
   });
@@ -700,7 +704,10 @@ describe("a fill on the orders page", () => {
     expect({ orders: shown().orders, items: pendingItems(), toasts: toastTitles() }).toEqual({
       orders: ["Alpha 1000", "Bravo 500", "Charlie 200"],
       items: "",
-      toasts: ["loading: Filling orders...", "error: fill orders rejected by server"],
+      toasts: [
+        "loading: Filling orders...",
+        "error: Failed to fill orders (fill orders rejected by server)",
+      ],
     });
   });
 
@@ -745,7 +752,9 @@ describe("a failed Order write after the filter changes", () => {
     const releaseReads = holdListReads();
     await answer(0, "fail");
     await waitFor(() =>
-      expect(toastTitles()).toContain("error: Failed to delete order(s). Please try again."),
+      expect(toastTitles()).toContain(
+        "error: Failed to delete order (delete orders rejected by server)",
+      ),
     );
     await act(() => Bun.sleep(50));
     expect(shown()).toEqual({ count: "1", orders: ["Alpha 1000"] });

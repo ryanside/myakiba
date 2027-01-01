@@ -23,7 +23,7 @@ test("a rejected Reset navigation reports an error without leaking its rejection
   expect(added).toHaveBeenCalledTimes(1);
   expect(added).toHaveBeenCalledWith({
     type: "error",
-    title: "Failed to reset filters. Please try again.",
+    title: "Failed to reset filters",
   });
   expect(outcomes).toEqual([{ status: "fulfilled", value: undefined }]);
 });

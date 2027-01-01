@@ -9,7 +9,7 @@ import {
   getItemReleases,
 } from "@/queries/item";
 import { refreshResultFamilies } from "../catalog";
-import { defineCommand, rootedRead } from "../client";
+import { defineCommand, rootedRead, withReason } from "../client";
 import type { FailureToast } from "../client";
 import { refreshItemWithExtension } from "../item-refresh";
 
@@ -82,8 +82,5 @@ export const refreshItemCommand = defineCommand({
       : "Item details are up to date";
   },
   warningToast: refreshWarning,
-  failureToast: (_externalId, failure) => ({
-    title: "Failed to request item refresh",
-    ...(failure && { description: failure.message }),
-  }),
+  failureToast: withReason(() => "Failed to request item refresh"),
 });

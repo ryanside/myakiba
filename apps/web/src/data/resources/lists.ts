@@ -28,6 +28,7 @@ import {
   preload,
   rootedInfiniteRead,
   rootedRead,
+  withReason,
 } from "../client";
 import { listMembersRemoved, movedToTrash } from "../deleted-words";
 import { positionOrderCommand } from "../position-order";
@@ -153,14 +154,14 @@ const createListSpec = {
   persist: createList,
 } as const;
 
-export const createListFailure = (failure: Error | null, fallback: string) =>
-  shownMessageOf(failure, fallback, "You've created a lot of Lists this hour. Try again later.");
+const NEW_LISTS_LIMITED = "You've created a lot of Lists this hour. Try again later.";
+
+export const createListFailure = (failure: Error) =>
+  shownMessageOf(failure, "Couldn't create List. Try again.", NEW_LISTS_LIMITED);
 
 export const createListCommand = defineCommand({
   ...createListSpec,
-  failureToast: (_input, failure) => ({
-    title: createListFailure(failure, "Failed to create list"),
-  }),
+  failureToast: withReason(() => "Failed to create list", NEW_LISTS_LIMITED),
 });
 
 export const createListQuietlyCommand = defineCommand(createListSpec);

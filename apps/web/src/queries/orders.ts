@@ -106,6 +106,8 @@ export function mergeOrders(values: NewOrder, orderIds: Set<string>) {
   });
 }
 
+export const NEW_ORDERS_LIMITED = "You've made a lot of new Orders this hour. Try again later.";
+
 const splitOnce = createOnce((split: Parameters<typeof app.api.orders.split.post>[0]) =>
   call(app.api.orders.split.post(split), { fallback: "Failed to split orders" }),
 );

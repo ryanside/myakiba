@@ -245,9 +245,10 @@ test("Retry in the message of a failed keyboard drag refreshes a page whose refr
   );
   server.isDown = true;
   await dragToEnd();
-  const message = await screen.findByText("Could not load more. Your saved order has not changed.");
+  const message = await screen.findByText(/Your saved order has not changed\.$/);
   const toastBox = message.closest<HTMLElement>("[data-slot=toast]");
   if (!toastBox) throw new Error("The message is not in a toast.");
+  expect(toastBox.textContent).toContain("Could not load more");
   server.titles = ["Figure 101", ...figures(2, TOTAL)];
   await act(() => queryClient.invalidateQueries());
   await screen.findByText("May be out of date");

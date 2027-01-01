@@ -234,7 +234,7 @@ describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
       toasts: added.mock.calls.map(([options]) => options),
       searchFocused: document.activeElement === input(),
     }).toEqual({
-      toasts: [{ type: "error", title: "Failed to reset filters. Please try again." }],
+      toasts: [{ type: "error", title: "Failed to reset filters" }],
       searchFocused: true,
     });
   });

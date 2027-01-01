@@ -360,7 +360,7 @@ describe("an Add commit", () => {
       refused(429, "Rate limit exceeded, try again in 60 seconds"),
       "You've added a lot of items this hour. Try again in a few minutes.",
     ],
-    ["a server error", refused(500, "boom"), "myakiba could not add these items. Try again."],
+    ["a server error", refused(500, "boom"), "The server didn't answer."],
   ])("refused for %s says why", async (_cause, answer, description) => {
     server.commitAnswer = () => answer;
     const commit = renderCommit();

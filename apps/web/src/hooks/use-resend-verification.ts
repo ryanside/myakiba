@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useCaptcha } from "@/components/auth/captcha";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { toast } from "@/components/ui/toast";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect-url";
@@ -43,13 +44,13 @@ export function useResendVerification(email: string, returnTo: string) {
     );
     setIsSending(false);
     if (sent.isErr()) {
-      toast.add({
-        type: "error",
-        title:
-          sent.error.status === 429
-            ? "You just asked for one. Try again in a minute."
-            : sent.error.shown || "Couldn't send the email. Try again.",
-      });
+      const title = "Couldn't send the email";
+      if (sent.error.status === 429) {
+        const description = "You just asked for one. Try again in a minute.";
+        toast.add({ type: "error", title, description });
+      } else {
+        showAuthFailure(title, sent.error);
+      }
       return;
     }
     setResendAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);

@@ -25,7 +25,7 @@ await mock.module("@/queries/lists", () => ({
 const { toast } = await import("@/components/ui/toast");
 const { usePreferencesSave } = await import("./resources/settings");
 const { useMoveListsMutation } = await import("@/hooks/use-lists");
-const { defineCommand, messageAs, useResourceMutation } = await import("./client");
+const { defineCommand, useResourceMutation, withReason } = await import("./client");
 
 const DEFECT_TEXT = "Something went wrong. Reload the page and try again";
 
@@ -104,7 +104,7 @@ test.each([
     const command = defineCommand({
       invalidates: "nothing",
       persist: async (_note: string) => Result.err(failure),
-      failureToast: messageAs("description", () => "Failed to save note"),
+      failureToast: withReason(() => "Failed to save note"),
     });
     const { result } = renderHook(() => useResourceMutation(command), {
       wrapper: wrapperFor(new QueryClient()),

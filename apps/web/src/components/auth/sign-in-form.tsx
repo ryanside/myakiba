@@ -1,6 +1,7 @@
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { toast } from "@/components/ui/toast";
 import { z } from "zod";
 import { StatusButton, loadingWhileSubmitting, useButtonStatus } from "../ui/status-button";
@@ -39,13 +40,15 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
         (result) => result.isOk(),
       );
       if (signedIn.isErr()) {
-        toast.add({
-          type: "error",
-          title:
-            signedIn.error.code === "EMAIL_NOT_VERIFIED"
-              ? "Please verify your email address. Check your inbox for a verification email."
-              : signedIn.error.shown || signedIn.error.statusText || "Couldn't sign in",
-        });
+        if (signedIn.error.code === "EMAIL_NOT_VERIFIED") {
+          toast.add({
+            type: "error",
+            title: "Verify your email to sign in",
+            description: "Check your inbox for a verification email.",
+          });
+        } else {
+          showAuthFailure("Couldn't sign in", signedIn.error);
+        }
         return;
       }
       window.location.assign(getAuthRedirectUrl(redirectTo));

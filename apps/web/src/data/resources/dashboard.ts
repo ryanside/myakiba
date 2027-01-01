@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { BoardMove } from "@myakiba/contracts/orders/schema";
 import type { OrderStatus } from "@myakiba/contracts/shared/types";
-import { shownMessageOf } from "../api";
 import { getDashboard, getMonthlyDashboard } from "@/queries/dashboard";
 import type { MonthlyData } from "@/queries/dashboard";
 import {
@@ -12,7 +11,7 @@ import {
 } from "@/queries/orders";
 import type { OrderDateChange } from "@/queries/orders";
 import { collectionWriteFamilies } from "../catalog";
-import { defineCommand, rootedRead } from "../client";
+import { defineCommand, rootedRead, withReason } from "../client";
 import { patchCached } from "../row-edit";
 import { confirmOrder, ORDER_EDITS, shownChange, withWrite } from "../order-edits";
 import type { OrderWrite } from "../order-edits";
@@ -84,33 +83,24 @@ export const updateKanbanOrderStatusCommand = defineCommand({
   persist: ({ orderId, status, beside }: StatusWrite) =>
     beside ? moveOrderOnBoard(orderId, { status, ...beside }) : updateOrderStatus(orderId, status),
   successTitle: ({ status }) => (status === "Owned" ? "Order marked as collected" : undefined),
-  failureToast: (_input, failure) => ({
-    title: shownMessageOf(failure, "Failed to update order status. Please try again."),
-  }),
+  failureToast: withReason(() => "Failed to update order status"),
 });
 
 export const moveKanbanOrderCommand = defineCommand({
   ...cardWrite,
   invalidates: ["dashboard"],
   persist: ({ orderId, beside }: PlaceWrite) => moveOrderOnBoard(orderId, beside),
-  failureToast: (_input, failure) => ({
-    title: shownMessageOf(failure, "Failed to move order. Please try again."),
-  }),
+  failureToast: withReason(() => "Failed to move order"),
 });
 
 export const updateKanbanOrderDateCommand = defineCommand({
   ...cardWrite,
   persist: ({ orderId, change }: DateWrite) => updateOrderDate(orderId, change),
-  failureToast: (_input, failure) => ({
-    title: "Failed to update date",
-    description: shownMessageOf(failure, "Failed to update order date"),
-  }),
+  failureToast: withReason(() => "Failed to update date"),
 });
 
 export const updateKanbanOrderPaidCommand = defineCommand({
   ...cardWrite,
   persist: ({ orderId, paid }: PaidWrite) => fillOrderPaid(orderId, paid),
-  failureToast: (_input, failure) => ({
-    title: shownMessageOf(failure, "Failed to update Paid. Please try again."),
-  }),
+  failureToast: withReason(() => "Failed to update Paid"),
 });

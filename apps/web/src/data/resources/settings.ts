@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/toast";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { AuthRequestFailed } from "@/lib/errors/auth-request-failed";
 import { getAccountType } from "@/queries/settings";
-import { defineCommand, messageAs, rootedRead, useResourceMutation } from "../client";
+import { defineCommand, rootedRead, useResourceMutation, withReason } from "../client";
 import { patchCached } from "../row-edit";
 
 type SignedInSession = NonNullable<
@@ -176,7 +176,7 @@ export const settings = {
       keepDevices(queryClient, (session) => session.token !== token),
     successTitle: ({ name }) => `Signed out of ${name}`,
     successDescription: () => SIGN_OUT_DELAY,
-    failureToast: messageAs("title", ({ name }) => `Couldn't sign out of ${name}`),
+    failureToast: withReason(({ name }) => `Couldn't sign out of ${name}`),
   }),
   revokeOtherSessions: defineCommand({
     invalidates: ["devices"],
@@ -185,20 +185,20 @@ export const settings = {
     saved: keepThisDevice,
     successTitle: () => "Signed out of other devices",
     successDescription: () => SIGN_OUT_DELAY,
-    failureToast: messageAs("title", () => "Couldn't sign out other devices"),
+    failureToast: withReason(() => "Couldn't sign out other devices"),
   }),
   unlinkGoogle: defineCommand({
     invalidates: ["linkedAccounts", "accountType"],
     persist: (accountId: string) => unlinkGoogle(accountId),
     successTitle: (_input, unlink) =>
       unlink.kind === "unlinked" ? "Google disconnected" : undefined,
-    failureToast: messageAs("title", () => "Couldn't disconnect Google"),
+    failureToast: withReason(() => "Couldn't disconnect Google"),
   }),
   updateUser: defineCommand({
     invalidates: "nothing",
     persist: ({ changes, fallback }: UserUpdate) =>
       authWrite(() => authClient.updateUser(changes), fallback),
-    failureToast: messageAs("title", ({ fallback }) => fallback),
+    failureToast: withReason(({ fallback }) => fallback),
   }),
 };
 

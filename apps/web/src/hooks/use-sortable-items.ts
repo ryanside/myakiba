@@ -108,7 +108,8 @@ export function useSortableItems<T extends SortableRecord>({
     stop();
     const toastId = toast.add({
       type: "error",
-      title: "Could not load more. Your saved order has not changed.",
+      title: "Could not load more",
+      description: "Your saved order has not changed.",
       actionProps: {
         children: "Retry",
         onClick() {

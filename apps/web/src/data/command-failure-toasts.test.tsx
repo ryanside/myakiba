@@ -130,7 +130,7 @@ test("a defect while a write's answer is read shows the safe text under its titl
   expect(error).toHaveBeenCalledTimes(1);
 });
 
-test("a defect in a Kanban status write shows retry advice and the safe text, never its message", async () => {
+test("a defect in a Kanban status write shows what failed and the safe text, never its message", async () => {
   const error = spyOn(console, "error").mockImplementation(() => {});
   const queryClient = new QueryClient();
   const { result } = renderHook(() => useResourceMutation(updateKanbanOrderStatusCommand), {
@@ -143,7 +143,7 @@ test("a defect in a Kanban status write shows retry advice and the safe text, ne
     ),
   ).toEqual({
     type: "error",
-    title: "Failed to update order status. Please try again.",
+    title: "Failed to update order status",
     description: "Something went wrong. Reload the page and try again",
   });
   expect(error).toHaveBeenCalledTimes(1);
@@ -162,8 +162,8 @@ test.each([
     "Rate limit exceeded, try again in 1800 seconds",
     "You've created a lot of Lists this hour. Try again later.",
   ],
-  ["a server that failed", 500, "Failed to create list", "Failed to create list"],
-])("a new List refused for %s says why", async (_name, status, text, title) => {
+  ["a server that failed", 500, "Failed to create list", "The server didn't answer."],
+])("a new List refused for %s says why", async (_name, status, text, description) => {
   answerWith(() => new Response(text, { status }));
   const queryClient = new QueryClient();
   const { result } = renderHook(() => useResourceMutation(createListCommand), {
@@ -172,7 +172,7 @@ test.each([
 
   expect(
     await lastToastAfter(() => result.current.run({ title: "Grails", description: "" })),
-  ).toEqual({ type: "error", title });
+  ).toEqual({ type: "error", title: "Failed to create list", description });
 });
 
 test("a move to a new Order refused for too many in an hour says why", async () => {
@@ -188,7 +188,8 @@ test("a move to a new Order refused for too many in an hour says why", async () 
     ),
   ).toEqual({
     type: "error",
-    title: "You've made a lot of new Orders this hour. Try again later.",
+    title: "Failed to move items to a new order",
+    description: "You've made a lot of new Orders this hour. Try again later.",
   });
 });
 
@@ -201,7 +202,11 @@ test("a delete of Orders refused for too many items says why", async () => {
 
   expect(
     await lastToastAfter(() => result.current.run({ orderIds: new Set(["order-1"]) })),
-  ).toEqual({ type: "error", title: "These orders hold more than 5,000 items." });
+  ).toEqual({
+    type: "error",
+    title: "Failed to delete order",
+    description: "These orders hold more than 5,000 items.",
+  });
 });
 
 test("a restore refused for too many in an hour says why", async () => {

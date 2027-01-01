@@ -83,24 +83,30 @@ describe.each(surfaces)("a failed order edit from $name", (surface) => {
       async () => new Response("Order not found", { status: 404 }),
     );
 
-    expect(toasts).toEqual([{ type: "error", title: "Order not found" }]);
+    expect(toasts).toEqual([
+      { type: "error", title: "Failed to update order", description: "Order not found" },
+    ]);
   });
 
-  test("keeps the fallback when the server answers 503", async () => {
+  test("says the server did not answer when the server answers 503", async () => {
     const toasts = await saveAndReadToasts(
       surface,
       async () => new Response("Internal failure", { status: 503 }),
     );
 
-    expect(toasts).toEqual([{ type: "error", title: "Failed to update order. Please try again." }]);
+    expect(toasts).toEqual([
+      { type: "error", title: "Failed to update order", description: "The server didn't answer." },
+    ]);
   });
 
-  test("keeps the fallback when the server cannot be reached", async () => {
+  test("says the server did not answer when the server cannot be reached", async () => {
     const toasts = await saveAndReadToasts(surface, async () => {
       throw new TypeError("Failed to fetch");
     });
 
-    expect(toasts).toEqual([{ type: "error", title: "Failed to update order. Please try again." }]);
+    expect(toasts).toEqual([
+      { type: "error", title: "Failed to update order", description: "The server didn't answer." },
+    ]);
   });
 });
 

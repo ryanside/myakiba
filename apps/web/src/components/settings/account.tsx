@@ -24,6 +24,7 @@ import {
   loadingWhileSubmitting,
   useButtonStatus,
 } from "@/components/ui/status-button";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { toast } from "@/components/ui/toast";
 import { useRead, useResourceMutation } from "@/data/client";
 import { Captcha } from "@/components/auth/captcha";
@@ -341,10 +342,7 @@ function GoogleRow({ linkError }: { readonly linkError: string | undefined }) {
     );
     if (linked.isErr()) {
       setIsConnecting(false);
-      toast.add({
-        type: "error",
-        title: linked.error.shown || "Couldn't connect Google",
-      });
+      showAuthFailure("Couldn't connect Google", linked.error);
     }
   };
 

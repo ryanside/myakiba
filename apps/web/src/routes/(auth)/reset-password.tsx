@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { authClient, decodeAuth } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
+import { showAuthFailure } from "@/components/auth/auth-failure-toast";
 import { toast } from "@/components/ui/toast";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ function RouteComponent() {
       (result) => result.isOk(),
     );
     if (reset.isErr()) {
-      toast.add({ type: "error", title: reset.error.shown || "Failed to reset password" });
+      showAuthFailure("Failed to reset password", reset.error);
       return;
     }
     toast.add({ type: "success", title: "Password reset successfully" });

@@ -6,7 +6,6 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import * as z from "zod";
 import { accountSlot } from "@/lib/account-storage";
 import { AccountChanged } from "@/lib/errors/account-changed";
-import { ApiRejected } from "@/lib/errors/api-rejected";
 import { extensionBridge } from "@/lib/extension-bridge";
 import type { TakenPick } from "@/lib/extension-bridge";
 import { PICTURE_QUOTA_FULL, pickFailureOf } from "@/lib/pick-failure";
@@ -15,7 +14,7 @@ import { app } from "@/lib/treaty-client";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
 import { collectionWriteFamilies, refreshResultFamilies } from "../catalog";
-import { accountOf, defineCommand, rootedRead, useResourceMutation } from "../client";
+import { accountOf, defineCommand, rootedRead, useResourceMutation, withReason } from "../client";
 import { createPickIntake, settledCaptures } from "../picks";
 import type { PickContext, SettledCaptures } from "../picks";
 import { inUploadSlot } from "../upload-slots";
@@ -42,10 +41,6 @@ export const add = {
   search: searches.itemDatabase,
 };
 
-function commitFailureText(failure: ApiFailure): string {
-  return ApiRejected.is(failure) && failure.status === 429 ? COMMIT_BUSY : failure.message;
-}
-
 const commitAddCommand = defineCommand({
   invalidates: ["wishlist", ...collectionWriteFamilies],
   persist: (commit: AddCommit) =>
@@ -54,10 +49,7 @@ const commitAddCommand = defineCommand({
     }),
   // An account change skips this, so a late answer leaves the next account's commit alone.
   saved: async () => unansweredCommit.clear(),
-  failureToast: (_commit, failure) => ({
-    title: "Failed to add the items",
-    ...(failure && { description: commitFailureText(failure) }),
-  }),
+  failureToast: withReason(() => "Failed to add the items", COMMIT_BUSY),
 });
 
 function choicesKey(choices: AddChoices): string {

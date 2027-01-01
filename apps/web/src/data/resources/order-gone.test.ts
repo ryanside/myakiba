@@ -35,40 +35,44 @@ const NEW_ORDER: NewOrder = {
 const collectionIds = new Set(["co-miku"]);
 const client = new QueryClient();
 
-const WRITES: readonly (readonly [string, string, () => Saving])[] = [
+const WRITES: readonly (readonly [string, string, string, () => Saving])[] = [
   [
     "assigning items to an Order",
     "Order not found",
+    "Failed to assign items to an order",
     () => runWrite(client, assignToOrderCommand, { targetOrderId: "od-gone", collectionIds }),
   ],
   [
     "assigning items to a new Order",
     "Order items not found",
+    "Failed to assign items to a new order",
     () => runWrite(client, assignToNewOrderCommand, { values: NEW_ORDER, collectionIds }),
   ],
   [
     "moving items to a new Order",
     "Order items not found",
+    "Failed to move items to a new order",
     () => runWrite(client, splitOrdersCommand, { values: NEW_ORDER, collectionIds }),
   ],
   [
     "merging Orders",
     "Orders not found",
+    "Failed to merge orders",
     () =>
       runWrite(client, mergeOrdersCommand, { values: NEW_ORDER, orderIds: new Set(["od-gone"]) }),
   ],
 ];
 
-test.each(WRITES)("%s says %p when the server does", async (_write, reason, write) => {
+test.each(WRITES)("%s says %p when the server does", async (_write, reason, title, write) => {
   stubFetch(() => new Response(reason, { status: 404 }));
   await write();
-  expect(toastAdd.mock.calls).toEqual([[{ type: "error", title: reason }]]);
+  expect(toastAdd.mock.calls).toEqual([[{ type: "error", title, description: reason }]]);
 });
 
-test("merging Orders offers another try when the server is down", async () => {
+test("merging Orders says the server did not answer when it is down", async () => {
   stubFetch(() => new Response("Bad gateway", { status: 502 }));
   await runWrite(client, mergeOrdersCommand, { values: NEW_ORDER, orderIds: new Set(["od-1"]) });
   expect(toastAdd.mock.calls).toEqual([
-    [{ type: "error", title: "Failed to merge orders. Please try again." }],
+    [{ type: "error", title: "Failed to merge orders", description: "The server didn't answer." }],
   ]);
 });

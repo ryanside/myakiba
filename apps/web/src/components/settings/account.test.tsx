@@ -147,14 +147,14 @@ function openAccount({
 }
 
 test.each([
-  ["Resend verification email", "Resend verification email", false],
-  ["Connect", "Connect", false],
-  ["Disconnect", "Disconnect", true],
-  ["Sign out of a device", /^Sign out of /, false],
-  ["Sign out others", "Sign out others", false],
+  ["Resend verification email", "Resend verification email", false, "Couldn't send the email"],
+  ["Connect", "Connect", false, "Couldn't connect Google"],
+  ["Disconnect", "Disconnect", true, "Couldn't disconnect Google"],
+  ["Sign out of a device", /^Sign out of /, false, /^Couldn't sign out of /],
+  ["Sign out others", "Sign out others", false, "Couldn't sign out other devices"],
 ] as const)(
   "%s says it failed and can be tried again when the server is unreachable",
-  async (_action, name, googleLinked) => {
+  async (_action, name, googleLinked, title) => {
     isGoogleLinked = googleLinked;
     openAccount();
     const button = await screen.findByRole("button", { name });
@@ -162,7 +162,8 @@ test.each([
 
     fireEvent.click(button);
 
-    expect(await screen.findByText(/^Couldn't/)).toBeTruthy();
+    expect(await screen.findByText(title)).toBeTruthy();
+    expect(screen.getByText("Couldn't connect. Check your connection and try again.")).toBeTruthy();
     await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
   },
 );

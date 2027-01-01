@@ -84,7 +84,7 @@ function CreateListForm({
         (result) => result.isOk(),
       );
       if (created.isErr()) {
-        setSubmitError(createListFailure(created.error.cause, "Couldn't create List. Try again."));
+        setSubmitError(createListFailure(created.error.cause));
         return;
       }
       form.reset();

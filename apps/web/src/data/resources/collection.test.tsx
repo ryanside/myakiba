@@ -7,7 +7,7 @@ import type { ItemFill } from "@myakiba/contracts/collection/fill";
 import type { CollectionFilters } from "@myakiba/contracts/collection/schema";
 import type { Saving } from "@/data/client";
 import type { CollectionItemChange } from "@/queries/collection";
-import { ApiServerError } from "@/lib/errors/api-server-error";
+import { ApiRejected } from "@/lib/errors/api-rejected";
 import { Result } from "better-result";
 import type { Deleted } from "@myakiba/contracts/trash/schema";
 import { movedToTrash } from "../../../test/deleted";
@@ -72,8 +72,8 @@ const held =
         fail: () =>
           resolve(
             Result.err(
-              new ApiServerError({
-                status: 500,
+              new ApiRejected({
+                status: 409,
                 body: `${name} rejected by server`,
                 message: `${name} rejected by server`,
               }),
@@ -251,7 +251,11 @@ async function answer(index: number, outcome: "finish" | "fail") {
 }
 
 const toastTitles = () =>
-  toastAdd.mock.calls.map(([options]) => `${options.type}: ${String(options.title)}`);
+  toastAdd.mock.calls.map(([{ type, title, description }]) =>
+    type === "error"
+      ? `error: ${String(title)} (${String(description)})`
+      : `${type}: ${String(title)}`,
+  );
 
 const mikuAt = (price: number): CollectionItemChange => ({ id: MIKU.id, price });
 
@@ -428,7 +432,7 @@ describe("a Collection Item write on the collection page", () => {
     await releaseReads();
     expect({ settled: await editing, toasts: toastTitles() }).toEqual({
       settled: "error",
-      toasts: ["error: Failed to update collection item. Please try again."],
+      toasts: ["error: Failed to update collection item (edit rejected by server)"],
     });
   });
 
@@ -495,7 +499,10 @@ describe("a fill on the collection page", () => {
     expect({ items: shown().items, pending: pending(), toasts: toastTitles() }).toEqual({
       items: ["Miku 1000", "Rin 500", "Len 200"],
       pending: "",
-      toasts: ["loading: Filling collection items...", "error: fill rejected by server"],
+      toasts: [
+        "loading: Filling collection items...",
+        "error: Failed to fill collection items (fill rejected by server)",
+      ],
     });
   });
 });
@@ -566,7 +573,7 @@ describe("a failed Collection Item write after the filter changes", () => {
     await answer(0, "fail");
     await waitFor(() =>
       expect(toastTitles()).toContain(
-        "error: Failed to delete collection item(s). Please try again.",
+        "error: Failed to delete collection item (delete rejected by server)",
       ),
     );
     await act(() => Bun.sleep(50));

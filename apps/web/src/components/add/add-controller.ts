@@ -200,7 +200,11 @@ export function useAddController(search: AddSearchParams) {
   const handleDiscardPick = async (mfcItemId: Parameters<typeof intake.discard>[0]) => {
     const discarded = await intake.discard(mfcItemId);
     if (discarded.isErr()) {
-      toast.add({ type: "error", title: pickFailureCopy(discarded.error, mfcItemId).text });
+      toast.add({
+        type: "error",
+        title: "Couldn't discard this item",
+        description: pickFailureCopy(discarded.error, mfcItemId).text,
+      });
     }
   };
 

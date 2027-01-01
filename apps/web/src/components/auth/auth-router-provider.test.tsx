@@ -624,16 +624,16 @@ test.each([
     const { router, queryClient } = await openApp(true);
     await screen.findByText("Collector's collection");
     await endCurrentSession();
+    const title = deleteAccount ? "Couldn't delete account" : "Couldn't sign out";
     const messages = {
       password: "Invalid password",
       expired: "Sign in again to delete your account",
       server: "Please try again",
       network: "Couldn't connect. Check your connection and try again.",
-      "no-message": deleteAccount
-        ? "Couldn't delete account. Try again."
-        : "Couldn't sign out. Try again.",
+      "no-message": title,
     };
     await screen.findByText(messages[failure]);
+    if (failure !== "expired") expect(screen.getByText(title)).toBeTruthy();
     expect(screen.queryByText("Signed out successfully")).toBeNull();
     expect(screen.queryByText("Account deleted successfully")).toBeNull();
     expect(router.state.location.pathname).toBe("/dashboard");
@@ -652,9 +652,8 @@ test("a session change whose route reload fails asks for a refresh", async () =>
     account = otherSession;
     await act(refetch);
 
-    expect(
-      await screen.findByText("Couldn't update your session. Refresh to try again."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Couldn't update your session")).toBeTruthy();
+    expect(screen.getByText("Refresh to try again.")).toBeTruthy();
   } finally {
     invalidate.mockRestore();
   }

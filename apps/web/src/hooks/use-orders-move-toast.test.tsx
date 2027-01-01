@@ -33,26 +33,32 @@ async function moveAndReadToast() {
 test("a rejected move shows the server's message", async () => {
   answerMoveWith(404, "Order items not found");
 
-  expect(await moveAndReadToast()).toMatchObject({ type: "error", title: "Order items not found" });
+  expect(await moveAndReadToast()).toMatchObject({
+    type: "error",
+    title: "Failed to move items",
+    description: "Order items not found",
+  });
 });
 
-test("a failed move keeps the retry advice", async () => {
+test("a failed move says the server did not answer", async () => {
   answerMoveWith(500, "Failed to move items");
 
   expect(await moveAndReadToast()).toMatchObject({
     type: "error",
-    title: "Failed to move items. Please try again.",
+    title: "Failed to move items",
+    description: "The server didn't answer.",
   });
 });
 
 test.each([
   ["JSON", '{"code":"GONE"}', "application/json"],
   ["nothing", "", "text/plain"],
-])("a move refused with %s keeps the retry advice", async (_case, body, type) => {
+])("a move refused with %s says the server rejected it", async (_case, body, type) => {
   answerMoveWith(404, body, type);
 
   expect(await moveAndReadToast()).toMatchObject({
     type: "error",
-    title: "Failed to move items. Please try again.",
+    title: "Failed to move items",
+    description: "The server rejected this request.",
   });
 });

@@ -90,11 +90,8 @@ test("a sign-in with an unverified email asks to verify it instead of the server
 
   signIn();
 
-  expect(
-    await screen.findByText(
-      "Please verify your email address. Check your inbox for a verification email.",
-    ),
-  ).toBeTruthy();
+  expect(await screen.findByText("Verify your email to sign in")).toBeTruthy();
+  expect(screen.getByText("Check your inbox for a verification email.")).toBeTruthy();
   expect(screen.queryByText("Email not verified")).toBeNull();
 });
 
@@ -153,6 +150,7 @@ test("a sign-in refused without a message shows the status text", async () => {
   signIn();
 
   expect(await screen.findByText("Too Many Requests")).toBeTruthy();
+  expect(screen.getByText("Couldn't sign in")).toBeTruthy();
 });
 
 test.each([

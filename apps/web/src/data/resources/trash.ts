@@ -5,9 +5,14 @@ import { LIST_PAGE_SIZE } from "@myakiba/contracts/lists/schema";
 import { TRASH_REASON_TEXT } from "@myakiba/contracts/trash/schema";
 import type { PurgeBody, RestoreBody, Restored } from "@myakiba/contracts/trash/schema";
 import { getTrash, purgeTrash, restoreTrash } from "@/queries/trash";
-import { shownMessageOf } from "../api";
 import { collectionWriteFamilies } from "../catalog";
-import { defineCommand, itemsShifted, offsetAfterLoaded, rootedInfiniteRead } from "../client";
+import {
+  defineCommand,
+  itemsShifted,
+  offsetAfterLoaded,
+  rootedInfiniteRead,
+  withReason,
+} from "../client";
 
 const trashKey = ["trash"] as const;
 
@@ -109,14 +114,10 @@ export const restoreTrashCommand = defineCommand({
           description: [describe(restored, false), ...missing].join("\n"),
         };
   },
-  failureToast: (_input, failure) => ({
-    title: "Couldn't restore",
-    description: shownMessageOf(
-      failure,
-      undefined,
-      "You've restored a lot this hour. Try again later.",
-    ),
-  }),
+  failureToast: withReason(
+    () => "Couldn't restore",
+    "You've restored a lot this hour. Try again later.",
+  ),
 });
 
 export const purgeTrashCommand = defineCommand({
@@ -124,8 +125,5 @@ export const purgeTrashCommand = defineCommand({
   networkMode: "always",
   persist: (body: PurgeBody) => purgeTrash(body),
   successTitle: (body) => ("all" in body ? "Trash emptied" : "Deleted forever"),
-  failureToast: (body, failure) => ({
-    title: "all" in body ? "Couldn't empty Trash" : "Couldn't delete",
-    description: shownMessageOf(failure),
-  }),
+  failureToast: withReason((body) => ("all" in body ? "Couldn't empty Trash" : "Couldn't delete")),
 });

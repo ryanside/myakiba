@@ -1058,15 +1058,6 @@
       ]
     },
     {
-      "fix": "957eb72cd00f0e04182717bb0eadfdcc39f651ae",
-      "bug": "a move the server refused with JSON showed [object Object], and one refused without a body showed an empty toast",
-      "test": "apps/web/src/hooks/use-orders-move-toast.test.tsx",
-      "fixed": [
-        "a move refused with JSON keeps the retry advice",
-        "a move refused with nothing keeps the retry advice"
-      ]
-    },
-    {
       "fix": "6bdc882362a1c12429c8e2914c04f3cbc67fd39b",
       "bug": "a list page and its totals read two snapshots, so a committed delete left rows the totals did not count",
       "test": "apps/server/src/routers/list-snapshot.test.ts",
@@ -1212,6 +1203,11 @@
         "a failed kanban status write > shows retry advice when the server cannot be reached",
         "a failed kanban status write > shows the server's message when the order no longer exists"
       ],
+      "headTestNames": [
+        "a failed kanban status write > says the server did not answer when it answers 500 with a JSON body",
+        "a failed kanban status write > says the server did not answer when it cannot be reached",
+        "a failed kanban status write > shows the server's message when the order no longer exists"
+      ],
       "testAt": "d5c6cc9f14c3868e71144018b64bbaf6d5df8b04",
       "reason": "The change that made Paid its own yes/no imports the kanban Paid command into this file, and that command does not exist at this fix, so its harness stays at the fix."
     },
@@ -1248,6 +1244,9 @@
       "fixed": [
         "a failed kanban status write > shows retry advice when the server answers 400 with a blank body"
       ],
+      "headTestNames": [
+        "a failed kanban status write > says the server rejected the request when it answers 400 with a blank body"
+      ],
       "testAt": "196f8159e485655be27439ed72e3b1c1f3037ff6",
       "reason": "The change that made Paid its own yes/no imports the kanban Paid command into this file, and that command does not exist at this fix, so its harness stays at the fix."
     },
@@ -1257,6 +1256,9 @@
       "test": "apps/web/src/data/resources/dashboard.test.tsx",
       "fixed": [
         "a failed kanban status write > shows retry advice when the server answers 400 with only zero-width spaces"
+      ],
+      "headTestNames": [
+        "a failed kanban status write > says the server rejected the request when it answers 400 with only zero-width spaces"
       ],
       "testAt": "f7607e13b6bfb6ebb85863934b8c13a04804581f",
       "reason": "The change that made Paid its own yes/no imports the kanban Paid command into this file, and that command does not exist at this fix, so its harness stays at the fix."
@@ -1871,6 +1873,9 @@
       "test": "apps/web/src/data/command-failure-toasts.test.tsx",
       "fixed": [
         "a defect in a Kanban status write shows retry advice and the safe text, never its message"
+      ],
+      "headTestNames": [
+        "a defect in a Kanban status write shows what failed and the safe text, never its message"
       ],
       "testAt": "8db9d3a266407d65deb28669fd64e5a9288c2bd0",
       "reason": "Keep the recorded UI and client harness and fixtures; later tests use updated APIs and expectations that do not apply to this historical flip."
@@ -3041,6 +3046,12 @@
         "a failed order edit from fees > keeps the fallback when the server cannot be reached",
         "a failed order edit from dialog > shows the server's message when the order no longer exists"
       ],
+      "headTestNames": [
+        "a failed order edit from fees > shows the server's message when the order no longer exists",
+        "a failed order edit from fees > says the server did not answer when the server answers 503",
+        "a failed order edit from fees > says the server did not answer when the server cannot be reached",
+        "a failed order edit from dialog > shows the server's message when the order no longer exists"
+      ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
       "reason": "L1 replaced the paged Orders list with /orders/ids and /orders/rows, which this fix's code does not have, so the test file and harness stay at e39e1f66b, the last commit before it."
     },
@@ -3076,27 +3087,12 @@
       ]
     },
     {
-      "fix": "4d197fe735638dd72f08dd1e74cec28e04a56595",
-      "bug": "The toast of a refused new List did not say why.",
-      "test": "apps/web/src/data/command-failure-toasts.test.tsx",
-      "fixed": [
-        "a new List refused for a full account says why",
-        "a new List refused for too many Lists in an hour says why"
-      ]
-    },
-    {
       "fix": "92606b557c48f582bc8edf480ec092b8d2342aa9",
       "bug": "One account could make Orders without end by splitting the same item.",
       "test": "apps/server/src/routers/orders/merge-split.test.ts",
       "fixed": [
         "the 120th split in an hour makes an Order, and the 121st answers 429 and makes none"
       ]
-    },
-    {
-      "fix": "92606b557c48f582bc8edf480ec092b8d2342aa9",
-      "bug": "The toast of a split refused for too many in an hour counted seconds.",
-      "test": "apps/web/src/data/command-failure-toasts.test.tsx",
-      "fixed": ["a move to a new Order refused for too many in an hour says why"]
     },
     {
       "fix": "b4c0aa03baa4c024c218a17cdfab22900e42f68e",
@@ -6404,15 +6400,6 @@
       "fixed": [
         "an add refused for Lists that are full says why and keeps the choice",
         "an add refused for too many adds in an hour says why and keeps the choice"
-      ]
-    },
-    {
-      "fix": "bd2e0428ea70026f9edd8a32326dfa9d0f82486d",
-      "bug": "A refused delete of Orders gave no reason, and a refused restore counted seconds.",
-      "test": "apps/web/src/data/command-failure-toasts.test.tsx",
-      "fixed": [
-        "a delete of Orders refused for too many items says why",
-        "a restore refused for too many in an hour says why"
       ]
     },
     {
