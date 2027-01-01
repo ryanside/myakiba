@@ -62,8 +62,7 @@ export function FilterChips(props: PageProps): React.JSX.Element | null {
   );
 }
 
-/** The focus returns to a chip before the chip goes, if its filter was cleared. */
-const passesFocusOn = (chip: HTMLElement | null) => () => {
+const handsFocusOnWhenRemoved = (chip: HTMLElement | null) => () => {
   if (chip?.contains(document.activeElement)) filtersButton()?.focus();
 };
 
@@ -87,9 +86,9 @@ function EditableChip({
   readonly onRemove: () => void;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
-  const [atTop, setAtTop] = useState<readonly string[]>([]);
+  const [chosenAtOpen, setChosenAtOpen] = useState<readonly string[]>([]);
   return (
-    <div ref={passesFocusOn} className="flex max-w-full min-w-0">
+    <div ref={handsFocusOnWhenRemoved} className="flex max-w-full min-w-0">
       <FilterPopup
         trigger={
           <ChipButton
@@ -102,7 +101,7 @@ function EditableChip({
         open={open}
         onOpenChange={(next) => {
           if (next) {
-            setAtTop(chosenIn(field, filters));
+            setChosenAtOpen(chosenIn(field, filters));
             onOpen();
           }
           setOpen(next);
@@ -116,7 +115,7 @@ function EditableChip({
           filters={filters}
           formats={formats}
           setFilters={setFilters}
-          atTop={atTop}
+          chosenAtOpen={chosenAtOpen}
         />
       </FilterPopup>
       <Button

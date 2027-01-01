@@ -44,7 +44,7 @@ type Level =
   | {
       readonly kind: "editor";
       readonly field: FilterField;
-      readonly atTop: readonly string[];
+      readonly chosenAtOpen: readonly string[];
       readonly search?: string;
     };
 
@@ -99,7 +99,7 @@ export function FilterMenu({
           setFilters={setFilters}
           left={level.left}
           onOpenField={(field, search) =>
-            setLevel({ kind: "editor", field, atTop: chosenIn(field, filters), search })
+            setLevel({ kind: "editor", field, chosenAtOpen: chosenIn(field, filters), search })
           }
         />
       ) : (
@@ -109,7 +109,7 @@ export function FilterMenu({
           filters={filters}
           formats={formats}
           setFilters={setFilters}
-          atTop={level.atTop}
+          chosenAtOpen={level.chosenAtOpen}
           search={level.search}
           onBack={goBack}
         />

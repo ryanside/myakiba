@@ -24,7 +24,6 @@ const STARTS = 0;
 const STARTS_A_WORD = 1;
 const HOLDS = 2;
 
-/** Lower is better, and undefined is no match. */
 export function matchRank(label: string, query: string, title = ""): number | undefined {
   const text = label.toLowerCase();
   const typed = query.trim().toLowerCase();

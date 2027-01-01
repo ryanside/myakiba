@@ -18,7 +18,6 @@ import {
 
 const isAmount = (text: string): boolean => moneyInput.safeParse(text).success;
 
-/** The text of one amount. A new stored amount replaces it, unless the text already says the same. */
 function useAmountText(stored: number | undefined, currency: Currency) {
   const shownFor = (amount: number | undefined) =>
     amount === undefined ? "" : moneyDraft(amount, currency);

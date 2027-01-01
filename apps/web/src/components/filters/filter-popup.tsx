@@ -16,7 +16,6 @@ type Start = {
 };
 const StartContext = createContext<Start | null>(null);
 
-/** Focuses the part a level starts in. Under a finger it focuses the popup, so no keyboard covers it. */
 export function StartIn({ part }: { readonly part: RefObject<HTMLElement | null> }): null {
   const start = use(StartContext);
   useLayoutEffect(() => {
@@ -49,7 +48,6 @@ export function FilterPopup({
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onClosed?: () => void;
-  /** Answers whether it used the key. */
   readonly onEscape?: () => boolean;
   readonly noun: PageFilters["noun"];
   readonly total: number | undefined;

@@ -179,16 +179,16 @@ export const filterValue = (
 
 export type ActiveChip = { readonly keys: readonly FilterKey[]; readonly text: string };
 
-/** `held` is a filter whose chip stays without a value to show, because its editor is open under it. */
 export function activeChips(
   filters: ChipFilters,
   formats: Formats,
-  held?: { readonly key: FilterKey; readonly filters: ChipFilters },
+  underEditor?: { readonly key: FilterKey; readonly filters: ChipFilters },
 ): readonly ActiveChip[] {
   return [...CHIPS].flatMap(({ keys, title, value, namesItself }) => {
-    const isHeld = held !== undefined && keys.includes(held.key);
+    const isUnderEditor = underEditor !== undefined && keys.includes(underEditor.key);
     const shown =
-      value(filters, formats) ?? (isHeld ? (value(held.filters, formats) ?? NO_VALUE) : undefined);
+      value(filters, formats) ??
+      (isUnderEditor ? (value(underEditor.filters, formats) ?? NO_VALUE) : undefined);
     if (shown === undefined) return [];
     return [{ keys, text: namesItself ? shown : `${title}: ${shown}` }];
   });

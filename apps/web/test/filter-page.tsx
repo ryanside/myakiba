@@ -90,7 +90,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** Opens the Orders or Collection page at a URL, with its quick filters, toolbar, chips and list. */
 export async function openFilterPage(url: string, server: FilterPageServer = {}) {
   answerFetch((request) => respond(new URL(request.url), server));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

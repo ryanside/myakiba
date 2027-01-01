@@ -9,11 +9,9 @@ import { cn } from "@/lib/utils";
 export type EditorBodyProps = {
   readonly filters: ChipFilters;
   readonly setFilters: SetFilters;
-  /** How often Clear was pressed. Each press puts the focus back where the editor starts. */
-  readonly clears: number;
+  readonly timesCleared: number;
 };
 
-/** Backspace with nothing left to delete goes back. A key held down to empty the search does not. */
 export const backOnEmpty =
   (onBack: (() => void) | undefined) =>
   (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -31,7 +29,6 @@ const ROW_CLASS =
 
 export const WITHOUT_CHECK_CLASS = "*:last:hidden";
 
-/** A press keeps the focus where it is, so typing goes on in the search. */
 const keepFocus = (event: MouseEvent): void => event.preventDefault();
 
 export function FilterRow({ className, ...props }: ComponentProps<typeof CommandItem>) {

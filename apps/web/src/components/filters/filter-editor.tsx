@@ -43,8 +43,7 @@ type FilterEditorProps = {
   readonly filters: ChipFilters;
   readonly formats: Formats;
   readonly setFilters: SetFilters;
-  /** What was chosen when the editor opened. It lists these first, and no row moves while it is open. */
-  readonly atTop: readonly string[];
+  readonly chosenAtOpen: readonly string[];
   readonly search?: string;
   readonly onBack?: () => void;
 };
@@ -54,13 +53,13 @@ export function FilterEditor({
   filters,
   formats,
   setFilters,
-  atTop,
+  chosenAtOpen,
   search,
   onBack,
 }: FilterEditorProps): React.JSX.Element {
-  const [clears, setClears] = useState(0);
+  const [timesCleared, setTimesCleared] = useState(0);
   const title = titleOf(field);
-  const body = { filters, setFilters, clears };
+  const body = { filters, setFilters, timesCleared };
 
   return (
     <>
@@ -82,14 +81,14 @@ export function FilterEditor({
           disabled={!isSet(field, filters)}
           onClick={() => {
             setFilters(() => clearedOf(keysOf(field)));
-            setClears((count) => count + 1);
+            setTimesCleared((count) => count + 1);
           }}
         >
           Clear
         </Button>
       </div>
       {field.kind === "options" || field.kind === "vocabulary" ? (
-        <PickedEditor {...body} field={field} atTop={atTop} onBack={onBack} />
+        <PickedEditor {...body} field={field} chosenAtOpen={chosenAtOpen} onBack={onBack} />
       ) : null}
       {field.kind === "entries" ? (
         <EntriesEditor
@@ -97,15 +96,15 @@ export function FilterEditor({
           field={field}
           entryName={formats.entryName}
           opensOn={search}
-          atTop={atTop}
+          chosenAtOpen={chosenAtOpen}
           onBack={onBack}
         />
       ) : null}
       {field.kind === "dates" ? (
-        <DatesEditor {...body} key={clears} field={field} today={formats.today} />
+        <DatesEditor {...body} key={timesCleared} field={field} today={formats.today} />
       ) : null}
       {field.kind === "amounts" ? (
-        <AmountsEditor {...body} key={clears} field={field} ownCurrency={formats.currency} />
+        <AmountsEditor {...body} key={timesCleared} field={field} ownCurrency={formats.currency} />
       ) : null}
     </>
   );
@@ -113,12 +112,12 @@ export function FilterEditor({
 
 function PickedEditor({
   field,
-  atTop,
+  chosenAtOpen,
   onBack,
   ...body
 }: EditorBodyProps & {
   readonly field: PickedField;
-  readonly atTop: readonly string[];
+  readonly chosenAtOpen: readonly string[];
   readonly onBack: (() => void) | undefined;
 }): React.JSX.Element {
   const isSaved = field.kind === "vocabulary";
@@ -134,7 +133,7 @@ function PickedEditor({
       <OptionList
         {...body}
         field={field}
-        options={chosenFirst(field, optionsOf(field, data), atTop)}
+        options={chosenFirst(field, optionsOf(field, data), chosenAtOpen)}
         emptyText={isError ? null : `No ${noun} yet`}
         onBack={onBack}
       />
@@ -148,7 +147,7 @@ function OptionList({
   emptyText,
   filters,
   setFilters,
-  clears,
+  timesCleared,
   onBack,
 }: EditorBodyProps & {
   readonly field: PickedField;
@@ -198,7 +197,7 @@ function OptionList({
           </CommandGroup>
         ) : null}
       </CommandList>
-      <StartIn key={clears} part={isSearchable ? input : list} />
+      <StartIn key={timesCleared} part={isSearchable ? input : list} />
     </Command>
   );
 }

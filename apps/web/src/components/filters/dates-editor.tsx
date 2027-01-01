@@ -18,17 +18,16 @@ export function DatesEditor({
   setFilters,
 }: EditorBodyProps & { readonly field: DateField; readonly today: string }): React.JSX.Element {
   const list = useRef<HTMLDivElement>(null);
-  /** A backwards range stays on show until a second pick turns it around. It never filters. */
-  const [backwards, setBackwards] = useState<DateRange | null>(null);
-  const range = backwards ?? rangeIn(field, filters, today);
+  const [unappliedRange, setUnappliedRange] = useState<DateRange | null>(null);
+  const range = unappliedRange ?? rangeIn(field, filters, today);
 
   const pick = (picked: DateRange): void => {
     const next = { ...range, ...picked };
     if (isBackwards(next)) {
-      setBackwards(next);
+      setUnappliedRange(next);
       return;
     }
-    setBackwards(null);
+    setUnappliedRange(null);
     setFilters(() => withRange(field, next));
   };
 
@@ -42,9 +41,9 @@ export function DatesEditor({
                 key={preset}
                 id={preset}
                 label={preset}
-                isOn={backwards === null && isPresetOn(field, preset, filters, today)}
+                isOn={unappliedRange === null && isPresetOn(field, preset, filters, today)}
                 onToggle={() => {
-                  setBackwards(null);
+                  setUnappliedRange(null);
                   setFilters(togglePreset(field, preset, today));
                 }}
               />
@@ -55,7 +54,7 @@ export function DatesEditor({
       <div className="grid shrink-0 grid-cols-[auto_1fr] items-center gap-2 border-t p-3 in-data-[slot=sheet-content]:**:data-[slot=popover-trigger]:h-11">
         <Bound label="From" value={range.start} onPick={(start) => pick({ start })} />
         <Bound label="To" value={range.end} onPick={(end) => pick({ end })} />
-        {backwards ? (
+        {unappliedRange ? (
           <FieldError className="col-span-2 text-xs">From is after To</FieldError>
         ) : null}
       </div>

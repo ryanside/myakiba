@@ -85,8 +85,7 @@ export const searches = {
   }),
 };
 
-/** Names a picked entry at once, where a filter would otherwise read "Loading..." until the server answers. */
-export function useNamePickedEntry() {
+export function useCachePickedEntryName() {
   const queryClient = useQueryClient();
   return (chosen: readonly string[], { id, name, category }: SearchEntryResult): void => {
     const named = queryClient.getQueryData(searches.entryNames.options(chosen).queryKey);

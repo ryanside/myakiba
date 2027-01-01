@@ -1,7 +1,6 @@
 import { addMonths, format, parseISO, subDays } from "date-fns";
 import { getDateOnlyMonthBounds } from "@myakiba/utils/date-only";
 
-/** Days as `yyyy-MM-dd`. A missing end is open. */
 export type DateRange = { readonly start?: string; readonly end?: string };
 type ClosedRange = Required<DateRange>;
 

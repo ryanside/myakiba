@@ -12,7 +12,6 @@ export function useFilters<T extends RouteIds<RegisteredRouter["routeTree"]>>(ro
   const filters = useSearch({ from: routeId });
   type Filters = typeof filters;
 
-  /** Pass a function when the change depends on the filters, so two quick changes both stick. */
   const setFilters = (change: Change<Filters>) =>
     navigate({
       to: ".",

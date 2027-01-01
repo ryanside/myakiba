@@ -15,7 +15,7 @@ import { Loader3Icon } from "@/components/icons/loader-3-icon";
 import { Command, CommandEmpty, CommandGroup, CommandList } from "@/components/ui/command";
 import { shownMessageOf } from "@/data/api";
 import { useRead, useRootedInfiniteRead } from "@/data/client";
-import { searches, useNamePickedEntry } from "@/data/resources/search";
+import { searches, useCachePickedEntryName } from "@/data/resources/search";
 import { chosenIn, toggleOption } from "@/lib/filter-fields";
 import type { ListField } from "@/lib/filter-fields";
 
@@ -23,23 +23,23 @@ export function EntriesEditor({
   field,
   entryName,
   opensOn = "",
-  atTop,
+  chosenAtOpen,
   filters,
   setFilters,
-  clears,
+  timesCleared,
   onBack,
 }: EditorBodyProps & {
   readonly field: ListField;
   readonly entryName: (id: string) => string;
   readonly opensOn?: string;
-  readonly atTop: readonly string[];
+  readonly chosenAtOpen: readonly string[];
   readonly onBack: (() => void) | undefined;
 }): React.JSX.Element {
   const input = useRef<HTMLInputElement>(null);
-  const namePicked = useNamePickedEntry();
+  const namePicked = useCachePickedEntryName();
   const chosen = chosenIn(field, filters);
   const [search, setSearch] = useState(opensOn);
-  const [onTop, setOnTop] = useState(atTop);
+  const [onTop, setOnTop] = useState(chosenAtOpen);
 
   const found = useRootedInfiniteRead(searches.entries, search, { enabled: search.length > 0 });
   const entries = found.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -133,7 +133,7 @@ export function EntriesEditor({
           </>
         )}
       </CommandList>
-      <StartIn key={clears} part={input} />
+      <StartIn key={timesCleared} part={input} />
     </Command>
   );
 }

@@ -38,7 +38,6 @@ type DatesField<Search> = {
   readonly from: KeyOf<Search, string>;
   readonly to: KeyOf<Search, string>;
   readonly presets: readonly DatePreset[];
-  /** Holds This month and Next month by name, so they move on with the calendar. */
   readonly month?: KeyOf<Search, ReleaseMonth>;
 };
 
@@ -46,7 +45,6 @@ type AmountsField<Search> = {
   readonly kind: "amounts";
   readonly min: KeyOf<Search, number>;
   readonly max: KeyOf<Search, number>;
-  /** The currency the amounts are in when it is not the collector's, or undefined when unknown. */
   readonly currencyOf?: (search: Search) => Currency | undefined;
 };
 
@@ -66,7 +64,6 @@ export type AmountField = FieldOf<"amounts">;
 export type Change<Search = ChipFilters> = (current: Search) => Partial<Search>;
 export type SetFilters = (change: Change) => void;
 
-/** A filter that a quick filter pill shows. The menu offers it only to a search. */
 export type QuickOption<Search = ChipFilters> = {
   readonly label: string;
   readonly of?: FilterKey;
@@ -78,9 +75,7 @@ export type PageFilters<Search = ChipFilters> = {
   readonly noun: "order" | "item";
   readonly fieldGroups: readonly (readonly FilterField<Search>[])[];
   readonly quickOptions: readonly QuickOption<Search>[];
-  /** The filters without those that the pressed pills show. */
   readonly withoutPills: (search: Search) => Search;
-  /** What is left of a field's filter once its chip is removed. */
   readonly withoutChip: (search: Search, cleared: ClearedFilters) => Partial<Search>;
 };
 
@@ -140,7 +135,6 @@ export function optionsOf(
   }));
 }
 
-/** The chosen options first. One that the list no longer holds is added, so it can be unchosen. */
 export function chosenFirst(
   field: PickedField,
   options: readonly FieldOption[],
