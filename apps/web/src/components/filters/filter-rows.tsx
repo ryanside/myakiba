@@ -1,4 +1,4 @@
-import type { ComponentProps, KeyboardEvent } from "react";
+import type { ComponentProps, KeyboardEvent, MouseEvent } from "react";
 import { CheckIcon } from "@/components/icons/check-icon";
 import { CommandItem } from "@/components/ui/command";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,8 +31,11 @@ const ROW_CLASS =
 
 export const WITHOUT_CHECK_CLASS = "*:last:hidden";
 
+/** A press keeps the focus where it is, so typing goes on in the search. */
+const keepFocus = (event: MouseEvent): void => event.preventDefault();
+
 export function FilterRow({ className, ...props }: ComponentProps<typeof CommandItem>) {
-  return <CommandItem className={cn(ROW_CLASS, className)} {...props} />;
+  return <CommandItem className={cn(ROW_CLASS, className)} onMouseDown={keepFocus} {...props} />;
 }
 
 type ChoiceRowProps = {

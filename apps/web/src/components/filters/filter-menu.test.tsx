@@ -79,6 +79,16 @@ test("two values picked before the page renders again both stay", async () => {
   await waitFor(() => expect(page.filters()).toEqual({ shop: ["AmiAmi", "Mandarake"] }));
 });
 
+test("a value picked beside one typed into the address by hand keeps both", async () => {
+  const page = await openFilterPage("/orders?shop=AmiAmi", { vocabulary });
+  const shop = await page.openField("Shop");
+
+  await page.user.click(within(shop).getByRole("option", { name: /Mandarake/ }));
+
+  await waitFor(() => expect(page.chips()).toEqual(["Shop: AmiAmi, Mandarake"]));
+  expect(page.filters()).toEqual({ shop: ["AmiAmi", "Mandarake"] });
+});
+
 test("typing finds values with their field, and Enter toggles one and selects the typed text", async () => {
   const page = await openFilterPage("/orders", { vocabulary });
   const menu = await page.openMenu();
@@ -95,6 +105,19 @@ test("typing finds values with their field, and Enter toggles one and selects th
 
   await page.user.keyboard("good{Enter}");
   await waitFor(() => expect(page.filters()).toEqual({ shop: ["AmiAmi", "Good Smile"] }));
+});
+
+test("a click on a found value leaves the focus in the search with its text selected", async () => {
+  const page = await openFilterPage("/orders", { vocabulary });
+  const menu = await page.openMenu();
+  const input = within(menu).getByRole<HTMLInputElement>("combobox");
+  await page.user.keyboard("ami");
+
+  await page.user.click(within(menu).getByRole("option", { name: /AmiAmi/ }));
+
+  await waitFor(() => expect(page.filters()).toEqual({ shop: ["AmiAmi"] }));
+  expect(document.activeElement).toBe(input);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
 });
 
 test("typing finds a date range by name and a field by title", async () => {
