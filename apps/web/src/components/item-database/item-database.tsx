@@ -1,4 +1,4 @@
-import { useRootedInfiniteRead, withoutRepeats } from "@/data/client";
+import { useLoadMore, useRootedInfiniteRead, withoutRepeats } from "@/data/client";
 import { searches } from "@/data/resources/search";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { ArchiveSearchIcon } from "@/components/icons/archive-search-icon";
@@ -29,17 +29,19 @@ export function ItemDatabase(): React.JSX.Element {
   const navigate = useNavigate();
   const { currency, dateFormat } = useUserPreferences();
   const [viewMode, setViewMode] = useViewPreference(VIEW_PREFERENCES.itemDatabase);
+  const itemsQuery = useRootedInfiniteRead(searches.itemDatabasePages, search);
   const {
     data,
     isPending,
     isLoadingError,
     error,
     isRefetching,
+    isRefetchError,
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-    fetchNextPage,
-  } = useRootedInfiniteRead(searches.itemDatabasePages, search);
+  } = itemsQuery;
+  const loadMore = useLoadMore(itemsQuery);
 
   const items = withoutRepeats(
     data?.pages.flatMap((page) => page.items) ?? [],
@@ -120,9 +122,9 @@ export function ItemDatabase(): React.JSX.Element {
       <InfiniteListStatus
         hasNextPage={hasNextPage}
         isFetchingNextPage={isFetchingNextPage}
-        isFetchNextPageError={isFetchNextPageError}
+        isFetchNextPageError={isFetchNextPageError || isRefetchError}
         disabled={isRefetching}
-        onLoadMore={fetchNextPage}
+        onLoadMore={loadMore}
       />
     </>
   );

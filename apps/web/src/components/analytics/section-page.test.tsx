@@ -34,7 +34,7 @@ async function openSection(url: string) {
   let answers = Promise.withResolvers<undefined>();
   answers.resolve();
   let isDown = false;
-  let added: readonly number[] = [];
+  let firstArtist = 1;
   stubFetch(async (request) => {
     const { pathname, search, searchParams } = new URL(request.url);
     if (pathname !== "/api/analytics/artists") return Response.json({ items: [], totalCount: 0 });
@@ -44,7 +44,10 @@ async function openSection(url: string) {
     const offset = Number(searchParams.get("offset"));
     const limit = Number(searchParams.get("limit"));
     const name = searchParams.has("sort") ? "Sorted" : "Artist";
-    const artists = [...added, ...Array.from({ length: TOTAL }, (_, index) => index + 1)];
+    const artists = Array.from(
+      { length: TOTAL - firstArtist + 1 },
+      (_, index) => firstArtist + index,
+    );
     const totalCount = artists.length;
     return Response.json({
       analytics: {
@@ -82,8 +85,8 @@ async function openSection(url: string) {
     setDown: (down: boolean) => {
       isDown = down;
     },
-    addFirst: (artist: number) => {
-      added = [artist];
+    startAt: (artist: number) => {
+      firstArtist = artist;
     },
   };
 }
@@ -164,23 +167,42 @@ test("Back to a section shows every row that was loaded, before the server answe
   expect(shown()).toEqual(numbered("Artist", 48));
 });
 
-test("a row added elsewhere between two pages shows no row twice, then or after a sort", async () => {
-  const { addFirst } = await openSection("/analytics/artists");
-  addFirst(0);
-  await reachEnd();
-  await waitFor(() => expect(shown()).toEqual(numbered("Artist", 47)));
-  screen.getByText("61");
+test.each([
+  ["added", 0, "61"],
+  ["deleted", 2, "59"],
+])(
+  "a row %s elsewhere between two pages leaves every row shown once, then and after a sort",
+  async (_change, first, count) => {
+    const { startAt } = await openSection("/analytics/artists");
+    startAt(first);
+    await reachEnd();
+    await waitFor(() => expect(shown()).toEqual(numbered("Artist", 48, first)));
+    screen.getByText(count);
 
-  await userEvent.click(screen.getByRole("button", { name: /^Sort by name/u }));
-  await waitFor(() => expect(shown()).toEqual(numbered("Sorted", 24, 0)));
+    await userEvent.click(screen.getByRole("button", { name: /^Sort by name/u }));
+    await waitFor(() => expect(shown()).toEqual(numbered("Sorted", 24, first)));
+  },
+);
+
+test("more rows loaded after a refresh failed bring the first ones up to date", async () => {
+  const { queryClient, setDown, startAt } = await openSection("/analytics/artists");
+  startAt(0);
+  setDown(true);
+  await act(() => queryClient.invalidateQueries());
+  await reachEnd();
+  const retry = await screen.findByRole("button", { name: "Retry" });
+
+  setDown(false);
+  await userEvent.click(retry);
+  await waitFor(() => expect(shown()).toEqual(numbered("Artist", 48, 0)));
 });
 
 test("reaching the end while the section refreshes keeps the refresh", async () => {
-  const { addFirst, hold, queryClient } = await openSection("/analytics/artists");
+  const { hold, queryClient, startAt } = await openSection("/analytics/artists");
   await reachEnd();
   await waitFor(() => expect(shown()).toEqual(numbered("Artist", 48)));
 
-  addFirst(0);
+  startAt(0);
   const answer = hold();
   void queryClient.invalidateQueries();
   await waitFor(() => expect(isDimmed()).toBe(true));

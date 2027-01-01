@@ -160,7 +160,7 @@ export function WishlistItemGrid({
   readonly removingItemId: string | undefined;
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
-  readonly onLoadMore: () => Promise<{ readonly isFetchNextPageError: boolean }>;
+  readonly onLoadMore: () => Promise<{ readonly isError: boolean }>;
   readonly onRemove: (itemId: string, itemExternalId: number | null) => Saving;
   readonly onMove: (intent: PositionOrderInput) => Saving;
 }): React.JSX.Element {

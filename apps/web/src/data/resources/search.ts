@@ -1,4 +1,7 @@
-import type { ItemDatabaseSearch } from "@myakiba/contracts/search/schema";
+import type {
+  ItemDatabaseSearch,
+  ItemDatabaseSearchResponse,
+} from "@myakiba/contracts/search/schema";
 import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";
 import { Result } from "better-result";
 import {
@@ -9,7 +12,7 @@ import {
   searchEntries,
   searchOrders,
 } from "@/queries/search";
-import { offsetAfterLoaded, rootedInfiniteRead, rootedRead } from "../client";
+import { offsetAfterLoaded, rootedInfiniteRead, rootedRead, shiftedBy } from "../client";
 import { KEPT_FOR_BACK_MS } from "../ordered-list";
 
 const ENTRY_SEARCH_PAGE_SIZE = 20;
@@ -37,6 +40,9 @@ export const searches = {
         pageSize: DEFAULT_PAGE_SIZE,
       }),
     nextOffset: offsetAfterLoaded,
+    hasShifted: shiftedBy(({ items }: ItemDatabaseSearchResponse) =>
+      items.map(({ itemId }) => itemId),
+    ),
     keepPrevious: () => true,
     staleTime: 30_000,
     gcTime: KEPT_FOR_BACK_MS,

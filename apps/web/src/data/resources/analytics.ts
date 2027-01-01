@@ -11,10 +11,13 @@ import {
   getAnalyticsSectionItems,
   getAnalyticsSectionRelationships,
 } from "@/queries/analytics";
-import { rootedInfiniteRead, rootedRead } from "../client";
+import type { AnalyticsSectionData, AnalyticsSectionRow } from "@/queries/analytics";
+import { rootedInfiniteRead, rootedRead, shiftedBy } from "../client";
 import { KEPT_FOR_BACK_MS } from "../ordered-list";
 
 type InSection<Filters> = { readonly sectionName: AnalyticsSection; readonly filters: Filters };
+
+export const sectionRowId = ({ id, name }: AnalyticsSectionRow): string => id ?? name;
 
 export const analytics = {
   overview: rootedRead("analytics", {
@@ -32,6 +35,7 @@ export const analytics = {
       const nextOffset = lastOffset + DEFAULT_LIMIT;
       return nextOffset < lastPage.totalCount ? nextOffset : undefined;
     },
+    hasShifted: shiftedBy(({ rows }: AnalyticsSectionData) => rows.map(sectionRowId)),
     staleTime: 1000 * 60 * 5,
     gcTime: KEPT_FOR_BACK_MS,
     retry: false,
