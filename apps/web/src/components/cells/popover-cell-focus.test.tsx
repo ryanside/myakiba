@@ -183,13 +183,11 @@ test.each([
   [
     "release date",
     (save: () => Saving) => (
-      <PopoverReleaseDateCell dateFormat="MM/DD/YYYY" value={null} offerMonths onSubmit={save} />
+      <PopoverReleaseDateCell dateFormat="MM/DD/YYYY" value={null} onSubmit={save} />
     ),
     async () => {
-      fireEvent.click(await screen.findByRole("combobox", { name: "Month" }));
-      const [, nextMonth] = await screen.findAllByRole("option", { name: /^[A-Z][a-z]{2} \d{4}$/ });
-      if (!nextMonth) throw new Error("the Month list offers no second month");
-      return nextMonth;
+      await screen.findByRole("grid");
+      return screen.getByRole("button", { name: /^Sometime in/u });
     },
   ],
 ])(
@@ -207,8 +205,6 @@ test.each([
 
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(popup()?.matches("[data-closed]")).toBe(true);
-    // A Select's option takes a click only when the press started on it.
-    fireEvent.pointerDown(control);
     fireEvent.click(control);
     await act(() => Bun.sleep(30));
 

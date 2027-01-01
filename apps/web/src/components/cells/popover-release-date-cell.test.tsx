@@ -26,11 +26,9 @@ afterEach(() => {
 function EditOrderCell({
   initial,
   saved,
-  offerMonths,
 }: {
   readonly initial: ReleaseDate | null;
   readonly saved: (ReleaseDate | null)[];
-  readonly offerMonths: boolean;
 }) {
   const [value, setValue] = useState(initial);
   return (
@@ -38,7 +36,6 @@ function EditOrderCell({
       dateFormat="MM/DD/YYYY"
       value={value}
       orderId="order-1"
-      offerMonths={offerMonths}
       triggerVariant="outline"
       placeholder="Select release"
       onSubmit={async (next) => {
@@ -50,27 +47,21 @@ function EditOrderCell({
   );
 }
 
-function renderCell(initial: ReleaseDate | null, { offerMonths = false } = {}) {
+function renderCell(initial: ReleaseDate | null) {
   const saved: (ReleaseDate | null)[] = [];
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <EditOrderCell initial={initial} saved={saved} offerMonths={offerMonths} />
+      <EditOrderCell initial={initial} saved={saved} />
     </QueryClientProvider>,
   );
   return { saved, trigger: () => screen.getByRole("button") };
 }
 
-async function releaseList() {
-  const boxes = await screen.findAllByRole("combobox");
-  const list = boxes.find((box) => box.getAttribute("aria-haspopup") === "listbox");
-  if (!list) throw new Error("the picker has no release list");
-  return list;
-}
+const releaseGroup = () => screen.findByRole("group", { name: "From your items" });
 
 async function pickRelease(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(await releaseList());
-  await user.click(await screen.findByRole("option", { name }));
+  await user.click(await within(await releaseGroup()).findByRole("button", { name }));
 }
 
 async function pickDay(user: ReturnType<typeof userEvent.setup>, day: RegExp) {
@@ -109,13 +100,13 @@ test("a month-only release and a release on the 1st of that month are two choice
   const { saved, trigger } = renderCell(JUNE);
 
   await user.click(trigger());
-  await user.click(await releaseList());
-  const menu = await screen.findByRole("listbox");
-  const options = within(menu)
-    .getAllByRole("option")
-    .map((option) => option.textContent);
-  expect(options).toEqual(["Jun 2026", "06/01/2026"]);
-  await user.keyboard("{Escape}");
+  const choices = await within(await releaseGroup()).findAllByRole("button");
+  expect(
+    choices.map((choice) => [choice.textContent, choice.getAttribute("aria-pressed")]),
+  ).toEqual([
+    ["Jun 2026", "true"],
+    ["06/01/2026", "false"],
+  ]);
   await user.click(screen.getByRole("button", { name: "Clear" }));
 
   expect(saved).toEqual([null]);
@@ -169,59 +160,37 @@ test("the form field shows its day as the date fields beside it do, with the ful
   expect(screen.getByTitle("January 13th, 2027").textContent).toBe("Jan 13, 2027");
 });
 
-async function monthList() {
-  const boxes = await screen.findAllByRole("combobox");
-  const list = boxes.find((box) => box.textContent?.trim() === "Month");
-  if (!list) throw new Error("the picker has no month list");
-  return list;
-}
-
-test("the Month list offers this month and the next eleven, and saves the month picked as a month", async () => {
-  setSystemTime(new Date(2026, 10, 28, 12));
+test("the button under the calendar saves the month in view as a month", async () => {
   const user = userEvent.setup();
-  const { saved, trigger } = renderCell(JUNE, { offerMonths: true });
+  const { saved, trigger } = renderCell({ start: "2026-06-18", precision: "day" });
 
   await user.click(trigger());
-  await user.click(await monthList());
-  const menu = await screen.findByRole("listbox");
-  const options = within(menu)
-    .getAllByRole("option")
-    .map((option) => option.textContent);
-  expect(options).toEqual([
-    "Nov 2026",
-    "Dec 2026",
-    "Jan 2027",
-    "Feb 2027",
-    "Mar 2027",
-    "Apr 2027",
-    "May 2027",
-    "Jun 2027",
-    "Jul 2027",
-    "Aug 2027",
-    "Sep 2027",
-    "Oct 2027",
-  ]);
-  await user.click(screen.getByRole("option", { name: "Dec 2026" }));
+  await user.selectOptions(await screen.findByRole("combobox", { name: /year/i }), "2014");
+  await user.click(screen.getByRole("button", { name: /next month/i }));
+  await user.click(screen.getByRole("button", { name: "Sometime in Jul 2014", pressed: false }));
 
-  expect(saved).toEqual([{ start: "2026-12-01", precision: "month" }]);
-  expect(trigger().textContent).toContain("Dec 2026");
+  expect(saved).toEqual([{ start: "2014-07-01", precision: "month" }]);
+  expect(trigger().textContent).toContain("Jul 2014");
 });
 
-test("the Release field offers no month list unless asked", async () => {
+test("a saved month is the one pressed, and pressing it again saves nothing", async () => {
   const user = userEvent.setup();
-  const { trigger } = renderCell(JUNE);
+  const { saved, trigger } = renderCell(JUNE);
 
   await user.click(trigger());
-  await releaseList();
-  const boxes = screen.getAllByRole("combobox").map((box) => box.textContent ?? "");
-  expect(boxes.some((text) => text.trim() === "Month")).toBe(false);
+  await user.click(
+    await screen.findByRole("button", { name: "Sometime in Jun 2026", pressed: true }),
+  );
+
+  expect(saved).toEqual([]);
 });
 
-test("a screen reader names the month list Month", async () => {
+test("an Order whose Items have no release date says so beside the calendar", async () => {
+  answerFetch(async () => Response.json([]));
   const user = userEvent.setup();
-  const { trigger } = renderCell(JUNE, { offerMonths: true });
+  const { trigger } = renderCell(null);
 
   await user.click(trigger());
-  await releaseList();
-  expect(screen.queryAllByRole("combobox", { name: "Month" }).length).toBe(1);
+
+  expect(await within(await releaseGroup()).findByText("No dates yet")).toBeTruthy();
 });

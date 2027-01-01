@@ -147,7 +147,6 @@ export function OrderHero({
                 value={order.releaseDate}
                 dateFormat={dateFormat}
                 orderId={order.orderId}
-                offerMonths
                 onSubmit={(releaseDate) => onEditField("releaseDate", releaseDate)}
                 placeholder="Add release date"
                 triggerClassName="w-auto font-normal"
