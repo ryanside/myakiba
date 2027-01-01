@@ -51,7 +51,8 @@ const { AddToListsDialog } = await import("./lists/add-to-lists-dialog");
 const { InlineReleaseCell } = await import("./cells/inline-release-cell");
 const { PopoverReleaseDateCell } = await import("./cells/popover-release-date-cell");
 const { default: CollectionItemForm } = await import("./collection/collection-item-form");
-const { default: CollectionFiltersForm } = await import("./collection/filters-form");
+const { COLLECTION_FILTERS } = await import("./collection/collection-filters");
+const { FilterMenu } = await import("./filters/filter-menu");
 const { default: UnifiedItemMoveForm } = await import("./orders/unified-item-move-form");
 const { AppCommand } = await import("./command/app-command");
 const { ExpandedRowContent } = await import("./analytics/section-expanded-row");
@@ -269,13 +270,11 @@ const SURFACES: readonly Surface[] = [
   {
     name: "Collection filters entry search",
     diagnostic: "Failed to search entries",
-    ui: () => (
-      <CollectionFiltersForm renderTrigger={trigger} onApplyFilters={() => {}} currency="USD" />
-    ),
+    ui: () => <FilterMenu page={COLLECTION_FILTERS} filters={{}} setFilters={() => {}} total={0} />,
     open: async (user) => {
-      await user.click(screen.getByRole("button", { name: "Open" }));
-      await user.click(await screen.findByRole("combobox"));
-      await user.type(await screen.findByPlaceholderText("Search entries..."), "miku");
+      await user.click(screen.getByRole("button", { name: "Filters" }));
+      await user.click(await screen.findByRole("option", { name: "Entries" }));
+      await user.type(await screen.findByPlaceholderText("Search entries…"), "miku");
     },
   },
   {

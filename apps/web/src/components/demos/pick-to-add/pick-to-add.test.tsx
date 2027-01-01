@@ -9,7 +9,14 @@ stubLoadedFonts();
 test("the Collection it ends on names its filter with the app's chip", () => {
   const [chip] = activeChips(
     { ids: ["c-1"] },
-    { currency: "USD", locale: "en-US", dateFormat: "MM/DD/YYYY", entryName: String },
+    {
+      currency: "USD",
+      locale: "en-US",
+      dateFormat: "MM/DD/YYYY",
+      entryName: String,
+      today: "2026-03-15",
+      presetsOf: () => [],
+    },
   );
   const { container } = render(<PickToAddDemo theme="dark" />);
   const shown = container.querySelector(".mk-pick-to-add-chip");

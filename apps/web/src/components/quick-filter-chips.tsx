@@ -1,27 +1,32 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { Change, QuickOption } from "@/lib/filter-fields";
 
 const ALL = "All";
 
-export function QuickFilterChips<T extends string>({
+export function QuickFilterChips<Search>({
   options,
-  selected,
-  isAll = selected.length === 0,
-  onChange,
+  filters,
+  isAll,
+  toAll,
+  setFilters,
 }: {
-  readonly options: readonly T[];
-  readonly selected: readonly T[];
+  readonly options: readonly QuickOption<Search>[];
+  readonly filters: Search;
   readonly isAll?: boolean;
-  readonly onChange: (selected: T[], isAll: boolean) => void;
+  readonly toAll: Change<Search>;
+  readonly setFilters: (change: Change<Search>) => void;
 }): React.ReactElement {
-  const isOption = (value: string): value is T => options.some((option) => option === value);
-  const handleValueChange = (values: string[]): void => {
-    const pressedAll = values.includes(ALL) && !isAll;
-    onChange(pressedAll ? [] : values.filter(isOption), pressedAll);
+  const pressed = options.filter(({ isOn }) => isOn(filters)).map(({ label }) => label);
+  const showsAll = isAll ?? pressed.length === 0;
+  const handleValueChange = (values: readonly string[]): void => {
+    const option = options.find(({ label }) => values.includes(label) !== pressed.includes(label));
+    if (option) setFilters(option.toggle);
+    else if (values.includes(ALL) && !showsAll) setFilters(toAll);
   };
 
   return (
     <ToggleGroup
-      value={isAll ? [ALL] : [...selected]}
+      value={showsAll ? [ALL] : pressed}
       onValueChange={handleValueChange}
       multiple
       variant="pill"
@@ -31,9 +36,9 @@ export function QuickFilterChips<T extends string>({
       aria-label="Quick filters"
     >
       <ToggleGroupItem value={ALL}>{ALL}</ToggleGroupItem>
-      {options.map((option) => (
-        <ToggleGroupItem key={option} value={option}>
-          {option}
+      {options.map(({ label }) => (
+        <ToggleGroupItem key={label} value={label}>
+          {label}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

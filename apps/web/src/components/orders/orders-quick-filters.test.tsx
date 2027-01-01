@@ -9,7 +9,8 @@ const applied: Partial<OrdersPageSearch>[] = [];
 await mock.module("@/hooks/use-orders", () => ({
   useOrdersFilters: () => ({
     filters,
-    setFilters: (next: Partial<OrdersPageSearch>) => applied.push(next),
+    setFilters: (change: (current: OrdersPageSearch) => Partial<OrdersPageSearch>) =>
+      applied.push(change(filters)),
   }),
 }));
 
@@ -29,26 +30,26 @@ const press = async (name: string) => {
 test("Unpaid narrows to Unpaid Orders and keeps the chosen statuses", async () => {
   filters = { status: ["Shipped"] };
 
-  expect(await press("Unpaid")).toEqual([{ status: ["Shipped"], paid: false }]);
+  expect(await press("Unpaid")).toEqual([{ paid: false }]);
 });
 
 test("Paid replaces Unpaid, since an Order is one or the other", async () => {
   filters = { paid: false };
 
-  expect(await press("Paid")).toEqual([{ status: undefined, paid: true }]);
+  expect(await press("Paid")).toEqual([{ paid: true }]);
 });
 
 test("pressing the chosen Paid chip again stops narrowing by Paid", async () => {
   filters = { paid: true };
 
-  expect(await press("Paid")).toEqual([{ status: undefined, paid: undefined }]);
+  expect(await press("Paid")).toEqual([{ paid: undefined }]);
 });
 
 test("Overdue narrows to overdue Orders and keeps the chosen statuses and Paid", async () => {
   filters = { status: ["Ordered"], paid: false };
 
   const [next] = await press("Overdue");
-  expect(next).toEqual({ status: ["Ordered"], paid: false, overdue: true });
+  expect(next).toEqual({ overdue: true });
 });
 
 test("pressing Overdue again stops narrowing to overdue Orders", async () => {
@@ -89,8 +90,6 @@ test("Releasing this month narrows to this month's Orders and leaves status and 
   filters = { status: ["Owned"], paid: true, releaseDateStart: "2026-01-01" };
 
   expect(await pressAndApply(RELEASING)).toStrictEqual({
-    status: ["Owned"],
-    paid: true,
     releaseMonth: "this",
     releaseDateStart: undefined,
     releaseDateEnd: undefined,
@@ -98,14 +97,14 @@ test("Releasing this month narrows to this month's Orders and leaves status and 
   expect(lit()).toStrictEqual(["Owned", "Paid", RELEASING]);
 });
 
-test("This month from the Filters dialog lights Releasing this month", () => {
+test("This month from the Filters menu lights Releasing this month", () => {
   filters = { releaseMonth: "this" };
   render(<OrdersQuickFilters />);
 
   expect(lit()).toStrictEqual([RELEASING]);
 });
 
-test("next month from the Filters dialog does not light Releasing this month", () => {
+test("next month from the Filters menu does not light Releasing this month", () => {
   filters = { status: ["Ordered", "Shipped"], releaseMonth: "next" };
   render(<OrdersQuickFilters />);
 
@@ -116,8 +115,6 @@ test("pressing Releasing this month again lifts only the month", async () => {
   filters = { status: ["Ordered"], paid: false, releaseMonth: "this" };
 
   expect(await pressAndApply(RELEASING)).toStrictEqual({
-    status: ["Ordered"],
-    paid: false,
     releaseMonth: undefined,
     releaseDateStart: undefined,
     releaseDateEnd: undefined,
@@ -130,30 +127,21 @@ test("a status chip keeps the month", async () => {
 
   expect(await pressAndApply("Owned")).toStrictEqual({
     status: ["Ordered", "Owned"],
-    paid: undefined,
   });
   expect(lit()).toStrictEqual(["Ordered", "Owned", RELEASING]);
 });
 
 test("All lifts Releasing this month with every chip", async () => {
   filters = { status: ["Owned"], paid: false, releaseMonth: "this" };
+  await pressAndApply("All");
 
-  expect(await pressAndApply("All")).toStrictEqual({
-    status: undefined,
-    paid: undefined,
-    releaseMonth: undefined,
-    releaseDateStart: undefined,
-    releaseDateEnd: undefined,
-  });
+  expect(filters).toEqual({});
   expect(lit()).toStrictEqual(["All"]);
 });
 
-test("All leaves Next month from the Filters dialog", async () => {
+test("All leaves Next month from the Filters menu", async () => {
   filters = { status: ["Ordered"], releaseMonth: "next" };
+  await pressAndApply("All");
 
-  expect(await pressAndApply("All")).toStrictEqual({
-    status: undefined,
-    paid: undefined,
-  });
-  expect(filters.releaseMonth).toBe("next");
+  expect(filters).toEqual({ releaseMonth: "next" });
 });

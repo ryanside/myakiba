@@ -1,8 +1,10 @@
 import type {
   ItemDatabaseSearch,
   ItemDatabaseSearchResponse,
+  SearchEntryResult,
 } from "@myakiba/contracts/search/schema";
 import { DEFAULT_PAGE_SIZE } from "@myakiba/contracts/shared/constants";
+import { useQueryClient } from "@tanstack/react-query";
 import { Result } from "better-result";
 import {
   getEntryNames,
@@ -82,3 +84,14 @@ export const searches = {
     retry: false,
   }),
 };
+
+export function useCachePickedEntryName() {
+  const queryClient = useQueryClient();
+  return (chosen: readonly string[], { id, name, category }: SearchEntryResult): void => {
+    const named = queryClient.getQueryData(searches.entryNames.options(chosen).queryKey);
+    if (chosen.length > 0 && named === undefined) return;
+    queryClient.setQueryData(searches.entryNames.options([...chosen, id]).queryKey, {
+      entries: [...(named?.entries ?? []), { id, name, category }],
+    });
+  };
+}

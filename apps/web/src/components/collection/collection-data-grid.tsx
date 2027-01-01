@@ -17,7 +17,7 @@ import { DataGridOrderedTable } from "@/components/reui/data-grid/data-grid-orde
 import { DataGridColumnCombobox } from "../ui/data-grid-column-combobox";
 import { CollectionToolbar } from "./collection-toolbar";
 import { FilterChips } from "@/components/filter-chips";
-import { withoutChip, chipFilters } from "@/components/collection/collection-quick-filters";
+import { COLLECTION_FILTERS } from "@/components/collection/collection-filters";
 import { CollectionActionBar } from "./collection-action-bar";
 import { CollectionCardGrid } from "./collection-card-grid";
 import { CollectionGalleryGrid } from "./collection-gallery-grid";
@@ -87,7 +87,8 @@ export const CollectionDataGrid = () => {
   );
   const isTableView = viewMode === "compact" || viewMode === "table";
   const { filters, setFilters } = useCollectionFilters();
-  const { ids, totalCount, isPending, isOfOldFilter, everyItemId } = useCollectionQuery();
+  const { ids, totalCount, isPending, isLoadingError, isOfOldFilter, everyItemId } =
+    useCollectionQuery();
   const { heights } = useKeptView(newCollectionView);
   const withWaitingEdits = useWaitingItemEdits();
   const {
@@ -108,6 +109,8 @@ export const CollectionDataGrid = () => {
   } = useCollectionOrderMutations();
   const { currency, locale, dateFormat } = useUserPreferences();
 
+  const isTotalKnown = !isPending && !isLoadingError && !isOfOldFilter;
+  const shownTotal = isTotalKnown ? totalCount : undefined;
   const dragBlocked = dragBlockedBy({
     rows: "items",
     filters,
@@ -225,7 +228,7 @@ export const CollectionDataGrid = () => {
   return (
     <CollectionPendingContext value={pendingContextValue}>
       <DataToolbar
-        query={<CollectionToolbar dragBlocked={dragBlocked} />}
+        query={<CollectionToolbar dragBlocked={dragBlocked} total={shownTotal} />}
         columns={isTableView ? <DataGridColumnCombobox table={table} /> : null}
         view={
           <ViewToggle
@@ -237,8 +240,10 @@ export const CollectionDataGrid = () => {
         add={<AddLink search={{ to: "collection" }} />}
         chips={
           <FilterChips
-            filters={chipFilters(filters)}
-            onRemove={(cleared) => setFilters(withoutChip(filters, cleared))}
+            page={COLLECTION_FILTERS}
+            filters={filters}
+            setFilters={setFilters}
+            total={shownTotal}
           />
         }
       />
