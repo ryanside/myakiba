@@ -46,27 +46,24 @@ function CalendarReleaseList({
     <ol className="flex flex-col gap-5">
       {groups.map(([key, date, dayItems]) => {
         const isSelected = onSelectedDay(date, selectedDays);
-        const caption = releaseGroupCaption(date);
 
         return (
           <li key={key} className="flex flex-col gap-1.5">
-            {caption === null ? null : (
-              <div className="flex items-center gap-2 pb-1">
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium tabular-nums",
-                    isSelected
-                      ? "rounded-md bg-primary/10 px-2 py-0.5 text-primary ring-1 ring-inset ring-primary/30"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {isSelected && (
-                    <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
-                  )}
-                  {caption}
-                </span>
-              </div>
-            )}
+            <div className="flex items-center gap-2 pb-1">
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium tabular-nums",
+                  isSelected
+                    ? "rounded-md bg-primary/10 px-2 py-0.5 text-primary ring-1 ring-inset ring-primary/30"
+                    : "text-muted-foreground",
+                )}
+              >
+                {isSelected && (
+                  <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
+                )}
+                {releaseGroupCaption(date)}
+              </span>
+            </div>
             <ul>
               {dayItems.map((item) => (
                 <li key={item.key}>{renderRow(item)}</li>

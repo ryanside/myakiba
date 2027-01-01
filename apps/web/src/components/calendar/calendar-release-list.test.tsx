@@ -132,7 +132,7 @@ describe("a release known only to its month", () => {
       first: group.querySelector("ul > li")?.textContent?.includes("Figure Month") ?? false,
     }));
 
-  test("leads the month with no caption, apart from the release on the 1st", () => {
+  test("ends the month, apart from the release on the 1st", () => {
     render(
       <CalendarReleasePanel
         data={withMonthOnly}
@@ -145,10 +145,10 @@ describe("a release known only to its month", () => {
     );
 
     expect(groups()).toEqual([
-      { caption: null, first: true },
       { caption: "Sun, Nov 1", first: false },
       { caption: "Mon, Nov 2", first: false },
       { caption: "Tue, Nov 3", first: false },
+      { caption: "Sometime in November", first: true },
     ]);
   });
 

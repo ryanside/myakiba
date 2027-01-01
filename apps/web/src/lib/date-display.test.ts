@@ -47,21 +47,20 @@ describe("formatReleaseDate shows only what is known of a release date", () => {
   });
 });
 
-test("the calendar puts a release known only to its month or year at the head of that period", () => {
+test("the calendar puts a release known only to its month or year after that month's days", () => {
   const juneFirst: ReleaseDate = { start: "2026-06-01", precision: "day" };
   const julyFirst: ReleaseDate = { start: "2026-07-01", precision: "day" };
-  expect([julyFirst, DAY, juneFirst, MONTH].toSorted(releaseCalendarOrder)).toEqual([
-    MONTH,
-    juneFirst,
-    DAY,
-    julyFirst,
-  ]);
+  const january: ReleaseDate = { start: "2026-01-01", precision: "month" };
+  const januaryLast: ReleaseDate = { start: "2026-01-31", precision: "day" };
+  expect(
+    [julyFirst, YEAR, MONTH, DAY, january, juneFirst, januaryLast].toSorted(releaseCalendarOrder),
+  ).toEqual([januaryLast, january, YEAR, juneFirst, DAY, MONTH, julyFirst]);
 });
 
-test("a calendar group caption names a day or a year, and no month the page already names", () => {
+test("a calendar group caption names a day, or the month or year a release is known to", () => {
   expect(releaseGroupCaption(DAY)).toBe("Thu, Jun 18");
-  expect(releaseGroupCaption(MONTH)).toBeNull();
-  expect(releaseGroupCaption(YEAR)).toBe("2026");
+  expect(releaseGroupCaption(MONTH)).toBe("Sometime in June");
+  expect(releaseGroupCaption(YEAR)).toBe("Sometime in 2026");
 });
 
 describe("a date-only value reads as its own day in every time zone", () => {

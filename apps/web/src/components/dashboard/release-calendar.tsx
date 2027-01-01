@@ -157,14 +157,13 @@ function DateGroup({
   readonly items: readonly ReleaseItem[];
   readonly currency: Currency;
 }): React.ReactNode {
-  const caption = releaseGroupCaption(date);
   return (
     <div>
-      {caption === null ? null : (
-        <div className="flex items-center gap-2 px-(--frame-panel-p) pb-1">
-          <span className="shrink-0 text-xs font-medium text-muted-foreground">{caption}</span>
-        </div>
-      )}
+      <div className="flex items-center gap-2 px-(--frame-panel-p) pb-1">
+        <span className="shrink-0 text-xs font-medium text-muted-foreground">
+          {releaseGroupCaption(date)}
+        </span>
+      </div>
       <div className="px-(--frame-panel-p)">
         {items.map((item) => (
           <CalendarItemRow key={item.releaseId} item={item} currency={currency} />
