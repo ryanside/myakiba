@@ -3075,7 +3075,9 @@
         "two Lists created at once at 999 make one",
         "an Undo brings a List back to an account that filled up since",
         "the 120th List in an hour is created, and the 121st answers 429 and creates nothing"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the server's short refusal, which the fix and its parent do not send."
     },
     {
       "fix": "4d197fe735638dd72f08dd1e74cec28e04a56595",
@@ -6406,7 +6408,9 @@
         "one request takes at most 5,000 items out of Orders or Trash > an Order with more than 5,000 items that was deleted before the limit is restored",
         "an account's Lists hold 50,000 List Members > the 50,000th is added, and an add past it adds nothing",
         "an account's Lists hold 50,000 List Members > an Undo that no longer fits is refused and keeps the List in Trash"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the server's short refusal, which the fix and its parent do not send."
     },
     {
       "fix": "862ef59418201b0a15c3c8afffe008cc8959b4bb",
@@ -6414,7 +6418,9 @@
       "test": "apps/server/src/routers/bulk-rows.test.ts",
       "fixed": [
         "one request takes at most 5,000 items out of Orders or Trash > an item that joins a 5,000 item Order while its delete waits is counted"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the server's short refusal, which the fix and its parent do not send."
     },
     {
       "fix": "07582aa040341bff57fb1ebf917205cad93bfd7b",

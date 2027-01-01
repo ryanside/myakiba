@@ -153,8 +153,8 @@ test.each([
   [
     "a full account",
     409,
-    "You have reached the limit of 1,000 Lists.",
-    "You have reached the limit of 1,000 Lists.",
+    "Limit is 1,000 Lists. Delete one first.",
+    "Limit is 1,000 Lists. Delete one first.",
   ],
   [
     "too many Lists in an hour",
@@ -205,7 +205,9 @@ test("a move to a new Order refused for too many in an hour says why", async () 
 });
 
 test("a delete of Orders refused for too many items says why", async () => {
-  answerWith(() => new Response("These orders hold more than 5,000 items.", { status: 409 }));
+  answerWith(
+    () => new Response("Over 5,000 items. Delete fewer, or remove items first.", { status: 409 }),
+  );
   const queryClient = new QueryClient();
   const { result } = renderHook(() => useResourceMutation(deleteOrdersCommand), {
     wrapper: wrapperFor(queryClient),
@@ -216,7 +218,7 @@ test("a delete of Orders refused for too many items says why", async () => {
   ).toEqual({
     type: "error",
     title: "Couldn't delete Order",
-    description: "These orders hold more than 5,000 items.",
+    description: "Over 5,000 items. Delete fewer, or remove items first.",
   });
 });
 

@@ -144,7 +144,7 @@ test("Restore needs no question, and focus moves to the row that takes its place
 test("a restore the server refuses says why and keeps the row", async () => {
   const user = await openPage();
   await screen.findByText("Miku");
-  const reason = "Its order is gone. Restore the order first.";
+  const reason = "Restore its Order first";
   server.refuse = () => new Response(reason, { status: 409 });
 
   await user.click(button("Restore Miku"));

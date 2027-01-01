@@ -396,7 +396,7 @@ test("an Undo the server refuses says why and lets the keys reach the delete bef
   await toastSaying("Moved to Trash", "Miku");
   await remove("Rin");
   await toastSaying("Moved to Trash", "Rin");
-  const reason = "Its order is gone. Restore the order first.";
+  const reason = "Restore its Order first";
   server.onRestore = (batchId) =>
     batchId === "batch-Rin" ? new Response(reason, { status: 409 }) : Response.json(ALL_BACK);
 
@@ -431,7 +431,7 @@ test("a refused Undo of a removal that the Trash page hides offers another try, 
   server.onDelete = () => deleted("items", { trashed: 0, title: "Miku" });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
   await toastSaying("Removed from Order", "Miku");
-  const reason = "Its order is gone. Restore the order first.";
+  const reason = "Restore its Order first";
   server.onRestore = () => new Response(reason, { status: 409 });
 
   await undoKey();
@@ -443,9 +443,9 @@ test("View Trash opens the Trash page, and then is gone, as the page is already 
   const { user, remove, undoKey, currentPage } = await renderScreen();
   await remove("Miku");
   await toastSaying("Moved to Trash", "Miku");
-  server.onRestore = () => new Response("Its list is gone.", { status: 409 });
+  server.onRestore = () => new Response("Restore its List first", { status: 409 });
   await undoKey();
-  const refused = await toastSaying("Couldn't restore", "Its list is gone.");
+  const refused = await toastSaying("Couldn't restore", "Restore its List first");
 
   await user.click(within(refused).getByRole("link", { name: "View Trash" }));
 

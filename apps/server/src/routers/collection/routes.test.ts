@@ -113,7 +113,7 @@ test("an edit that selects a release an Item Refresh deletes meanwhile answers 4
 
   expect(await edited).toEqual({
     status: 404,
-    body: "A chosen release is not a release of its item",
+    body: "Chosen release doesn't match this item",
   });
   expect(await db.select().from(collection)).toEqual(before);
 });

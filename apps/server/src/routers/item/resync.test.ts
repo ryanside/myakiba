@@ -505,7 +505,7 @@ describe("POST /api/item/:id/resync refreshes the item from the page the extensi
 
     expect(await resync(await fixture("derived-challenge.html"))).toEqual({
       status: 400,
-      body: "MyFigureCollection showed a security check instead of the item",
+      body: "MFC showed a security check instead",
     });
 
     expect(await itemRows()).toEqual(before);
@@ -525,7 +525,7 @@ describe("POST /api/item/:id/resync refreshes the item from the page the extensi
       ),
     ).toEqual({
       status: 400,
-      body: "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item",
+      body: "Turn off SFW mode on MFC to save NSFW items",
     });
 
     expect(await itemRows()).toEqual(before);

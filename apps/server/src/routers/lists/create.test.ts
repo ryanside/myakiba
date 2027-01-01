@@ -24,7 +24,7 @@ const attempts = `rl:list-create:${userId}`;
 
 const FULL = {
   status: 409,
-  body: "You have reached the limit of 1,000 Lists. Delete one you no longer need, then try again.",
+  body: "Limit is 1,000 Lists. Delete one first.",
 };
 
 afterAll(async () => {

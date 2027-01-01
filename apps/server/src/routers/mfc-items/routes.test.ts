@@ -361,7 +361,7 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
       await upload({ mfcItemId: 98_777, page: await fixture("derived-challenge.html") }),
     ).toEqual({
       status: 400,
-      body: "MyFigureCollection showed a security check instead of the item",
+      body: "MFC showed a security check instead",
     });
     expect(await itemRows(98_777)).toEqual(rows);
   });
@@ -461,11 +461,7 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
   });
 
   test.each([
-    [
-      "a challenge page",
-      "derived-challenge.html",
-      "MyFigureCollection showed a security check instead of the item",
-    ],
+    ["a challenge page", "derived-challenge.html", "MFC showed a security check instead"],
     [
       "a signed-in not-found page",
       "derived-not-found-signed-in.html",
@@ -490,7 +486,7 @@ describe("POST /api/mfc-items saves an MFC item page as a new item", () => {
 
     expect(await upload({ mfcItemId: 98_777, page: tooWide })).toEqual({
       status: 400,
-      body: "The page is larger than any MyFigureCollection item page",
+      body: "Page is too large to be an MFC item page",
     });
     const { event } = await drained.promise;
     expect(event).toMatchObject({
@@ -813,7 +809,7 @@ describe("POST /api/mfc-items holds at most 20,000 Items per account", () => {
 
     expect(await upload({ mfcItemId: 98_777, page: page98777, picture: JPEG })).toEqual({
       status: 409,
-      body: "Your Item Database is full. One account can hold 20,000 Items.",
+      body: "Item Database full. Limit is 20,000 Items.",
     });
     expect(await itemRows(98_777)).toMatchObject({ item: undefined });
     expect(await ledgerOf()).toEqual([]);

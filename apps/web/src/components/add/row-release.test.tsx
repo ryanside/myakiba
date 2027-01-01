@@ -56,7 +56,7 @@ beforeEach(() => {
         (server.releases.get(itemId) ?? []).some(({ id }) => id === releaseId),
     )
       ? commitAnswer(body)
-      : refused(404, "A chosen release is not a release of its item");
+      : refused(404, "Chosen release doesn't match this item");
 });
 
 const storedDraft = z.object({

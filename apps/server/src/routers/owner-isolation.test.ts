@@ -268,7 +268,7 @@ beforeEach(async () => {
   await db.insert(list).values({ id: "list-bob", userId: BOB, title: "Bob's shelf" });
 });
 
-const NOT_IN_DATABASE = { status: 404, body: "Some items are no longer in the item database" };
+const NOT_IN_DATABASE = { status: 404, body: "Some items aren't in your Item Database" };
 const NO_COLLECTION_ITEMS = {
   ids: [],
   head: [],
@@ -282,7 +282,7 @@ const LIST_NOT_FOUND = { status: 404, body: "List not found" };
 const ORDER_NOT_FOUND = { status: 404, body: "Order not found" };
 const ORDER_ITEMS_NOT_FOUND = { status: 404, body: "Order items not found" };
 const NOT_IN_TRASH = { status: 404, body: "This is no longer in Trash" };
-const NOT_A_RELEASE = { status: 404, body: "A chosen release is not a release of its item" };
+const NOT_A_RELEASE = { status: 404, body: "Chosen release doesn't match this item" };
 
 describe("Bob sends Alice's ids, gets 404 or nothing, and Alice's rows stay as they were", () => {
   const cases: readonly [string, (held: Held) => ReturnType<typeof call>, object][] = [

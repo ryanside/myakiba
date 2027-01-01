@@ -335,7 +335,7 @@ describe("an Add commit", () => {
   test("starts a new commit when the choices change after a failure", async () => {
     const commit = renderCommit();
 
-    server.commitAnswer = () => refused(404, "Some items are no longer in the item database");
+    server.commitAnswer = () => refused(404, "Some items aren't in your Item Database");
     await act(() => commit.current.run(CHOICES));
     await act(() => commit.current.run({ ...CHOICES, rows: [{ itemId: "item-2", price: null }] }));
 
@@ -346,13 +346,13 @@ describe("an Add commit", () => {
   test.each([
     [
       "an Item gone",
-      refused(404, "Some items are no longer in the item database"),
-      "Some items are no longer in the item database",
+      refused(404, "Some items aren't in your Item Database"),
+      "Some items aren't in your Item Database",
     ],
     [
       "a reused commitId",
-      refused(409, "This was already saved with different choices"),
-      "This was already saved with different choices",
+      refused(409, "Already saved with different choices"),
+      "Already saved with different choices",
     ],
     ["an unverified email", refused(403, EMAIL_VERIFICATION_REQUIRED), EMAIL_VERIFICATION_REQUIRED],
     [
@@ -490,10 +490,10 @@ describe("pick intake", () => {
   test.each([
     [
       "an NSFW page under SFW mode",
-      refused(400, "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item"),
+      refused(400, "Turn off SFW mode on MFC to save NSFW items"),
       {
         kind: "rejected",
-        message: "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item",
+        message: "Turn off SFW mode on MFC to save NSFW items",
       },
     ],
     ["an unverified email", refused(403, EMAIL_VERIFICATION_REQUIRED), { kind: "unverified" }],
@@ -950,8 +950,7 @@ describe("an account's limits", () => {
 
   test("a full Item Database keeps the pick and says why on its row and in a toast", async () => {
     loadExtension([fakePick(1)]);
-    server.uploadAnswer = async () =>
-      refused(409, "Your Item Database is full. One account can hold 20,000 Items.");
+    server.uploadAnswer = async () => refused(409, "Item Database full. Limit is 20,000 Items.");
 
     const { result, draft } = renderIntake();
 
@@ -1082,8 +1081,8 @@ describe("a pick of an Item already saved", () => {
 });
 
 describe("pick failure copy", () => {
-  test("offers Retry and the Item's MFC page when the server rejects with: Turn off SFW mode in your MyFigureCollection menu to save this NSFW item", () => {
-    const message = "Turn off SFW mode in your MyFigureCollection menu to save this NSFW item";
+  test("offers Retry and the Item's MFC page when the server rejects with: Turn off SFW mode on MFC to save NSFW items", () => {
+    const message = "Turn off SFW mode on MFC to save NSFW items";
     expect(pickFailureCopy({ kind: "rejected", message }, 98_777)).toEqual({
       text: message,
       actions: [

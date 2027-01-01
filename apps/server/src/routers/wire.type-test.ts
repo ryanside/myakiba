@@ -32,26 +32,26 @@ type Wire<Module> = {
 
 type RefusedPage =
   | "400 MyFigureCollection did not show this item"
-  | "400 MyFigureCollection showed a security check instead of the item"
+  | "400 MFC showed a security check instead"
   | "400 The item page has no category"
   | "400 The item page has no title"
   | "400 The page is for a different item"
-  | "400 The page is larger than any MyFigureCollection item page"
-  | "400 The page is not a MyFigureCollection item page"
+  | "400 Page is too large to be an MFC item page"
+  | "400 Not an MFC item page"
   | "400 This item category is not supported"
-  | "400 Turn off SFW mode in your MyFigureCollection menu to save this NSFW item";
+  | "400 Turn off SFW mode on MFC to save NSFW items";
 
 void (true satisfies Equal<
   Wire<typeof Add>,
   {
     items: "500 Failed to load the items to add";
     commit:
-      | "404 A chosen release is not a release of its item"
+      | "404 Chosen release doesn't match this item"
       | "404 List or selection not found"
       | "404 Order not found"
-      | "404 Some items are no longer in the item database"
-      | "409 This was already saved with different choices"
-      | "409 That would put more than 50,000 entries in your Lists. Remove some, then try again."
+      | "404 Some items aren't in your Item Database"
+      | "409 Already saved with different choices"
+      | "409 Max 50,000 entries in Lists. Remove some."
       | "500 Failed to add the items";
   }
 >);
@@ -84,7 +84,7 @@ void (true satisfies Equal<
     ids: "500 Failed to get collection table";
     rows: "500 Failed to get collection table";
     update:
-      | "404 A chosen release is not a release of its item"
+      | "404 Chosen release doesn't match this item"
       | "404 Collection item not found"
       | "409 Only an Order Item can be Ordered or Shipped"
       | "500 Failed to update collection item"
@@ -140,14 +140,14 @@ void (true satisfies Equal<
   {
     list: "500 Failed to get lists";
     create:
-      | "409 This was already saved with different choices"
-      | "409 You have reached the limit of 1,000 Lists. Delete one you no longer need, then try again."
+      | "409 Already saved with different choices"
+      | "409 Limit is 1,000 Lists. Delete one first."
       | "500 Failed to create list";
     move: "404 List not found" | "500 Failed to move lists" | "List order saved";
     targetOptions: "404 Selection not found" | "500 Failed to get List options";
     addTargets:
       | "404 List or selection not found"
-      | "409 That would put more than 50,000 entries in your Lists. Remove some, then try again."
+      | "409 Max 50,000 entries in Lists. Remove some."
       | "500 Failed to add to Lists";
     removeTargets: "404 List not found" | "500 Failed to remove from List";
     get: "404 List not found" | "500 Failed to get list";
@@ -166,7 +166,7 @@ void (true satisfies Equal<
   Wire<typeof MfcItems>,
   {
     ingest:
-      | "409 Your Item Database is full. One account can hold 20,000 Items."
+      | "409 Item Database full. Limit is 20,000 Items."
       | "500 Failed to save item"
       | RefusedPage;
   }
@@ -190,7 +190,7 @@ void (true satisfies Equal<
       | "Orders merged successfully";
     split:
       | "404 Order items not found"
-      | "409 This was already saved with different choices"
+      | "409 Already saved with different choices"
       | "500 Failed to split orders"
       | "Items split successfully";
     moveItems:
@@ -216,7 +216,7 @@ void (true satisfies Equal<
       | "Orders filled successfully";
     remove:
       | "404 One or more orders not found"
-      | "409 These orders hold more than 5,000 items. Delete fewer orders at once, or remove some items first."
+      | "409 Over 5,000 items. Delete fewer, or remove items first."
       | "500 Failed to delete orders";
     removeItems: "404 One or more order items not found" | "500 Failed to delete order items";
     removeItem: "404 Order item not found" | "500 Failed to delete order item";
@@ -248,13 +248,13 @@ void (true satisfies Equal<
     list: "500 Failed to load Trash";
     restore:
       | "404 This is no longer in Trash"
-      | "409 Its item is no longer in your item database."
-      | "409 Its list is gone. Restore the list first."
-      | "409 Its order is gone. Restore the order first."
+      | "409 Not in your Item Database"
+      | "409 Restore its List first"
+      | "409 Restore its Order first"
       | "409 This can't be restored."
-      | "409 This is too much to restore at once. Restore fewer things at a time."
+      | "409 Restore fewer at a time"
       | "409 What you removed was deleted too. Restore that first."
-      | "409 That would put more than 50,000 entries in your Lists. Remove some, then try again."
+      | "409 Max 50,000 entries in Lists. Remove some."
       | "500 Failed to restore";
     purge: "404 This is no longer in Trash" | "500 Failed to delete from Trash";
   }
