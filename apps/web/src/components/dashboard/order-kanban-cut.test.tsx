@@ -168,7 +168,7 @@ test("a card's pictures wait until the card is near the window", async () => {
   }));
   await renderTab("overview", { orders, columnTotals: countByStatus(orders) });
 
-  const pictures = column("Ordered").getAllByRole("img", { name: /^miku item/u });
+  const pictures = column("Ordered").getAllByRole("img", { name: /^miku item/u, hidden: true });
   expect(pictures.map((picture) => picture.getAttribute("loading"))).toEqual(["lazy", "lazy"]);
 });
 

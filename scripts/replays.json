@@ -7118,6 +7118,14 @@
       "bug": "A new List with a field the route does not know was saved without it, so a misspelled commitId went unnoticed and a repeat made a second List.",
       "test": "apps/server/src/routers/lists/create.test.ts",
       "fixed": ["a List with a field the route does not know answers 422 and creates nothing"]
+    },
+    {
+      "fix": "1f6a6bb6d1598f4a47f8ca691a9d4258c4bf7cd8",
+      "bug": "A board card's date buttons ran the card's full width, so a press on the word or the empty space beside a date did not hold the card.",
+      "test": "apps/web/src/components/dashboard/order-kanban.test.tsx",
+      "fixed": [
+        "a finger that rests on a card > lifts it by its title and by the word beside a date, and leaves it on Paid and on a date"
+      ]
     }
   ]
 }

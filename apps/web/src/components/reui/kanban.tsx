@@ -389,7 +389,7 @@ function Kanban<T, TColumnId extends string = string>({
     "data-slot": "kanban",
     ref: boardRef,
     "data-dragging": activeId !== null,
-    className: cn(activeId !== null && "cursor-grabbing!", className),
+    className: cn(activeId !== null && "cursor-grabbing! **:cursor-grabbing!", className),
     children,
   };
 
