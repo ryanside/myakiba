@@ -31,6 +31,10 @@ export function FilterChips(props: PageProps): React.JSX.Element | null {
   if (chips.length === 0) return null;
 
   const fields = page.fieldGroups.flat();
+  const remove = (keys: readonly FilterKey[]) => {
+    setEdited(null);
+    setFilters((current) => page.withoutChip(current, clearedOf(keys)));
+  };
   return (
     <div
       role="group"
@@ -39,11 +43,9 @@ export function FilterChips(props: PageProps): React.JSX.Element | null {
     >
       {chips.map((chip) => {
         const field = fields.find((candidate) => chip.keys.includes(idOf(candidate)));
-        const remove = () => {
-          setEdited(null);
-          setFilters((current) => page.withoutChip(current, clearedOf(chip.keys)));
-        };
-        if (!field) return <RemoveOnlyChip key={chip.keys[0]} text={chip.text} onRemove={remove} />;
+        const onRemove = () => remove(chip.keys);
+        if (!field)
+          return <RemoveOnlyChip key={chip.keys[0]} text={chip.text} onRemove={onRemove} />;
         const id = idOf(field);
         return (
           <EditableChip
@@ -54,10 +56,23 @@ export function FilterChips(props: PageProps): React.JSX.Element | null {
             formats={formats}
             onOpen={() => setEdited(id)}
             onClosed={() => setEdited((current) => (current === id ? null : current))}
-            onRemove={remove}
+            onRemove={onRemove}
           />
         );
       })}
+      {chips.length > 1 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground"
+          onClick={() => {
+            filtersButton()?.focus();
+            remove(chips.flatMap(({ keys }) => keys));
+          }}
+        >
+          Clear all
+        </Button>
+      )}
     </div>
   );
 }

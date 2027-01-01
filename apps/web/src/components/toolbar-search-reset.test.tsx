@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -73,11 +73,123 @@ async function renderToolbar(url: string) {
     navigate: (options: NavigateOptions) =>
       elapseDuring(SESSION_CHECK_MS, () => router.navigate(options)),
     input: () => screen.getByPlaceholderText<HTMLInputElement>("Search"),
+    clearButton: () => screen.queryByRole("button", { name: "Clear search" }),
+    clearSearch: () => screen.getByRole("button", { name: "Clear search" }),
     resetButton: () => screen.getByRole("button", { name: "Reset Filters" }),
     isResetOff: () =>
       screen.getByRole<HTMLButtonElement>("button", { name: "Reset Filters" }).disabled,
   };
 }
+
+describe.each(["/orders", "/collection"])("Clear search on %s", (path) => {
+  test("is absent with no text and appears as text is typed, before the search commits", async () => {
+    const { user, router, input, clearButton } = await renderToolbar(path);
+    expect(clearButton()).toBeNull();
+
+    await user.type(input(), "m");
+
+    expect(router.state.location.search.search).toBeUndefined();
+    expect(clearButton()).not.toBeNull();
+  });
+
+  test("clears a committed search at once, keeps the sort and puts the focus in the box", async () => {
+    const { user, router, input, clearButton, clearSearch } = await renderToolbar(
+      `${path}?search=mi&sort=shop&order=asc`,
+    );
+    expect(input().value).toBe("mi");
+
+    await user.click(clearSearch());
+
+    expect(new URLSearchParams(router.history.location.search).has("search")).toBe(false);
+    await elapse(SETTLE_MS);
+    expect({
+      search: router.state.location.search,
+      shown: input().value,
+      clear: clearButton(),
+      searchFocused: document.activeElement === input(),
+    }).toEqual({
+      search: { sort: "shop", order: "asc" },
+      shown: "",
+      clear: null,
+      searchFocused: true,
+    });
+  });
+
+  test("drops a first search typed just before it", async () => {
+    const { user, router, input, clearSearch } = await renderToolbar(path);
+    await user.type(input(), "mi");
+    await user.click(clearSearch());
+    await elapse(SETTLE_MS);
+
+    expect({
+      search: router.state.location.search.search,
+      shown: input().value,
+      searchFocused: document.activeElement === input(),
+    }).toEqual({ search: undefined, shown: "", searchFocused: true });
+  });
+
+  test("drops text typed after an outside change when it comes within the debounce", async () => {
+    const { user, router, navigate, input, clearSearch } = await renderToolbar(
+      `${path}?search=Ram`,
+    );
+    await user.click(input());
+    await navigate({ to: ".", search: (prev) => ({ ...prev, search: "Rem" }) });
+    await user.type(input(), "x");
+    await user.click(clearSearch());
+    await elapse(SETTLE_MS);
+
+    expect({
+      search: router.state.location.search.search,
+      shown: input().value,
+      searchFocused: document.activeElement === input(),
+    }).toEqual({ search: undefined, shown: "", searchFocused: true });
+  });
+
+  test("clears text an outside change already cleared from the URL and keeps the focus in the box", async () => {
+    const { user, router, navigate, input, clearSearch } = await renderToolbar(path);
+    await user.type(input(), "mi");
+    await elapse(SETTLE_MS);
+    await navigate({ to: path, search: {} });
+    await elapse(SETTLE_MS);
+    expect(router.state.location.search.search).toBeUndefined();
+    expect(input().value).toBe("mi");
+
+    await user.click(clearSearch());
+    await elapse(SETTLE_MS);
+
+    expect({
+      search: router.state.location.search.search,
+      shown: input().value,
+      searchFocused: document.activeElement === input(),
+    }).toEqual({ search: undefined, shown: "", searchFocused: true });
+  });
+
+  test("goes when an outside change clears a search typed and committed here", async () => {
+    const { user, router, navigate, input, clearButton } = await renderToolbar(path);
+    await user.type(input(), "mi");
+    await elapse(SETTLE_MS);
+    expect(router.state.location.search.search).toBe("mi");
+    act(() => input().blur());
+    await navigate({ to: path, search: {} });
+    await elapse(SETTLE_MS);
+
+    expect({ shown: input().value, clear: clearButton() }).toEqual({ shown: "", clear: null });
+  });
+
+  test("stays while the focused box defers an outside clear, and goes when blur applies it", async () => {
+    const { user, navigate, input, clearButton } = await renderToolbar(path);
+    await user.type(input(), "mi");
+    await elapse(SETTLE_MS);
+    await navigate({ to: path, search: {} });
+    await elapse(SETTLE_MS);
+    expect(input().value).toBe("mi");
+    expect(clearButton()).not.toBeNull();
+
+    act(() => input().blur());
+
+    expect({ shown: input().value, clear: clearButton() }).toEqual({ shown: "", clear: null });
+  });
+});
 
 describe.each(["/orders", "/collection"])("Reset Filters on %s", (path) => {
   test("is off while nothing is filtered, sorted or typed", async () => {
