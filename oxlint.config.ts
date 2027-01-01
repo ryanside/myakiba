@@ -43,7 +43,6 @@ const webTestCode = ["apps/web/src/**/*.test.ts", "apps/web/src/**/*.test.tsx"];
 const webOutsideHookBan = [
   "apps/web/src/data/**",
   "apps/web/src/components/dashboard/order-kanban.test.tsx",
-  "apps/web/src/components/dashboard/order-kanban-rollback.test.tsx",
   "apps/web/src/hooks/use-wishlist.test.tsx",
 ];
 const dbClientOwners = ["apps/server/src/domain/kernel.ts", "packages/auth/src/server.ts"];
