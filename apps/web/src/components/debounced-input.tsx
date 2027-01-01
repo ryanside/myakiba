@@ -8,7 +8,6 @@ import { CommandInput } from "./ui/command";
 export function DebouncedInput({
   value,
   onChange,
-  onTextChange,
   onBlur,
   debounce,
   isCommandInput = false,
@@ -18,7 +17,6 @@ export function DebouncedInput({
 }: {
   value: string;
   onChange: (value: string) => void;
-  onTextChange?: (text: string) => void;
   debounce?: number;
   isCommandInput?: boolean;
   ref?: Ref<HTMLInputElement>;
@@ -26,7 +24,6 @@ export function DebouncedInput({
   const { inputRef, text, changeText, handleBlur } = useDebouncedText({
     value,
     onChange,
-    onTextChange,
     debounce,
   });
   const input = {

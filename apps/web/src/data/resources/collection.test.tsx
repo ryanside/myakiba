@@ -131,7 +131,6 @@ await mock.module("@/hooks/use-filters", () => ({
   useFilters: () => ({
     filters: useSyncExternalStore(subscribe, () => url.filters),
     setFilters: async () => {},
-    resetFilters: async () => {},
   }),
 }));
 

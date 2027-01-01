@@ -13,10 +13,6 @@ export function hasActiveFilters({ sort: _sort, order: _order, ...filters }: Lis
   });
 }
 
-export function hasActiveFiltersOrSorting(list: ListFilters): boolean {
-  return !isManual(list.sort) || hasActiveFilters(list);
-}
-
 export function dragBlockedBy({
   rows,
   filters,

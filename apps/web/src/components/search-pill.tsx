@@ -1,34 +1,24 @@
 import { SEARCH_MAX_LENGTH } from "@myakiba/contracts/shared/constants";
-import type { Ref } from "react";
 import { SearchIcon } from "@/components/icons/search-icon";
 import { XIcon } from "@/components/icons/x-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDebouncedText } from "@/hooks/use-debounced-text";
-import { useComposedRefs } from "@/lib/compose-refs";
 import { cn } from "@/lib/utils";
 
 export function SearchPill({
   value,
   onChange,
-  onTextChange,
   className,
-  ref,
   ...props
 }: {
   readonly value: string;
   readonly onChange: (value: string) => void;
-  readonly onTextChange?: (text: string) => void;
   readonly placeholder: string;
   readonly "aria-label": string;
   readonly className?: string;
-  readonly ref?: Ref<HTMLInputElement>;
 }): React.JSX.Element {
-  const { inputRef, text, changeText, handleBlur } = useDebouncedText({
-    value,
-    onChange,
-    onTextChange,
-  });
+  const { inputRef, text, changeText, handleBlur } = useDebouncedText({ value, onChange });
   const hasText = text !== "";
   return (
     <div className={cn("relative w-full min-w-0", className)}>
@@ -38,7 +28,7 @@ export function SearchPill({
       />
       <Input
         {...props}
-        ref={useComposedRefs(inputRef, ref)}
+        ref={inputRef}
         maxLength={SEARCH_MAX_LENGTH}
         value={text}
         onChange={(event) => changeText(event.target.value)}

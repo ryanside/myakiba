@@ -6,26 +6,22 @@ export const SEARCH_DEBOUNCE_MS = 200;
 export function useDebouncedText({
   value,
   onChange,
-  onTextChange,
   debounce = SEARCH_DEBOUNCE_MS,
 }: {
   readonly value: string;
   readonly onChange: (value: string) => void;
-  readonly onTextChange?: (text: string) => void;
   readonly debounce?: number;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [text, setText] = useState(value);
   const onChangeRef = useRef(onChange);
-  const onTextChangeRef = useRef(onTextChange);
   const pendingLocalAcknowledgementsRef = useRef(new Set<string>());
   const pendingExternalValueRef = useRef<string | null>(null);
   const timeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     onChangeRef.current = onChange;
-    onTextChangeRef.current = onTextChange;
-  }, [onChange, onTextChange]);
+  }, [onChange]);
 
   useEffect(() => {
     const inputElement = inputRef.current;
@@ -45,7 +41,6 @@ export function useDebouncedText({
     pendingLocalAcknowledgementsRef.current.clear();
     if (timeoutRef.current !== null) return;
     setText(value);
-    onTextChangeRef.current?.(value);
   }, [value]);
 
   useEffect(() => {
@@ -64,7 +59,6 @@ export function useDebouncedText({
 
   const changeText = (typed: string): void => {
     setText(typed);
-    onTextChangeRef.current?.(typed);
 
     if (timeoutRef.current !== null) {
       window.clearTimeout(timeoutRef.current);
@@ -93,7 +87,6 @@ export function useDebouncedText({
     pendingExternalValueRef.current = null;
     pendingLocalAcknowledgementsRef.current.clear();
     setText(shown);
-    onTextChangeRef.current?.(shown);
   };
 
   return { inputRef, text, changeText, handleBlur };

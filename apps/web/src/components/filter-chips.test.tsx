@@ -226,15 +226,3 @@ test("Clear all shows only beside two or more chips", async () => {
   await waitFor(() => expect(chips()).toEqual(["Total: $1.00 or more"]));
   expect(clearAll()).toBeNull();
 });
-
-test("Reset Filters removes every chip", async () => {
-  const user = await open(
-    '/orders?status=["Owned"]&shop=["AmiAmi"]&totalMin=100&releaseMonth=this',
-  );
-  expect(chips()).toHaveLength(2);
-
-  await user.click(screen.getByRole("button", { name: "Reset Filters" }));
-
-  await waitFor(() => expect(row()).toBeNull());
-  await waitFor(() => expect(lastListed()).not.toHaveProperty("status"));
-});

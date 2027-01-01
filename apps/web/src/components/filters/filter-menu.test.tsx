@@ -227,9 +227,9 @@ test("Escape on the fields closes the menu, returns the focus to Filters, and it
   expect(optionTexts(await page.popup("Filters"))[0]).toBe("Shop");
 });
 
-test("the menu shows the filters the page has after Reset Filters and after Back", async () => {
-  const page = await openFilterPage('/orders?shop=["AmiAmi"]', { vocabulary });
-  await page.user.click(screen.getByRole("button", { name: "Reset Filters" }));
+test("the menu shows the filters the page has after Clear all and after Back", async () => {
+  const page = await openFilterPage('/orders?shop=["AmiAmi"]&totalMin=100', { vocabulary });
+  await page.user.click(screen.getByRole("button", { name: "Clear all" }));
   await waitFor(() => expect(page.filters()).toEqual({}));
   expect(checkedTexts(await page.openField("Shop"))).toEqual([]);
   await page.user.keyboard("{Escape}{Escape}");
