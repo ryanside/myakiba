@@ -25,6 +25,7 @@ const badgeVariants = cva(
         xs: "px-1.5 py-0.25 text-xs leading-none h-5 min-w-5 gap-1",
         sm: "px-1.5 py-0.25 text-xs leading-none h-5 min-w-5 gap-1",
         default: "px-1.25 py-0.5 text-xs h-5 min-w-5 gap-1",
+        lg: "px-1.5 py-0.5 text-sm h-6 min-w-6 gap-1",
       },
     },
     defaultVariants: {

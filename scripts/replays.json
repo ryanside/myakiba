@@ -1146,7 +1146,9 @@
         "an Order's status > shows on the board and the Order's page while it waits, and stays when the reads after it fail",
         "an Order's Order Date > shows on the board and the Order's page while it waits, and stays when the reads after it fail",
         "an Order's Paid > shows on the board and the Order's page while it waits, and stays when the reads after it fail"
-      ]
+      ],
+      "testAt": "313703a4d5f065f250f43a734b27b128e7446f4a",
+      "reason": "The Order page redesign turned its status dropdown into three buttons, which these fixes' pages do not have, so the test file and harness stay at 313703a4d, the last commit before it."
     },
     {
       "fix": "8b9c07bd09a8bfcc3be87a434f9cbc9adc31a66a",
@@ -1154,7 +1156,9 @@
       "test": "apps/web/src/components/dashboard/board-and-orders.test.tsx",
       "fixed": [
         "an Order's fees > shows on the board and the Order's page while it waits, and stays when the reads after it fail"
-      ]
+      ],
+      "testAt": "313703a4d5f065f250f43a734b27b128e7446f4a",
+      "reason": "The Order page redesign turned its status dropdown into three buttons, which these fixes' pages do not have, so the test file and harness stay at 313703a4d, the last commit before it."
     },
     {
       "fix": "2ca2fcb21cc059d6bfe83447efc5f9802f16daf4",

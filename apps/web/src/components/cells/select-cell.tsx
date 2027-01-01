@@ -23,6 +23,7 @@ interface SelectCellProps<Value extends string> {
   renderOption?: (option: Value) => ReactNode;
   fitContent?: boolean;
   blank?: { readonly value: Value; readonly placeholder: string };
+  align?: "start" | "end";
 }
 
 const FIT_FIELD = "-mx-2 w-fit";
@@ -38,9 +39,10 @@ export function SelectCell<Value extends string>({
   renderOption = optionText,
   fitContent = false,
   blank,
+  align = "start",
 }: SelectCellProps<Value>) {
   return (
-    <Field className={cn(fitContent && FIT_FIELD)}>
+    <Field className={cn(fitContent && FIT_FIELD, align === "end" && "items-end *:w-auto")}>
       <Select
         value={value}
         onValueChange={(val: Value | null) => {
@@ -50,7 +52,11 @@ export function SelectCell<Value extends string>({
       >
         <SelectTrigger
           id={id}
-          className={cn(QUIET_SELECT_TRIGGER_CLASS_NAME, fitContent && "mx-0")}
+          className={cn(
+            QUIET_SELECT_TRIGGER_CLASS_NAME,
+            fitContent && "mx-0",
+            align === "end" && "[&>svg]:order-first",
+          )}
           aria-label={label}
         >
           <SelectValue>

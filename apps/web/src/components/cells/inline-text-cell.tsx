@@ -21,6 +21,7 @@ interface InlineTextCellProps {
   disabled?: boolean;
   suggest?: (query: string) => readonly string[];
   onTyping?: (text: string | null) => void;
+  align?: "start" | "end";
 }
 
 const FIT = "-ms-1.5 me-0 max-w-[calc(100%+0.375rem)]";
@@ -74,6 +75,7 @@ export function InlineTextCell({
   disabled,
   suggest,
   onTyping,
+  align = "start",
 }: InlineTextCellProps): React.ReactElement {
   const { triggerRef, ...edit } = useInlineEdit({
     label,
@@ -92,6 +94,7 @@ export function InlineTextCell({
     <div
       className={cn(
         "relative inline-block w-full min-w-0",
+        align === "end" && "flex justify-end",
         disabled && "cursor-not-allowed opacity-50",
       )}
     >
@@ -114,6 +117,7 @@ export function InlineTextCell({
             "h-8 cursor-text justify-start truncate text-left text-base font-normal transition-colors focus-visible:border-transparent focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-auto disabled:opacity-100 md:text-sm dark:hover:bg-muted",
             fitContent && FIT_PREVIEW,
             asTitle && TITLE_PREVIEW,
+            align === "end" && "w-auto max-w-[calc(100%+1rem)]",
             previewClassName,
           )}
         >
@@ -136,7 +140,12 @@ export function InlineTextCell({
           disabled={disabled}
           onClick={(event) => event.stopPropagation()}
           onFocus={selectFromStart}
-          className={cn(CELL_EDITOR_CLASS_NAME, fitContent && FIT_INPUT, asTitle && TITLE)}
+          className={cn(
+            CELL_EDITOR_CLASS_NAME,
+            fitContent && FIT_INPUT,
+            asTitle && TITLE,
+            align === "end" && "text-right",
+          )}
           value={edit.draft}
           onValueChange={(next) => edit.setDraft(next)}
           suggest={suggest}

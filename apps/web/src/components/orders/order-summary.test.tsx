@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Result } from "better-result";
 import type { Order } from "@myakiba/contracts/orders/types";
+import { stubFetch } from "../../../test/app-route";
 import { OrderSummary } from "./order-summary";
 
 const order: Order = {
@@ -30,15 +32,20 @@ const order: Order = {
 };
 
 function summary(fields: Partial<Order> = {}) {
+  stubFetch(() => Response.json([]));
   return render(
-    <OrderSummary
-      order={{ ...order, ...fields }}
-      currency="USD"
-      locale="en-US"
-      dateFormat="MM/DD/YYYY"
-      onEditField={async () => Result.ok()}
-      onSetPaid={async () => Result.ok()}
-    />,
+    <QueryClientProvider client={new QueryClient()}>
+      <OrderSummary
+        order={{ ...order, ...fields }}
+        currency="USD"
+        locale="en-US"
+        dateFormat="MM/DD/YYYY"
+        onEditField={async () => Result.ok()}
+        onSetPaid={async () => Result.ok()}
+        alsoUpdateItems
+        onAlsoUpdateItemsChange={() => {}}
+      />
+    </QueryClientProvider>,
   );
 }
 
@@ -71,16 +78,19 @@ test("payment shows apart from the steps, with the Payment Date when there is on
   expect(screen.getByRole("checkbox", { name: "Paid" }).getAttribute("aria-checked")).toBe("true");
   expect(screen.getByText("02/03/2026")).not.toBeNull();
   expect(screen.getAllByText("Pending")).toHaveLength(1);
+  expect(screen.queryByText("Unpaid")).toBeNull();
 });
 
 test("an unpaid order leaves Paid unticked and offers a Payment Date", () => {
   summary({ status: "Ordered", paid: false });
   expect(screen.getByRole("checkbox", { name: "Paid" }).getAttribute("aria-checked")).toBe("false");
   expect(screen.getByRole("button", { name: "Add date, edit Payment Date" })).not.toBeNull();
+  expect(screen.getByText("Unpaid")).not.toBeNull();
 });
 
-test("every Order Fee has its row, and a fee of zero offers to add one", () => {
+test("every Order Fee has its row after Add fee, and a fee of zero offers to add one", () => {
   summary({ total: 6000, shippingFee: 1000 });
+  fireEvent.click(screen.getByRole("button", { name: "Add fee" }));
   expect(screen.getByText("$50.00")).not.toBeNull();
   expect(screen.getByRole("button", { name: "$10.00, edit Shipping" })).not.toBeNull();
   for (const fee of ["Taxes", "Duties", "Tariffs", "Other fees"]) {

@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Badge } from "@/components/reui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -42,14 +42,15 @@ interface PaidToggleProps {
   readonly id: string;
   readonly paid: boolean;
   readonly onPaidChange: (paid: boolean) => void;
+  readonly children?: ReactNode;
 }
 
-export function PaidToggle({ id, paid, onPaidChange }: PaidToggleProps) {
+export function PaidToggle({ id, paid, onPaidChange, children = "Paid" }: PaidToggleProps) {
   return (
     <div className="flex h-8 items-center gap-2">
       <Checkbox id={id} checked={paid} onCheckedChange={(next) => onPaidChange(next === true)} />
       <Label htmlFor={id} className="cursor-pointer">
-        Paid
+        {children}
       </Label>
     </div>
   );
