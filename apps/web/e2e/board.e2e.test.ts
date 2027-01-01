@@ -210,6 +210,7 @@ test("a card's empty space and words hold it, and only its picture, title, date 
 
   expect({
     picture: await at(handle.x + 30, handle.y + 30),
+    betweenPictureAndTitle: await at(title.x - 5, title.middle),
     title: await at(title.x + 5, title.middle),
     afterTitle: await at(total.right - 5, title.middle),
     word: await at(word.x + 5, word.middle),
@@ -219,6 +220,7 @@ test("a card's empty space and words hold it, and only its picture, title, date 
     paidBox: await at(box.x + box.width / 2, box.middle),
   }).toEqual({
     picture: "a pointer",
+    betweenPictureAndTitle: "a pointer",
     title: "a pointer",
     afterTitle: "card grab",
     word: "card grab",

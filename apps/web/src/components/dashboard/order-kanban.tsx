@@ -135,13 +135,13 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
       )}
     >
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center">
           <RecordLink
             record={{ kind: "order", id: order.orderId }}
             draggable={false}
             tabIndex={-1}
             aria-hidden="true"
-            className="shrink-0 [-webkit-touch-callout:none]"
+            className="shrink-0 pr-2.5 [-webkit-touch-callout:none]"
             onMouseDown={ignorePressLetGoElsewhere}
             {...KEEPS_CARD_DOWN}
           >
