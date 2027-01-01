@@ -1,8 +1,14 @@
 import type { ReactNode } from "react";
 import { useCallback, useMemo } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { preload, preloadPage, useRootedInfiniteRead, withoutRepeats } from "@/data/client";
-import { analytics } from "@/data/resources/analytics";
+import {
+  preload,
+  preloadPage,
+  useLoadMore,
+  useRootedInfiniteRead,
+  withoutRepeats,
+} from "@/data/client";
+import { analytics, sectionRowId } from "@/data/resources/analytics";
 import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 import {
   analyticsSectionSchema,
@@ -75,20 +81,21 @@ function RouteComponent(): ReactNode {
   const { sectionName } = sectionInput;
   const { search, sort, order } = sectionInput.filters;
 
+  const sectionQuery = useRootedInfiniteRead(analytics.section, sectionInput);
   const {
     data,
     isPending,
     isLoadingError,
     error,
     isRefetching,
+    isRefetchError,
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-    fetchNextPage,
-  } = useRootedInfiniteRead(analytics.section, sectionInput);
+  } = sectionQuery;
+  const loadMore = useLoadMore(sectionQuery);
   const rows = useMemo(
-    () =>
-      withoutRepeats(data?.pages.flatMap((page) => page.rows) ?? [], (row) => row.id ?? row.name),
+    () => withoutRepeats(data?.pages.flatMap((page) => page.rows) ?? [], sectionRowId),
     [data?.pages],
   );
   const sectionKpis = data?.pages.at(-1)?.kpis;
@@ -190,9 +197,9 @@ function RouteComponent(): ReactNode {
             <InfiniteListStatus
               hasNextPage={hasNextPage}
               isFetchingNextPage={isFetchingNextPage}
-              isFetchNextPageError={isFetchNextPageError}
+              isFetchNextPageError={isFetchNextPageError || isRefetchError}
               disabled={isRefetching}
-              onLoadMore={fetchNextPage}
+              onLoadMore={loadMore}
             />
           </SectionShell>
         </>

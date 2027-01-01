@@ -40,7 +40,7 @@ function renderSortable() {
       screenReaderInstruction: "Press space to reorder.",
       hasNextPage: false,
       isFetchingNextPage: false,
-      onLoadMore: async () => ({ isFetchNextPageError: false }),
+      onLoadMore: async () => ({ isError: false }),
       onMove: async () => Result.ok(),
       onClearSelection: () => {},
     }),
@@ -148,7 +148,7 @@ async function renderGrid(
         hasNextPage={false}
         isFetchingNextPage={false}
         selectedIds={new Set()}
-        onLoadMore={async () => ({ isFetchNextPageError: false })}
+        onLoadMore={async () => ({ isError: false })}
         onRemove={async () => Result.ok()}
         onMove={onMove}
         onClearSelection={() => {}}

@@ -56,7 +56,7 @@ function WishlistPage() {
       removingItemId={undefined}
       hasNextPage={false}
       isFetchingNextPage={false}
-      onLoadMore={async () => ({ isFetchNextPageError: false })}
+      onLoadMore={async () => ({ isError: false })}
       onRemove={async () => Result.ok()}
       onMove={async () => Result.ok()}
     />

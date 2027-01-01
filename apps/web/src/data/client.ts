@@ -13,9 +13,10 @@ import type {
   InfiniteData,
   InvalidateQueryFilters,
   QueryFunctionContext,
+  UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
@@ -85,6 +86,20 @@ export function withoutRepeats<Row>(
 ): readonly Row[] {
   return [...new Map(rows.map((row) => [keyOf(row), row])).values()];
 }
+
+/**
+ * Whether a row was added or deleted elsewhere between two of a list's pages. They are read by
+ * offset, so another row then shows twice or not at all.
+ */
+export const shiftedBy =
+  <Page extends { readonly totalCount: number }>(idsOf: (page: Page) => readonly string[]) =>
+  (pages: readonly Page[]): boolean => {
+    const ids = pages.flatMap(idsOf);
+    return (
+      new Set(ids).size < ids.length ||
+      pages.some(({ totalCount }) => totalCount !== pages.at(-1)?.totalCount)
+    );
+  };
 
 type ReadCache = {
   readonly staleTime?: number;
@@ -167,6 +182,7 @@ type RootedInfiniteReadSpec<F extends Family, Input, Page, Failure> = {
     allPages: readonly Page[],
     lastOffset: number,
   ) => number | undefined;
+  readonly hasShifted?: (pages: readonly Page[]) => boolean;
   readonly staleTime?: number;
   readonly gcTime?: number;
   readonly retry?: false;
@@ -179,6 +195,7 @@ export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
     key,
     loadPage,
     nextOffset,
+    hasShifted,
     keepPrevious,
     ...cache
   }: RootedInfiniteReadSpec<F, Input, Page, Failure>,
@@ -196,6 +213,7 @@ export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
     family,
     key,
     options,
+    hasShifted,
     [prefetch]: (queryClient: QueryClient, input: Input) =>
       queryClient.prefetchInfiniteQuery(options(input)),
   };
@@ -210,10 +228,39 @@ export function useRootedInfiniteRead<F extends Family, Input, Page, Failure>(
   ...[input, readSwitch]: ReadArgs<Input>
 ) {
   const enabled = readSwitch?.enabled;
-  return useInfiniteQuery({
+  const query = useInfiniteQuery({
     ...read.options(input as Input),
     ...(enabled !== undefined && { enabled }),
   });
+  const { data, isPlaceholderData, refetch } = query;
+  const { hasShifted } = read;
+  useEffect(() => {
+    if (data && !isPlaceholderData && hasShifted?.(data.pages))
+      void refetch({ cancelRefetch: false });
+  }, [data, hasShifted, isPlaceholderData, refetch]);
+  return query;
+}
+
+/**
+ * Loads a list's next page. It waits for a refresh still running, which react-query would cancel.
+ * After a failed refresh it refreshes again first, since a new page would mark the old rows fresh.
+ */
+export function useLoadMore<Data>({
+  isRefetching,
+  isRefetchError,
+  refetch,
+  fetchNextPage,
+}: Pick<
+  UseInfiniteQueryResult<Data>,
+  "isRefetching" | "isRefetchError" | "refetch" | "fetchNextPage"
+>) {
+  return useCallback(async () => {
+    if (isRefetching || isRefetchError) {
+      const refreshed = await refetch({ cancelRefetch: false });
+      if (!refreshed.isSuccess || refreshed.isFetching) return refreshed;
+    }
+    return fetchNextPage({ cancelRefetch: false });
+  }, [isRefetching, isRefetchError, refetch, fetchNextPage]);
 }
 
 /**

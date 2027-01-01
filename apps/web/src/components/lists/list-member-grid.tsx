@@ -166,7 +166,7 @@ export function ListMemberGrid({
   readonly removingMemberIds: readonly string[] | undefined;
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
-  readonly onLoadMore: () => Promise<{ readonly isFetchNextPageError: boolean }>;
+  readonly onLoadMore: () => Promise<{ readonly isError: boolean }>;
   readonly onRemove: (memberId: string) => Saving;
   readonly onMove: (intent: PositionOrderInput) => Saving;
   readonly selectedIds: ReadonlySet<string>;
