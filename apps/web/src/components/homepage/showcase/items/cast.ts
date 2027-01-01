@@ -18,7 +18,8 @@ export type Cast = {
   readonly figure: Sculpt;
   readonly plush: Sculpt;
   readonly mecha: Sculpt;
-  readonly boxed: Sculpt;
+  readonly vinyl: Sculpt;
+  readonly cd: Sculpt;
   readonly sheet: Picture;
 };
 
@@ -97,12 +98,13 @@ async function fetchCast(): Promise<Cast> {
     const figure = await calmly(read());
     const plush = await calmly(read());
     const mecha = await calmly(read());
-    return { figure, plush, mecha, boxed: await calmly(read()), sheet };
+    const vinyl = await calmly(read());
+    return { figure, plush, mecha, vinyl, cd: await calmly(read()), sheet };
   } catch (error) {
     cast = undefined;
     reportDefect(error);
     const sheet = drawn(1, 1, () => {});
-    return { figure: NOBODY, plush: NOBODY, mecha: NOBODY, boxed: NOBODY, sheet };
+    return { figure: NOBODY, plush: NOBODY, mecha: NOBODY, vinyl: NOBODY, cd: NOBODY, sheet };
   }
 }
 
@@ -111,27 +113,9 @@ export function loadCast(): Promise<Cast> {
   return cast;
 }
 
-const SKIN = "#f3b7ab";
-const FIGURE: ReadonlyMap<string, Finish> = new Map([
-  ["face", { shade: SKIN, flat: true }],
-  ["skin", { shade: SKIN }],
-  ["print", { shade: "#d8b0d8", flat: true }],
-  ["hair", { shade: "#b98ac0" }],
-  ["yellow", { shade: "#f2a070" }],
-  ["pink", { shade: "#d79be0" }],
-  ["navy", { shade: "#9a92d8" }],
-  ["white", { shade: "#c3cbf0" }],
-]);
+const finishOf = (part: string): Finish => ({ shade: part === "skin" ? "#f3b7ab" : "#bdb4e6" });
 
-function finishOf(name: string): Finish {
-  const finish = FIGURE.get(name);
-  if (finish) return finish;
-  if (/^(head|hand|ear)/.test(name)) return { shade: SKIN, flat: name === "head" };
-  if (/^(back|fringe)/.test(name)) return { shade: "#dc8bd0" };
-  return { shade: "#bdb4e6" };
-}
-
-const PORTRAIT = { left: 194 / 800, top: 514 / 888, wide: 144 / 800, tall: 144 / 888 };
+const PORTRAIT = { left: 470 / 800, top: 633 / 984, wide: 144 / 800, tall: 144 / 984 };
 
 export function artOf(geometry: Solid): Solid {
   const places = geometry.places.map((place, i) =>

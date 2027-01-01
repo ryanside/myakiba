@@ -8,3 +8,24 @@ GNU Affero General Public License.
 
 You may use them as part of this project and its forks. You may not reuse
 them anywhere else without a Lunicons license of your own.
+
+3D models
+
+The homepage's 3D models in
+apps/web/src/components/homepage/showcase/items/cast.bin and cast.avif, and the
+pictures of them in apps/web/src/assets/homepage/, are adapted from the models
+below. We cut triangles, changed colors and textures, and posed them. They are
+not covered by this project's GNU Affero General Public License.
+
+- "Hatsune Miku Plushie" by revsworks (https://sketchfab.com/revsworks), CC BY 4.0
+  https://sketchfab.com/3d-models/hatsune-miku-plushie-22e25b5fbd444102a175c088e14eb541
+- "Gundam (THE ORIGIN ver)" by nama_140 (https://sketchfab.com/nama_140), CC BY 4.0
+  https://sketchfab.com/3d-models/the-origingundamthe-origin-ver-b1fbcc97214a431bbc024f7bc929c41a
+- "CD + Jewel Case" by blue man group (https://sketchfab.com/bloobloo), CC BY 4.0
+  https://sketchfab.com/3d-models/cd-jewel-case-f6c8386e76e54918b551ebdd276479dd
+- "CC0 - 10 inch Vinyl Record Sgt Holmes" by plaggy (https://sketchfab.com/plaggy), CC BY 4.0
+  https://sketchfab.com/3d-models/cc0-10-inch-vinyl-record-sgt-holmes-b0d0d7511e91453a8b3bd7f142abfa6e
+- "DJneko" from wlily's characters by wlily, CC0
+  https://opengameart.org/content/wlilys-characters
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
