@@ -7145,6 +7145,21 @@
       "bug": "Dragging a row that a page load had repeated failed as if the saved order had changed.",
       "test": "apps/web/src/data/position-order.test.ts",
       "fixed": ["position order moves > a row that a page load repeated moves once, and saves"]
+    },
+    {
+      "fix": "2f56a3e8fb6cc7a87fd714c337a42fe12cf154bd",
+      "bug": "A link styled as an outline button had no border in light mode, because it kept two border colors and the transparent one won.",
+      "test": "apps/web/src/components/ui/button.test.tsx",
+      "fixed": ["a link styled as the outline button has that button's border color and no other"]
+    },
+    {
+      "fix": "ea3a6bbe5a3f97f14076564730f56c9b212f7374",
+      "bug": "A warning left the screen after a few seconds unless its caller turned the timeout off, so what went wrong could go unread.",
+      "test": "apps/web/src/components/ui/toast.test.tsx",
+      "fixed": [
+        "an error or a warning stays until dismissed, while other toasts still time out",
+        "a repeated warning leaves one toast, unless each links to its own record"
+      ]
     }
   ]
 }
