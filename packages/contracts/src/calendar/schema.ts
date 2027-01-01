@@ -38,6 +38,22 @@ export const calendarQuerySchema = calendarMoneyQuerySchema.extend({
   view: z.enum(CALENDAR_VIEWS),
 });
 
+export const calendarMonthsQuerySchema = z.object({
+  view: z.enum(CALENDAR_VIEWS),
+  paid: z.stringbool().optional(),
+  wishlist: z.stringbool().optional(),
+});
+
+export const MONTH_COVERS = 4;
+
+export type CalendarMonthSummary = {
+  readonly year: number;
+  readonly month: number;
+  readonly count: number;
+  readonly images: readonly string[];
+};
+
 export type CalendarMonth = z.infer<typeof calendarMonthSchema>;
 export type CalendarMoneyQuery = z.infer<typeof calendarMoneyQuerySchema>;
 export type CalendarQuery = z.infer<typeof calendarQuerySchema>;
+export type CalendarMonthsQuery = z.infer<typeof calendarMonthsQuerySchema>;

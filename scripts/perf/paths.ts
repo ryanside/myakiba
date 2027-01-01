@@ -192,6 +192,12 @@ const ENDPOINTS = {
   "calendar.orders": (d) => `/api/calendar${query({ view: "orders", ...d.month(6, 11) })}`,
   "calendar.money": (d) =>
     `/api/calendar/money${query({ ...d.month(6, 11), paid: maybe(d, "false") })}`,
+  "calendar.months": (d) =>
+    `/api/calendar/months${query({
+      view: d.one(["items", "orders"]),
+      paid: maybe(d, "false"),
+      wishlist: maybe(d, "true"),
+    })}`,
   "calendar.wishlist": (d) => `/api/calendar/wishlist${query(d.month(1, 11))}`,
   "expenses.filter-options": () => "/api/expenses/filter-options",
   "expenses.collection": (d) => `/api/expenses/collection${query(expenseFilters(d))}`,
@@ -289,6 +295,7 @@ export const BAD_PATHS: readonly string[] = [
   "/api/calendar?view=items&month=0&year=2026",
   "/api/calendar?view=nope&month=1&year=2026",
   "/api/calendar?view=items&month=1&year=9999",
+  "/api/calendar/months?view=nope",
   "/api/expenses/shops?scope=nope",
   "/api/expenses/collection?dateStart=2026-02-31",
   "/api/expenses/shops/nope/expansion?scope=orders",

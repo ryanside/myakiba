@@ -1,6 +1,7 @@
 import {
   calendarMoneyQuerySchema,
   calendarMonthSchema,
+  calendarMonthsQuerySchema,
   calendarQuerySchema,
 } from "@myakiba/contracts/calendar/schema";
 import { privateApi } from "@/boundary/private-api";
@@ -18,6 +19,9 @@ const calendarRouter = privateApi("/calendar")
   )
   .get("/money", (ctx) => serve(ctx, Calendar.money, ctx.query), {
     query: calendarMoneyQuerySchema,
+  })
+  .get("/months", (ctx) => serve(ctx, Calendar.months, ctx.query), {
+    query: calendarMonthsQuerySchema,
   })
   .get("/wishlist", (ctx) => serve(ctx, Calendar.wishlist, ctx.query), {
     query: calendarMonthSchema,
