@@ -7,9 +7,9 @@ import { Result } from "better-result";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { InlineTextCell } from "@/components/cells/inline-text-cell";
+import { PopoverReleaseDateCell } from "@/components/cells/popover-release-date-cell";
 import { DebouncedInput } from "@/components/debounced-input";
 import { Command, CommandEmpty, CommandItem, CommandList } from "@/components/ui/command";
-import { DatePicker } from "@/components/ui/date-picker";
 import { FieldError } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
@@ -270,11 +270,16 @@ function NewOrderDetails({ controller: c }: { readonly controller: AddController
           onChange={(orderDate) => set({ orderDate })}
         />
         <LabeledField id={`${id}-release-date`} label="Release Date">
-          <DatePicker
+          <PopoverReleaseDateCell
             id={`${id}-release-date`}
             value={fields.releaseDate}
+            dateFormat={c.dateFormat}
+            triggerVariant="outline"
             placeholder={releases.includes(undefined) ? "—" : releaseDateText}
-            onChange={(releaseDate) => set({ releaseDate })}
+            onSubmit={async (releaseDate) => {
+              set({ releaseDate });
+              return Result.ok();
+            }}
           />
         </LabeledField>
         <DateField

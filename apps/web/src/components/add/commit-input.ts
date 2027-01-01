@@ -1,5 +1,5 @@
 import type { addItemSchema } from "@myakiba/contracts/add/schema";
-import { releaseDateOnDay } from "@myakiba/contracts/shared/release-date";
+import { releaseDateSchema } from "@myakiba/contracts/shared/release-date";
 import { CONDITIONS, ORDER_STATUSES, SHIPPING_METHODS } from "@myakiba/contracts/shared/constants";
 import { Result } from "better-result";
 import * as z from "zod";
@@ -11,6 +11,11 @@ import type { DraftRow } from "./add-draft";
 export type AddItem = z.infer<typeof addItemSchema>;
 
 const dateOrNull = z.iso.date().nullable();
+
+const storedReleaseDateSchema = z.union([
+  releaseDateSchema,
+  z.iso.date().transform((start) => ({ start, precision: "day" as const })),
+]);
 
 const sharedFieldsSchema = z
   .object({
@@ -32,7 +37,7 @@ const orderFieldsSchema = z
     paid: z.boolean(),
     shop: z.string(),
     orderDate: dateOrNull,
-    releaseDate: dateOrNull,
+    releaseDate: storedReleaseDateSchema.nullable(),
     paymentDate: dateOrNull,
     shippingDate: dateOrNull,
     collectionDate: dateOrNull,
@@ -233,7 +238,7 @@ function collectionRow(row: DraftRow, issues: CommitIssue[]) {
 }
 
 function newOrderInput(fields: OrderFields, titles: readonly string[], issues: CommitIssue[]) {
-  const { title, typedTitle: _typedTitle, shop, notes, releaseDate, ...rest } = fields;
+  const { title, typedTitle: _typedTitle, shop, notes, ...rest } = fields;
   const orderTitle = title?.trim() || defaultOrderTitle(titles);
   const fees = Object.fromEntries(
     FEE_FIELDS.map((fee) => [fee, readAmount(fields[fee], orderFieldId(fee), issues) ?? 0]),
@@ -241,7 +246,6 @@ function newOrderInput(fields: OrderFields, titles: readonly string[], issues: C
   return {
     ...rest,
     ...fees,
-    releaseDate: releaseDateOnDay(releaseDate),
     title: orderTitle,
     shop: shop.trim(),
     notes,

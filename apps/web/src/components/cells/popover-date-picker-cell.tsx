@@ -37,9 +37,8 @@ export function PopoverDatePickerCell({
   const { isOpen, setIsOpen, ignoredWhileFadingOut } = useCellPopover();
   const dateValue = value ? parseLocalDateOnly(value) : undefined;
 
-  const handleSelect = ignoredWhileFadingOut(async (date: Date | undefined) => {
+  const pick = ignoredWhileFadingOut(async (picked: string | null) => {
     setIsOpen(false);
-    const picked = date ? format(date, "yyyy-MM-dd") : null;
     if (picked !== value) await onSubmit(picked);
   });
 
@@ -67,7 +66,9 @@ export function PopoverDatePickerCell({
       <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
         <Calendar
           selected={dateValue}
-          onSelect={handleSelect}
+          onSelect={(day) => pick(format(day, "yyyy-MM-dd"))}
+          onClear={() => pick(null)}
+          canClear={Boolean(dateValue)}
           defaultMonth={dateValue ?? new Date()}
         />
       </PopoverContent>

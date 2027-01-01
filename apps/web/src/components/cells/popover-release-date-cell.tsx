@@ -4,14 +4,6 @@ import { CalendarIcon } from "@/components/icons/calendar-icon";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { parseLocalDateOnly } from "@myakiba/utils/date-only";
 import { formatReleaseDate } from "@/lib/date-display";
 import { releaseDateKey, releaseDateOnDay } from "@myakiba/contracts/shared/release-date";
@@ -20,7 +12,7 @@ import { useRead } from "@/data/client";
 import { orders } from "@/data/resources/orders";
 import type { DateFormat } from "@myakiba/contracts/shared/types";
 import type { OrderItemRelease } from "@/queries/orders";
-import { addMonths, format, parseISO, startOfMonth } from "date-fns";
+import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { editLabel } from "@/hooks/use-inline-edit";
@@ -29,7 +21,6 @@ import { CELL_TRIGGER_CLASS_NAME } from "./cell-trigger";
 import { EmptyValue } from "./empty-value";
 import { useCellPopover } from "./use-cell-popover";
 import { shownMessageOf } from "@/data/api";
-import { useToday } from "@/hooks/use-today";
 
 interface PopoverReleaseDateCellProps {
   readonly id?: string;
@@ -43,7 +34,6 @@ interface PopoverReleaseDateCellProps {
   readonly triggerClassName?: string;
   readonly placeholder?: string;
   readonly orderId?: string;
-  readonly offerMonths?: boolean;
 }
 
 interface GroupedRelease {
@@ -61,9 +51,7 @@ function groupReleases(releases: readonly OrderItemRelease[]): readonly GroupedR
   return [...grouped.values()];
 }
 
-const CLEAR_VALUE = "__clear__";
-
-function ReleaseSelect({
+function ItemReleases({
   orderId,
   value,
   dateFormat,
@@ -72,7 +60,7 @@ function ReleaseSelect({
   readonly orderId: string;
   readonly value: ReleaseDate | null;
   readonly dateFormat: DateFormat;
-  readonly onSelect: (date: ReleaseDate | null) => void;
+  readonly onSelect: (date: ReleaseDate) => void;
 }) {
   const {
     data: releases,
@@ -80,123 +68,45 @@ function ReleaseSelect({
     isLoadingError,
     error,
   } = useRead(orders.itemReleases, orderId);
-
-  const itemReleaseDates = useMemo(() => (releases ? groupReleases(releases) : []), [releases]);
-
-  if (isLoading) {
-    return (
-      <div className="border-b p-2">
-        <Skeleton className="h-7 w-full rounded-[min(var(--radius-md),10px)]" />
-      </div>
-    );
-  }
-
-  if (isLoadingError) {
-    return (
-      <div className="border-b p-2">
-        <p className="text-destructive flex h-7 items-center text-xs">{shownMessageOf(error)}</p>
-      </div>
-    );
-  }
-
-  if (itemReleaseDates.length === 0) return null;
-
-  const selectItems = itemReleaseDates.map((r) => ({
-    label: formatReleaseDate(r.date, dateFormat),
-    value: r.key,
-  }));
-
-  const valueKey = value ? releaseDateKey(value) : null;
-  const matchedValue = selectItems.some((i) => i.value === valueKey) ? valueKey : null;
+  const headingId = useId();
+  const choices = useMemo(() => (releases ? groupReleases(releases) : []), [releases]);
+  const savedKey = value && releaseDateKey(value);
 
   return (
-    <div className="border-b p-2">
-      <Select
-        value={matchedValue}
-        onValueChange={(val) => {
-          if (val === CLEAR_VALUE) {
-            onSelect(null);
-            return;
-          }
-          const picked = itemReleaseDates.find((release) => release.key === val);
-          if (picked) onSelect(picked.date);
-        }}
-        items={selectItems}
+    <div className="relative w-34 shrink-0 border-r max-[22.5rem]:h-28 max-[22.5rem]:w-auto max-[22.5rem]:border-r-0 max-[22.5rem]:border-b">
+      <div
+        role="group"
+        aria-labelledby={headingId}
+        className="absolute inset-0 flex flex-col gap-0.5 overflow-y-auto p-2 scroll-fade-b"
       >
-        <SelectTrigger size="sm" className="w-full" aria-label="From item release">
-          <SelectValue placeholder="From item release" />
-        </SelectTrigger>
-        <SelectContent align="start">
-          <SelectGroup>
-            {value && (
-              <SelectItem value={CLEAR_VALUE} className="text-muted-foreground">
-                Clear
-              </SelectItem>
+        <p id={headingId} className="px-2 pb-1 text-xs text-muted-foreground">
+          From your items
+        </p>
+        {isLoading && <Skeleton className="h-7 shrink-0 rounded-full" />}
+        {isLoadingError && <p className="px-2 text-xs text-destructive">{shownMessageOf(error)}</p>}
+        {releases && choices.length === 0 && (
+          <p className="px-2 text-xs text-muted-foreground">No dates yet</p>
+        )}
+        {choices.map(({ key, date, image }) => (
+          <Button
+            key={key}
+            variant={key === savedKey ? "default" : "ghost"}
+            size="sm"
+            aria-pressed={key === savedKey}
+            className="justify-start px-1.5 font-normal tabular-nums"
+            onClick={() => onSelect(date)}
+          >
+            {image && (
+              <img
+                src={image}
+                alt=""
+                className="size-5 shrink-0 rounded-full object-cover object-top"
+              />
             )}
-            {itemReleaseDates.map((release) => (
-              <SelectItem key={release.key} value={release.key}>
-                <div className="flex items-center gap-2">
-                  {release.image && (
-                    <img
-                      src={release.image}
-                      alt=""
-                      className="size-5 shrink-0 rounded object-cover object-top"
-                    />
-                  )}
-                  {formatReleaseDate(release.date, dateFormat)}
-                </div>
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-const MONTHS_OFFERED = 12;
-
-function MonthSelect({
-  value,
-  onSelect,
-}: {
-  readonly value: ReleaseDate | null;
-  readonly onSelect: (date: ReleaseDate) => void;
-}) {
-  const thisMonth = startOfMonth(parseISO(useToday()));
-  const months = Array.from({ length: MONTHS_OFFERED }, (_, offset): ReleaseDate => ({
-    start: format(addMonths(thisMonth, offset), "yyyy-MM-dd"),
-    precision: "month",
-  }));
-  const items = months.map((month) => ({ label: formatReleaseDate(month), value: month.start }));
-  const selected =
-    value?.precision === "month" && items.some((item) => item.value === value.start)
-      ? value.start
-      : null;
-
-  return (
-    <div className="border-b p-2">
-      <Select
-        value={selected}
-        onValueChange={(start) => {
-          const picked = months.find((month) => month.start === start);
-          if (picked) onSelect(picked);
-        }}
-        items={items}
-      >
-        <SelectTrigger size="sm" className="w-full" aria-label="Month">
-          <SelectValue placeholder="Month" />
-        </SelectTrigger>
-        <SelectContent align="start">
-          <SelectGroup>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+            {formatReleaseDate(date, dateFormat)}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -213,20 +123,18 @@ export function PopoverReleaseDateCell({
   triggerClassName,
   placeholder,
   orderId,
-  offerMonths = false,
 }: PopoverReleaseDateCellProps) {
   const { isOpen, setIsOpen, ignoredWhileFadingOut } = useCellPopover();
   const valueId = useId();
   const isNamedByOuterLabel = Boolean(id);
   const dateValue = value ? parseLocalDateOnly(value.start) : undefined;
 
-  const handleReleaseSelect = ignoredWhileFadingOut(async (picked: ReleaseDate | null) => {
+  const pick = ignoredWhileFadingOut(async (picked: ReleaseDate | null) => {
     setIsOpen(false);
-    await onSubmit(picked);
+    const isSame =
+      picked && value ? releaseDateKey(picked) === releaseDateKey(value) : picked === value;
+    if (!isSame) await onSubmit(picked);
   });
-
-  const handleSelect = (date: Date | undefined): Promise<void> =>
-    handleReleaseSelect(releaseDateOnDay(date ? format(date, "yyyy-MM-dd") : null));
 
   const getDisplayValue = (): string | null => {
     if (!(value && dateValue)) return null;
@@ -265,18 +173,25 @@ export function PopoverReleaseDateCell({
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={trigger ?? defaultTrigger} />
       <PopoverContent aria-label={label ?? "Choose a date"} className="w-auto p-0" align="start">
-        {orderId && (
-          <ReleaseSelect
-            orderId={orderId}
-            value={value}
-            dateFormat={dateFormat}
-            onSelect={handleReleaseSelect}
-          />
-        )}
-        {offerMonths && <MonthSelect value={value} onSelect={handleReleaseSelect} />}
         <Calendar
           selected={value?.precision === "day" ? dateValue : undefined}
-          onSelect={handleSelect}
+          onSelect={(day) => pick(releaseDateOnDay(format(day, "yyyy-MM-dd")))}
+          onClear={() => pick(null)}
+          canClear={Boolean(value)}
+          selectedMonth={value?.precision === "month" ? dateValue : undefined}
+          onSelectMonth={(firstDay) =>
+            pick({ start: format(firstDay, "yyyy-MM-dd"), precision: "month" })
+          }
+          beside={
+            orderId && (
+              <ItemReleases
+                orderId={orderId}
+                value={value}
+                dateFormat={dateFormat}
+                onSelect={pick}
+              />
+            )
+          }
           defaultMonth={dateValue ?? new Date()}
           autoFocus={!orderId}
         />

@@ -482,9 +482,8 @@ describe("the edit-order sheet", () => {
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Open" }));
       await user.click(screen.getByRole("button", { name: "Release" }));
-      await user.click(await screen.findByRole("combobox", { name: "From item release" }));
 
-      expect(await screen.findByRole("option", { name: "07/06/2026" })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "07/06/2026" })).toBeTruthy();
       queryClient.clear();
     }),
   );

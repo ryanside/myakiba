@@ -171,9 +171,9 @@ test("an Order's release picker keeps its choices when a later read fails", asyn
     "button",
   );
   await userEvent.click(screen.getByRole("button"));
-  await screen.findByText("From item release");
+  await screen.findByRole("button", { name: "Jun 2026" });
   await failEveryRead();
-  expect(shows("From item release")).toBe(true);
+  expect(screen.queryByRole("button", { name: "Jun 2026" })).toBeTruthy();
 });
 
 test("an Item page still links a copy to its Order when the Item's Orders cannot be read", async () => {
