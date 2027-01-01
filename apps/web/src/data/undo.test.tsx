@@ -426,6 +426,21 @@ test("an Undo over the hourly limit offers no button, and the keys still undo it
   expect(server.writes).toEqual(["delete Miku", "restore batch-Miku", "restore batch-Miku"]);
 });
 
+test("over the hourly limit, a removal that the Trash page hides can still be tried again", async () => {
+  const { user, undoKey } = await renderScreen();
+  server.onDelete = () => deleted("items", { trashed: 0, title: "Miku" });
+  await user.click(screen.getByRole("button", { name: "Delete order items" }));
+  await toastSaying("Removed from Order", "Miku");
+  server.onRestore = () => new Response("Rate limit exceeded", { status: 429 });
+  await undoKey();
+  const limited = await toastSaying("Couldn't restore", "Hourly limit reached. Try again later.");
+
+  server.onRestore = () => Response.json(ALL_BACK);
+  await user.click(within(limited).getByRole("button", { name: "Try again" }));
+
+  await toastSaying("Back in Order", "Miku");
+});
+
 test("a refused Undo of a removal that the Trash page hides offers another try, not Trash", async () => {
   const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("items", { trashed: 0, title: "Miku" });

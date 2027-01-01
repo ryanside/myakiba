@@ -32,7 +32,7 @@ Enforced by: `apps/server/src/lib/trash/snapshot.test.ts` for a missing or extra
 - In a list that loads as it scrolls, an Undo puts each row back at its place, the count follows, and the window stays at its pixel.
 - The toast after an Undo counts what came back, not what was deleted.
 - A toast links to the Trash page with "View Trash" only when the delete put everything it took there (`movedToTrash` in `apps/web/src/data/deleted-words.ts`), and when a partial Undo left a record or the server refused the Undo with 409. The page hides the other removals, so their toasts never name it.
-- A toast has at most one button. A refused or failed Undo offers "Try again" when it has no "View Trash", except when nothing is left to restore (404) or the account is over the hourly restore limit (429). After a 429 Cmd+Z still undoes the delete.
+- A toast has at most one button. A refused or failed Undo offers "Try again" when it has no "View Trash", except when nothing is left to restore (404), or when the account is over the hourly restore limit (429) and the Trash page shows what was deleted. A removal the page hides keeps "Try again", because on a phone that button is the only way back. After a 429 Cmd+Z still undoes the delete.
 - A page whose record was deleted is left only while the collector is still on it.
 - Only Delete forever and Empty Trash, on the Trash page, ask.
 
