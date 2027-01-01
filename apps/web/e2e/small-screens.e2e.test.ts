@@ -281,6 +281,21 @@ test.each([320, 390])(
   },
 );
 
+test("at 320 px Calendar totals too long for one line take two", async (browser) => {
+  const page = await open(browser, CALENDAR, {
+    width: 320,
+    before: async (opened) => {
+      await opened.route("**/api/calendar/money**", (route) =>
+        route.fulfill({
+          json: { orderCount: 1, orderTotal: 12_345_678_901, unpaidCosts: 12_345_678_901 },
+        }),
+      );
+    },
+  });
+  const unpaid = page.locator("dd").nth(1);
+  await expectInWindow(page, unpaid);
+});
+
 test.each([320, 1024, 1440])(
   "at %d px the Calendar's year shows only whole covers",
   async (browser, width) => {

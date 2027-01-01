@@ -81,7 +81,15 @@ function ownCards(tx: ReadTx, userId: string, { view, paid }: CalendarMonthsQuer
     .select({ id: collection.id })
     .from(collection)
     .innerJoin(item, eq(collection.itemId, item.id))
-    .where(and(orderItemsJoin[1], sql`${itemImageSql()} IS NOT NULL`));
+    .where(
+      and(
+        orderItemsJoin[1],
+        // Without the owner, Postgres reads every collector's rows to answer this.
+        eq(collection.userId, userId),
+        eq(item.ownerId, userId),
+        sql`${itemImageSql()} IS NOT NULL`,
+      ),
+    );
   return tx
     .select({
       id: sql<string>`${order.id}`.as("id"),
@@ -212,7 +220,10 @@ export const Calendar = {
           >`COALESCE(ARRAY_AGG(COALESCE(${ranked.image}, (${orderPreviewImagesSql})[1]) ORDER BY ${ranked.cover}) FILTER (WHERE ${isCover}), '{}')`,
         })
         .from(ranked)
-        .leftJoin(order, and(eq(order.id, ranked.orderId), isCover))
+        .leftJoin(
+          order,
+          and(eq(order.id, ranked.orderId), eq(order.userId, scope.viewer.userId), isCover),
+        )
         .groupBy(ranked.firstDay)
         .orderBy(asc(ranked.firstDay));
 

@@ -161,6 +161,20 @@ describe("Wishlist releases", () => {
     expect(screen.getAllByText("Wished Day").map(isMarked)).toEqual([true]);
   });
 
+  test("that load late keep the month's own releases back, so no card moves", async () => {
+    const wishes = Promise.withResolvers<readonly WishlistRelease[]>();
+    await openCalendarPage("?month=11&year=2026&view=orders&wishlist=true", (url) =>
+      url.pathname === "/api/calendar/wishlist" ? wishes.promise : answer(url),
+    );
+    await screen.findByRole("button", { name: /2026-11-18/u });
+    expect(screen.queryByText("Paid Order")).toBeNull();
+
+    wishes.resolve([wishedDay]);
+
+    await screen.findByText("Wished Day");
+    expect(screen.queryAllByText("Paid Order")).not.toBeEmpty();
+  });
+
   test("that fail to load leave the month's own releases on the page", async () => {
     await openCalendarPage("?month=11&year=2026&view=orders&wishlist=true", (url) =>
       url.pathname === "/api/calendar/wishlist" ? failure() : answer(url),

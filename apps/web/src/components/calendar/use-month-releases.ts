@@ -19,7 +19,7 @@ export function useMonthReleases(query: CalendarQuery, showsWishlist: boolean) {
   const failed = [own, ...(showsWishlist ? [wished] : [])].find((read) => read.isLoadingError);
   return {
     releases,
-    isPending: !failed && (!data || (wished.isLoading && releases.length === 0)),
+    isPending: !own.isLoadingError && (!data || wished.isLoading),
     failed,
   };
 }

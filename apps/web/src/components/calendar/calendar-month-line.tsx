@@ -24,7 +24,7 @@ export function CalendarMonthLine({
   const amount = (minorUnits: number) => formatCurrencyFromMinorUnits(minorUnits, currency, locale);
   return (
     <div className="@container">
-      <dl className="animate-data-in flex h-5 gap-x-3 text-sm whitespace-nowrap @sm:gap-x-4">
+      <dl className="animate-data-in flex min-h-5 flex-wrap gap-x-3 text-sm whitespace-nowrap @sm:gap-x-4">
         <div className="flex gap-1.5">
           <dt className="text-muted-foreground">
             <span className="@max-sm:sr-only">Order </span>Total
