@@ -7130,6 +7130,34 @@
         "Trash > reaching the end while the page refreshes keeps the refresh",
         "a row deleted elsewhere between two pages of Trash shows no row twice, then or after a refresh"
       ]
+    },
+    {
+      "fix": "f4093890019734c0e2701392c5ab7f438cdac966",
+      "bug": "A row added or deleted elsewhere while a list loaded left another row missing or shown twice and the count old, loaded the end of the list over and over while a move saved, and a keyboard drag to the end cancelled a refresh.",
+      "test": "apps/web/src/components/lists/infinite-lists.test.tsx",
+      "fixed": [
+        "the Wishlist > a row added elsewhere between two pages leaves every row shown once",
+        "the Wishlist > a row deleted elsewhere between two pages leaves every row shown once",
+        "the Lists page > a row added elsewhere between two pages leaves every row shown once",
+        "the Lists page > a row deleted elsewhere between two pages leaves every row shown once",
+        "a List's page > a row added elsewhere between two pages leaves every row shown once",
+        "a List's page > a row deleted elsewhere between two pages leaves every row shown once",
+        "Trash > a row added elsewhere between two pages leaves every row shown once",
+        "Trash > a row deleted elsewhere between two pages leaves every row shown once",
+        "the Wishlist > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "the Lists page > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "a List's page > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "Retry in the message of a failed keyboard drag refreshes a page whose refresh failed since",
+        "signing out while a keyboard drag waits for a refresh reads nothing more",
+        "the end of the Lists stops loading when a List is added elsewhere while a move saves",
+        "removing a row that a page load repeated lowers the count by one"
+      ]
+    },
+    {
+      "fix": "f4093890019734c0e2701392c5ab7f438cdac966",
+      "bug": "Dragging a row that a page load had repeated failed as if the saved order had changed.",
+      "test": "apps/web/src/data/position-order.test.ts",
+      "fixed": ["position order moves > a row that a page load repeated moves once, and saves"]
     }
   ]
 }
