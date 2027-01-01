@@ -109,4 +109,4 @@ Enforced by: `apps/web/e2e/fill-menu.e2e.test.ts`, which neither `bun run test` 
 - A control that is only sometimes useful is disabled rather than absent, unless nothing moves when it comes and goes, as with the × in a search box and Clear all at the end of the chip row.
 - Opening a row, sorting and adding a filter from the Filters menu move what they change. So does a quick filter that replaces a filter with a chip of its own, because that chip goes. The Filters menu and a chip's editor stay where they opened while the chips and rows under them change.
 
-Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at seven widths, and `apps/web/e2e/small-screens.e2e.test.ts` the Filters menu. Other pages are judgment.
+Enforced by: `apps/web/e2e/layout-shift.e2e.test.ts` follows the Dashboard's tabs in every frame at seven widths, and `apps/web/e2e/small-screens.e2e.test.ts` the Filters menu and the Calendar's months. Other pages are judgment.
