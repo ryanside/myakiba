@@ -682,7 +682,7 @@ describe("a card's changes save in the order they were made", () => {
     shippingDate: "2026-03-12",
   });
   const setPaymentDate = () => pickPaymentDate("miku", /March 20th, 2026/);
-  const clearShippingDate = () => pickDate("miku", "Shipped", /March 12th, 2026/);
+  const clearShippingDate = () => pickDate("miku", "Shipped", /^Clear$/);
   const dropOnShipped = async () => {
     await drag(handleOf("miku"), { x: 100, y: 10 }, { x: 400, y: 150 });
     await untilClicksLandAfterDrop();

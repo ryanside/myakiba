@@ -114,8 +114,9 @@ test("a month-only release and a release on the 1st of that month are two choice
   const options = within(menu)
     .getAllByRole("option")
     .map((option) => option.textContent);
-  expect(options).toEqual(["Clear", "Jun 2026", "06/01/2026"]);
-  await user.click(screen.getByRole("option", { name: "Clear" }));
+  expect(options).toEqual(["Jun 2026", "06/01/2026"]);
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("button", { name: "Clear" }));
 
   expect(saved).toEqual([null]);
   expect(trigger().textContent).toContain("Select release");

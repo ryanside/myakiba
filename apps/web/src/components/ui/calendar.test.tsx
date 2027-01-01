@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, jest, setSystemTime, test } from "bun:test";
 import { Result } from "better-result";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -114,13 +114,30 @@ test.each(pickers)("%s opens a saved date outside the list on its own month", as
   }
 });
 
-test("clearing a saved date past the list leaves its month in view", async () => {
-  const { user, picked } = await open(
-    ({ value, onPick }) => <DatePicker value={value} onChange={onPick} />,
-    "2050-03-09",
-  );
-  await user.click(day(/March 9th, 2050/));
+const closed = () => waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
+
+test.each(pickers)("%s closes once a day is picked", async (_, Picker) => {
+  const { user, picked } = await open(Picker, "2026-12-09");
+  await user.click(day(/December 15th, 2026/));
+  expect(picked).toEqual(["2026-12-15"]);
+  await closed();
+});
+
+test.each(pickers)("%s keeps its date when the selected day is pressed", async (_, Picker) => {
+  const { user, picked } = await open(Picker, "2026-12-09");
+  await user.click(day(/December 9th, 2026/));
+  await closed();
+  expect(picked).toEqual([]);
+});
+
+test.each(pickers)("%s removes its date with Clear", async (_, Picker) => {
+  const { user, picked } = await open(Picker, "2026-12-09");
+  await user.click(screen.getByRole("button", { name: "Clear" }));
   expect(picked).toEqual([null]);
-  expect(screen.getByRole("grid", { name: "March 2050" })).toBeTruthy();
-  expect(yearList().value).toBe("2050");
+  await closed();
+});
+
+test.each(pickers)("%s without a date has nothing to clear", async (_, Picker) => {
+  await open(Picker, null);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Clear" }).disabled).toBe(true);
 });
