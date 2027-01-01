@@ -162,7 +162,7 @@ async function renderScreen() {
 
 const wrote = (...writes: string[]) => waitFor(() => expect(server.writes).toEqual(writes));
 
-async function toastSaying(title: string, description: string): Promise<HTMLElement> {
+async function toastSaying(title: string, description?: string): Promise<HTMLElement> {
   return waitFor(() => {
     const found = [...document.querySelectorAll<HTMLElement>("[data-slot='toast']")].find(
       (box) =>
@@ -305,7 +305,7 @@ test("the keys pressed during a delete that then fails restore nothing older", a
   await undoKey();
 
   await answer.send(new Response("Failed", { status: 500 }));
-  await screen.findByText("Failed to delete List");
+  await screen.findByText("Couldn't delete List");
   await settled();
   expect(server.writes).toEqual(["delete Miku", "delete Rin"]);
 
@@ -382,7 +382,7 @@ test("an Undo that got no answer can be tried again", async () => {
   const offered = await toastSaying("Moved to Trash", "Miku");
   server.onRestore = () => new Response(null, { status: 500 });
   await user.click(within(offered).getByRole("button", { name: "Undo" }));
-  const failed = await toastSaying("Couldn't restore", "The server didn't answer.");
+  const failed = await toastSaying("Couldn't restore");
 
   server.onRestore = () => Response.json(ALL_BACK);
   await user.click(within(failed).getByRole("button", { name: "Try again" }));
@@ -417,10 +417,7 @@ test("an Undo over the hourly limit offers no button, and the keys still undo it
   await toastSaying("Moved to Trash", "Miku");
   server.onRestore = () => new Response("Rate limit exceeded", { status: 429 });
   await undoKey();
-  const limited = await toastSaying(
-    "Couldn't restore",
-    "You've restored a lot this hour. Try again later.",
-  );
+  const limited = await toastSaying("Couldn't restore", "Hourly limit reached. Try again later.");
   expect(actionsOf(limited)).toEqual([]);
 
   server.onRestore = () => Response.json(ALL_BACK);
@@ -433,7 +430,7 @@ test("a refused Undo of a removal that the Trash page hides offers another try, 
   const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("items", { trashed: 0, title: "Miku" });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
-  await toastSaying("Removed from order", "Miku");
+  await toastSaying("Removed from Order", "Miku");
   const reason = "Its order is gone. Restore the order first.";
   server.onRestore = () => new Response(reason, { status: 409 });
 
@@ -488,12 +485,7 @@ test("an Undo that brought back only part names the delete, what stayed and why"
 
   const partial = await toastSaying(
     "Not fully restored",
-    [
-      "2 Lists came back.",
-      "Rin: Its order is gone. Restore the order first.",
-      "1 item stayed in another order.",
-      "2 places in Lists didn't come back.",
-    ].join("\n"),
+    "2 Lists restored, 1 in Trash.\n1 item stayed in another Order, 2 List places not restored.",
   );
   expect(actionsOf(partial)).toEqual(["View Trash"]);
 });
@@ -505,7 +497,7 @@ const leftFor = (reason: TrashReason, count: number) =>
     reason,
   }));
 
-test("an Undo that left several records says each reason once, with how many it holds for", async () => {
+test("an Undo that left several records counts them, and each way the rest came back changed", async () => {
   const { remove, undoKey } = await renderScreen();
   server.onDelete = (id) => deleted(id, { count: 20, trashed: 20, title: null });
   await remove("Miku");
@@ -514,13 +506,7 @@ test("an Undo that left several records says each reason once, with how many it 
     Response.json({
       ...ALL_BACK,
       restored: 7,
-      left: [
-        ...leftFor("unreadable", 2),
-        ...leftFor("orderGone", 3),
-        ...leftFor("itemGone", 2),
-        ...leftFor("listGone", 3),
-        ...leftFor("recordGone", 3),
-      ],
+      left: [...leftFor("unreadable", 2), ...leftFor("orderGone", 3), ...leftFor("listGone", 8)],
       skipped: {
         itemsInAnotherOrder: 2,
         itemsGone: 1,
@@ -535,17 +521,8 @@ test("an Undo that left several records says each reason once, with how many it 
   await toastSaying(
     "Not fully restored",
     [
-      "7 Lists came back.",
-      "3 need their order restored first.",
-      "2 are no longer in your item database.",
-      "3 need their List restored first.",
-      "3 need the record they belong to restored first.",
-      "2 can't be restored.",
-      "2 items stayed in another order.",
-      "1 item was deleted since.",
-      "1 item came back without its order.",
-      "1 item came back without its release.",
-      "1 place in a List didn't come back.",
+      "7 Lists restored, 13 in Trash.",
+      "2 items stayed in another Order, 1 deleted since, 1 without Order, 1 without release, 1 List place not restored.",
     ].join("\n"),
   );
 });
@@ -561,12 +538,7 @@ test("an Undo that brought every record back offers no Trash, where none is left
 
   const partial = await toastSaying(
     "Not fully restored",
-    [
-      "Miku",
-      "2 items were deleted since.",
-      "2 items came back without their order.",
-      "2 items came back without their release.",
-    ].join("\n"),
+    "Miku.\n2 items deleted since, 2 without Order, 2 without release.",
   );
   expect(actionsOf(partial)).toEqual([]);
 });
@@ -575,28 +547,40 @@ test("an Undo never says an item is back in its order when it stayed in another"
   const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("items", { trashed: 0, title: "Miku" });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
-  await toastSaying("Removed from order", "Miku");
+  await toastSaying("Removed from Order", "Miku");
   server.onRestore = () =>
     Response.json({ ...ALL_BACK, skipped: { ...ALL_BACK.skipped, itemsInAnotherOrder: 1 } });
 
   await undoKey();
 
-  await toastSaying("Not fully restored", "Miku\n1 item stayed in another order.");
+  await toastSaying("Not fully restored", "Miku.\n1 item stayed in another Order.");
 });
 
 test("an Undo that left many rows never says they are in Trash, which hides some", async () => {
   const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("items", { count: 6, trashed: 0, title: null });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
-  await toastSaying("Removed from order", "6 items");
+  await toastSaying("Removed from Order", "6 items");
   server.onRestore = () => Response.json({ ...ALL_BACK, left: leftFor("recordGone", 5) });
 
   await undoKey();
 
-  const partial = await toastSaying(
-    "Not fully restored",
-    "1 item came back.\n5 need the record they belong to restored first.",
-  );
+  const partial = await toastSaying("Not fully restored", "1 item restored, 5 not restored.");
+  expect(actionsOf(partial)).toEqual([]);
+});
+
+test("an Undo that left List Members says they weren't restored, never that they are in Trash", async () => {
+  const { user, undoKey } = await renderScreen();
+  server.onDelete = () => deleted("members", { count: 3, trashed: 0, title: null });
+  await user.click(screen.getByRole("button", { name: "Remove member" }));
+  const removed = await screen.findByText("3 removed from List");
+  const box = removed.closest("[data-slot='toast']");
+  expect(box?.querySelector("[data-slot='toast-description']")).toBeNull();
+  server.onRestore = () => Response.json({ ...ALL_BACK, left: leftFor("itemGone", 2) });
+
+  await undoKey();
+
+  const partial = await toastSaying("Not fully restored", "2 not restored.");
   expect(actionsOf(partial)).toEqual([]);
 });
 
@@ -615,20 +599,20 @@ test.each<[string, Partial<Deleted>, readonly [string, string], readonly [string
   [
     DELETE_ITEMS,
     { trashed: 0, title: "Miku" },
-    ["Removed from order", "Miku"],
-    ["Back in order", "Miku"],
+    ["Removed from Order", "Miku"],
+    ["Back in Order", "Miku"],
   ],
   [
     DELETE_ITEMS,
     { count: 2, trashed: 0, title: null },
-    ["Removed from order", "2 items"],
-    ["Back in order", "2 items"],
+    ["Removed from Order", "2 items"],
+    ["Back in Order", "2 items"],
   ],
   [
     DELETE_ITEMS,
     { count: 3, trashed: 2, title: null },
-    ["Removed from order", "2 in Trash, 1 still in Collection"],
-    ["Back in order", "3 items"],
+    ["Removed from Order", "2 in Trash, 1 in Collection"],
+    ["Back in Order", "3 items"],
   ],
   [
     REMOVE_MEMBER,
@@ -656,7 +640,7 @@ test.each<[string, Partial<Deleted>, readonly [string, string], readonly [string
 
 test.each<[string, string, number, readonly [string, string]]>([
   ["two Lists", DELETE_LIST, 1, ["Restored", "1 List"]],
-  ["three Order Items", DELETE_ITEMS, 2, ["Back in order", "2 items"]],
+  ["three Order Items", DELETE_ITEMS, 2, ["Back in Order", "2 items"]],
 ])(
   "an Undo of %s counts only what came back once one was deleted forever",
   async (_what, button, restored, undone) => {
@@ -689,28 +673,29 @@ test("a second Undo of what stayed counts only what that one brought back", asyn
 
 test("the notice of a partial Undo stays until a retry brings the rest back", async () => {
   const { remove, undoKey } = await renderScreen();
+  server.onDelete = (id) => deleted(id, { count: 5, trashed: 5, title: null });
   await remove("Miku");
-  await toastSaying("Moved to Trash", "Miku");
-  const leaves = (title: string) => () =>
-    Response.json({ ...ALL_BACK, left: [{ id: title, title, reason: "orderGone" }] });
-  server.onRestore = leaves("Rin");
+  await toastSaying("Moved to Trash", "5 Lists");
+  const leaves = (count: number) => () =>
+    Response.json({ ...ALL_BACK, restored: 1, left: leftFor("orderGone", count) });
+  server.onRestore = leaves(4);
   await undoKey();
-  await screen.findByText(/Rin: Its order is gone/u);
+  await screen.findByText("1 List restored, 4 in Trash.");
 
   server.onRestore = () => new Response("Not now", { status: 409 });
   await undoKey();
   await screen.findByText("Couldn't restore");
   await settled();
-  expect(screen.queryByText(/Rin: Its order is gone/u)).not.toBeNull();
+  expect(screen.queryByText("1 List restored, 4 in Trash.")).not.toBeNull();
 
-  server.onRestore = leaves("Len");
+  server.onRestore = leaves(3);
   await undoKey();
-  await screen.findByText(/Len: Its order is gone/u);
-  await waitFor(() => expect(screen.queryByText(/Rin: Its order is gone/u)).toBeNull());
+  await screen.findByText("1 List restored, 3 in Trash.");
+  await waitFor(() => expect(screen.queryByText("1 List restored, 4 in Trash.")).toBeNull());
 
   server.onRestore = () => Response.json(ALL_BACK);
   await undoKey();
-  await toastSaying("Restored", "Miku");
+  await toastSaying("Restored", "1 List");
   await waitFor(() => expect(screen.queryByText("Not fully restored")).toBeNull());
 });
 
@@ -718,12 +703,12 @@ test("an Undo of items that all stayed in other orders never says one came back"
   const { user, undoKey } = await renderScreen();
   server.onDelete = () => deleted("items", { count: 2, trashed: 0, title: null });
   await user.click(screen.getByRole("button", { name: "Delete order items" }));
-  await toastSaying("Removed from order", "2 items");
+  await toastSaying("Removed from Order", "2 items");
   const skipped = { ...ALL_BACK.skipped, itemsInAnotherOrder: 2 };
   server.onRestore = () => Response.json({ ...ALL_BACK, restored: 2, skipped });
 
   await undoKey();
-  await toastSaying("Not fully restored", "0 items came back.\n2 items stayed in another order.");
+  await toastSaying("Not fully restored", "0 items restored.\n2 stayed in another Order.");
 });
 
 test("the toast offers Undo only once the server has answered the delete", async () => {
@@ -741,12 +726,7 @@ test("the toast offers Undo only once the server has answered the delete", async
 
 test.each([
   ["that works", () => Response.json(ALL_BACK), "Restored", "Miku"],
-  [
-    "the server refuses",
-    () => new Response(null, { status: 500 }),
-    "Couldn't restore",
-    "The server didn't answer.",
-  ],
+  ["the server refuses", () => new Response(null, { status: 500 }), "Couldn't restore", undefined],
 ])("two presses of one Undo %s send one restore", async (_how, answerOf, title, description) => {
   const { remove } = await renderScreen();
   server.onRestore = answerOf;

@@ -358,9 +358,8 @@ describe("an Add commit", () => {
     [
       "the hourly limit",
       refused(429, "Rate limit exceeded, try again in 60 seconds"),
-      "You've added a lot of items this hour. Try again in a few minutes.",
+      "Too many added this hour. Try again soon.",
     ],
-    ["a server error", refused(500, "boom"), "The server didn't answer."],
   ])("refused for %s says why", async (_cause, answer, description) => {
     server.commitAnswer = () => answer;
     const commit = renderCommit();
@@ -370,9 +369,19 @@ describe("an Add commit", () => {
     expect(committed.isErr()).toBe(true);
     expect(toastAdd).toHaveBeenCalledWith({
       type: "error",
-      title: "Failed to add the items",
+      title: "Couldn't add items",
       description,
     });
+  });
+
+  test("refused by a server error says only what failed", async () => {
+    server.commitAnswer = () => refused(500, "boom");
+    const commit = renderCommit();
+
+    const committed = await act(() => commit.current.run(CHOICES));
+
+    expect(committed.isErr()).toBe(true);
+    expect(toastAdd).toHaveBeenCalledWith({ type: "error", title: "Couldn't add items" });
   });
 });
 
@@ -936,7 +945,7 @@ describe("an account's limits", () => {
 
     await waitFor(() => expect(draft.toSorted()).toEqual(["item-1", "item-2", "item-3"]));
     expect(screen.getAllByText("Saved without pictures")).toHaveLength(1);
-    expect(screen.getByText("Your 2 GB of picture storage is full.")).toBeTruthy();
+    expect(screen.getByText("2 GB picture limit reached")).toBeTruthy();
   });
 
   test("a full Item Database keeps the pick and says why on its row and in a toast", async () => {
@@ -952,8 +961,8 @@ describe("an account's limits", () => {
     expect(extension.picks()).toHaveLength(1);
     expect(toastAdd).toHaveBeenCalledWith({
       type: "error",
-      title: "Your Item Database is full",
-      description: "One account can hold 20,000 Items. Your picks stay in the extension.",
+      title: "Item Database is full",
+      description: "Max 20,000 Items. Picks stay in the extension.",
     });
   });
 });
@@ -1027,8 +1036,7 @@ describe("a pick of an Item already saved", () => {
         {
           type: "warning",
           title: "Item details refreshed",
-          description:
-            "Release date cleared on 1 item in your collection. Edit it to select a release.",
+          description: "1 release date cleared. Edit to choose one.",
           data: {
             link: expect.objectContaining({
               props: {
@@ -1054,7 +1062,7 @@ describe("a pick of an Item already saved", () => {
         {
           type: "warning",
           title: "New picture not saved",
-          description: "Your 2 GB of picture storage is full.",
+          description: "2 GB picture limit reached",
         },
       ],
     ]);
@@ -1087,14 +1095,10 @@ describe("pick failure copy", () => {
 
   test.each([
     ["unverified", "Verify your email to add these.", []],
-    [
-      "busy",
-      "You've added a lot of items this hour. Try again in a few minutes.",
-      [{ kind: "retry" }],
-    ],
-    ["unsaved", "myakiba could not save this item.", [{ kind: "retry" }]],
-    ["full", "Your Item Database is full.", []],
-    ["stopped", "The extension stopped. Reload the page to see your picks.", []],
+    ["busy", "Too many added this hour. Try again soon.", [{ kind: "retry" }]],
+    ["unsaved", "Couldn't save this item", [{ kind: "retry" }]],
+    ["full", "Item Database is full", []],
+    ["stopped", "Extension stopped. Reload to see your picks.", []],
   ] as const)("words %s", (kind, text, actions) => {
     expect(pickFailureCopy({ kind }, 1)).toEqual({ text, actions });
   });

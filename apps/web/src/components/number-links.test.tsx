@@ -382,7 +382,7 @@ test("a refresh that cleared releases opens the Item that lists them, then drops
   await waitFor(() => expect(router.state.location.pathname).toBe("/item/98777"));
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
   expect(screen.queryByRole("link", { name: "View" })).toBeNull();
-  expect(screen.getByText(/^Release date cleared on 2 items/)).toBeTruthy();
+  expect(screen.getByText("2 release dates cleared. Edit to choose one.")).toBeTruthy();
 });
 
 test("a Cmd+click on View leaves this page as it is", async () => {

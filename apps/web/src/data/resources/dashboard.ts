@@ -82,25 +82,25 @@ export const updateKanbanOrderStatusCommand = defineCommand({
   ...cardWrite,
   persist: ({ orderId, status, beside }: StatusWrite) =>
     beside ? moveOrderOnBoard(orderId, { status, ...beside }) : updateOrderStatus(orderId, status),
-  successTitle: ({ status }) => (status === "Owned" ? "Order marked as collected" : undefined),
-  failureToast: withReason(() => "Failed to update order status"),
+  successTitle: ({ status }) => (status === "Owned" ? "Order marked Owned" : undefined),
+  failureToast: withReason(() => "Couldn't update Order status"),
 });
 
 export const moveKanbanOrderCommand = defineCommand({
   ...cardWrite,
   invalidates: ["dashboard"],
   persist: ({ orderId, beside }: PlaceWrite) => moveOrderOnBoard(orderId, beside),
-  failureToast: withReason(() => "Failed to move order"),
+  failureToast: withReason(() => "Couldn't move Order"),
 });
 
 export const updateKanbanOrderDateCommand = defineCommand({
   ...cardWrite,
   persist: ({ orderId, change }: DateWrite) => updateOrderDate(orderId, change),
-  failureToast: withReason(() => "Failed to update date"),
+  failureToast: withReason(() => "Couldn't update date"),
 });
 
 export const updateKanbanOrderPaidCommand = defineCommand({
   ...cardWrite,
   persist: ({ orderId, paid }: PaidWrite) => fillOrderPaid(orderId, paid),
-  failureToast: withReason(() => "Failed to update Paid"),
+  failureToast: withReason(() => "Couldn't update Paid"),
 });

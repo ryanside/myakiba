@@ -3,13 +3,7 @@ import { Result } from "better-result";
 import type { InferOk } from "better-result";
 import { createElement } from "react";
 import { LIST_PAGE_SIZE } from "@myakiba/contracts/lists/schema";
-import { TRASH_REASON_TEXT } from "@myakiba/contracts/trash/schema";
-import type {
-  PurgeBody,
-  RestoreBody,
-  Restored,
-  TrashReason,
-} from "@myakiba/contracts/trash/schema";
+import type { PurgeBody, RestoreBody, Restored } from "@myakiba/contracts/trash/schema";
 import { ToastLink } from "@/components/toast-link";
 import type { ToastExtras } from "@/components/ui/toast";
 import { formatCount } from "@/lib/list-text";
@@ -57,50 +51,6 @@ async function takeRowsOut(queryClient: QueryClient, ids: readonly string[]) {
   };
 }
 
-const SEVERAL_LEFT = {
-  orderGone: "need their order restored first.",
-  itemGone: "are no longer in your item database.",
-  listGone: "need their List restored first.",
-  recordGone: "need the record they belong to restored first.",
-  unreadable: "can't be restored.",
-} as const satisfies Record<TrashReason, string>;
-
-const TRASH_REASONS = ["orderGone", "itemGone", "listGone", "recordGone", "unreadable"] as const;
-
-function leftBecause(reason: TrashReason, left: Restored["left"]): string | null {
-  const [first, ...others] = left.filter((record) => record.reason === reason);
-  if (first === undefined) return null;
-  return others.length === 0
-    ? `${first.title}: ${TRASH_REASON_TEXT[reason]}`
-    : `${(others.length + 1).toLocaleString()} ${SEVERAL_LEFT[reason]}`;
-}
-
-function missingFrom({ left, skipped }: Restored): readonly string[] {
-  const { itemsInAnotherOrder, itemsGone, ordersGone, releasesGone, listPlaces } = skipped;
-  const sentence = (count: number, one: string, many: string) =>
-    count > 0 ? formatCount(count, one, many) : null;
-  return [
-    ...TRASH_REASONS.map((reason) => leftBecause(reason, left)),
-    sentence(
-      itemsInAnotherOrder,
-      "item stayed in another order.",
-      "items stayed in another order.",
-    ),
-    sentence(itemsGone, "item was deleted since.", "items were deleted since."),
-    sentence(
-      ordersGone,
-      "item came back without its order.",
-      "items came back without their order.",
-    ),
-    sentence(
-      releasesGone,
-      "item came back without its release.",
-      "items came back without their release.",
-    ),
-    sentence(listPlaces, "place in a List didn't come back.", "places in Lists didn't come back."),
-  ].filter((line) => line !== null);
-}
-
 export const VIEW_TRASH: ToastExtras = {
   link: createElement(ToastLink, { destination: { to: "/trash" }, label: "View Trash" }),
 };
@@ -108,10 +58,47 @@ export const VIEW_TRASH: ToastExtras = {
 export type Restore = {
   readonly body: RestoreBody;
   readonly title: string;
-  readonly describe: (restored: Restored, isAll: boolean) => string;
+  readonly describe: (restored: Restored, isAll: boolean) => string | undefined;
+  readonly countsItems?: boolean;
   readonly isInTrash?: true;
   readonly noticeId?: string;
 };
+
+const isPartial = ({ left, skipped }: Restored) =>
+  left.length > 0 || Object.values(skipped).some((count) => count > 0);
+
+function notAsItWas({ countsItems }: Restore, { skipped }: Restored): string {
+  const { itemsInAnotherOrder, itemsGone, ordersGone, releasesGone, listPlaces } = skipped;
+  const items = [
+    [itemsInAnotherOrder, "stayed in another Order"],
+    [itemsGone, "deleted since"],
+    [ordersGone, "without Order"],
+    [releasesGone, "without release"],
+  ] as const;
+  const clauses = items
+    .filter(([count]) => count > 0)
+    .map(([count, what], index) =>
+      index === 0 && !countsItems
+        ? `${formatCount(count, "item", "items")} ${what}`
+        : `${count.toLocaleString()} ${what}`,
+    );
+  if (listPlaces > 0)
+    clauses.push(`${formatCount(listPlaces, "List place", "List places")} not restored`);
+  return clauses.join(", ");
+}
+
+function partialDescription(restore: Restore, restored: Restored): string {
+  const leftCount = restored.left.length;
+  const where = restore.isInTrash ? "in Trash" : "not restored";
+  const records = [
+    restore.describe(restored, false),
+    leftCount > 0 && `${leftCount.toLocaleString()} ${where}`,
+  ];
+  return [records.filter(Boolean).join(", "), notAsItWas(restore, restored)]
+    .filter((line) => line !== "")
+    .map((line) => `${line}.`)
+    .join("\n");
+}
 
 export const restoreTrashCommand = defineCommand({
   invalidates: collectionWriteFamilies,
@@ -119,23 +106,18 @@ export const restoreTrashCommand = defineCommand({
   persist: ({ body }: Restore) => restoreTrash(body),
   optimistic: async (queryClient, { body }) =>
     Result.ok("ids" in body ? await takeRowsOut(queryClient, body.ids) : null),
-  successTitle: ({ title }, restored) => (missingFrom(restored).length === 0 ? title : undefined),
+  successTitle: ({ title }, restored) => (isPartial(restored) ? undefined : title),
   successDescription: ({ describe }, restored) => describe(restored, true),
-  warningToast: ({ describe, isInTrash, noticeId }, restored) => {
-    const missing = missingFrom(restored);
-    return missing.length === 0
-      ? undefined
-      : {
-          ...(noticeId !== undefined && { id: noticeId }),
+  warningToast: (restore, restored) =>
+    isPartial(restored)
+      ? {
+          ...(restore.noticeId !== undefined && { id: restore.noticeId }),
           title: "Not fully restored",
-          description: [describe(restored, false), ...missing].join("\n"),
-          ...(isInTrash && restored.left.length > 0 && { data: VIEW_TRASH }),
-        };
-  },
-  failureToast: withReason(
-    () => "Couldn't restore",
-    "You've restored a lot this hour. Try again later.",
-  ),
+          description: partialDescription(restore, restored),
+          ...(restore.isInTrash && restored.left.length > 0 && { data: VIEW_TRASH }),
+        }
+      : undefined,
+  failureToast: withReason(() => "Couldn't restore", "Hourly limit reached. Try again later."),
 });
 
 export const purgeTrashCommand = defineCommand({

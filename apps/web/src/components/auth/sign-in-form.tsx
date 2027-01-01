@@ -44,7 +44,7 @@ export default function SignInForm({ redirectTo }: { redirectTo: string }) {
           toast.add({
             type: "error",
             title: "Verify your email to sign in",
-            description: "Check your inbox for a verification email.",
+            description: "Check your inbox for the link",
           });
         } else {
           showAuthFailure("Couldn't sign in", signedIn.error);

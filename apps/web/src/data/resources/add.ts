@@ -25,7 +25,7 @@ type AddCommit = Parameters<typeof app.api.add.commit.post>[0];
 
 export type AddChoices = Omit<AddCommit, "commitId">;
 
-const COMMIT_BUSY = "You've added a lot of items this hour. Try again in a few minutes.";
+const COMMIT_BUSY = "Too many added this hour. Try again soon.";
 
 export const add = {
   items: rootedRead("itemDatabase", {
@@ -49,7 +49,7 @@ const commitAddCommand = defineCommand({
     }),
   // An account change skips this, so a late answer leaves the next account's commit alone.
   saved: async () => unansweredCommit.clear(),
-  failureToast: withReason(() => "Failed to add the items", COMMIT_BUSY),
+  failureToast: withReason(() => "Couldn't add items", COMMIT_BUSY),
 });
 
 function choicesKey(choices: AddChoices): string {
@@ -121,8 +121,8 @@ const savePickCommand = defineCommand({
   failureToast: (_pick, failure) =>
     pickFailureOf(failure).kind === "full"
       ? {
-          title: "Your Item Database is full",
-          description: "One account can hold 20,000 Items. Your picks stay in the extension.",
+          title: "Item Database is full",
+          description: "Max 20,000 Items. Picks stay in the extension.",
         }
       : undefined,
 });

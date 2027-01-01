@@ -46,7 +46,7 @@ export type WishlistPage = NonNullable<Awaited<ReturnType<typeof app.api.wishlis
 export const setWishlistMembership = defineCommand({
   invalidates: ["wishlist", "commandSearch"],
   failureToast: ({ wishlisted }: Membership) => ({
-    title: wishlisted ? "Failed to add to Wishlist" : "Failed to remove from Wishlist",
+    title: wishlisted ? "Couldn't add to Wishlist" : "Couldn't remove from Wishlist",
   }),
   persist: async ({ itemId, wishlisted }: Membership) => {
     const item = app.api.wishlist({ itemId });
@@ -80,5 +80,5 @@ export const moveWishlistItemsCommand = positionOrderCommand({
     call(app.api.wishlist.order.patch({ ...intent, movedIds: [...intent.movedIds] }), {
       fallback: "Failed to save Wishlist order",
     }),
-  failureTitle: "Failed to save Wishlist order",
+  failureTitle: "Couldn't save Wishlist order",
 });

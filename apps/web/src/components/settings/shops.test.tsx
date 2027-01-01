@@ -123,7 +123,7 @@ test("suggests merging spellings of one shop into its most used spelling", async
   fireEvent.click(within(dialog).getByRole("button", { name: "Merge" }));
 
   expect(await screen.findByText("Saved as “AmiAmi”")).toBeTruthy();
-  expect(screen.getByText("1 Collection Item and 1 Order changed.")).toBeTruthy();
+  expect(screen.getByText("1 Collection Item and 1 Order changed")).toBeTruthy();
   expect(renames).toEqual([{ from: ["amiami", "Ami Ami"], to: "AmiAmi" }]);
   await waitFor(() =>
     expect(screen.queryByRole("region", { name: "Suggested merges" })).toBeNull(),

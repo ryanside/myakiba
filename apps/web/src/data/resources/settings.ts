@@ -120,7 +120,7 @@ async function unlinkGoogle(accountId: string): Promise<Result<GoogleUnlink, Aut
   return Result.err(withFallback(unlinked.error, "Couldn't disconnect Google"));
 }
 
-const SIGN_OUT_DELAY = "It can take up to 5 minutes to sign out there.";
+const SIGN_OUT_DELAY = "Can take up to 5 minutes to take effect";
 
 type UserUpdate = {
   readonly changes: Parameters<typeof authClient.updateUser>[0];
@@ -166,7 +166,7 @@ export const settings = {
       ),
     saved: keepThisDevice,
     successTitle: () => "Password changed",
-    successDescription: () => "Your other devices were signed out.",
+    successDescription: () => "Other devices were signed out",
   }),
   revokeSession: defineCommand({
     invalidates: ["devices"],
@@ -181,11 +181,11 @@ export const settings = {
   revokeOtherSessions: defineCommand({
     invalidates: ["devices"],
     persist: () =>
-      authWrite(() => authClient.revokeOtherSessions(), "Couldn't sign out other devices"),
+      authWrite(() => authClient.revokeOtherSessions(), "Couldn't sign out of other devices"),
     saved: keepThisDevice,
     successTitle: () => "Signed out of other devices",
     successDescription: () => SIGN_OUT_DELAY,
-    failureToast: withReason(() => "Couldn't sign out other devices"),
+    failureToast: withReason(() => "Couldn't sign out of other devices"),
   }),
   unlinkGoogle: defineCommand({
     invalidates: ["linkedAccounts", "accountType"],
@@ -204,7 +204,7 @@ export const settings = {
 
 export type Formats = { readonly currency: Currency; readonly dateFormat: DateFormat };
 
-const PREFERENCES_FAILED = "Failed to update preferences";
+const PREFERENCES_FAILED = "Couldn't update preferences";
 
 const SAVE_PREFERENCES = ["save-preferences"] as const;
 
@@ -215,7 +215,7 @@ export function usePreferencesSave() {
     mutationKey: SAVE_PREFERENCES,
     onSaved: async () => {
       await router.invalidate();
-      toast.add({ type: "success", title: "Preferences updated successfully" });
+      toast.add({ type: "success", title: "Preferences updated" });
     },
   });
   const save = (changes: Partial<Formats>) => run({ changes, fallback: PREFERENCES_FAILED });

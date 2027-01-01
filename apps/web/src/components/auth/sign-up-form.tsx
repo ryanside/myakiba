@@ -58,7 +58,7 @@ export default function SignUpForm({ redirectTo = "/dashboard" }: { redirectTo?:
         (result) => result.isOk(),
       );
       if (signedUp.isErr()) {
-        showAuthFailure("Couldn't create your account", signedUp.error);
+        showAuthFailure("Couldn't create account", signedUp.error);
         return;
       }
       navigate({

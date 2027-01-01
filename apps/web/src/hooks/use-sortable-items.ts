@@ -104,8 +104,8 @@ export function useSortableItems<T extends SortableRecord>({
     stop();
     toast.add({
       type: "error",
-      title: "Could not load more",
-      description: "Your saved order has not changed.",
+      title: "Couldn't load more",
+      description: "Saved order unchanged",
     });
   };
 

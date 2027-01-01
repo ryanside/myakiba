@@ -104,12 +104,10 @@ test.each([
       expect(added).toHaveBeenCalledTimes(1);
       expect(added.mock.calls[0]?.[0]).toMatchObject({
         type: "error",
-        title: "Failed to request item refresh",
-        description: "The extension stopped. Reload the page and try again",
+        title: "Couldn't refresh item",
+        description: "Extension stopped. Reload and try again.",
       });
-      expect(
-        await screen.findByText("The extension stopped. Reload the page and try again"),
-      ).toBeTruthy();
+      expect(await screen.findByText("Extension stopped. Reload and try again.")).toBeTruthy();
       if (dialogTitle)
         expect(await screen.findByRole("dialog", { name: dialogTitle })).toBeTruthy();
       else

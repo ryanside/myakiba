@@ -60,7 +60,7 @@ async function refresh(externalId = 98_777) {
 
 const failed = (description: string) => ({
   type: "error",
-  title: "Failed to request item refresh",
+  title: "Couldn't refresh item",
   description,
 });
 
@@ -72,9 +72,7 @@ test("an extension that answers mfc_signed_out shows why under the title", async
   const saved = await refresh();
 
   expect(saved?.isErr()).toBe(true);
-  expect(toastAdd.mock.calls).toEqual([
-    [failed("Sign in to MyFigureCollection to refresh this item")],
-  ]);
+  expect(toastAdd.mock.calls).toEqual([[failed("Sign in to MFC first")]]);
   expect(consoleError).not.toHaveBeenCalled();
 });
 
@@ -82,9 +80,7 @@ test("an extension that stops without the page says so under the title", async (
   onFetch = (run) => run.done("interrupted");
   await refresh();
 
-  expect(toastAdd.mock.calls).toEqual([
-    [failed("The extension stopped. Reload the page and try again")],
-  ]);
+  expect(toastAdd.mock.calls).toEqual([[failed("Extension stopped. Reload and try again.")]]);
   expect(consoleError).not.toHaveBeenCalled();
 });
 
@@ -111,7 +107,5 @@ test("a defect in the refresh is reported as a Panic and shows the safe text, no
   expect(saved?.isErr() && Panic.is(saved.error.cause)).toBe(true);
   expect(consoleError).toHaveBeenCalledTimes(1);
   expect(Panic.is(consoleError.mock.calls[0]?.[0])).toBe(true);
-  expect(toastAdd.mock.calls).toEqual([
-    [failed("Something went wrong. Reload the page and try again")],
-  ]);
+  expect(toastAdd.mock.calls).toEqual([[failed("Reload the page and try again")]]);
 });

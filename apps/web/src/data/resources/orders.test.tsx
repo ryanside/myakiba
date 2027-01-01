@@ -346,9 +346,9 @@ async function answer(index: number, outcome: "finish" | "fail") {
 
 const toastTitles = () =>
   toastAdd.mock.calls.map(([{ type, title, description }]) =>
-    type === "error"
-      ? `error: ${String(title)} (${String(description)})`
-      : `${type}: ${String(title)}`,
+    description === undefined
+      ? `${type}: ${String(title)}`
+      : `${type}: ${String(title)} (${String(description)})`,
   );
 
 const alphaWithShippingFee = (shippingFee: number) =>
@@ -382,7 +382,7 @@ describe("an Order write on the orders page", () => {
     await waitFor(() => expect(server.listReads).toBe(readsBeforeWrite + 1));
     expect({ shown: shown(), toasts: toastTitles() }).toEqual({
       shown: { count: "2", orders: ["Alpha 1000", "Charlie 200"] },
-      toasts: ["trash: Moved to Trash"],
+      toasts: ["trash: Moved to Trash (Bravo)"],
     });
   });
 
@@ -416,7 +416,7 @@ describe("an Order write on the orders page", () => {
     await answer(0, "fail");
     expect({ settled: await editing, toasts: toastTitles() }).toEqual({
       settled: "error",
-      toasts: ["error: Failed to update order (edit order rejected by server)"],
+      toasts: ["error: Couldn't update Order (edit order rejected by server)"],
     });
     await waitFor(() =>
       expect(shown()).toEqual({
@@ -534,8 +534,8 @@ describe("an Order write on the orders page", () => {
       expect(shown()).toEqual({ count: "2", orders: ["Bravo 500", "Charlie 200"] }),
     );
     expect(toastTitles()).toEqual([
-      "error: Failed to update order (edit order rejected by server)",
-      "trash: Moved to Trash",
+      "error: Couldn't update Order (edit order rejected by server)",
+      "trash: Moved to Trash (Bravo)",
     ]);
   });
 });
@@ -644,7 +644,7 @@ describe("a fill on the orders page", () => {
       refetched: true,
       orders: ["Alpha 1000", "Bravo 500", "Charlie 200"],
       items: "",
-      toasts: ["loading: Filling orders...", "success: Filled Shop on 2 orders and their items"],
+      toasts: ["loading: Filling Orders…", "success: Filled Shop on 2 Orders (Items updated too)"],
     });
   });
 
@@ -661,10 +661,7 @@ describe("a fill on the orders page", () => {
     await answer(0, "finish");
 
     expect(await filling).toBe("ok");
-    expect(toastTitles()).toEqual([
-      "loading: Filling orders...",
-      "success: Filled Paid on 2 orders",
-    ]);
+    expect(toastTitles()).toEqual(["loading: Filling Orders…", "success: Filled Paid on 2 Orders"]);
   });
 
   test("an Order fill of one Order names the Order, and its items only for a field that cascades", async () => {
@@ -683,10 +680,10 @@ describe("a fill on the orders page", () => {
     expect(await shop).toBe("ok");
 
     expect(toastTitles()).toEqual([
-      "loading: Filling orders...",
-      "success: Filled Paid on 1 order",
-      "loading: Filling orders...",
-      "success: Filled Shop on 1 order and its items",
+      "loading: Filling Orders…",
+      "success: Filled Paid on 1 Order",
+      "loading: Filling Orders…",
+      "success: Filled Shop on 1 Order (Items updated too)",
     ]);
   });
 
@@ -705,8 +702,8 @@ describe("a fill on the orders page", () => {
       orders: ["Alpha 1000", "Bravo 500", "Charlie 200"],
       items: "",
       toasts: [
-        "loading: Filling orders...",
-        "error: Failed to fill orders (fill orders rejected by server)",
+        "loading: Filling Orders…",
+        "error: Couldn't fill Orders (fill orders rejected by server)",
       ],
     });
   });
@@ -732,7 +729,7 @@ describe("a fill on the orders page", () => {
     }).toEqual({
       sent: [["fill items", ["co-bravo-1", "co-unloaded"], fill]],
       items: "",
-      toasts: ["loading: Filling items...", "success: Filled Status on 2 items"],
+      toasts: ["loading: Filling items…", "success: Filled Status on 2 items"],
     });
   });
 });
@@ -753,7 +750,7 @@ describe("a failed Order write after the filter changes", () => {
     await answer(0, "fail");
     await waitFor(() =>
       expect(toastTitles()).toContain(
-        "error: Failed to delete order (delete orders rejected by server)",
+        "error: Couldn't delete Order (delete orders rejected by server)",
       ),
     );
     await act(() => Bun.sleep(50));

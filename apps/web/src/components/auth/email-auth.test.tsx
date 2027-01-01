@@ -91,7 +91,7 @@ test("a sign-in with an unverified email asks to verify it instead of the server
   signIn();
 
   expect(await screen.findByText("Verify your email to sign in")).toBeTruthy();
-  expect(screen.getByText("Check your inbox for a verification email.")).toBeTruthy();
+  expect(screen.getByText("Check your inbox for the link")).toBeTruthy();
   expect(screen.queryByText("Email not verified")).toBeNull();
 });
 
@@ -175,7 +175,7 @@ test.each([
 );
 
 test.each([
-  ["Register", "Couldn't create your account"],
+  ["Register", "Couldn't create account"],
   ["Continue with Google", "Couldn't sign up with Google"],
 ])(
   "a sign-up by %s refused without a message or a status text says it failed",
@@ -286,11 +286,7 @@ const loseConnection = (): never => {
 };
 
 test.each([
-  [
-    "loses the connection",
-    "Couldn't connect. Check your connection and try again.",
-    loseConnection,
-  ],
+  ["loses the connection", "Check your connection and try again", loseConnection],
   [
     "is refused without a reason",
     "Couldn't check that username",
@@ -322,7 +318,7 @@ test("an older username check that answers late leaves the newer one's notice", 
   expect(requests).toHaveLength(1);
   type("Username", "newer");
   await elapse(USERNAME_CHECK_MS);
-  const notice = "Couldn't connect. Check your connection and try again.";
+  const notice = "Check your connection and try again";
   expect(await screen.findByText(notice)).toBeTruthy();
 
   older.resolve(Response.json({ available: true }));
@@ -484,9 +480,7 @@ for (const [name, submit] of [
       throw new TypeError("Failed to fetch");
     });
     submit();
-    expect(
-      await screen.findByText("Couldn't connect. Check your connection and try again."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
     expect(navigations).toEqual([]);
   });
 }
@@ -502,9 +496,7 @@ for (const page of ["sign-in", "sign-up"] as const) {
       </Toaster>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
-    expect(
-      await screen.findByText("Couldn't connect. Check your connection and try again."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
     expect(navigations).toEqual([]);
   });
 }
@@ -517,9 +509,7 @@ test("a network failure checking a signup username shows safe feedback", async (
   render(<SignUpForm />);
   type("Username", "collector");
   await elapse(USERNAME_CHECK_MS);
-  expect(
-    await screen.findByText("Couldn't connect. Check your connection and try again."),
-  ).toBeTruthy();
+  expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
 });
 
 test("the password button says what it does next, with no pressed state to contradict it", () => {

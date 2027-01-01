@@ -71,7 +71,7 @@ export function useCollectionOrderMutations() {
       orderIds?: ReadonlySet<string>,
     ): Saving =>
       holdRowsPendingWithToast(
-        "Assigning order...",
+        "Assigning to Order…",
         collectionIds,
         setPendingCollectionIdList,
         () => moveItemsMutationRef.current.run({ targetOrderId, collectionIds, orderIds }),
@@ -81,7 +81,7 @@ export function useCollectionOrderMutations() {
 
   const handleAddCollectionItemsToNewOrder = useCallback(
     (values: NewOrder, collectionIds: ReadonlySet<string>): Saving =>
-      holdRowsPendingWithToast("Creating order...", collectionIds, setPendingCollectionIdList, () =>
+      holdRowsPendingWithToast("Creating Order…", collectionIds, setPendingCollectionIdList, () =>
         splitItemsMutationRef.current.run({ values, collectionIds }),
       ),
     [splitItemsMutationRef],
@@ -140,11 +140,8 @@ export function useCollectionMutations() {
 
   const handleFillCollectionItems = useCallback(
     (collectionIds: ReadonlySet<string>, fill: ItemFill): Saving =>
-      holdRowsPendingWithToast(
-        "Filling collection items...",
-        collectionIds,
-        setPendingCollectionIdList,
-        () => fillMutationRef.current.run({ ids: [...collectionIds], fill }),
+      holdRowsPendingWithToast("Filling items…", collectionIds, setPendingCollectionIdList, () =>
+        fillMutationRef.current.run({ ids: [...collectionIds], fill }),
       ),
     [fillMutationRef],
   );

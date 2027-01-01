@@ -302,7 +302,7 @@ function showFreshSignInToast() {
   const toastId = toast.add({
     type: "info",
     title: "Google still connected",
-    description: "Sign in again first. Your last sign-in was more than a day ago.",
+    description: "Signed in over a day ago",
     timeout: 0,
     actionProps: {
       children: "Sign in again",

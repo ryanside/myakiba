@@ -199,7 +199,7 @@ export function useAddController(search: AddSearchParams) {
     if (discarded.isErr()) {
       toast.add({
         type: "error",
-        title: "Couldn't discard this item",
+        title: "Couldn't discard pick",
         description: pickFailureCopy(discarded.error, mfcItemId).text,
       });
     }

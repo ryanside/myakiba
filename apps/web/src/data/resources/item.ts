@@ -1,6 +1,7 @@
 import type { InferOk } from "better-result";
 import { createElement } from "react";
 import { ToastLink } from "@/components/toast-link";
+import { formatCount } from "@/lib/list-text";
 import { PICTURE_QUOTA_FULL } from "@/lib/pick-failure";
 import {
   getItem,
@@ -39,9 +40,7 @@ export const items = {
 };
 
 function clearedReleasesText(cleared: number): string {
-  return cleared === 1
-    ? "Release date cleared on 1 item in your collection. Edit it to select a release."
-    : `Release date cleared on ${cleared} items in your collection. Edit them to select a release.`;
+  return `${formatCount(cleared, "release date", "release dates")} cleared. Edit to choose one.`;
 }
 
 type Refreshed = InferOk<Awaited<ReturnType<typeof refreshItemWithExtension>>>;
@@ -57,7 +56,7 @@ export function refreshWarning(
     description: [
       ...(overQuota ? [PICTURE_QUOTA_FULL] : []),
       ...(selections.cleared > 0 ? [clearedReleasesText(selections.cleared)] : []),
-    ].join("\n"),
+    ].join(".\n"),
   };
 }
 
@@ -76,10 +75,8 @@ export const refreshItemCommand = defineCommand({
   persist: (externalId: number) => refreshItemWithExtension(externalId),
   successTitle: (_externalId, refreshed) => {
     if (refreshed.picture === "over_quota" || refreshed.selections.cleared > 0) return;
-    return refreshed.saved === "refreshed"
-      ? "Item details refreshed"
-      : "Item details are up to date";
+    return refreshed.saved === "refreshed" ? "Item details refreshed" : "Item details up to date";
   },
   warningToast: refreshWarning,
-  failureToast: withReason(() => "Failed to request item refresh"),
+  failureToast: withReason(() => "Couldn't refresh item"),
 });

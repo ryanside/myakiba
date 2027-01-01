@@ -238,7 +238,7 @@ describe("Removing from a List", () => {
     await list.answerDelete("failed");
     await waitFor(() => expect(shown()).toEqual(names));
     screen.getByText("60 in this List");
-    await screen.findByText("Failed to remove from List");
+    await screen.findByText("Couldn't remove from List");
     await list.answerReads();
     await settled();
     expect(shown()).toEqual(names);

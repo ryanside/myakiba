@@ -152,11 +152,16 @@ function openAccount({
 }
 
 test.each([
-  ["Resend verification email", "Resend verification email", false, "Couldn't send the email"],
+  [
+    "Resend verification email",
+    "Resend verification email",
+    false,
+    "Couldn't send verification email",
+  ],
   ["Connect", "Connect", false, "Couldn't connect Google"],
   ["Disconnect", "Disconnect", true, "Couldn't disconnect Google"],
   ["Sign out of a device", /^Sign out of /, false, /^Couldn't sign out of /],
-  ["Sign out others", "Sign out others", false, "Couldn't sign out other devices"],
+  ["Sign out others", "Sign out others", false, "Couldn't sign out of other devices"],
 ] as const)(
   "%s says it failed and can be tried again when the server is unreachable",
   async (_action, name, googleLinked, title) => {
@@ -168,7 +173,7 @@ test.each([
     fireEvent.click(button);
 
     expect(await screen.findByText(title)).toBeTruthy();
-    expect(screen.getByText("Couldn't connect. Check your connection and try again.")).toBeTruthy();
+    expect(screen.getByText("Check your connection and try again")).toBeTruthy();
     await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
   },
 );
@@ -223,7 +228,8 @@ test("a bad verification link is no longer mentioned once a new email is sent", 
 
   fireEvent.click(screen.getByRole("button", { name: "Resend verification email" }));
 
-  await screen.findByText(`Verification email sent to ${user.email}`);
+  const title = await screen.findByText("Verification email sent");
+  expect(title.closest("[data-slot='toast']")?.textContent).toContain(user.email);
   expect(screen.queryByRole("alert")).toBeNull();
 });
 

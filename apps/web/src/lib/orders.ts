@@ -3,7 +3,7 @@ import type { Order } from "@myakiba/contracts/orders/types";
 import type { Saving } from "@/data/client";
 
 export function orderTitleGiven(title: string): true | string {
-  return title.trim() === "" ? "Order title cannot be empty" : true;
+  return title.trim() === "" ? "Order title can't be empty" : true;
 }
 
 export type EditOrderField = <Field extends keyof OrderEdit>(

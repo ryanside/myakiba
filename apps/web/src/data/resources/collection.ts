@@ -66,8 +66,8 @@ export const updateCollectionItemCommand = defineCommand({
   refetchBy: "unawaited",
   persist: ({ change }: ItemEdit) => updateCollectionItem(change),
   saved: async (queryClient, edit) => confirmItemEdit(queryClient, edit),
-  successTitle: () => "Collection updated",
-  failureToast: withReason(() => "Failed to update collection item"),
+  successTitle: () => "Item updated",
+  failureToast: withReason(() => "Couldn't update item"),
 });
 
 export const COLLECTION_MOVES = "collection-moves";
@@ -78,7 +78,7 @@ export const moveCollectionItemsCommand = manualOrderCommand({
   lists: () => [COLLECTION_IDS_KEY],
   arranged: () => collection.ids.key({}),
   persist: moveCollectionItems,
-  failureTitle: "Failed to move items",
+  failureTitle: "Couldn't move items",
 });
 
 export const deleteCollectionItemsCommand = defineCommand({
@@ -107,9 +107,7 @@ export const deleteCollectionItemsCommand = defineCommand({
     });
   },
   sentOnce: offersUndo(movedToTrash({ one: "item", many: "items" })),
-  failureToast: withReason(
-    ({ ids }) => `Failed to delete collection ${ids.length === 1 ? "item" : "items"}`,
-  ),
+  failureToast: withReason(({ ids }) => `Couldn't delete ${ids.length === 1 ? "item" : "items"}`),
 });
 
 export const fillCollectionItemsCommand = defineCommand({
@@ -119,7 +117,7 @@ export const fillCollectionItemsCommand = defineCommand({
     fillCollectionItems(ids, fill),
   successTitle: ({ ids, fill }) =>
     `Filled ${FILL_FIELD[fill.field].label} on ${ids.length === 1 ? "1 item" : `${ids.length} items`}`,
-  failureToast: withReason(() => "Failed to fill collection items"),
+  failureToast: withReason(() => "Couldn't fill items"),
 });
 
 export const assignToOrderCommand = defineCommand({
@@ -136,9 +134,11 @@ export const assignToOrderCommand = defineCommand({
   }) => moveItem(targetOrderId, collectionIds, orderIds),
   successTitle: ({ collectionIds }) =>
     collectionIds.size === 1
-      ? "Order assigned"
-      : `Assigned ${collectionIds.size} items to an order`,
-  failureToast: withReason(() => "Failed to assign items to an order"),
+      ? "Assigned to Order"
+      : `Assigned ${collectionIds.size} items to Order`,
+  failureToast: withReason(({ collectionIds }) =>
+    collectionIds.size === 1 ? "Couldn't assign to Order" : "Couldn't assign items to Order",
+  ),
 });
 
 export const assignToNewOrderCommand = defineCommand({
@@ -153,7 +153,13 @@ export const assignToNewOrderCommand = defineCommand({
   }) => splitOrders(values, collectionIds),
   successTitle: ({ collectionIds }) =>
     collectionIds.size === 1
-      ? "Order assigned"
-      : `Assigned ${collectionIds.size} items to a new order`,
-  failureToast: withReason(() => "Failed to assign items to a new order", NEW_ORDERS_LIMITED),
+      ? "Assigned to new Order"
+      : `Assigned ${collectionIds.size} items to new Order`,
+  failureToast: withReason(
+    ({ collectionIds }) =>
+      collectionIds.size === 1
+        ? "Couldn't assign to new Order"
+        : "Couldn't assign items to new Order",
+    NEW_ORDERS_LIMITED,
+  ),
 });

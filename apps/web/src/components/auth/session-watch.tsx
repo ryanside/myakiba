@@ -44,8 +44,8 @@ export function SessionWatch({ router, sessions }: { router: AnyRouter; sessions
       if (reloaded.isErr()) {
         toast.add({
           type: "error",
-          title: "Couldn't update your session",
-          description: "Refresh to try again.",
+          title: "Couldn't update session",
+          description: "Refresh to try again",
         });
       }
     }

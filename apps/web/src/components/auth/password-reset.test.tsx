@@ -92,7 +92,7 @@ test("a reset link request refused without a message shows the page's own text",
 
   requestReset();
 
-  expect(await screen.findByText("Failed to send password reset email")).toBeTruthy();
+  expect(await screen.findByText("Couldn't send reset email")).toBeTruthy();
 });
 
 test("a password reset goes to login", async () => {
@@ -100,7 +100,7 @@ test("a password reset goes to login", async () => {
 
   resetPassword();
 
-  expect(await screen.findByText("Password reset successfully")).toBeTruthy();
+  expect(await screen.findByText("Password reset")).toBeTruthy();
   expect(navigations).toEqual([{ to: "/login" }]);
   expect(requests).toEqual([
     { path: "/reset-password", body: { newPassword: "correct horse", token: "reset-token" } },
@@ -163,7 +163,7 @@ test("a password reset refused without a message shows the page's own text", asy
 
   resetPassword();
 
-  await waitFor(() => expect(screen.getByText("Failed to reset password")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("Couldn't reset password")).toBeTruthy());
 });
 
 for (const [name, submit] of [
@@ -175,9 +175,7 @@ for (const [name, submit] of [
       throw new TypeError("Failed to fetch");
     });
     submit();
-    expect(
-      await screen.findByText("Couldn't connect. Check your connection and try again."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
     expect(navigations).toEqual([]);
   });
 }

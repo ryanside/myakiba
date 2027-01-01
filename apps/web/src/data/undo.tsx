@@ -15,7 +15,7 @@ const QUICK_MS = 400;
 
 type Words = {
   readonly title: string;
-  readonly description: string;
+  readonly description: string | undefined;
   readonly undone: Omit<Restore, "body" | "noticeId">;
 };
 

@@ -66,7 +66,7 @@ test("an edit the server refuses keeps the sheet open for another try", async ()
   let writes = 0;
   await submitEdit(async () => {
     writes++;
-    const cause = new Error("Failed to update collection item");
+    const cause = new Error("Couldn't update item");
     return Result.err(new WriteFailed({ cause, message: cause.message }));
   });
 

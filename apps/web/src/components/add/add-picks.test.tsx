@@ -225,7 +225,7 @@ test("a pick with no title reads as its MFC item, and a failed Discard says so i
   await waitFor(() =>
     expect(
       within(screen.getByRole("region", { name: /Notifications/u })).getByText(
-        "The extension stopped. Reload the page to see your picks.",
+        "Extension stopped. Reload to see your picks.",
       ),
     ).toBeDefined(),
   );
@@ -236,11 +236,11 @@ test("a failed retry shows its new reason on the row, and Discard removes the pi
   const extension = loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   openAddPage();
-  await screen.findByText("myakiba could not save this item.");
+  await screen.findByText("Couldn't save this item");
 
   server.uploadAnswer = async () => refused(429, "slow down");
   await click(user, "Retry Picked Miku");
-  await screen.findByText(/added a lot of items this hour/u);
+  await screen.findByText("Too many added this hour. Try again soon.");
 
   await click(user, "Discard Picked Miku");
   await waitFor(() => expect(screen.queryByText("Picked Miku")).toBeNull());

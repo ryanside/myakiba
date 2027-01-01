@@ -194,7 +194,7 @@ describe("adding an Item to the Wishlist", () => {
     }).toEqual({
       saved: "error",
       message: "Failed to add to Wishlist",
-      toasts: [{ type: "error", title: "Failed to add to Wishlist" }],
+      toasts: [{ type: "error", title: "Couldn't add to Wishlist" }],
       refetches: 0,
       itemPage,
       status: "idle",

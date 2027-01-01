@@ -245,10 +245,10 @@ test("after a failed keyboard drag, the list's Retry refreshes a page whose refr
   );
   server.isDown = true;
   await dragToEnd();
-  const message = await screen.findByText(/Your saved order has not changed\.$/);
+  const message = await screen.findByText("Saved order unchanged");
   const toastBox = message.closest<HTMLElement>("[data-slot=toast]");
   if (!toastBox) throw new Error("The message is not in a toast.");
-  expect(toastBox.textContent).toContain("Could not load more");
+  expect(toastBox.textContent).toContain("Couldn't load more");
   expect(within(toastBox).queryByRole("button", { name: "Retry" })).toBeNull();
   server.titles = ["Figure 101", ...figures(2, TOTAL)];
   await act(() => queryClient.invalidateQueries());

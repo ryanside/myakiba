@@ -86,7 +86,7 @@ describe("shownMessageOf", () => {
   });
 
   test("shows the safe message of a defect or another declared failure", () => {
-    const defect = new Panic({ message: "Something went wrong. Reload the page and try again" });
+    const defect = new Panic({ message: "Reload the page and try again" });
     expect(shownMessageOf(defect, "Try again.")).toBe(defect.message);
     const write = new WriteFailed({ cause: new Error("detail"), message: "Couldn't save" });
     expect(shownMessageOf(write, "Try again.")).toBe("Couldn't save");

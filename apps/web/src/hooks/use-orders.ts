@@ -189,7 +189,7 @@ export function useOrdersMutations(options?: { readonly onOrdersDeleted?: () => 
 
   const handleFillOrders = useCallback(
     (orderIds: ReadonlySet<string>, fill: OrderFill): Saving =>
-      holdRowsPendingWithToast("Filling orders...", orderIds, setFillingOrderIdList, () =>
+      holdRowsPendingWithToast("Filling Orders…", orderIds, setFillingOrderIdList, () =>
         fillOrdersMutationRef.current.run({ orderIds: [...orderIds], fill }),
       ),
     [fillOrdersMutationRef],
@@ -198,7 +198,7 @@ export function useOrdersMutations(options?: { readonly onOrdersDeleted?: () => 
   const handleFillItems = useCallback(
     (collectionIds: ReadonlySet<string>, fill: ItemFill): Saving =>
       holdRowsPendingWithToast(
-        "Filling items...",
+        "Filling items…",
         collectionIds,
         setPendingCollectionItemIdList,
         () => fillItemsMutationRef.current.run({ ids: [...collectionIds], fill }),

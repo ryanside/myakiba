@@ -102,7 +102,7 @@ test("a reload after a commit, or after the last row is removed, starts clean", 
   await choose(user, "New Order");
   await user.type(field("Shop"), "AmiAmi");
   await user.click(await button("Create order with 1"));
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   reloadAddPage(router);
   await screen.findByText("No items yet");
   cleanup();
@@ -189,7 +189,7 @@ test("a failed commit keeps the form through a reload", async () => {
   await button("Create order with 1");
   await user.type(field("Shop"), "AmiAmi");
   await user.click(await button("Create order with 1"));
-  await screen.findByText("Failed to add the items");
+  await screen.findByText("Couldn't add items");
 
   reloadAddPage(router);
 
@@ -211,7 +211,7 @@ test("a new Order whose answer was lost to a reload is sent again as the same co
   reloadAddPage(router);
   await user.click(await button("Create order with 1"));
 
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   const [lost, retried] = server.commits;
   expect(retried).toEqual(lost);
 });
@@ -223,7 +223,7 @@ test("a commit that answers after the user left takes its rows and form with it"
   await leaveDuringCommit(user, router);
 
   answer();
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   await router.navigate({ to: "/add" });
 
   await screen.findByText("No items yet");
@@ -246,7 +246,7 @@ test("a page the user returns to during a commit waits for it, and its answer em
   expect(server.commits).toHaveLength(1);
 
   answer();
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   await screen.findByText("No items yet");
   expect(server.commits).toHaveLength(1);
   expect(draftItemIds()).toEqual([]);
@@ -278,7 +278,7 @@ test("a commit that answers under another account leaves that account's draft al
   await user.type(field("Shop"), "Mandarake");
 
   answer();
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
 
   reloadAddPage(router);
   await button("Create order with 1");
@@ -295,7 +295,7 @@ test("a commit that answers after the user left and signed out brings no row bac
   forgetAccountStorage();
 
   answer();
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   await router.navigate({ to: "/add" });
 
   await screen.findByText("No items yet");
@@ -311,12 +311,12 @@ test("a page the user returns to during a commit that fails can send it again", 
   await button("Loading");
 
   answer();
-  await screen.findByText("Failed to add the items");
+  await screen.findByText("Couldn't add items");
   await waitFor(() => expect(isHeld(field("Shop"))).toBe(false));
   server.commitAnswer = commitAnswer;
   await user.click(await button("Create order with 1"));
 
-  await screen.findByText("Created order");
+  await screen.findByText("Order created");
   const [failed, retried] = server.commits;
   expect(retried).toEqual(failed);
 });

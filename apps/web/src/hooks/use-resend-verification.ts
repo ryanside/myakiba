@@ -44,9 +44,9 @@ export function useResendVerification(email: string, returnTo: string) {
     );
     setIsSending(false);
     if (sent.isErr()) {
-      const title = "Couldn't send the email";
+      const title = "Couldn't send verification email";
       if (sent.error.status === 429) {
-        const description = "You just asked for one. Try again in a minute.";
+        const description = "Already sent. Try again in a minute.";
         toast.add({ type: "error", title, description });
       } else {
         showAuthFailure(title, sent.error);
@@ -54,7 +54,7 @@ export function useResendVerification(email: string, returnTo: string) {
       return;
     }
     setResendAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
-    toast.add({ type: "success", title: `Verification email sent to ${email}` });
+    toast.add({ type: "success", title: "Verification email sent", description: email });
   };
 
   return { resend, isSending, isSent: resendAt !== null, secondsLeft, captcha } as const;

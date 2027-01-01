@@ -30,7 +30,7 @@ test("a read defect that is retried is logged once with what was thrown", async 
   const reported = logged.mock.calls.filter((args) => args.includes(thrown));
   logged.mockRestore();
   expect(loads).toBeGreaterThan(1);
-  expect(result.current.error?.message).toBe("Something went wrong. Reload the page and try again");
+  expect(result.current.error?.message).toBe("Reload the page and try again");
   expect(reported).toHaveLength(1);
 });
 

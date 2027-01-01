@@ -40,6 +40,7 @@ import {
 import type { OrderChange, OrdersListInput } from "@/queries/orders";
 import { Result } from "better-result";
 import { useMemo } from "react";
+import { formatCount } from "@/lib/list-text";
 import { FILL_FIELD } from "@/lib/fill-fields";
 import { collectionWriteFamilies } from "../catalog";
 import { defineCommand, rootedRead, withReason } from "../client";
@@ -263,7 +264,7 @@ export const editOrderCommand = defineCommand({
   }) => editOrder(values, cascadeOptions),
   saved: confirmOrderWrite,
   successTitle: () => "Order updated",
-  failureToast: withReason(() => "Failed to update order"),
+  failureToast: withReason(() => "Couldn't update Order"),
 });
 
 export const setOrderPaidCommand = defineCommand({
@@ -274,7 +275,7 @@ export const setOrderPaidCommand = defineCommand({
     fillOrderPaid(orderId, paid),
   saved: confirmOrderWrite,
   successTitle: () => "Order updated",
-  failureToast: withReason(() => "Failed to update Paid"),
+  failureToast: withReason(() => "Couldn't update Paid"),
 });
 
 export const ORDER_MOVES = "order-moves";
@@ -285,7 +286,7 @@ export const moveOrdersCommand = manualOrderCommand({
   lists: () => [ORDER_IDS_KEY, ["dashboard"]],
   arranged: () => [...ORDER_IDS_KEY, {}],
   persist: moveOrders,
-  failureTitle: "Failed to move orders",
+  failureTitle: "Couldn't move Orders",
 });
 
 export const ORDER_ITEM_MOVES = "order-item-moves";
@@ -309,7 +310,7 @@ export const arrangeOrderItemsCommand = manualOrderCommand({
   ],
   arranged: ({ orderId }) => orders.itemIds.key(orderItemIdsInput(orderId)),
   persist: arrangeOrderItems,
-  failureTitle: "Failed to move items",
+  failureTitle: "Couldn't move items",
 });
 
 export const deleteOrdersCommand = defineCommand({
@@ -319,17 +320,11 @@ export const deleteOrdersCommand = defineCommand({
   persist: ({ orderIds }: { readonly orderIds: Set<string> }) => deleteOrders(orderIds),
   optimistic: async (queryClient, { orderIds }) =>
     Result.ok(await dropIds(queryClient, ORDER_IDS_KEY, orderIds)),
-  sentOnce: offersUndo(movedToTrash({ one: "order", many: "orders" })),
+  sentOnce: offersUndo(movedToTrash({ one: "Order", many: "Orders" })),
   failureToast: withReason(
-    ({ orderIds }) => `Failed to delete ${orderIds.size === 1 ? "order" : "orders"}`,
+    ({ orderIds }) => `Couldn't delete ${orderIds.size === 1 ? "Order" : "Orders"}`,
   ),
 });
-
-function ordersFilled(count: number, field: OrderFill["field"]): string {
-  const named = count === 1 ? "1 order" : `${count} orders`;
-  if (field === "paid") return named;
-  return count === 1 ? "1 order and its items" : `${named} and their items`;
-}
 
 export const fillOrdersCommand = defineCommand({
   queue: ORDER_EDITS,
@@ -343,8 +338,9 @@ export const fillOrdersCommand = defineCommand({
     readonly fill: OrderFill;
   }) => fillOrders(orderIds, fill),
   successTitle: ({ orderIds, fill }) =>
-    `Filled ${FILL_FIELD[fill.field].label} on ${ordersFilled(orderIds.length, fill.field)}`,
-  failureToast: withReason(() => "Failed to fill orders"),
+    `Filled ${FILL_FIELD[fill.field].label} on ${formatCount(orderIds.length, "Order", "Orders")}`,
+  successDescription: ({ fill }) => (fill.field === "paid" ? undefined : "Items updated too"),
+  failureToast: withReason(() => "Couldn't fill Orders"),
 });
 
 export const mergeOrdersCommand = defineCommand({
@@ -354,8 +350,8 @@ export const mergeOrdersCommand = defineCommand({
     mergeOrders(values, orderIds),
   optimistic: async (queryClient, { orderIds }) =>
     Result.ok(await dropIds(queryClient, ORDER_IDS_KEY, orderIds)),
-  successTitle: ({ orderIds }) => `Merged ${orderIds.size} orders into one`,
-  failureToast: withReason(() => "Failed to merge orders"),
+  successTitle: ({ orderIds }) => `Merged ${orderIds.size} Orders`,
+  failureToast: withReason(() => "Couldn't merge Orders"),
 });
 
 export const splitOrdersCommand = defineCommand({
@@ -369,8 +365,14 @@ export const splitOrdersCommand = defineCommand({
     readonly collectionIds: Set<string>;
   }) => splitOrders(values, collectionIds),
   successTitle: ({ collectionIds }) =>
-    `Moved ${collectionIds.size} ${collectionIds.size === 1 ? "item" : "items"} to a new order`,
-  failureToast: withReason(() => "Failed to move items to a new order", NEW_ORDERS_LIMITED),
+    collectionIds.size === 1
+      ? "Moved to new Order"
+      : `Moved ${collectionIds.size} items to new Order`,
+  failureToast: withReason(
+    ({ collectionIds }) =>
+      collectionIds.size === 1 ? "Couldn't move to new Order" : "Couldn't move items to new Order",
+    NEW_ORDERS_LIMITED,
+  ),
 });
 
 export const editOrderItemCommand = defineCommand({
@@ -401,7 +403,7 @@ export const editOrderItemCommand = defineCommand({
   },
   saved: async (queryClient, edit) => confirmItemEdit(queryClient, edit),
   successTitle: () => "Item updated",
-  failureToast: withReason(() => "Failed to update item"),
+  failureToast: withReason(() => "Couldn't update item"),
 });
 
 export const deleteOrderItemCommand = defineCommand({
@@ -441,7 +443,7 @@ export const deleteOrderItemCommand = defineCommand({
     });
   },
   sentOnce: offersUndo(orderItemsRemoved),
-  failureToast: withReason(() => "Failed to remove item"),
+  failureToast: withReason(() => "Couldn't remove item"),
 });
 
 export const deleteOrderItemsCommand = defineCommand({
@@ -450,7 +452,9 @@ export const deleteOrderItemsCommand = defineCommand({
   persist: ({ collectionIds }: { readonly collectionIds: Set<string> }) =>
     deleteOrderItems(collectionIds),
   sentOnce: offersUndo(orderItemsRemoved),
-  failureToast: withReason(() => "Failed to remove items"),
+  failureToast: withReason(
+    ({ collectionIds }) => `Couldn't remove ${collectionIds.size === 1 ? "item" : "items"}`,
+  ),
 });
 
 export const moveOrderItemsCommand = defineCommand({
@@ -467,5 +471,7 @@ export const moveOrderItemsCommand = defineCommand({
   }) => moveItem(targetOrderId, collectionIds, orderIds),
   successTitle: ({ collectionIds }) =>
     collectionIds.size === 1 ? "Item moved" : `Moved ${collectionIds.size} items`,
-  failureToast: withReason(() => "Failed to move items"),
+  failureToast: withReason(
+    ({ collectionIds }) => `Couldn't move ${collectionIds.size === 1 ? "item" : "items"}`,
+  ),
 });

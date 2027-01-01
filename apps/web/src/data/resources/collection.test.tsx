@@ -432,7 +432,7 @@ describe("a Collection Item write on the collection page", () => {
     await releaseReads();
     expect({ settled: await editing, toasts: toastTitles() }).toEqual({
       settled: "error",
-      toasts: ["error: Failed to update collection item (edit rejected by server)"],
+      toasts: ["error: Couldn't update item (edit rejected by server)"],
     });
   });
 
@@ -447,7 +447,7 @@ describe("a Collection Item write on the collection page", () => {
     await answer(0, "finish");
     expect(await editing).toBe("ok");
     await waitFor(() => expect(shown().items).toEqual(["Miku 1500", "Rin 500", "Len 200"]));
-    expect(toastTitles()).toEqual(["success: Collection updated"]);
+    expect(toastTitles()).toEqual(["success: Item updated"]);
   });
 });
 
@@ -481,7 +481,7 @@ describe("a fill on the collection page", () => {
       sent: [["fill", [MIKU.id, "co-unloaded"], FILL_PRICE]],
       items: ["Miku 1500", "Rin 500", "Len 200"],
       pending: "",
-      toasts: ["loading: Filling collection items...", "success: Filled Price on 2 items"],
+      toasts: ["loading: Filling items…", "success: Filled Price on 2 items"],
     });
   });
 
@@ -499,10 +499,7 @@ describe("a fill on the collection page", () => {
     expect({ items: shown().items, pending: pending(), toasts: toastTitles() }).toEqual({
       items: ["Miku 1000", "Rin 500", "Len 200"],
       pending: "",
-      toasts: [
-        "loading: Filling collection items...",
-        "error: Failed to fill collection items (fill rejected by server)",
-      ],
+      toasts: ["loading: Filling items…", "error: Couldn't fill items (fill rejected by server)"],
     });
   });
 });
@@ -572,9 +569,7 @@ describe("a failed Collection Item write after the filter changes", () => {
     const releaseReads = holdListReads();
     await answer(0, "fail");
     await waitFor(() =>
-      expect(toastTitles()).toContain(
-        "error: Failed to delete collection item (delete rejected by server)",
-      ),
+      expect(toastTitles()).toContain("error: Couldn't delete item (delete rejected by server)"),
     );
     await act(() => Bun.sleep(50));
     expect(shown()).toEqual({

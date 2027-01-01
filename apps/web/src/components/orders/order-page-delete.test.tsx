@@ -119,8 +119,7 @@ test("a delete the server refuses says so and stays on the Order's page for anot
   await waitFor(() =>
     expect(added).toHaveBeenCalledWith({
       type: "error",
-      title: "Failed to delete order",
-      description: "The server didn't answer.",
+      title: "Couldn't delete Order",
     }),
   );
   added.mockRestore();

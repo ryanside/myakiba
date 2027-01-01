@@ -86,7 +86,7 @@ test.each(["refreshed", "unchanged"] as const)(
         {
           type: "warning",
           title: "New picture not saved",
-          description: "Your 2 GB of picture storage is full.",
+          description: "2 GB picture limit reached",
         },
       ],
     ]);
@@ -106,8 +106,8 @@ test("an Item Refresh that moved release choices shows only that it refreshed", 
 });
 
 test.each([
-  [1, "Release date cleared on 1 item in your collection. Edit it to select a release."],
-  [2, "Release date cleared on 2 items in your collection. Edit them to select a release."],
+  [1, "1 release date cleared. Edit to choose one."],
+  [2, "2 release dates cleared. Edit to choose one."],
 ])(
   "an Item Refresh that cleared the release on %i items says to select a release again",
   async (cleared, description) => {
@@ -139,8 +139,7 @@ test("an Item Refresh over the picture quota that cleared a release choice says 
       {
         type: "warning",
         title: "New picture not saved",
-        description:
-          "Your 2 GB of picture storage is full.\nRelease date cleared on 1 item in your collection. Edit it to select a release.",
+        description: "2 GB picture limit reached.\n1 release date cleared. Edit to choose one.",
       },
     ],
   ]);

@@ -93,7 +93,7 @@ function AppLayout({ session }: { readonly session: NonNullable<Session> }) {
       hasNotified.current = true;
       toast.add({
         type: "info",
-        title: "A new version is available",
+        title: "New version available",
         timeout: 0,
         actionProps: {
           children: "Refresh",

@@ -102,22 +102,22 @@ export function useMoveListsMutation() {
   return usePositionOrderMutation(listsMove);
 }
 
-function addedToLists(targets: readonly ListTarget[], listCount: number, addedCount: number) {
+function addedToLists(targetCount: number, listCount: number, addedCount: number) {
   if (addedCount === 0) {
     return { type: "info", title: `Already in ${listCount === 1 ? "that List" : "those Lists"}` };
   }
-  const listLabel = `${listCount} ${listCount === 1 ? "List" : "Lists"}`;
-  const alreadyThere = targets.length * listCount - addedCount;
+  const where = listCount === 1 ? "List" : `${listCount} Lists`;
+  const alreadyThere = targetCount * listCount - addedCount;
   if (alreadyThere > 0) {
     return {
       type: "success",
-      title: `Now in ${listLabel}`,
-      description: `${addedCount} added, ${alreadyThere} ${alreadyThere === 1 ? "was" : "were"} already there.`,
+      title: `Now in ${where}`,
+      description: `${addedCount} added, ${alreadyThere} already there`,
     };
   }
   return {
     type: "success",
-    title: `${targets.length} ${targetNoun(targets, targets.length)} added to ${listLabel}`,
+    title: targetCount === 1 ? `Added to ${where}` : `Added ${targetCount} to ${where}`,
   };
 }
 
@@ -128,7 +128,7 @@ export function useAddTargetsToListsMutation() {
       const [listId, ...otherListIds] = listIds;
       const canView = listId !== undefined && otherListIds.length === 0 && addedCount > 0;
       const toastId = toast.add({
-        ...addedToLists(targets, listIds.length, addedCount),
+        ...addedToLists(targets.length, listIds.length, addedCount),
         ...(canView && {
           actionProps: {
             children: "View",

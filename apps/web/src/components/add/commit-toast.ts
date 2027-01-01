@@ -5,8 +5,8 @@ import { createElement } from "react";
 import { ImageThumbnail } from "@/components/ui/image-thumbnail";
 import { toast } from "@/components/ui/toast";
 import { recordDestination } from "@/components/record-link";
+import { formatCount } from "@/lib/list-text";
 import type { CommitAnswer } from "./commit-button";
-import { namedTargets, quoted } from "./commit-input";
 import type { ChosenList, Ownership } from "./commit-input";
 
 type Navigate = (target: NavigateOptions) => void | Promise<void>;
@@ -50,36 +50,39 @@ export function commitView({ ownership, answer, wishlist, lists }: CommitOutcome
   }
 }
 
-export function commitToastTitle(outcome: CommitOutcome): string {
-  const { ownership, wishlist, lists, answer } = outcome;
+export function commitToastTitle({ ownership, wishlist, lists, answer }: CommitOutcome): string {
   const count = answer.committed.length;
+  const addedTo = (place: string) =>
+    count === 1 ? `Added to ${place}` : `Added ${count} to ${place}`;
   switch (ownership.kind) {
     case "collection":
-      return `Added ${count} to your collection`;
+      return addedTo("Collection");
     case "order":
-      return ownership.order.kind === "new" ? "Created order" : `Added ${count} to order`;
+      return ownership.order.kind === "new" ? "Order created" : addedTo("Order");
     case "none": {
-      if (wishlist) return `Added ${count} to your Wishlist`;
-      const targets = namedTargets(null, lists);
-      return targets === null ? `Kept ${count} in Item Database` : `Added ${count} to ${targets}`;
+      if (wishlist) return addedTo("Wishlist");
+      if (lists.length > 0) return addedTo(lists.length === 1 ? "List" : `${lists.length} Lists`);
+      return count === 1 ? "Kept in Item Database" : `Kept ${count} in Item Database`;
     }
   }
 }
 
+function alsoAddedTo({ ownership, wishlist, lists }: CommitOutcome): string | null {
+  const [list, ...otherLists] = lists;
+  const listCount = formatCount(lists.length, "List", "Lists");
+  if (ownership.kind !== "none" && wishlist)
+    return list === undefined ? "Also on Wishlist" : `Also on Wishlist, ${listCount}`;
+  if (list === undefined) return null;
+  return otherLists.length === 0 ? `Also in “${list.title}”` : `Also in ${listCount}`;
+}
+
 export function commitToastDescription(outcome: CommitOutcome): string | undefined {
   const { ownership, orderTitle, wishlist, lists } = outcome;
-  const isOwned = ownership.kind !== "none";
-  if (!isOwned && !wishlist) return undefined;
-  const targets = [
-    isOwned && wishlist ? "on your Wishlist" : null,
-    ...lists.map(({ title }) => `in ${quoted(title)}`),
-  ]
-    .filter((target) => target !== null)
-    .join(" and ");
-  const lines = [
-    ownership.kind === "order" ? orderTitle : null,
-    targets === "" ? null : `Also ${targets}.`,
-  ].filter((line) => line !== null);
+  if (ownership.kind === "none" && !wishlist)
+    return lists.length === 1 ? lists[0]?.title : undefined;
+  const lines = [ownership.kind === "order" ? orderTitle : null, alsoAddedTo(outcome)].filter(
+    (line) => line !== null,
+  );
   return lines.length === 0 ? undefined : lines.join("\n");
 }
 

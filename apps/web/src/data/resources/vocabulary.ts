@@ -20,6 +20,6 @@ export const renameShopsCommand = defineCommand({
   refetchBy: "settled",
   persist: renameShops,
   successTitle: ({ to }) => `Saved as “${to.trim()}”`,
-  successDescription: (_input, renamed) => `${describeUses(renamed)} changed.`,
+  successDescription: (_input, renamed) => `${describeUses(renamed)} changed`,
   failureToast: withReason(({ to }: RenameShop) => `Couldn't save “${to.trim()}”`),
 });

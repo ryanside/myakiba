@@ -27,7 +27,7 @@ const { usePreferencesSave } = await import("./resources/settings");
 const { useMoveListsMutation } = await import("@/hooks/use-lists");
 const { defineCommand, useResourceMutation, withReason } = await import("./client");
 
-const DEFECT_TEXT = "Something went wrong. Reload the page and try again";
+const DEFECT_TEXT = "Reload the page and try again";
 
 afterEach(() => {
   resetAuthAnswers();
@@ -68,7 +68,7 @@ test("a defect in a List reorder shows the safe text under the reorder's title",
 
   expect(options).toEqual({
     type: "error",
-    title: "Failed to save List order",
+    title: "Couldn't save List order",
     description: DEFECT_TEXT,
   });
   expect(reported).toBe(1);
@@ -86,7 +86,7 @@ test("a defect in a Preferences save shows the safe text under the save's title"
 
   expect(options).toEqual({
     type: "error",
-    title: "Failed to update preferences",
+    title: "Couldn't update preferences",
     description: DEFECT_TEXT,
   });
   expect(reported).toBe(1);

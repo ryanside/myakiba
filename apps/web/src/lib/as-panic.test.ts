@@ -2,7 +2,7 @@ import { expect, spyOn, test } from "bun:test";
 import { Panic } from "better-result";
 import { asPanic, reportDefect } from "./as-panic";
 
-const DEFECT_TEXT = "Something went wrong. Reload the page and try again";
+const DEFECT_TEXT = "Reload the page and try again";
 
 test("a defect's message is the safe text, and what was thrown stays its cause", () => {
   const thrown = new TypeError("cannot read properties of undefined (reading 'order')");

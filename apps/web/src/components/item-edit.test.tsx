@@ -314,6 +314,6 @@ test("an item edit the server refuses says why", async () => {
   const toasts = shown.mock.calls.map(([options]) => options);
   shown.mockRestore();
   expect(toasts).toEqual([
-    { type: "error", title: "Failed to update collection item", description: "Answered" },
+    { type: "error", title: "Couldn't update item", description: "Answered" },
   ]);
 });

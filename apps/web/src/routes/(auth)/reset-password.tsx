@@ -47,10 +47,10 @@ function RouteComponent() {
       (result) => result.isOk(),
     );
     if (reset.isErr()) {
-      showAuthFailure("Failed to reset password", reset.error);
+      showAuthFailure("Couldn't reset password", reset.error);
       return;
     }
-    toast.add({ type: "success", title: "Password reset successfully" });
+    toast.add({ type: "success", title: "Password reset" });
     navigate({
       to: "/login",
     });

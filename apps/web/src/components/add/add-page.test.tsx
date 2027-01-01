@@ -20,7 +20,7 @@ import { elapse, runOnFakeTime } from "../../../test/fake-time";
 runOnFakeTime();
 
 const [CHROME] = SUPPORTED_BROWSERS;
-const STOPPED_NOTICE = "The extension stopped. Reload the page to see your picks.";
+const STOPPED_NOTICE = "Extension stopped. Reload to see your picks.";
 const ITEMS_READ_FAILED = "Failed to load the items to add";
 const MISSING_ROW = "No longer in myakiba";
 
@@ -61,7 +61,7 @@ test("a known Item commits with no extension probe and no extension at all", asy
   await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
 
   await waitFor(() => expect(server.commits).toHaveLength(1));
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   expect(server.commits[0]?.rows).toEqual([{ itemId: ITEM_ID, price: null }]);
   expect(extension.posted.some((post) => post.message.request.type === "hello")).toBe(false);
   expect(screen.queryByRole("dialog", { name: /myakiba extension/u })).toBeNull();
@@ -202,7 +202,7 @@ test("nothing is chosen without `to`, and an earlier commit's choice is not reme
   await elapse(20);
   await user.click(screen.getByRole("button", { name: "Add 1 to collection" }));
   await waitFor(() => expect(server.commits).toHaveLength(1));
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   cleanup();
 
   openAddPage(`/add?item=${OTHER_ID}`);
@@ -346,7 +346,7 @@ test("a pick that fails stays on the page and retry saves it", async () => {
   const extension = loadExtension({ picks: [fakePick(98_777, "Picked Miku")] });
   openAddPage();
 
-  await screen.findByText("myakiba could not save this item.");
+  await screen.findByText("Couldn't save this item");
   expect(extension.acknowledged).toEqual([]);
 
   server.uploadAnswer = async (mfcItemId) => ({
@@ -445,7 +445,7 @@ test("the toast shows the added Items' pictures and its View opens the filtered 
 
   await user.click(await screen.findByRole("button", { name: "Add 1 to collection" }));
 
-  await screen.findByText("Added 1 to your collection");
+  await screen.findByText("Added to Collection");
   const notifications = screen.getByRole("region", { name: /Notifications/u });
   expect(notifications.querySelector("img")?.getAttribute("src")).toBe("/images/miku.jpg");
   await user.click(within(notifications).getByRole("button", { name: "View" }));
@@ -463,7 +463,7 @@ test("Keep on Item Database alone clears the rows with no request and says where
 
   await user.click(await screen.findByRole("button", { name: "Keep 1 in Item Database" }));
 
-  await screen.findByText("Kept 1 in Item Database");
+  await screen.findByText("Kept in Item Database");
   expect(server.commits).toEqual([]);
   expect(screen.queryByRole("checkbox", { name: "Select Hatsune Miku" })).toBeNull();
 });

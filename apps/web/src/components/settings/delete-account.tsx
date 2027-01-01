@@ -59,7 +59,7 @@ export function DeleteAccount() {
         showAuthFailure("Couldn't delete account", deleted.error);
         return;
       }
-      toast.add({ type: "success", title: "Account deleted successfully" });
+      toast.add({ type: "success", title: "Account deleted" });
     },
   });
 

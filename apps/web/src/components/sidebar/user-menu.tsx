@@ -45,7 +45,7 @@ export default function UserMenu({ session }: { session: NonNullable<Session> })
       showAuthFailure("Couldn't sign out", result.error);
       return;
     }
-    toast.add({ type: "success", title: "Signed out successfully" });
+    toast.add({ type: "success", title: "Signed out" });
   };
 
   return (

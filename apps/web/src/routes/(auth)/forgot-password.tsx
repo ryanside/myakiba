@@ -57,7 +57,7 @@ function RouteComponent() {
       (result) => result.isOk(),
     );
     if (requested.isErr()) {
-      showAuthFailure("Failed to send password reset email", requested.error);
+      showAuthFailure("Couldn't send reset email", requested.error);
       return;
     }
     setSentEmail(email);

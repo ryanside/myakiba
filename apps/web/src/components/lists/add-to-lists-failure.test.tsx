@@ -78,7 +78,7 @@ test.each([
   [
     "too many Lists in an hour",
     { status: 429, text: "Rate limit exceeded, try again in 1800 seconds" },
-    "You've created a lot of Lists this hour. Try again later.",
+    "Too many Lists this hour. Try again later.",
   ],
 ])(
   "a List refused for %s says why and keeps the typed title",

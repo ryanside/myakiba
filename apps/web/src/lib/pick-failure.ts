@@ -22,9 +22,9 @@ export function pickFailureOf(cause: unknown): PickFailure {
   return { kind: "unsaved" };
 }
 
-export const PICTURE_QUOTA_FULL = "Your 2 GB of picture storage is full.";
+export const PICTURE_QUOTA_FULL = "2 GB picture limit reached";
 
-export const EXTENSION_STOPPED_TEXT = "The extension stopped. Reload the page to see your picks.";
+export const EXTENSION_STOPPED_TEXT = "Extension stopped. Reload to see your picks.";
 
 const RETRY: PickAction = { kind: "retry" };
 
@@ -41,13 +41,13 @@ export function pickFailureCopy(failure: PickFailure, mfcItemId: number): PickFa
       return { text: "Verify your email to add these.", actions: [] };
     case "busy":
       return {
-        text: "You've added a lot of items this hour. Try again in a few minutes.",
+        text: "Too many added this hour. Try again soon.",
         actions: [RETRY],
       };
     case "unsaved":
-      return { text: "myakiba could not save this item.", actions: [RETRY] };
+      return { text: "Couldn't save this item", actions: [RETRY] };
     case "full":
-      return { text: "Your Item Database is full.", actions: [] };
+      return { text: "Item Database is full", actions: [] };
     case "stopped":
       return { text: EXTENSION_STOPPED_TEXT, actions: [] };
   }

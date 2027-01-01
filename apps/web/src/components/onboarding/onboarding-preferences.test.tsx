@@ -113,7 +113,7 @@ test("onboarding preferences refused without a message show the dialog's own tex
 
   await savePreferences();
 
-  expect(await screen.findByText("Couldn't save preferences.")).toBeTruthy();
+  expect(await screen.findByText("Couldn't save preferences")).toBeTruthy();
 });
 
 test("a taken username says so during onboarding", async () => {
@@ -141,9 +141,7 @@ test("a network failure saving onboarding preferences shows safe feedback and st
     throw new TypeError("Failed to fetch");
   });
   await savePreferences();
-  expect(
-    await screen.findByText("Couldn't connect. Check your connection and try again."),
-  ).toBeTruthy();
+  expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
   expect(screen.getByRole("dialog", { name: PREFERENCES_STEP_TITLE })).toBeTruthy();
   expect(invalidations).toBe(0);
 });
@@ -155,9 +153,7 @@ test("a network failure checking an onboarding username shows safe feedback", as
   await openPreferencesStep();
   type("Username", "collector");
   await elapse(USERNAME_CHECK_MS);
-  expect(
-    await screen.findByText("Couldn't connect. Check your connection and try again."),
-  ).toBeTruthy();
+  expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
 });
 
 test("a username check that fails during onboarding lets Continue save", async () => {
@@ -168,9 +164,7 @@ test("a username check that fails during onboarding lets Continue save", async (
   await openPreferencesStep();
   type("Username", "collector");
   await elapse(USERNAME_CHECK_MS);
-  expect(
-    await screen.findByText("Couldn't connect. Check your connection and try again."),
-  ).toBeTruthy();
+  expect(await screen.findByText("Check your connection and try again")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 

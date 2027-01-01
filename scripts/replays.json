@@ -1204,8 +1204,8 @@
         "a failed kanban status write > shows the server's message when the order no longer exists"
       ],
       "headTestNames": [
-        "a failed kanban status write > says the server did not answer when it answers 500 with a JSON body",
-        "a failed kanban status write > says the server did not answer when it cannot be reached",
+        "a failed kanban status write > says only what failed when it answers 500 with a JSON body",
+        "a failed kanban status write > says only what failed when it cannot be reached",
         "a failed kanban status write > shows the server's message when the order no longer exists"
       ],
       "testAt": "d5c6cc9f14c3868e71144018b64bbaf6d5df8b04",
@@ -1245,7 +1245,7 @@
         "a failed kanban status write > shows retry advice when the server answers 400 with a blank body"
       ],
       "headTestNames": [
-        "a failed kanban status write > says the server rejected the request when it answers 400 with a blank body"
+        "a failed kanban status write > says only what failed when it answers 400 with a blank body"
       ],
       "testAt": "196f8159e485655be27439ed72e3b1c1f3037ff6",
       "reason": "The change that made Paid its own yes/no imports the kanban Paid command into this file, and that command does not exist at this fix, so its harness stays at the fix."
@@ -1258,7 +1258,7 @@
         "a failed kanban status write > shows retry advice when the server answers 400 with only zero-width spaces"
       ],
       "headTestNames": [
-        "a failed kanban status write > says the server rejected the request when it answers 400 with only zero-width spaces"
+        "a failed kanban status write > says only what failed when it answers 400 with only zero-width spaces"
       ],
       "testAt": "f7607e13b6bfb6ebb85863934b8c13a04804581f",
       "reason": "The change that made Paid its own yes/no imports the kanban Paid command into this file, and that command does not exist at this fix, so its harness stays at the fix."
@@ -3048,8 +3048,8 @@
       ],
       "headTestNames": [
         "a failed order edit from fees > shows the server's message when the order no longer exists",
-        "a failed order edit from fees > says the server did not answer when the server answers 503",
-        "a failed order edit from fees > says the server did not answer when the server cannot be reached",
+        "a failed order edit from fees > says only what failed when the server answers 503",
+        "a failed order edit from fees > says only what failed when the server cannot be reached",
         "a failed order edit from dialog > shows the server's message when the order no longer exists"
       ],
       "testAt": "e39e1f66ba021cfa973d481260a49e7c63a87649",
@@ -3084,7 +3084,9 @@
       "fixed": [
         "a List refused for a full account says why and keeps the typed title",
         "a List refused for too many Lists in an hour says why and keeps the typed title"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "92606b557c48f582bc8edf480ec092b8d2342aa9",
@@ -5133,7 +5135,9 @@
       "fix": "3efc623bbc981cd3dc352b1e5faf9d11753848ca",
       "bug": "One username check that failed left onboarding unable to save.",
       "test": "apps/web/src/components/onboarding/onboarding-preferences.test.tsx",
-      "fixed": ["a username check that fails during onboarding lets Continue save"]
+      "fixed": ["a username check that fails during onboarding lets Continue save"],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "f893cac2e44126ce7671a757accc02826f77e05d",
@@ -6436,6 +6440,16 @@
         "two presses of Delete order items with no gap between them send one delete",
         "the keys undo while focus rests on a closed dropdown"
       ],
+      "headTestNames": [
+        "Delete order items that took { count: 3, trashed: 2, title: null } says [ \"Removed from Order\", \"2 in Trash, 1 in Collection\" ], and once undone [ \"Back in Order\", \"3 items\" ]",
+        "an Undo that brought back only part names the delete, what stayed and why",
+        "an Undo never says an item is back in its order when it stayed in another",
+        "an Undo that left many rows never says they are in Trash, which hides some",
+        "two presses of Delete Miku with no gap between them send one delete",
+        "two presses of Remove member with no gap between them send one delete",
+        "two presses of Delete order items with no gap between them send one delete",
+        "the keys undo while focus rests on a closed dropdown"
+      ],
       "testAt": "8efb9da373f9df12a928ae5bfd4ff6116bd9e3d9",
       "reason": "Keep the words of that fix, because a partial Undo of several records now counts what came back instead of what was deleted."
     },
@@ -6652,7 +6666,9 @@
         "Removing from a List > the last row leaves an empty List at once, and a failure brings it back",
         "Removing from a List > the only row of the last page leaves at once, and stays gone",
         "Removing from a List > two removals that both fail, the last one first, put every row back at its place, across a page's edge"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "3764cad984a5c87f2b0423f43ece8e733d3dafb4",
@@ -6721,7 +6737,9 @@
         "a verification link that failed with USER_NOT_FOUND blames the email, not Google",
         "a bad verification link is no longer mentioned once a new email is sent",
         "Disconnect does not bring up a link error that came while Google was connected"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "1a837e3bb7568a17910bb3dbe59fc22bbd46da9e",
@@ -6775,7 +6793,9 @@
       "test": "apps/web/src/components/add/row-release.test.tsx",
       "fixed": [
         "a row that chose its Item's latest release drops it once a pick deletes it, though the Item fails to reload"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "5b2ca4d9f782fa15275f368184f29b606f562b5a",
@@ -6992,7 +7012,9 @@
       "fixed": [
         "an auth transport rejection answers an Err with its cause and no server status",
         "a refusal without text leaves the words to the page, and its error still says what failed"
-      ]
+      ],
+      "testAt": "73414d00042aa65a25beb02521a1c387238efae1",
+      "reason": "The test at the working copy quotes the toast's short text, which the fix and its parent do not show."
     },
     {
       "fix": "4799080d33ade5595b8c4a05c0bca1e6f3440289",

@@ -320,7 +320,7 @@ export type FailureToast = {
 export function withReason<Input>(titleOf: (input: Input) => string, rateLimitedText?: string) {
   return (input: Input, failure: Error | null): FailureToast => {
     const title = titleOf(input);
-    const reason = shownMessageOf(failure, undefined, rateLimitedText);
+    const reason = shownMessageOf(failure, title, rateLimitedText);
     return reason === title ? { title } : { title, description: reason };
   };
 }
@@ -357,7 +357,7 @@ type CommandSpec<Input, Output, Failure extends Error, F extends WritableFamily>
     input: Input,
   ) => Promise<Result<Rollback | null, Failure>>;
   readonly successTitle?: (input: Input, output: Output) => string | undefined;
-  readonly successDescription?: (input: Input, output: Output) => string;
+  readonly successDescription?: (input: Input, output: Output) => string | undefined;
   readonly warningToast?: (input: Input, output: Output) => FailureToast | undefined;
   readonly failureToast?: (input: Input, failure: Failure | null) => FailureToast | undefined;
   readonly saved?: (queryClient: QueryClient, input: Input, output: Output) => Promise<void>;
@@ -463,7 +463,7 @@ async function runCommand<Input, Output, Failure extends Error>(
       toast.add({
         type: "success",
         title: successTitle,
-        ...(spec.successDescription && { description: spec.successDescription(input, output) }),
+        description: spec.successDescription?.(input, output),
       });
     const warning = spec.warningToast?.(input, output);
     if (warning !== undefined) toast.add({ type: "warning", ...warning });

@@ -60,8 +60,8 @@ function WishlistPage() {
 }
 
 test.each([
-  ["Add to Order", "Create order with 1", "Created order", "order"],
-  ["Add to Collection", "Add 1 to collection", "Added 1 to your collection", "collection"],
+  ["Add to Order", "Create order with 1", "Order created", "order"],
+  ["Add to Collection", "Add 1 to collection", "Added to Collection", "collection"],
 ] as const)(
   "a Wishlist tile's %s saves nothing itself, and the save leaves the Item on the Wishlist",
   async (action, commit, saved, kind) => {

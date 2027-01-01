@@ -13,8 +13,8 @@ test("an auth transport rejection answers an Err with its cause and no server st
     status: null,
     statusText: "",
     cause,
-    shown: "Couldn't connect. Check your connection and try again.",
-    message: "Couldn't connect. Check your connection and try again.",
+    shown: "Check your connection and try again",
+    message: "Check your connection and try again",
   });
 });
 

@@ -56,7 +56,7 @@ test("a defect in the item page's Collection read is logged once with what was t
   );
 
   expect(await screen.findByText("Couldn't load your Collection")).toBeTruthy();
-  expect(screen.getByText("Something went wrong. Reload the page and try again")).toBeTruthy();
+  expect(screen.getByText("Reload the page and try again")).toBeTruthy();
   expect(screen.queryByText(/cannot read properties/)).toBeNull();
   const reported = logged.mock.calls.filter((call) => call.includes(thrown));
   logged.mockRestore();
