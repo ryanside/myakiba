@@ -7118,6 +7118,18 @@
       "bug": "A new List with a field the route does not know was saved without it, so a misspelled commitId went unnoticed and a repeat made a second List.",
       "test": "apps/server/src/routers/lists/create.test.ts",
       "fixed": ["a List with a field the route does not know answers 422 and creates nothing"]
+    },
+    {
+      "fix": "665f41388819c2d501c39225bd52dacf8d99526a",
+      "bug": "Reaching the end of a list while it refreshed cancelled the refresh, and on Trash a delete elsewhere between two page loads showed another row twice.",
+      "test": "apps/web/src/components/lists/infinite-lists.test.tsx",
+      "fixed": [
+        "the Wishlist > reaching the end while the page refreshes keeps the refresh",
+        "the Lists page > reaching the end while the page refreshes keeps the refresh",
+        "a List's page > reaching the end while the page refreshes keeps the refresh",
+        "Trash > reaching the end while the page refreshes keeps the refresh",
+        "a row deleted elsewhere between two pages of Trash shows no row twice, then or after a refresh"
+      ]
     }
   ]
 }
