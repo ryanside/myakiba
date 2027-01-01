@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { COLLECTION_FILTERS } from "@/components/collection/collection-filters";
 import { ORDERS_FILTERS } from "@/components/orders/orders-filters";
 import type { FieldOption } from "./filter-fields";
+import { ORDER_STATUSES } from "@myakiba/contracts/shared/constants";
 import { findFilters, matchRank } from "./filter-search";
 import type { Found } from "./filter-search";
 
@@ -41,6 +43,17 @@ test("a field comes before a value that matches as well, and a quick filter betw
     "quick Shipped",
     "Shipper",
   ]);
+});
+
+test("a filter that only the quick filters show is found by its title, and one with a field is not listed twice", () => {
+  expect(search("status")).toEqual(ORDER_STATUSES.map((status) => `quick ${status}`));
+  const inCollection = findFilters(
+    COLLECTION_FILTERS.fieldGroups.flat(),
+    COLLECTION_FILTERS.quickOptions,
+    () => [],
+    "category",
+  );
+  expect(inCollection.map(textOf)).toEqual(["a field"]);
 });
 
 test("a field's title and a value together find that value", () => {

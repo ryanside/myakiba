@@ -392,6 +392,7 @@ const filtersIn = (page: Page) => Object.fromEntries(new URL(page.url()).searchP
 const SHEETS: [place: string, width: number, height: number, field: string, done: string][] = [
   ["orders", 320, 568, "Total", "Show 2,000 orders"],
   ["orders", 390, 844, "Total", "Show 2,000 orders"],
+  ["orders", 844, 390, "Total", "Show 2,000 orders"],
   ["collection", 390, 844, "Price", "Show 2,000 items"],
 ];
 
@@ -492,6 +493,20 @@ test("a typed amount filters when a click outside closes the menu", async (brows
   await filtersPopover(page).waitFor({ state: "detached" });
   await button(page, "Edit filter Total: $45.50 or more").waitFor();
   expect(filtersIn(page)).toEqual({ totalMin: "4550" });
+});
+
+test("the × of a chip removes its filter while a wider amount waits in its editor", async (browser) => {
+  const page = await open(browser, "orders?totalMin=100", { width: 1280, mouse: true });
+  await button(page, /^Edit filter Total/).click();
+  await page.getByLabel("Min").fill("1200000");
+
+  await button(page, /^Remove filter Total/).hover();
+  await page.mouse.down();
+  await button(page, "Edit filter Total: $1,200,000.00 or more").waitFor();
+  await page.mouse.up();
+
+  await filtersPopover(page).waitFor({ state: "detached" });
+  await page.waitForURL((url) => url.search === "");
 });
 
 const BARS: [place: string, width: number, height: number][] = [

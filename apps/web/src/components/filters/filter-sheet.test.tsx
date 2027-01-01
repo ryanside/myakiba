@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { waitFor, within } from "@testing-library/react";
+import { act, waitFor, within } from "@testing-library/react";
 import { runOnFakeTime } from "../../../test/fake-time";
 import { openFilterPage, shopTerm } from "../../../test/filter-page";
 
@@ -54,4 +54,20 @@ test("on a phone a chip opens the same sheet, and a typed amount filters when it
 
   await page.closed();
   await waitFor(() => expect(page.filters()).toEqual({ totalMin: 100, totalMax: 5000 }));
+});
+
+test("a typed amount stays when the window gets a phone's width while the menu is open", async () => {
+  window.happyDOM.setInnerWidth(1024);
+  const page = await openFilterPage("/orders");
+  const total = await page.openField("Total");
+  await page.user.type(within(total).getByLabelText("Min"), "50");
+
+  act(() => {
+    window.happyDOM.setInnerWidth(390);
+  });
+
+  const resized = await page.popup("Total");
+  expect(resized.contains(document.activeElement)).toBe(true);
+  await page.user.keyboard("{Enter}");
+  expect(page.filters()).toEqual({ totalMin: 5000 });
 });

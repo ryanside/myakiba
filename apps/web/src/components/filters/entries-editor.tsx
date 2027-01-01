@@ -16,12 +16,12 @@ import { Command, CommandEmpty, CommandGroup, CommandList } from "@/components/u
 import { shownMessageOf } from "@/data/api";
 import { useRead, useRootedInfiniteRead } from "@/data/client";
 import { searches, useCachePickedEntryName } from "@/data/resources/search";
+import { useEntryNames } from "@/hooks/use-entry-names";
 import { chosenIn, toggleOption } from "@/lib/filter-fields";
 import type { ListField } from "@/lib/filter-fields";
 
 export function EntriesEditor({
   field,
-  entryName,
   opensOn = "",
   chosenAtOpen,
   filters,
@@ -30,7 +30,6 @@ export function EntriesEditor({
   onBack,
 }: EditorBodyProps & {
   readonly field: ListField;
-  readonly entryName: (id: string) => string;
   readonly opensOn?: string;
   readonly chosenAtOpen: readonly string[];
   readonly onBack: (() => void) | undefined;
@@ -40,6 +39,7 @@ export function EntriesEditor({
   const chosen = chosenIn(field, filters);
   const [search, setSearch] = useState(opensOn);
   const [onTop, setOnTop] = useState(chosenAtOpen);
+  const nameOnTop = useEntryNames(onTop);
 
   const found = useRootedInfiniteRead(searches.entries, search, { enabled: search.length > 0 });
   const entries = found.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -87,7 +87,7 @@ export function EntriesEditor({
                   <ChoiceRow
                     key={id}
                     id={id}
-                    label={entryName(id)}
+                    label={nameOnTop(id)}
                     isOn={chosen.includes(id)}
                     isOneOfMany
                     onToggle={() => setFilters(toggleOption(field, id))}

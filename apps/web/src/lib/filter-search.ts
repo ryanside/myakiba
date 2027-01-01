@@ -17,7 +17,12 @@ export type Found =
   | { readonly kind: "option"; readonly field: PickedField; readonly option: FieldOption }
   | { readonly kind: "preset"; readonly field: DateField; readonly preset: DatePreset };
 
-type Candidate = { readonly found: Found; readonly label: string; readonly title?: string };
+type Candidate = {
+  readonly found: Found;
+  readonly label: string;
+  readonly title?: string;
+  readonly isFoundByTitle?: boolean;
+};
 
 const MOST_SHOWN = 50;
 const STARTS = 0;
@@ -61,6 +66,7 @@ export function findFilters(
           found: { kind: "quick", option },
           label: option.label,
           title: option.of && filterTitle(option.of),
+          isFoundByTitle: !fields.some((field) => idOf(field) === option.of),
         }) as const,
     ),
     ...fields.flatMap((field): readonly Candidate[] => {
@@ -79,7 +85,12 @@ export function findFilters(
       }));
     }),
   ];
-  return ranked(candidates, ({ label, title }) => matchRank(label, query, title))
+  return ranked(
+    candidates,
+    ({ label, title, isFoundByTitle }) =>
+      matchRank(label, query, title) ??
+      (isFoundByTitle && title ? matchRank(title, query) : undefined),
+  )
     .slice(0, MOST_SHOWN)
     .map(({ found }) => found);
 }

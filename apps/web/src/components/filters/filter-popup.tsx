@@ -14,6 +14,9 @@ type Start = {
   readonly popup: RefObject<HTMLDivElement | null>;
   readonly raisesKeyboard: boolean;
 };
+/** A phone on its side is wider than `useIsMobile` and too short for a menu under its button. */
+const SHORT_WINDOW = "(max-height: 30rem)";
+
 const StartContext = createContext<Start | null>(null);
 
 export function StartIn({ part }: { readonly part: RefObject<HTMLElement | null> }): null {
@@ -53,7 +56,11 @@ export function FilterPopup({
   readonly total: number | undefined;
   readonly children: ReactNode;
 }): React.JSX.Element {
-  const isSheet = useIsMobile();
+  const isNarrow = useIsMobile();
+  const isShort = useMediaQuery(SHORT_WINDOW);
+  const fitsSheet = isNarrow || isShort;
+  const [openedAsSheet, setOpenedAsSheet] = useState(fitsSheet);
+  const isSheet = open ? openedAsSheet : fitsSheet;
   const isTouched = useMediaQuery("(pointer: coarse)");
   const raisesKeyboard = isSheet || isTouched;
   const popup = useRef<HTMLDivElement>(null);
@@ -64,6 +71,7 @@ export function FilterPopup({
   const handleOpenChange = (next: boolean, details: OpenChangeDetails): void => {
     if (next) {
       setOpenings((count) => count + 1);
+      setOpenedAsSheet(fitsSheet);
       onOpenChange(true);
       return;
     }

@@ -94,7 +94,6 @@ export function FilterEditor({
         <EntriesEditor
           {...body}
           field={field}
-          entryName={formats.entryName}
           opensOn={search}
           chosenAtOpen={chosenAtOpen}
           onBack={onBack}

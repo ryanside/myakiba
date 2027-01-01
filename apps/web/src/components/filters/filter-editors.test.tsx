@@ -399,6 +399,22 @@ test("after a reload the Entries filter names the entries it filters by, never t
   expect(optionTexts(entries)).toEqual(["Hatsune Miku", "Unknown entry"]);
 });
 
+test("Clear unchecks the entries and keeps their names", async () => {
+  const named = [
+    { id: "miku", name: "Hatsune Miku", category: "Characters" },
+    { id: "gsc", name: "Good Smile Company", category: "Companies" },
+  ];
+  const page = await openFilterPage('/collection?entries=["miku","gsc"]', { entries: named });
+  const entries = await page.openField("Entries");
+  await within(entries).findByRole("option", { name: /Hatsune Miku/ });
+
+  await page.user.click(within(entries).getByRole("button", { name: "Clear" }));
+
+  expect(page.filters()).toEqual({});
+  expect(optionTexts(entries)).toEqual(["Hatsune Miku", "Good Smile Company"]);
+  expect(checkedTexts(entries)).toEqual([]);
+});
+
 test("when the names fail to load, an entry is not called unknown", async () => {
   const page = await openFilterPage('/collection?entries=["entry-miku"]', {
     answer: ({ pathname }) =>
