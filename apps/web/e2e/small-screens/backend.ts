@@ -1,5 +1,5 @@
 import type { ItemDatabaseItem, SearchCommandData } from "@myakiba/contracts/search/schema";
-import type { CalendarOrdersResponse } from "@/queries/calendar";
+import type { CalendarItemsResponse, CalendarOrdersResponse } from "@/queries/calendar";
 import type { DashboardResponse, MonthlyData } from "@/queries/dashboard";
 import type { NewOrder } from "@myakiba/contracts/orders/schema";
 import type { VocabularyResponse } from "@myakiba/contracts/vocabulary/schema";
@@ -121,6 +121,23 @@ const calendarOrders: CalendarOrdersResponse = {
   ],
 };
 
+const calendarItems: CalendarItemsResponse = {
+  view: "items",
+  month: 12,
+  year: 2026,
+  items: items.slice(0, 2).map(({ itemId, externalId, title }, index) => ({
+    releaseId: `release-${index}`,
+    itemId,
+    itemExternalId: externalId,
+    title,
+    image: null,
+    category: "Prepainted",
+    price: null,
+    priceCurrency: null,
+    releaseDate: { start: "2026-12-10", precision: "day" },
+  })),
+};
+
 const usedAt = "2026-11-29T00:00:00.000Z";
 const vocabulary: VocabularyResponse = {
   shops: ["AmiAmi", "Solaris Japan", "Mandarake", "HobbyLink Japan", "Good Smile", "Suruga-ya"].map(
@@ -147,7 +164,9 @@ const ANSWERS = {
   "/api/dashboard": dashboard,
   "/api/dashboard/monthly": monthly,
   "/api/dashboard/release-calendar": { releaseCalendar: { releases: [] } },
-  "/api/calendar": { view: "items", month: 12, year: 2026, items: [] },
+  "/api/calendar/months": [
+    { year: 2026, month: 12, count: 2, images: [1, 2, 3, 4].map((n) => `/pictures/${n}.jpg`) },
+  ],
   "/api/calendar/money": { orderCount: 14, orderTotal: SEVEN_DIGITS, unpaidCosts: SEVEN_DIGITS },
   "/api/lists": {
     items: lists.map((list) => ({ ...list, description: "", images: [] })),
@@ -190,8 +209,10 @@ const ANSWERS = {
 const answers = new Map(Object.entries(ANSWERS));
 
 export async function answer(url: URL): Promise<Response> {
-  if (url.pathname === "/api/calendar" && url.searchParams.get("view") === "orders") {
-    return Response.json(calendarOrders);
+  if (url.pathname === "/api/calendar") {
+    if (url.searchParams.get("view") === "orders") return Response.json(calendarOrders);
+    const isDecember = url.searchParams.get("month") === "12";
+    return Response.json(isDecember ? calendarItems : { ...calendarItems, items: [] });
   }
   const known = answers.get(url.pathname);
   if (known !== undefined) return Response.json(known);

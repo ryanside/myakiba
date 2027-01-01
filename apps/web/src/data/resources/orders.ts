@@ -303,6 +303,7 @@ export const arrangeOrderItemsCommand = manualOrderCommand({
     ["orderIdsAndTitles"],
     ["dashboard"],
     ["calendar", "orders"],
+    ["calendar", "months", "orders"],
     ["expenses", "shop-expansion"],
     ["lists", "overview"],
     ["lists", "detail"],

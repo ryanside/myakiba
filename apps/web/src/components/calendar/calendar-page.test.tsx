@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { CalendarMonthSummary } from "@myakiba/contracts/calendar/schema";
 import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 import type { CalendarOrder, WishlistRelease } from "@/queries/calendar";
 import { openCalendarPage } from "../../../test/calendar-page";
@@ -43,6 +44,8 @@ function answer(url: URL): CalendarAnswer {
     : [];
   const sum = (rows: readonly CalendarOrder[]) => rows.reduce((total, row) => total + row.total, 0);
   switch (url.pathname) {
+    case "/api/calendar/months":
+      return [{ year: 2026, month: 11, count: 2, images: [] }];
     case "/api/calendar/money":
       return {
         orderCount: orders.length,
@@ -61,23 +64,29 @@ function answer(url: URL): CalendarAnswer {
 }
 
 const open = (search = "") => openCalendarPage(`?month=11&year=2026${search}`, answer);
-const amount = (label: string) => screen.queryByText(label)?.nextElementSibling?.textContent;
+const amount = (label: string) =>
+  [...document.querySelectorAll("dt")].find((term) => term.textContent === label)
+    ?.nextElementSibling?.textContent;
+const isMarked = (title: HTMLElement) => title.closest("li")?.textContent?.includes("Wishlist");
 const pathsOf = (requests: readonly URL[]) => requests.map((url) => url.pathname).toSorted();
 
 describe("the month's money", () => {
   test("shows the month's Order Total and Unpaid Costs on the Items tab", async () => {
     const { requests } = await open();
 
-    await screen.findByText("Order Total");
-    expect(amount("Order Total")).toBe("$3,500.00");
+    await waitFor(() => expect(amount("Order Total")).toBe("$3,500.00"));
     expect(amount("Unpaid Costs")).toBe("$2,500.00");
-    expect(pathsOf(requests)).toEqual(["/api/calendar", "/api/calendar/money"]);
+    expect(pathsOf(requests)).toEqual([
+      "/api/calendar",
+      "/api/calendar/money",
+      "/api/calendar/months",
+    ]);
   });
 
   test("shows nothing for a month with no Orders", async () => {
     const user = userEvent.setup();
     await open("&view=orders");
-    await screen.findByText("Order Total");
+    await waitFor(() => expect(amount("Order Total")).toBeDefined());
 
     await user.click(screen.getByRole("button", { name: "Next month" }));
 
@@ -122,8 +131,9 @@ describe("Wishlist releases", () => {
 
     await user.click(screen.getByRole("button", { name: "Wishlist" }));
 
-    const row = await screen.findByRole("link", { name: /Wished Day/u });
-    expect(row.textContent).toContain("Wishlist");
+    const title = await screen.findByText("Wished Day");
+    expect(isMarked(title)).toBe(true);
+    expect(isMarked(screen.getByText("Paid Order"))).toBe(false);
     expect(router.state.location.search).toMatchObject({ wishlist: true });
     expect(amount("Order Total")).toBe("$3,500.00");
 
@@ -137,20 +147,17 @@ describe("Wishlist releases", () => {
     await open("&view=orders&wishlist=true");
 
     await screen.findByText("Wished Month");
-    const dayCell = (day: string) =>
-      screen.getByRole("button", { name: new RegExp(`2026-11-${day}`, "u") });
-    expect(dayCell("18").getAttribute("aria-label")).toBe(
+    expect(screen.getByRole("button", { name: /2026-11-18/u }).getAttribute("aria-label")).toBe(
       "filter 2026-11-18 (3 releases, 1 on your Wishlist)",
     );
-    expect(dayCell("01").getAttribute("aria-label")).toBe("filter 2026-11-01 (0 releases)");
+    expect(screen.queryByRole("button", { name: /2026-11-01/u })).toBeNull();
   });
 
   test("that the Items tab already lists show once, marked", async () => {
     await open("&wishlist=true");
 
     await screen.findByText("Wished Month");
-    const rows = screen.getAllByRole("link", { name: /Wished Day/u });
-    expect(rows.map((row) => row.textContent?.includes("Wishlist"))).toEqual([true]);
+    expect(screen.getAllByText("Wished Day").map(isMarked)).toEqual([true]);
   });
 
   test("are read again once an Item is starred or unstarred", async () => {
@@ -163,6 +170,8 @@ describe("Wishlist releases", () => {
           starred = method === "PUT";
           return null;
         }
+        if (url.pathname === "/api/calendar/months")
+          return [{ year: 2026, month: 11, count: starred ? 4 : 3, images: [] }];
         if (url.pathname === "/api/calendar/wishlist")
           return starred ? [wishedMonth, wishedDay] : [wishedMonth];
         return answer(url);
@@ -175,16 +184,193 @@ describe("Wishlist releases", () => {
     );
     const { rerender } = render(star(false));
     await screen.findByText("Wished Month");
+    await screen.findByRole("button", { name: "November 2026, 3 releases" });
     expect(screen.queryByText("Wished Day")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Add to Wishlist" }));
 
     await screen.findByText("Wished Day");
+    await screen.findByRole("button", { name: "November 2026, 4 releases" });
 
     rerender(star(true));
     await user.click(screen.getByRole("button", { name: "Remove from Wishlist" }));
 
     await waitFor(() => expect(screen.queryByText("Wished Day")).toBeNull());
+    await screen.findByRole("button", { name: "November 2026, 3 releases" });
     expect(screen.getAllByText("Wished Month").length).toBeGreaterThan(0);
+  });
+});
+
+const summary = (
+  year: number,
+  month: number,
+  count: number,
+  images: readonly string[] = [],
+): CalendarMonthSummary => ({ year, month, count, images });
+
+/** A collector with `months` of releases, each of whose months shows `cards` releases on its 18th. */
+const openYear = (search: string, months: readonly CalendarMonthSummary[], cards = 1) =>
+  openCalendarPage(search, (url) => {
+    const month = Number(url.searchParams.get("month"));
+    const year = Number(url.searchParams.get("year"));
+    const isFull = months.some((one) => one.month === month && one.year === year);
+    const day = `${year}-${String(month).padStart(2, "0")}-18`;
+    const titles = isFull
+      ? Array.from({ length: cards }, (_, index) => `Release ${index + 1} of ${month}/${year}`)
+      : [];
+    switch (url.pathname) {
+      case "/api/calendar/months":
+        return months;
+      case "/api/calendar/money":
+        return { orderCount: 0, orderTotal: 0, unpaidCosts: 0 };
+      case "/api/calendar/wishlist":
+        return [];
+      default:
+        return url.searchParams.get("view") === "orders"
+          ? { view: "orders", month, year, orders: titles.map((title) => order(title, false, 100)) }
+          : {
+              view: "items",
+              month,
+              year,
+              items: titles.map((title) => wished(title, { start: day, precision: "day" })),
+            };
+    }
+  });
+const strip = () => screen.getByRole("group", { name: "Months" });
+const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+
+describe("the year strip", () => {
+  test("names every month with its releases, shows their pictures and opens the one pressed", async () => {
+    const user = userEvent.setup();
+    const { router } = await openYear("?month=4&year=2027", [
+      summary(2026, 12, 9),
+      summary(2027, 4, 14, ["/a.jpg", "/b.jpg"]),
+      summary(2027, 5, 1),
+    ]);
+    await screen.findByRole("button", { name: "April 2027, 14 releases" });
+
+    const months = within(strip()).getAllByRole("button");
+    expect(months.map((month) => month.getAttribute("aria-label")).slice(2, 6)).toEqual([
+      "March 2027, no releases",
+      "April 2027, 14 releases",
+      "May 2027, 1 release",
+      "June 2027, no releases",
+    ]);
+    expect(months).toHaveLength(12);
+    expect([...strip().querySelectorAll("img")].map((cover) => cover.getAttribute("src"))).toEqual([
+      "/a.jpg",
+      "/b.jpg",
+    ]);
+    expect(months.filter((month) => month.hasAttribute("aria-current"))).toEqual([
+      screen.getByRole("button", { name: /^April/u }),
+    ]);
+
+    await user.click(screen.getByRole("button", { name: /^May/u }));
+
+    await screen.findByText("Release 1 of 5/2027");
+    expect(heading()).toBe("May 2027");
+    expect(router.state.location.search).toMatchObject({ month: 5, year: 2027 });
+  });
+
+  test("counts Orders, or releases once the Wishlist joins them", async () => {
+    const user = userEvent.setup();
+    await openYear("?view=orders&month=4&year=2027", [summary(2027, 4, 2), summary(2027, 5, 1)]);
+    await screen.findByRole("button", { name: "April 2027, 2 orders" });
+    await screen.findByRole("button", { name: "May 2027, 1 order" });
+
+    await user.click(screen.getByRole("button", { name: "Wishlist" }));
+
+    await screen.findByRole("button", { name: "April 2027, 2 releases" });
+  });
+
+  test("shows its months before their counts arrive", async () => {
+    const counts = Promise.withResolvers<readonly CalendarMonthSummary[]>();
+    await openCalendarPage("?month=4&year=2027", (url) =>
+      url.pathname === "/api/calendar/months" ? counts.promise : answer(url),
+    );
+
+    await screen.findByRole("button", { name: "April 2027" });
+    expect(within(strip()).getAllByRole("button")).toHaveLength(12);
+    counts.resolve([]);
+    await screen.findByRole("button", { name: "April 2027, no releases" });
+  });
+});
+
+describe("Today", () => {
+  test("goes back to the current month, and is off there", async () => {
+    const user = userEvent.setup();
+    const now = new Date();
+    await openYear("?month=4&year=2020", [summary(2020, 4, 1)]);
+    await screen.findByText("Release 1 of 4/2020");
+
+    await user.click(screen.getByRole("button", { name: "Today" }));
+
+    const today = now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    await waitFor(() => expect(heading()).toBe(today));
+    expect(screen.getByRole("button", { name: "Today" }).hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("a month with no releases", () => {
+  test("shows the first six releases of the next month that has some, and goes there", async () => {
+    const user = userEvent.setup();
+    const { router } = await openYear(
+      "?month=3&year=2027",
+      [summary(2026, 11, 7), summary(2027, 4, 7), summary(2027, 6, 7)],
+      7,
+    );
+
+    await screen.findByText("Nothing releasing this month");
+    await screen.findByRole("heading", { name: "Next up in April" });
+    await screen.findByText("Release 6 of 4/2027");
+    expect(screen.queryByText("Release 7 of 4/2027")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Go to April" }));
+
+    await screen.findByText("Release 7 of 4/2027");
+    expect(heading()).toBe("April 2027");
+    expect(router.state.location.search).toMatchObject({ month: 4, year: 2027 });
+  });
+
+  test("names the year of a next month in another one", async () => {
+    await openYear("?month=3&year=2027", [summary(2028, 1, 1)]);
+
+    await screen.findByRole("heading", { name: "Next up in January 2028" });
+    await screen.findByText("Release 1 of 1/2028");
+  });
+
+  test("shows the most recent month when nothing comes later", async () => {
+    await openYear("?month=3&year=2027", [summary(2026, 2, 1), summary(2026, 11, 1)]);
+
+    await screen.findByRole("heading", { name: "Most recent in November 2026" });
+    await screen.findByText("Release 1 of 11/2026");
+    expect(screen.getByRole("button", { name: "Go to November 2026" })).not.toBeNull();
+  });
+
+  test.each([
+    ["", "No releases yet", "Items show here on their release date."],
+    ["&view=orders", "No orders with a release date", "Orders show here on their release date."],
+  ])(
+    "with none at all%s, says what puts one here and links to Add",
+    async (search, title, text) => {
+      await openYear(`?month=3&year=2027${search}`, []);
+
+      await screen.findByRole("heading", { name: title });
+      expect(screen.queryByText(text)).not.toBeNull();
+      expect(screen.queryByText(/this month/u)).toBeNull();
+      expect(
+        screen.getByRole("link", { name: "Add items" }).getAttribute("href")?.startsWith("/add"),
+      ).toBe(true);
+    },
+  );
+
+  test.each([
+    ["&paid=true", "No paid releases"],
+    ["&paid=false", "No unpaid releases"],
+    ["&paid=false&view=orders", "No unpaid orders with a release date"],
+  ])("with none at all under %s, names the filter", async (search, title) => {
+    await openYear(`?month=3&year=2027${search}`, []);
+
+    await screen.findByRole("heading", { name: title });
+    expect(screen.queryByRole("link", { name: "Add items" })).toBeNull();
   });
 });

@@ -5,6 +5,8 @@ import { app } from "@/lib/treaty-client";
 import type {
   CalendarMoneyQuery,
   CalendarMonth,
+  CalendarMonthsQuery,
+  CalendarMonthSummary,
   CalendarQuery,
 } from "@myakiba/contracts/calendar/schema";
 
@@ -30,6 +32,12 @@ export function getCalendarMoney(
   query: CalendarMoneyQuery,
 ): Promise<Result<CalendarMoney, ApiFailure>> {
   return dataOf(app.api.calendar.money.get({ query }), "Failed to get the month's costs");
+}
+
+export function getCalendarMonths(
+  query: CalendarMonthsQuery,
+): Promise<Result<readonly CalendarMonthSummary[], ApiFailure>> {
+  return dataOf(app.api.calendar.months.get({ query }), "Failed to get calendar months");
 }
 
 export type WishlistRelease = NonNullable<

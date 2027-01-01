@@ -102,6 +102,8 @@ test.each<[string, number]>([
   ["outlined toggles", 1],
   ["pagination", 4],
   ["line tabs", 2],
+  ["calendar months", 8],
+  ["calendar days", 2],
   ["homepage links", 1],
 ])(
   "a held click and a quick second one between two controls of the %s both reach one",

@@ -24,8 +24,6 @@ export type CalendarRelease =
       readonly order: CalendarOrder;
     };
 
-export const NO_WISHLIST_RELEASES: readonly WishlistRelease[] = [];
-
 function itemRelease(item: CalendarItem, wishlisted: boolean): CalendarRelease {
   return { kind: "item", key: item.releaseId, date: item.releaseDate, item, wishlisted };
 }

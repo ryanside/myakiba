@@ -4,17 +4,24 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { preload, preloadPage, useRead } from "@/data/client";
 import { calendar, monthOf } from "@/data/resources/calendar";
 import { calendarSearchSchema } from "@myakiba/contracts/calendar/schema";
-import type { CalendarQuery, CalendarSearch } from "@myakiba/contracts/calendar/schema";
+import type {
+  CalendarMonthsQuery,
+  CalendarQuery,
+  CalendarSearch,
+  CalendarView,
+} from "@myakiba/contracts/calendar/schema";
+import { CalendarDayPicker } from "@/components/calendar/calendar-day-picker";
 import { CalendarFilters } from "@/components/calendar/calendar-filters";
-import { CalendarMonthGrid } from "@/components/calendar/calendar-month-grid";
-import { CalendarMonthMoney } from "@/components/calendar/calendar-month-money";
-import { CalendarReleasePanel } from "@/components/calendar/calendar-release-list";
-import { NO_WISHLIST_RELEASES } from "@/components/calendar/calendar-releases";
-import { CalendarToolbar } from "@/components/calendar/calendar-toolbar";
+import { CalendarHeader } from "@/components/calendar/calendar-header";
+import { CalendarLoadError } from "@/components/calendar/calendar-load-error";
+import { CalendarMonthLine } from "@/components/calendar/calendar-month-line";
+import { monthsAround } from "@/components/calendar/calendar-months";
+import { MonthShelf } from "@/components/calendar/calendar-shelf";
+import { CalendarYearStrip } from "@/components/calendar/calendar-year-strip";
+import { useMonthReleases } from "@/components/calendar/use-month-releases";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useToday } from "@/hooks/use-today";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
-import { PageHeader } from "@/components/page-header";
-import { shownMessageOf } from "@/data/api";
 import { YEARS_AHEAD } from "@/lib/date-display";
 import { readSearch } from "@/lib/read-search";
 
@@ -29,6 +36,20 @@ function calendarQueryOf(search: CalendarSearch, now: Date): CalendarQuery {
     year: search.year ?? current.year,
     paid: search.paid,
   };
+}
+
+const monthsQueryOf = ({ view, paid, wishlist }: CalendarSearch): CalendarMonthsQuery => ({
+  view: view ?? "items",
+  paid,
+  wishlist,
+});
+
+function emptyMonthText(view: CalendarView, paid: boolean | undefined): string {
+  let filter = "";
+  if (paid !== undefined) filter = paid ? "paid " : "unpaid ";
+  return view === "items"
+    ? `Nothing ${filter}releasing this month`
+    : `No ${filter}orders releasing this month`;
 }
 
 export const Route = createFileRoute("/(app)/calendar")({
@@ -46,6 +67,7 @@ export const Route = createFileRoute("/(app)/calendar")({
       return [
         preload(queryClient, calendar.view, query),
         preload(queryClient, calendar.money, query),
+        preload(queryClient, calendar.months, monthsQueryOf(deps)),
         ...(deps.wishlist ? [preload(queryClient, calendar.wishlist, query)] : []),
       ];
     }),
@@ -71,7 +93,7 @@ function RouteComponent(): ReactNode {
   const days = useMemo<readonly number[]>(() => searchDays ?? [], [searchDays]);
 
   const selectedDaysSet = useMemo<ReadonlySet<number>>(() => new Set(days), [days]);
-  const showsDayGrid = !useIsMobile();
+  const showsDayPicker = !useIsMobile();
 
   const updateSearch = useCallback(
     (patch: CalendarSearch): void => {
@@ -120,14 +142,17 @@ function RouteComponent(): ReactNode {
     [updateSearch, days, selectedDaysSet],
   );
 
-  const viewRead = useRead(calendar.view, query);
-  const { data, isPending } = viewRead;
+  const current = monthOf(new Date(`${useToday()}T00:00`));
   const money = useRead(calendar.money, query);
-  const wishlistRead = useRead(calendar.wishlist, query, { enabled: showsWishlist });
-  const wishlist = (showsWishlist && wishlistRead.data) || NO_WISHLIST_RELEASES;
-  const unloaded = [viewRead, money, ...(showsWishlist ? [wishlistRead] : [])].find(
-    (read) => read.isLoadingError,
+  const months = useRead(calendar.months, monthsQueryOf(search));
+  const { releases, isPending, failed } = useMonthReleases(query, showsWishlist);
+  const around = useMemo(
+    () => monthsAround(months.data ?? [], { month, year }),
+    [months.data, month, year],
   );
+  const unloaded = failed ?? [money, months].find((read) => read.isLoadingError);
+  const isEmptyMonth = !isPending && !failed && releases.length === 0;
+  const hasNoReleases = months.data?.length === 0;
 
   const yearOptions = useMemo(() => {
     const currentYear = now.getFullYear();
@@ -140,75 +165,73 @@ function RouteComponent(): ReactNode {
   }, [now, year]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[88rem] flex-col gap-6">
-      <div className="@container">
-        <div className="flex flex-col gap-4 @min-[34rem]:flex-row @min-[34rem]:items-center @min-[34rem]:gap-6">
-          <PageHeader title="Calendar" />
-          <div className="min-w-0 flex-1">
-            <CalendarToolbar
-              view={view}
-              month={month}
-              year={year}
-              yearOptions={yearOptions}
-              onShiftMonth={shiftMonth}
-              onChangeMonth={(nextMonth) => updateSearch({ month: nextMonth })}
-              onChangeYear={(nextYear) => updateSearch({ year: nextYear })}
-              onChangeView={setView}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="@container">
-        <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:gap-x-6">
-          <CalendarMonthMoney
-            money={money.data}
-            isPending={money.isPending}
-            currency={currency}
-            locale={locale}
-          />
-          <div className="sm:self-end @3xl:ml-auto @3xl:self-auto">
+    <div className="mx-auto flex w-full max-w-[88rem] flex-col gap-5">
+      <div className="flex flex-col gap-1.5">
+        <CalendarHeader
+          shown={query}
+          view={view}
+          yearOptions={yearOptions}
+          isCurrentMonth={month === current.month && year === current.year}
+          filters={
             <CalendarFilters
               paid={paid}
               showsWishlist={showsWishlist}
               onChangePaid={(nextPaid) => updateSearch({ paid: nextPaid })}
               onChangeShowsWishlist={(nextShows) => updateSearch({ wishlist: nextShows })}
             />
-          </div>
-        </div>
+          }
+          onShiftMonth={shiftMonth}
+          onChangeYear={(nextYear) => updateSearch({ year: nextYear })}
+          onShowToday={() => updateSearch(current)}
+          onChangeView={setView}
+        />
+        <CalendarMonthLine
+          money={money.data}
+          isPending={money.isPending}
+          emptyText={
+            isEmptyMonth && !months.isPending && !hasNoReleases ? emptyMonthText(view, paid) : null
+          }
+          currency={currency}
+          locale={locale}
+        />
       </div>
 
-      {unloaded && (
-        <div className="animate-data-in rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          Failed to load calendar: {shownMessageOf(unloaded.error)}
-        </div>
-      )}
+      <CalendarYearStrip
+        months={around.year}
+        isLoaded={months.data !== undefined}
+        shownMonth={month}
+        countsOrders={view === "orders" && !showsWishlist}
+        onChangeMonth={(nextMonth) => updateSearch({ month: nextMonth })}
+      />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        {showsDayGrid && (
-          <div className="flex min-w-0 flex-col gap-3">
-            <CalendarMonthGrid
-              data={data}
-              wishlist={wishlist}
-              isLoading={isPending}
-              month={month}
-              year={year}
-              selectedDays={selectedDaysSet}
-              onToggleDay={toggleDay}
-            />
+      {unloaded && <CalendarLoadError error={unloaded.error} />}
+
+      <div className="@container pt-2">
+        <div className="flex flex-col gap-8 @min-[40rem]:flex-row @min-[60rem]:gap-12">
+          {showsDayPicker && (
+            <div className="top-6 shrink-0 self-start @min-[40rem]:sticky">
+              <CalendarDayPicker
+                shown={query}
+                releases={releases}
+                selectedDays={selectedDaysSet}
+                onToggleDay={toggleDay}
+              />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            {failed ? null : (
+              <MonthShelf
+                releases={releases}
+                isPending={isPending || (isEmptyMonth && months.isPending)}
+                selectedDays={showsDayPicker ? selectedDaysSet : NO_DAYS}
+                nearest={around.next ?? around.previous}
+                hasNoReleases={hasNoReleases}
+                query={query}
+                showsWishlist={showsWishlist}
+                onGoTo={updateSearch}
+              />
+            )}
           </div>
-        )}
-        <div className="flex min-w-0 flex-col xl:h-0 xl:min-h-full xl:overflow-hidden">
-          <CalendarReleasePanel
-            data={data}
-            wishlist={wishlist}
-            paid={paid}
-            isPending={isPending || wishlistRead.isLoading}
-            view={view}
-            selectedDays={showsDayGrid ? selectedDaysSet : NO_DAYS}
-            currency={currency}
-            locale={locale}
-          />
         </div>
       </div>
     </div>

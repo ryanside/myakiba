@@ -36,7 +36,7 @@ Enforced by: `apps/web/src/hooks/use-window-rows.test.tsx`, `apps/web/src/compon
 - A date known to its month reads "Jun 2026" and one known to its year reads "2026", whatever the date format setting; only a date known to its day shows a day.
 - In the Calendar and the Dashboard's release calendar, a release known only to its month or year never sits on a day: it comes after its month's day groups, under "Sometime in February" or "Sometime in 2027" (a year-only release starts January 1, so it ends January), no day of the month calendar marks it, and a day filter never matches it. `releaseGroupCaption` and `releaseCalendarOrder` in `apps/web/src/lib/date-display.ts` decide both for the two pages.
 
-Enforced by: `apps/web/src/lib/date-display.test.ts`, and `apps/web/src/components/calendar/calendar-release-list.test.tsx` for the Calendar. The Dashboard's release calendar, and a new reader that formats a release date itself, are judgment.
+Enforced by: `apps/web/src/lib/date-display.test.ts`, and `apps/web/src/components/calendar/calendar-days.test.tsx` for the Calendar and `apps/web/src/components/dashboard/release-calendar.test.tsx` for the Dashboard. A new reader that formats a release date itself is judgment.
 
 ## Add surfaces
 
@@ -84,11 +84,11 @@ Enforced by: `apps/web/src/lib/icons.test.ts` checks the imports, and `bun run k
 
 ## Lazy pictures
 
-The Calendar's rows and day cells and the Dashboard board's cards pass `loading="lazy"` to `ImageThumbnail`, because those pages put every row and card on the page at once, on screen or not.
+The Calendar's cards and year covers and the Dashboard board's cards pass `loading="lazy"` to `ImageThumbnail`, because those pages put every row and card on the page at once, on screen or not.
 
 A caller that mounts only what is near the window, such as the Orders and Collection tables and Cmd+K, leaves it out: it would load the same pictures, each asked for a frame later.
 
-Enforced by: `apps/web/src/components/calendar/calendar-release-list.test.tsx` and `apps/web/src/components/dashboard/order-kanban-cut.test.tsx`. A new page that puts every row on the page is judgment.
+Enforced by: `apps/web/src/components/calendar/calendar-days.test.tsx` and `apps/web/src/components/dashboard/order-kanban-cut.test.tsx`. A new page that puts every row on the page is judgment.
 
 ## Fill menu
 

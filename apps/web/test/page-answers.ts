@@ -135,6 +135,7 @@ export const ANSWERS = new Map<string, object>(
     },
     "/api/collection/rows": [collectionItem()],
     "/api/calendar": { view: "items", month: 1, year: 2026, items: [] },
+    "/api/calendar/months": [],
     "/api/calendar/money": { orderCount: 1, orderTotal: 1000, unpaidCosts: 1000 },
     "/api/lists": { items: [], totalCount: 0 },
     "/api/lists/targets/holding": { lists: [] },

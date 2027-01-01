@@ -10,6 +10,10 @@ import {
 import { Result } from "better-result";
 import { MotionGlobalConfig } from "motion/react";
 import ReactDOM from "react-dom/client";
+import { CalendarDayPicker } from "@/components/calendar/calendar-day-picker";
+import { monthsAround } from "@/components/calendar/calendar-months";
+import type { CalendarRelease } from "@/components/calendar/calendar-releases";
+import { CalendarYearStrip } from "@/components/calendar/calendar-year-strip";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { SavedFillMenu } from "@/components/fill/saved-fill-menu";
 import { MainLinks } from "@/components/homepage/nav-parts";
@@ -31,6 +35,23 @@ const FILL_ROWS = [
 
 const SHOWN = new Set(["Ordered", "Shipped", "Owned", "Overdue"]);
 const FOUR_PILLS = ORDERS_FILTERS.quickOptions.filter(({ label }) => SHOWN.has(label));
+
+const JUNE = { month: 6, year: 2026 };
+const NEIGHBORING_DAYS = ["02", "03", "09"].map((day): CalendarRelease => {
+  const releaseDate = { start: `2026-06-${day}`, precision: "day" } as const;
+  const item = {
+    releaseId: day,
+    itemId: day,
+    itemExternalId: null,
+    title: day,
+    image: null,
+    category: null,
+    price: null,
+    priceCurrency: null,
+    releaseDate,
+  };
+  return { kind: "item", key: day, date: releaseDate, item, wishlisted: false };
+});
 
 function Page() {
   return (
@@ -63,6 +84,23 @@ function Page() {
             <TabsTrigger value="origins">Origins</TabsTrigger>
           </TabsList>
         </Tabs>
+      </div>
+      <div data-testid="calendar months" className="w-96">
+        <CalendarYearStrip
+          months={monthsAround([], JUNE).year.slice(0, 8)}
+          isLoaded
+          shownMonth={JUNE.month}
+          countsOrders={false}
+          onChangeMonth={ignore}
+        />
+      </div>
+      <div data-testid="calendar days">
+        <CalendarDayPicker
+          shown={JUNE}
+          releases={NEIGHBORING_DAYS}
+          selectedDays={new Set([3])}
+          onToggleDay={ignore}
+        />
       </div>
       <div data-testid="homepage links">
         <MainLinks />
