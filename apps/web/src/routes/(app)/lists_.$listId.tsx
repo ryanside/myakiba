@@ -260,7 +260,7 @@ function RouteComponent(): React.JSX.Element {
           hasNextPage={membersQuery.hasNextPage}
           isFetchingNextPage={membersQuery.isFetchingNextPage}
           isFetchNextPageError={membersQuery.isFetchNextPageError}
-          disabled={removeMembersMutation.isPending}
+          disabled={removeMembersMutation.isPending || membersQuery.isRefetching}
           onLoadMore={handleLoadMore}
         />
       ) : null}

@@ -180,7 +180,7 @@ function RouteComponent(): React.JSX.Element {
           hasNextPage={itemsQuery.hasNextPage}
           isFetchingNextPage={itemsQuery.isFetchingNextPage}
           isFetchNextPageError={itemsQuery.isFetchNextPageError}
-          disabled={itemMutation.isPending}
+          disabled={itemMutation.isPending || itemsQuery.isRefetching}
           onLoadMore={handleLoadMore}
         />
       ) : null}

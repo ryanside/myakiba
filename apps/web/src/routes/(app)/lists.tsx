@@ -287,6 +287,7 @@ function RouteComponent(): React.JSX.Element {
     isPending,
     isError,
     error,
+    isRefetching,
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
@@ -387,7 +388,7 @@ function RouteComponent(): React.JSX.Element {
           hasNextPage={hasNextPage}
           isFetchingNextPage={isFetchingNextPage}
           isFetchNextPageError={isFetchNextPageError}
-          disabled={isDeleting}
+          disabled={isDeleting || isRefetching}
           onLoadMore={handleLoadMore}
         />
       ) : null}

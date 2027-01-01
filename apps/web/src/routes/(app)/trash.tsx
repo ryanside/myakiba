@@ -12,7 +12,13 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empt
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PurgeBody } from "@myakiba/contracts/trash/schema";
 import type { Saving } from "@/data/client";
-import { preload, preloadPage, useResourceMutation, useRootedInfiniteRead } from "@/data/client";
+import {
+  preload,
+  preloadPage,
+  useResourceMutation,
+  useRootedInfiniteRead,
+  withoutRepeats,
+} from "@/data/client";
 import { purgeTrashCommand, restoreTrashCommand, trash } from "@/data/resources/trash";
 
 export const Route = createFileRoute("/(app)/trash")({
@@ -33,7 +39,10 @@ const pageContent = () => document.querySelector<HTMLElement>("#main-content");
 
 function RouteComponent(): React.JSX.Element {
   const query = useRootedInfiniteRead(trash.list);
-  const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const rows = withoutRepeats(
+    query.data?.pages.flatMap((page) => page.items) ?? [],
+    ({ id }) => id,
+  );
   const loadFailed = query.isError && !query.data;
   const restoreMutation = useResourceMutation(restoreTrashCommand);
   const purgeMutation = useResourceMutation(purgeTrashCommand);
@@ -152,6 +161,7 @@ function RouteComponent(): React.JSX.Element {
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
           isFetchNextPageError={query.isFetchNextPageError}
+          disabled={query.isRefetching}
           onLoadMore={handleLoadMore}
         />
       ) : null}
