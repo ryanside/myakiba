@@ -6,7 +6,7 @@ import { Result } from "better-result";
 import type { ApiFailure } from "./api";
 import type { WritableFamily } from "./catalog";
 import { StalePositionOrder } from "@/lib/errors/stale-position-order";
-import { defineCommand, useResourceMutation } from "./client";
+import { defineCommand, loadedRows, useResourceMutation } from "./client";
 import type { Command, RefetchKey } from "./client";
 
 const stale = () => Result.err(new StalePositionOrder({ message: "The saved order changed" }));
@@ -20,7 +20,7 @@ type OrderedPages = InfiniteData<
   number
 >;
 
-type OrderedItems = OrderedPages["pages"][number]["items"];
+type OrderedItems = readonly OrderedPages["pages"][number]["items"][number][];
 
 type PendingMove = { readonly intent: PositionOrderInput; applied: boolean; settled: boolean };
 
@@ -52,29 +52,35 @@ function applyMove(items: OrderedItems, intent: PositionOrderInput): OrderedItem
 function withMoves(list: OrderedPages, intents: readonly PositionOrderInput[]): OrderedPages {
   const items = intents.reduce(
     (moved, intent) => applyMove(moved, intent) ?? moved,
-    list.pages.flatMap((page) => page.items),
+    loadedRows(list.pages),
   );
+  const totalCount = list.pages.at(-1)?.totalCount ?? 0;
   let from = 0;
   return {
     ...list,
     pages: list.pages.map((page) => {
       const start = from;
       from += page.items.length;
-      return { ...page, items: items.slice(start, from) };
+      return { ...page, items: items.slice(start, from), totalCount };
     }),
   };
 }
 
+/**
+ * Adds the pages loaded while moves save, without the rows already shown. Each row left out is a
+ * new one further up that shows once the moves settle, so the count leaves it out too. Otherwise
+ * the end of the list would load again without end.
+ */
 function withPagesLoaded(base: OrderedPages, answered: OrderedPages): OrderedPages {
   const shownIds = new Set(base.pages.flatMap((page) => page.items.map((item) => item.id)));
   return {
     ...answered,
     pages: [
       ...base.pages,
-      ...answered.pages.slice(base.pages.length).map((page) => ({
-        ...page,
-        items: page.items.filter((item) => !shownIds.has(item.id)),
-      })),
+      ...answered.pages.slice(base.pages.length).map((page) => {
+        const items = page.items.filter((item) => !shownIds.has(item.id));
+        return { ...page, items, totalCount: page.totalCount - page.items.length + items.length };
+      }),
     ],
   };
 }
@@ -146,13 +152,7 @@ export function positionOrderCommand<const F extends WritableFamily>({
       const current = queryClient.getQueryData<OrderedPages>(queryKey);
       if (!current || listMovesOf(queryClient).get(moveKey) !== list) return stale();
       list.base ??= current;
-      if (
-        !applyMove(
-          current.pages.flatMap((page) => page.items),
-          intent,
-        )
-      )
-        return stale();
+      if (!applyMove(loadedRows(current.pages), intent)) return stale();
       move.applied = true;
       show(queryClient, list);
       return Result.ok(() => {

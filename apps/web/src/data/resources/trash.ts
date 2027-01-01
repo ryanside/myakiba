@@ -7,7 +7,7 @@ import type { PurgeBody, RestoreBody, Restored } from "@myakiba/contracts/trash/
 import { getTrash, purgeTrash, restoreTrash } from "@/queries/trash";
 import { shownMessageOf } from "../api";
 import { collectionWriteFamilies } from "../catalog";
-import { defineCommand, offsetAfterLoaded, rootedInfiniteRead } from "../client";
+import { defineCommand, itemsShifted, offsetAfterLoaded, rootedInfiniteRead } from "../client";
 
 const trashKey = ["trash"] as const;
 
@@ -16,6 +16,7 @@ export const trash = {
     key: () => trashKey,
     loadPage: (_input: undefined, offset) => getTrash(LIST_PAGE_SIZE, offset),
     nextOffset: offsetAfterLoaded,
+    hasShifted: itemsShifted,
     staleTime: 30_000,
   }),
 } as const;

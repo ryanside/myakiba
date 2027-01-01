@@ -491,6 +491,29 @@ describe("position order moves", () => {
     list.stop();
   });
 
+  test("a row that a page load repeated moves once, and saves", async () => {
+    const list = reorderWorld(["a", "b", "c", "d", "e"], 3);
+    await settle();
+    list.setServer(["new", "a", "b", "c", "d", "e"]);
+    void list.loadMore();
+    await settle();
+    expect(list.shown()).toEqual(["a", "b", "c", "c", "d", "e"]);
+
+    const saving = list.move(before("c", "a"));
+    await settle();
+    const whileSaving = list.shown();
+    list.finish(0, "saved");
+    const saved = await saving;
+    await settle();
+
+    expect({ whileSaving, isSaved: saved.isOk(), settled: list.shown() }).toEqual({
+      whileSaving: ["c", "a", "b", "d", "e"],
+      isSaved: true,
+      settled: ["new", "c", "a", "b", "d", "e"],
+    });
+    list.stop();
+  });
+
   test("a page load never shows a row twice", async () => {
     const list = reorderWorld(["a", "b", "c", "d"], 3);
     await settle();

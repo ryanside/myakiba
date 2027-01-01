@@ -46,7 +46,7 @@ import { cn } from "@/lib/utils";
 import { useDeselectGone, useSelection, withSelected } from "@/hooks/use-selection";
 import { useSortableItems } from "@/hooks/use-sortable-items";
 import type { Saving } from "@/data/client";
-import { preload, preloadPage } from "@/data/client";
+import { loadedRows, preload, preloadPage, useLoadMore } from "@/data/client";
 import { lists as listsResource } from "@/data/resources/lists";
 
 export const Route = createFileRoute("/(app)/lists")({
@@ -222,7 +222,7 @@ function SortableLists({
   onClearSelection,
   onToggleSelection,
 }: {
-  readonly lists: ListRecord[];
+  readonly lists: readonly ListRecord[];
   readonly viewMode: GridListViewMode;
   readonly totalCount: number;
   readonly isSaving: boolean;
@@ -287,13 +287,15 @@ function RouteComponent(): React.JSX.Element {
     isPending,
     isError,
     error,
+    isRefetching,
+    isRefetchError,
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-    fetchNextPage: handleLoadMore,
   } = listsQuery;
-  const lists = data?.pages.flatMap((page) => page.items) ?? [];
-  const totalCount = data?.pages[0]?.totalCount ?? 0;
+  const handleLoadMore = useLoadMore(listsQuery);
+  const lists = loadedRows(data?.pages);
+  const totalCount = data?.pages.at(-1)?.totalCount ?? 0;
   const { createList, updateList, deleteLists, isDeleting } = useListMutations();
   const moveMutation = useMoveListsMutation();
   const handleMove = moveMutation.move;
@@ -386,8 +388,8 @@ function RouteComponent(): React.JSX.Element {
         <InfiniteListStatus
           hasNextPage={hasNextPage}
           isFetchingNextPage={isFetchingNextPage}
-          isFetchNextPageError={isFetchNextPageError}
-          disabled={isDeleting}
+          isFetchNextPageError={isFetchNextPageError || isRefetchError}
+          disabled={isDeleting || isRefetching}
           onLoadMore={handleLoadMore}
         />
       ) : null}

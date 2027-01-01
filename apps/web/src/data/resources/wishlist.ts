@@ -6,7 +6,7 @@ import type { getItem } from "@/queries/item";
 import type { InferOk, Result } from "better-result";
 import { call } from "../api";
 import type { ApiFailure } from "../api";
-import { defineCommand, offsetAfterLoaded, rootedInfiniteRead } from "../client";
+import { defineCommand, itemsShifted, offsetAfterLoaded, rootedInfiniteRead } from "../client";
 import { positionOrderCommand } from "../position-order";
 import { items } from "./item";
 
@@ -36,6 +36,7 @@ export const wishlist = {
         { fallback: "Failed to load Wishlist", empty: "Failed to load Wishlist" },
       ),
     nextOffset: offsetAfterLoaded,
+    hasShifted: itemsShifted,
     staleTime: 30_000,
   }),
 };

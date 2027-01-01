@@ -21,6 +21,8 @@ import {
 import { shownMessageOf } from "../api";
 import {
   defineCommand,
+  itemsShifted,
+  loadedRows,
   invalidate,
   offsetAfterLoaded,
   preload,
@@ -45,6 +47,7 @@ export const lists = {
     key: () => overviewKey,
     loadPage: (_input: undefined, offset) => getLists(LIST_PAGE_SIZE, offset),
     nextOffset: offsetAfterLoaded,
+    hasShifted: itemsShifted,
     staleTime: 30_000,
   }),
   detail: rootedRead("lists", {
@@ -62,6 +65,7 @@ export const lists = {
     key: membersKey,
     loadPage: (listId: string, offset) => getListMembers(listId, LIST_PAGE_SIZE, offset),
     nextOffset: offsetAfterLoaded,
+    hasShifted: itemsShifted,
     staleTime: 30_000,
   }),
   targetOptions: rootedRead("lists", {
@@ -241,7 +245,7 @@ const MEMBER_REMOVALS = "list-member-removals";
 
 function withoutMembers(list: MemberPages, memberIds: ReadonlySet<string>): MemberPages {
   const isKept = ({ id }: MembersPage["items"][number]) => !memberIds.has(id);
-  const removed = list.pages.flatMap((page) => page.items).filter((member) => !isKept(member));
+  const removed = loadedRows(list.pages).filter((member) => !isKept(member));
   if (removed.length === 0) return list;
   return {
     ...list,
