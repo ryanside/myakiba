@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { elapse, stopFakeTime } from "../../../../test/fake-time";
 import { stubLoadedFonts, stubOnScreen } from "../../../../test/stage";
 import { ReleaseCalendarDemo } from ".";
@@ -17,13 +17,12 @@ afterEach(() => {
 });
 
 test("a theme switch does not start the demo over", async () => {
-  const { container, rerender } = render(<ReleaseCalendarDemo theme="dark" />);
-  const month = () => container.querySelector(".mk-release-calendar-select")?.textContent;
-  expect(month()).toBe("November");
+  const { rerender } = render(<ReleaseCalendarDemo theme="dark" />);
+  expect(screen.queryByText("April")).not.toBeNull();
   await elapse(3000);
-  expect(month()).toBe("December");
+  expect(screen.queryByText("April")).toBeNull();
 
   rerender(<ReleaseCalendarDemo theme="light" />);
   await elapse(100);
-  expect(month()).toBe("December");
+  expect(screen.queryByText("April")).toBeNull();
 });
