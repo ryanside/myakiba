@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { chromium, firefox } from "playwright";
 import type { Browser, Locator, Page } from "playwright";
+import { testIn } from "./browser-test";
 import { serveHarness } from "./serve";
 
 setDefaultTimeout(120_000);
@@ -270,10 +271,9 @@ test("a press on a card's picture never picks the card up, and a click on it ope
   await phone.close();
 });
 
-test.each(["picture", "title"])(
+testIn(firefox, 60_000, { alone: true }).each(["picture", "title"])(
   "in Firefox, a press on a card's %s that is let go elsewhere opens nothing",
-  async (part) => {
-    const ownBrowser = await firefox.launch();
+  async (ownBrowser, part) => {
     const page = await openWithKeys(1280, ownBrowser);
     const card = await handleOf(page, "Ordered-0").boundingBox();
     if (!card) throw new Error("the card is not on screen");
@@ -296,9 +296,42 @@ test.each(["picture", "title"])(
     expect(page.url()).toContain("/dashboard");
     await page.mouse.click(x, y);
     await page.waitForURL(/\/orders\/Ordered-0/u, { timeout: 5000 });
-    await ownBrowser.close();
+    await page.close();
   },
 );
+
+test("a press held or dragged inside an open calendar sets a date and never moves the card behind it", async () => {
+  const phone = await openOnPhone(3);
+  const dated = phone.page.locator('[data-slot="kanban-item"][data-value="Ordered-0"]');
+  await dated.getByRole("button", { name: /^Ordered/u }).tap();
+  const day = await phone.page.getByRole("button", { name: /January 25th, 2026/u }).boundingBox();
+  if (!day) throw new Error("the day is not on screen");
+  await phone.touch("touchStart", [day.x + day.width / 2, day.y + day.height / 2]);
+  await phone.page.waitForTimeout(430);
+  await phone.touch("touchEnd");
+  await phone.page.waitForTimeout(600);
+  const byFinger = await phone.page.evaluate(() => window.writes);
+  await phone.close();
+
+  const page = await openWithKeys(1280);
+  const card = page.locator('[data-slot="kanban-item"][data-value="Ordered-0"]');
+  await card.getByRole("button", { name: /^Ordered/u }).click();
+  const from = await page.getByRole("button", { name: /January 25th, 2026/u }).boundingBox();
+  const to = await handleOf(page, "Shipped-1").boundingBox();
+  if (!from || !to) throw new Error("the day or the card is not on screen");
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width - 30, to.y + 10, { steps: 10 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  const byMouse = await page.evaluate(() => window.writes);
+  await page.close();
+
+  expect(JSON.stringify(byFinger)).toContain("2026-01-25");
+  expect(JSON.stringify(byFinger)).not.toContain("board-move");
+  expect(byMouse).toEqual([]);
+});
 
 test("a held card shows the grabbing hand over every part of the board", async () => {
   const page = await openWithKeys(1280);

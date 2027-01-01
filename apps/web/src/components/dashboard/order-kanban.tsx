@@ -200,7 +200,6 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
                 variant="ghost"
                 aria-label={`${label} ${shown || "not set"}`}
                 className="press-none -mr-1.5 h-auto min-w-10 justify-end rounded px-[calc(--spacing(1.5)-1px)] py-1 font-normal"
-                {...KEEPS_CARD_DOWN}
               >
                 <span
                   className={cn(
@@ -233,8 +232,16 @@ function Card({ order, currency, dateFormat, onDateChange, onPaidChange }: Order
 
             return (
               <div key={field} className="flex items-center justify-between gap-2">
-                <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
-                {DateCell}
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 text-xs font-medium text-muted-foreground"
+                >
+                  {label}
+                </span>
+                {/* React also sends presses in the open calendar through here. */}
+                <div className="flex" {...KEEPS_CARD_DOWN}>
+                  {DateCell}
+                </div>
               </div>
             );
           })}
