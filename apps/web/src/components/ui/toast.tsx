@@ -85,7 +85,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
     <ToastPrimitive.Content
       data-slot="toast-content"
       className={cn(
-        "flex h-full items-start gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
+        "flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
         className,
       )}
       {...props}
@@ -189,7 +189,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
   return (
     <span
       data-slot="toast-icon"
-      className="flex h-7 shrink-0 items-center [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
+      className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
     >
       {icon}
     </span>
@@ -212,27 +212,19 @@ function ToastList() {
       <Toast key={toastItem.id} toast={toastItem}>
         <ToastContent className={media ? "p-3" : undefined}>
           {media ?? <ToastIcon type={toastItem.type} />}
-          <div className={cn("flex min-w-0 flex-1 flex-col", media && "min-h-12 justify-center")}>
-            <div className="flex min-h-7 items-center gap-3">
-              <ToastTitle className="min-w-0 flex-1" />
-              {link ?? <ToastAction render={primaryAction && PRIMARY_TOAST_ACTION_RENDER} />}
-              <ToastClose />
-            </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <ToastTitle />
             <ToastDescription
-              className={cn(
-                "pe-1 pt-1",
-                media && "text-xs",
-                (media || primaryAction) && "line-clamp-3",
-              )}
+              className={cn(media && "line-clamp-3 text-xs", primaryAction && "line-clamp-2")}
             />
             {secondaryActions.length > 0 ? (
-              <div className="flex flex-wrap gap-x-3 gap-y-1 pt-2">
+              <div className="flex flex-wrap gap-x-3">
                 {secondaryActions.map(({ label, onClick }) => (
                   <Button
                     key={label}
                     variant="link"
                     size="sm"
-                    className="px-0 text-muted-foreground underline decoration-border hover:text-foreground"
+                    className="px-0"
                     onClick={() => onClick()}
                   >
                     {label}
@@ -241,6 +233,8 @@ function ToastList() {
               </div>
             ) : null}
           </div>
+          {link ?? <ToastAction render={primaryAction && PRIMARY_TOAST_ACTION_RENDER} />}
+          <ToastClose />
         </ToastContent>
       </Toast>
     );
