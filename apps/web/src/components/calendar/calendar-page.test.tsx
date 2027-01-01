@@ -312,7 +312,7 @@ describe("Today", () => {
 });
 
 describe("a month with no releases", () => {
-  test("shows the first six releases of the next month that has some, and goes there", async () => {
+  test("shows the first five releases of the next month that has some, and goes there", async () => {
     const user = userEvent.setup();
     const { router } = await openYear(
       "?month=3&year=2027",
@@ -322,8 +322,8 @@ describe("a month with no releases", () => {
 
     await screen.findByText("Nothing releasing this month");
     await screen.findByRole("heading", { name: "Next up in April" });
-    await screen.findByText("Release 6 of 4/2027");
-    expect(screen.queryByText("Release 7 of 4/2027")).toBeNull();
+    await screen.findByText("Release 5 of 4/2027");
+    expect(screen.queryByText("Release 6 of 4/2027")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Go to April" }));
 
     await screen.findByText("Release 7 of 4/2027");

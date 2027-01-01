@@ -134,7 +134,7 @@ const calendarItems: CalendarItemsResponse = {
     category: "Prepainted",
     price: null,
     priceCurrency: null,
-    releaseDate: { start: "2026-12-10", precision: "day" },
+    releaseDate: { start: `2026-12-1${index}`, precision: "day" },
   })),
 };
 

@@ -14,13 +14,12 @@ import { MONTH_NAMES, releaseCalendarOrder, releaseGroupCaption } from "@/lib/da
 import { CalendarItemCard, CalendarOrderCard, PORTRAIT_CLASS_NAME } from "./calendar-cards";
 import { CalendarLoadError } from "./calendar-load-error";
 import { monthIndex } from "./calendar-months";
+import { cn } from "@/lib/utils";
 import { groupByReleaseDate } from "./calendar-releases";
 import type { CalendarRelease } from "./calendar-releases";
 import { useMonthReleases } from "./use-month-releases";
 
-const PREVIEW_CARDS = 6;
-const GROUPS_CLASS_NAME = "flex flex-wrap gap-x-8 gap-y-7";
-const GROUP_CLASS_NAME = "flex flex-col gap-2.5 @max-md:w-full";
+const PREVIEW_CARDS = 5;
 const CARDS_CLASS_NAME = "grid grid-cols-2 gap-x-2.5 gap-y-5 @md:flex @md:flex-wrap @md:gap-x-3.5";
 const CARD_CLASS_NAME = "min-w-0 @md:w-35";
 
@@ -80,19 +79,32 @@ function CalendarShelf({ releases }: { readonly releases: readonly CalendarRelea
   const { currency, locale } = useUserPreferences();
   return (
     <div className="@container">
-      <ol className={`animate-data-in ${GROUPS_CLASS_NAME}`}>
-        {groupByReleaseDate(releases, ({ date }) => date).map(([key, date, onDate]) => (
-          <li key={key} className={GROUP_CLASS_NAME}>
-            <h2 className="text-sm font-medium whitespace-nowrap">{releaseGroupCaption(date)}</h2>
-            <ul className={CARDS_CLASS_NAME}>
-              {onDate.map((release) => (
-                <li key={release.key} className={CARD_CLASS_NAME}>
-                  <ReleaseCard release={release} currency={currency} locale={locale} />
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+      {/* A narrow shelf puts two cards side by side whatever their dates, so each card says its own. */}
+      <ol className="animate-data-in grid grid-cols-2 gap-x-2.5 gap-y-6 @md:flex @md:flex-wrap @md:gap-x-8 @md:gap-y-7">
+        {groupByReleaseDate(releases, ({ date }) => date).map(([key, date, onDate]) => {
+          const caption = releaseGroupCaption(date);
+          return (
+            <li key={key} className="contents @md:flex @md:flex-col @md:gap-2.5">
+              <h2 className="text-sm font-medium whitespace-nowrap @max-md:sr-only">{caption}</h2>
+              <ul className="contents @md:flex @md:flex-wrap @md:gap-x-3.5 @md:gap-y-5">
+                {onDate.map((release, index) => (
+                  <li key={release.key} className={CARD_CLASS_NAME}>
+                    <p
+                      aria-hidden="true"
+                      className={cn(
+                        "mb-2.5 truncate text-sm font-medium @md:hidden",
+                        index > 0 && "text-muted-foreground",
+                      )}
+                    >
+                      {caption}
+                    </p>
+                    <ReleaseCard release={release} currency={currency} locale={locale} />
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
@@ -117,7 +129,7 @@ function ReleaseCard({
 function CalendarShelfSkeleton({ view }: { readonly view: CalendarView }): ReactNode {
   return (
     <div className="@container" aria-busy="true">
-      <div aria-hidden="true" className={GROUP_CLASS_NAME}>
+      <div aria-hidden="true" className="flex flex-col gap-2.5">
         <div className="flex h-5 items-center">
           <Skeleton className="h-3.5 w-20" />
         </div>

@@ -66,8 +66,8 @@ export function CalendarYearStrip({
                 {isLoaded && count === 0 && (
                   <span className="animate-data-in h-px w-full self-center bg-border" />
                 )}
-                {images.map((image) => (
-                  <MediaImage key={image} className="animate-data-in h-5.5 w-4 rounded-[4px]">
+                {images.map((image, index) => (
+                  <MediaImage key={index} className="animate-data-in h-5.5 w-4 rounded-[4px]">
                     <img
                       src={image}
                       alt=""

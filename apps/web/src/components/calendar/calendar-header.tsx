@@ -33,14 +33,29 @@ export function CalendarHeader({
   return (
     <div className="@container">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <PageHeader
-          title={
-            // As wide as "September 2027", so the buttons beside it stay under the pointer.
-            <span className="inline-block min-w-41 tabular-nums">
-              {MONTH_NAMES[month - 1]} <span className="text-muted-foreground">{year}</span>
-            </span>
-          }
-        />
+        {/* As wide as "September 2027", so the buttons beside it stay under the pointer. */}
+        <div className="flex min-w-50 items-center gap-1.5">
+          <PageHeader
+            title={
+              <>
+                {MONTH_NAMES[month - 1]}
+                <span className="sr-only"> {year}</span>
+              </>
+            }
+          />
+          <NativeSelect
+            variant="title"
+            aria-label="Year"
+            value={year}
+            onChange={(event) => onChangeYear(Number(event.target.value))}
+          >
+            {yearOptions.map((option) => (
+              <NativeSelectOption key={option} value={option}>
+                {option}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
         <div className="flex items-center gap-1.5" role="group" aria-label="Select month">
           <Button
             type="button"
@@ -60,19 +75,6 @@ export function CalendarHeader({
           >
             <NextIcon className="size-4" />
           </Button>
-          <NativeSelect
-            size="sm"
-            aria-label="Year"
-            className="text-muted-foreground"
-            value={year}
-            onChange={(event) => onChangeYear(Number(event.target.value))}
-          >
-            {yearOptions.map((option) => (
-              <NativeSelectOption key={option} value={option}>
-                {option}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
           <Button
             type="button"
             variant="secondary"

@@ -246,7 +246,7 @@ test.each([320, 390, 600, 768, 1024, 1440])(
       strip: await boxOf(controls.strip),
     });
     const loading = await places();
-    expect(isOneRow([await boxOf(title), loading.month])).toBe(width >= 600);
+    expect(isOneRow([await boxOf(title), loading.month])).toBe(width >= 390);
     expect(isOneRow([loading.month, loading.view])).toBe(width >= 1440);
 
     held.resolve(true);
@@ -299,6 +299,21 @@ test.each([320, 1024, 1440])(
       };
     });
     expect(row).toEqual({ shown: width === 320 ? 0 : 4, cut: 0 });
+  },
+);
+
+test.each([320, 390])(
+  "at %d px the Calendar puts two cards side by side though their dates differ, each under its own",
+  async (browser, width) => {
+    const page = await open(browser, CALENDAR, { width });
+    const cards = page.locator("ol li li");
+    await cards.nth(1).waitFor();
+    expect(isOneRow(await Promise.all([cards.nth(0), cards.nth(1)].map(boxOf)))).toBe(true);
+    const captions = page.locator("ol li li > p");
+    const shown = await captions.allInnerTexts();
+    expect(shown).toHaveLength(2);
+    expect(new Set(shown).size).toBe(2);
+    await expectInWindow(page, captions.nth(1));
   },
 );
 
@@ -357,7 +372,7 @@ type FieldCase = {
 };
 const FIELDS: readonly FieldCase[] = [
   { place: "analytics/artists", field: "the search", mousePx: 13 },
-  { place: "calendar", field: "the year", mousePx: 13 },
+  { place: "calendar", field: "the year", mousePx: 22 },
   {
     place: "settings",
     field: "the search",
