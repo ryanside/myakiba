@@ -13,7 +13,7 @@ export function InfiniteListStatus({
   readonly isFetchingNextPage: boolean;
   readonly isFetchNextPageError: boolean;
   readonly disabled?: boolean;
-  readonly onLoadMore: () => Promise<{ readonly isFetchNextPageError: boolean }>;
+  readonly onLoadMore: () => Promise<{ readonly isError: boolean }>;
 }): React.JSX.Element | null {
   const statusRef = useRef<HTMLDivElement>(null);
 

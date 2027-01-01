@@ -4,7 +4,16 @@ import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react
 import { Result } from "better-result";
 import { createElement } from "react";
 import type { ReactNode } from "react";
-import { defineCommand, preload, preloadPage, rootedRead, useResourceMutation } from "./client";
+import {
+  defineCommand,
+  offsetAfterLoaded,
+  preload,
+  preloadPage,
+  rootedInfiniteRead,
+  rootedRead,
+  useResourceMutation,
+  useRootedInfiniteRead,
+} from "./client";
 import type { Command } from "./client";
 import { orders } from "./resources/orders";
 import { wishlist } from "./resources/wishlist";
@@ -69,6 +78,44 @@ test("a rooted read keeps its family's hand-built key", () => {
 
   // @ts-expect-error -- an uncataloged root would never refresh.
   rootedRead("orders", { key: (orderId: string) => ["orderz", orderId] as const, load });
+});
+
+test("an infinite read shows its last pages while another input loads, with what a save wrote into them", async () => {
+  const queryClient = new QueryClient();
+  const answers = Promise.withResolvers<undefined>();
+  const read = rootedInfiniteRead("trash", {
+    key: (search: string) => ["trash", search] as const,
+    loadPage: async (search, offset) => {
+      if (search === "new") await answers.promise;
+      return Result.ok({ items: [`${search} ${offset}`], totalCount: 2 });
+    },
+    nextOffset: offsetAfterLoaded,
+    keepPrevious: () => true,
+  });
+  const { result, rerender } = renderHook(({ search }) => useRootedInfiniteRead(read, search), {
+    initialProps: { search: "old" },
+    wrapper: ({ children }: { readonly children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children),
+  });
+  const shown = () => result.current.data?.pages.flatMap(({ items }) => items);
+  await waitFor(() => expect(shown()).toEqual(["old 0"]));
+  await act(() => result.current.fetchNextPage());
+  await waitFor(() => expect(shown()).toEqual(["old 0", "old 1"]));
+
+  rerender({ search: "new" });
+  expect(shown()).toEqual(["old 0", "old 1"]);
+  expect(result.current.hasNextPage).toBe(false);
+
+  queryClient.setQueryData(read.key("old"), {
+    pages: [{ items: ["saved"], totalCount: 1 }],
+    pageParams: [0],
+  });
+  rerender({ search: "new" });
+  expect(shown()).toEqual(["saved"]);
+
+  await act(async () => answers.resolve());
+  await waitFor(() => expect(shown()).toEqual(["new 0"]));
+  queryClient.clear();
 });
 
 test("a write refetches only keys of the families it names, at one time", () => {

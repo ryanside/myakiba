@@ -18,7 +18,7 @@ export function SectionShell({
     <div className={cn("relative isolate", className)}>
       <div
         aria-hidden
-        className="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10 opacity-10 mask-x-from-80% mask-y-from-75%"
+        className="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10 max-h-256 opacity-10 mask-x-from-80% mask-y-from-75%"
         style={{
           background: `radial-gradient(125% 125% at 50% 0%, transparent 40%, ${gradientColor} 60%, transparent 80%)`,
         }}

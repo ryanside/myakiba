@@ -322,18 +322,23 @@ async function renderScreen(ui: ReactNode, storage: Readonly<Record<string, stri
   for (const saved of orders) client.setQueryData(orderReads.row.key(saved.orderId), saved);
   for (const item of ownedItems) client.setQueryData(collection.row.key(item.id), item);
   const search = itemDatabaseSearchSchema.parse({});
-  client.setQueryData(searches.itemDatabase.key(search), {
-    items: [
+  client.setQueryData(searches.itemDatabasePages.key(search), {
+    pages: [
       {
-        itemId: wishlistItem.itemId,
-        externalId: 123,
-        title: wishlistItem.title,
-        image,
-        category: wishlistItem.category,
-        latestRelease: wishlistItem.latestRelease,
+        items: [
+          {
+            itemId: wishlistItem.itemId,
+            externalId: 123,
+            title: wishlistItem.title,
+            image,
+            category: wishlistItem.category,
+            latestRelease: wishlistItem.latestRelease,
+          },
+        ],
+        totalCount: 1,
       },
     ],
-    totalCount: 1,
+    pageParams: [0],
   });
   client.setQueryData(["lists", "overview"], {
     pages: [

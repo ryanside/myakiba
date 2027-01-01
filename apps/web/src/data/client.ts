@@ -9,9 +9,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { InvalidateQueryFilters, QueryFunctionContext } from "@tanstack/react-query";
+import type {
+  InfiniteData,
+  InvalidateQueryFilters,
+  QueryFunctionContext,
+  UseInfiniteQueryResult,
+} from "@tanstack/react-query";
 import { Panic, Result } from "better-result";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ToastExtras } from "@/components/ui/toast";
 import { asFailure, asPanic, DEFECT_TEXT, reportDefect } from "@/lib/as-panic";
@@ -75,11 +80,44 @@ export function offsetAfterLoaded(lastPage: OffsetPage, allPages: readonly Offse
   return loadedCount < lastPage.totalCount ? loadedCount : undefined;
 }
 
+export function withoutRepeats<Row>(
+  rows: readonly Row[],
+  keyOf: (row: Row) => string,
+): readonly Row[] {
+  return [...new Map(rows.map((row) => [keyOf(row), row])).values()];
+}
+
+/**
+ * Whether a row was added or deleted elsewhere between two of a list's pages. They are read by
+ * offset, so another row then shows twice or not at all.
+ */
+export const shiftedBy =
+  <Page extends { readonly totalCount: number }>(idsOf: (page: Page) => readonly string[]) =>
+  (pages: readonly Page[]): boolean => {
+    const ids = pages.flatMap(idsOf);
+    return (
+      new Set(ids).size < ids.length ||
+      pages.some(({ totalCount }) => totalCount !== pages.at(-1)?.totalCount)
+    );
+  };
+
 type ReadCache = {
   readonly staleTime?: number;
   readonly gcTime?: number;
   readonly refetchInterval?: number;
 };
+
+type KeepPrevious<Data, Input> = (previousData: Data, input: Input) => boolean;
+
+// This must be a new function on each render. Given the same one again, react-query shows the
+// copy it took when the input changed, without what a save has since written into that data.
+const placeholderOf = <Data, Input, Shown extends Data>(
+  keepPrevious: KeepPrevious<Data, Input> | undefined,
+  input: Input,
+) =>
+  keepPrevious &&
+  ((previousData: Shown | undefined) =>
+    previousData !== undefined && keepPrevious(previousData, input) ? previousData : undefined);
 
 type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
   readonly retry?: false | ((failures: number, error: ReadFailure<Failure>) => boolean);
@@ -88,7 +126,7 @@ type RootedReadSpec<F extends Family, Input, Data, Failure> = ReadCache & {
     input: Input,
     context: Pick<QueryFunctionContext, "client" | "signal">,
   ) => Promise<Result<Data, Failure>>;
-  readonly keepPrevious?: (previousData: Data, input: Input) => boolean;
+  readonly keepPrevious?: KeepPrevious<Data, Input>;
 };
 
 export function rootedRead<F extends Family, Input, Data, Failure>(
@@ -98,14 +136,7 @@ export function rootedRead<F extends Family, Input, Data, Failure>(
   const options = (input: Input) =>
     queryOptions<Data, ReadFailure<Failure>, Data, ReturnType<typeof key>>({
       ...cache,
-      // This must be a new function on each render. Given the same one again, react-query shows the
-      // copy it took when the input changed, without what a save has since written into that data.
-      placeholderData:
-        keepPrevious &&
-        ((previousData) =>
-          previousData !== undefined && keepPrevious(previousData, input)
-            ? previousData
-            : undefined),
+      placeholderData: placeholderOf(keepPrevious, input),
       queryKey: key(input),
       queryFn: (context) => settle(() => load(input, context)),
     });
@@ -151,17 +182,28 @@ type RootedInfiniteReadSpec<F extends Family, Input, Page, Failure> = {
     allPages: readonly Page[],
     lastOffset: number,
   ) => number | undefined;
+  readonly hasShifted?: (pages: readonly Page[]) => boolean;
   readonly staleTime?: number;
+  readonly gcTime?: number;
   readonly retry?: false;
+  readonly keepPrevious?: KeepPrevious<InfiniteData<Page, number>, Input>;
 };
 
 export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
   family: F,
-  { key, loadPage, nextOffset, ...cache }: RootedInfiniteReadSpec<F, Input, Page, Failure>,
+  {
+    key,
+    loadPage,
+    nextOffset,
+    hasShifted,
+    keepPrevious,
+    ...cache
+  }: RootedInfiniteReadSpec<F, Input, Page, Failure>,
 ) {
   const options = (input: Input) =>
     infiniteQueryOptions({
       ...cache,
+      placeholderData: placeholderOf(keepPrevious, input),
       queryKey: key(input),
       queryFn: ({ pageParam }): Promise<Page> => settle(() => loadPage(input, pageParam)),
       initialPageParam: 0,
@@ -171,6 +213,7 @@ export function rootedInfiniteRead<F extends Family, Input, Page, Failure>(
     family,
     key,
     options,
+    hasShifted,
     [prefetch]: (queryClient: QueryClient, input: Input) =>
       queryClient.prefetchInfiniteQuery(options(input)),
   };
@@ -185,10 +228,39 @@ export function useRootedInfiniteRead<F extends Family, Input, Page, Failure>(
   ...[input, readSwitch]: ReadArgs<Input>
 ) {
   const enabled = readSwitch?.enabled;
-  return useInfiniteQuery({
+  const query = useInfiniteQuery({
     ...read.options(input as Input),
     ...(enabled !== undefined && { enabled }),
   });
+  const { data, isPlaceholderData, refetch } = query;
+  const { hasShifted } = read;
+  useEffect(() => {
+    if (data && !isPlaceholderData && hasShifted?.(data.pages))
+      void refetch({ cancelRefetch: false });
+  }, [data, hasShifted, isPlaceholderData, refetch]);
+  return query;
+}
+
+/**
+ * Loads a list's next page. It waits for a refresh still running, which react-query would cancel.
+ * After a failed refresh it refreshes again first, since a new page would mark the old rows fresh.
+ */
+export function useLoadMore<Data>({
+  isRefetching,
+  isRefetchError,
+  refetch,
+  fetchNextPage,
+}: Pick<
+  UseInfiniteQueryResult<Data>,
+  "isRefetching" | "isRefetchError" | "refetch" | "fetchNextPage"
+>) {
+  return useCallback(async () => {
+    if (isRefetching || isRefetchError) {
+      const refreshed = await refetch({ cancelRefetch: false });
+      if (!refreshed.isSuccess || refreshed.isFetching) return refreshed;
+    }
+    return fetchNextPage({ cancelRefetch: false });
+  }, [isRefetching, isRefetchError, refetch, fetchNextPage]);
 }
 
 /**

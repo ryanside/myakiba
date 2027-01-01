@@ -16,8 +16,6 @@ export const analyticsSectionParamSchema = z.object({
 
 export const analyticsSectionSearchSchema = z.object({
   search: z.string().max(SEARCH_MAX_LENGTH).optional(),
-  limit: paginationLimitSchema.optional(),
-  offset: paginationOffsetSchema.optional(),
   sort: z.enum(["name", "itemCount", "totalSpent"]).optional(),
   order: z.enum(["asc", "desc"]).optional(),
 });

@@ -5,12 +5,12 @@ export function useFilters<T extends RouteIds<RegisteredRouter["routeTree"]>>(ro
   const navigate = useNavigate();
   const filters = useSearch({ from: routeId });
 
-  const setFilters = (partialFilters: Partial<typeof filters>, { resetScroll = false } = {}) =>
+  const setFilters = (partialFilters: Partial<typeof filters>) =>
     navigate({
       to: ".",
       search: (prev) => ({ ...prev, ...partialFilters }),
       replace: true,
-      resetScroll,
+      resetScroll: false,
     });
   const resetFilters = () => navigate({ to: ".", search: {}, replace: true, resetScroll: false });
 

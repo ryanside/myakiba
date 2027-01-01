@@ -3,6 +3,7 @@ import type {
   AnalyticsSectionItemsFilters,
   AnalyticsSectionRelationshipsFilters,
 } from "@myakiba/contracts/analytics/schema";
+import { DEFAULT_LIMIT } from "@myakiba/contracts/shared/constants";
 import type { AnalyticsSection } from "@myakiba/contracts/shared/types";
 import {
   getAnalytics,
@@ -10,9 +11,13 @@ import {
   getAnalyticsSectionItems,
   getAnalyticsSectionRelationships,
 } from "@/queries/analytics";
-import { rootedRead } from "../client";
+import type { AnalyticsSectionData, AnalyticsSectionRow } from "@/queries/analytics";
+import { rootedInfiniteRead, rootedRead, shiftedBy } from "../client";
+import { KEPT_FOR_BACK_MS } from "../ordered-list";
 
 type InSection<Filters> = { readonly sectionName: AnalyticsSection; readonly filters: Filters };
+
+export const sectionRowId = ({ id, name }: AnalyticsSectionRow): string => id ?? name;
 
 export const analytics = {
   overview: rootedRead("analytics", {
@@ -21,11 +26,18 @@ export const analytics = {
     staleTime: 1000 * 60 * 5,
     retry: false,
   }),
-  section: rootedRead("analytics", {
+  section: rootedInfiniteRead("analytics", {
     key: ({ sectionName, filters }: InSection<AnalyticsSectionFilters>) =>
       ["analytics", "section", sectionName, filters] as const,
-    load: ({ sectionName, filters }) => getAnalyticsSection(sectionName, filters),
+    loadPage: ({ sectionName, filters }, offset) =>
+      getAnalyticsSection(sectionName, filters, offset),
+    nextOffset: (lastPage, _allPages, lastOffset) => {
+      const nextOffset = lastOffset + DEFAULT_LIMIT;
+      return nextOffset < lastPage.totalCount ? nextOffset : undefined;
+    },
+    hasShifted: shiftedBy(({ rows }: AnalyticsSectionData) => rows.map(sectionRowId)),
     staleTime: 1000 * 60 * 5,
+    gcTime: KEPT_FOR_BACK_MS,
     retry: false,
     keepPrevious: () => true,
   }),

@@ -34,11 +34,9 @@ const EXPAND_COLUMN_ID = "__expand";
 function createSectionColumns({
   currency,
   locale,
-  offset,
 }: {
   readonly currency: ReturnType<typeof useUserPreferences>["currency"];
   readonly locale: string;
-  readonly offset: number;
 }): ColumnDef<AnalyticsSectionRow>[] {
   return [
     {
@@ -51,7 +49,7 @@ function createSectionColumns({
     {
       id: ROW_NUMBER_COLUMN_ID,
       header: "#",
-      cell: ({ row }) => offset + row.index + 1,
+      cell: ({ row }) => row.index + 1,
       size: 40,
       meta: {
         headerClassName: "max-[440px]:w-[9.7%]",
@@ -98,7 +96,6 @@ function createSectionColumns({
 export function SectionTable({
   rows,
   sectionName,
-  offset,
   pageSize,
   isLoading,
   sort,
@@ -107,7 +104,6 @@ export function SectionTable({
 }: {
   readonly rows: readonly AnalyticsSectionRow[];
   readonly sectionName: AnalyticsSection;
-  readonly offset: number;
   readonly pageSize: number;
   readonly isLoading: boolean;
   readonly sort?: AnalyticsSectionSort;
@@ -134,8 +130,8 @@ export function SectionTable({
   };
 
   const columns = useMemo<ColumnDef<AnalyticsSectionRow>[]>(
-    () => createSectionColumns({ currency, locale, offset }),
-    [currency, locale, offset],
+    () => createSectionColumns({ currency, locale }),
+    [currency, locale],
   );
 
   const table = useReactTable({

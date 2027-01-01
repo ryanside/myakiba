@@ -229,7 +229,7 @@ function SortableLists({
   readonly isDeleting: boolean;
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
-  readonly onLoadMore: () => Promise<{ readonly isFetchNextPageError: boolean }>;
+  readonly onLoadMore: () => Promise<{ readonly isError: boolean }>;
   readonly onUpdate: (listId: string, input: ListInput) => Saving;
   readonly onDelete: (listId: string) => Saving;
   readonly onMove: (intent: PositionOrderInput) => Saving;

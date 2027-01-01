@@ -34,7 +34,7 @@ export function useSortableItems<T extends SortableRecord>({
   readonly screenReaderInstruction: string;
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
-  readonly onLoadMore: () => Promise<{ readonly isFetchNextPageError: boolean }>;
+  readonly onLoadMore: () => Promise<{ readonly isError: boolean }>;
   readonly onMove: (intent: PositionOrderInput) => Saving;
   readonly onClearSelection: () => void;
 }) {
@@ -97,7 +97,7 @@ export function useSortableItems<T extends SortableRecord>({
     loadingNextPage.current = true;
     const result = await onLoadMore();
     loadingNextPage.current = false;
-    if (!(keyboardDrag.current && result.isFetchNextPageError)) return;
+    if (!(keyboardDrag.current && result.isError)) return;
 
     setDndEpoch((epoch) => epoch + 1);
     keyboardDrag.current = false;
