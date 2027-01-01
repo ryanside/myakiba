@@ -3,11 +3,10 @@ import type { NavigateOptions } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "@/components/ui/toast";
-import { useRead, useReads, useResourceMutation } from "@/data/client";
+import { useRead, useReads } from "@/data/client";
 import { add, useCommitAdd, usePickIntake } from "@/data/resources/add";
 import { lists } from "@/data/resources/lists";
 import { orders } from "@/data/resources/orders";
-import { setWishlistMembership } from "@/data/resources/wishlist";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import type { AddSearch as AddSearchParams } from "@/lib/add-search";
 import { ApiNotFound } from "@/lib/errors/api-not-found";
@@ -18,7 +17,6 @@ import type { CommitAnswer } from "./commit-button";
 import { defaultOrderTitle, destinationOf, orderFieldId, removeButtonId } from "./commit-input";
 import type { AddItem, CommitIssue, CommitRow, Destination, DestinationForm } from "./commit-input";
 import { focusMain, showCommitToast } from "./commit-toast";
-import type { CommitOutcome } from "./commit-toast";
 import { useRowReleases } from "./row-release";
 
 const appRouteApi = getRouteApi("/(app)");
@@ -52,7 +50,6 @@ export function useAddController(search: AddSearchParams) {
   const [announcement, setAnnouncement] = useState("");
   const { isPendingOnAnyPage: sending } = useCommitAdd(session.user.id);
   const justCleared = useRef(false);
-  const membership = useResourceMutation(setWishlistMembership);
 
   const landedPicks = useRef(new Set<string>());
   const intake = usePickIntake({
@@ -230,24 +227,18 @@ export function useAddController(search: AddSearchParams) {
     searchTrigger.current?.focus();
   });
 
-  const showSaved = (outcome: Omit<CommitOutcome, "wishlisted">) => {
-    const wishlisted = new Set(
-      selectedRows.flatMap(({ item }) => (item.wishlisted ? [item.itemId] : [])),
-    );
-    showCommitToast({ ...outcome, wishlisted }, navigate, ({ itemId, externalId }) =>
-      membership.run({ itemId, itemExternalId: externalId, wishlisted: false }),
-    );
-  };
-
   const committed = (answer: CommitAnswer) => {
     clearCommitted(answer.committed.map(({ itemId }) => itemId));
-    showSaved({
-      ownership: destination.ownership ?? { kind: "none" },
-      orderTitle: orderTitleOf(destination, newOrderTitle),
-      wishlist: destination.wishlist,
-      lists: destination.lists,
-      answer,
-    });
+    showCommitToast(
+      {
+        ownership: destination.ownership ?? { kind: "none" },
+        orderTitle: orderTitleOf(destination, newOrderTitle),
+        wishlist: destination.wishlist,
+        lists: destination.lists,
+        answer,
+      },
+      navigate,
+    );
   };
 
   const done = () => {
@@ -259,13 +250,16 @@ export function useAddController(search: AddSearchParams) {
       image,
       collectionId: null,
     }));
-    showSaved({
-      ownership: { kind: "none" },
-      orderTitle: null,
-      wishlist: false,
-      lists: [],
-      answer: { committed: doneItems, orderId: null, wishlistAdded: 0, listIds: [] },
-    });
+    showCommitToast(
+      {
+        ownership: { kind: "none" },
+        orderTitle: null,
+        wishlist: false,
+        lists: [],
+        answer: { committed: doneItems, orderId: null, wishlistAdded: 0, listIds: [] },
+      },
+      navigate,
+    );
   };
 
   const reportIssues = (next: readonly CommitIssue[]) => {

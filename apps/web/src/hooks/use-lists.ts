@@ -74,7 +74,7 @@ export function useListMutations({
           type: "success",
           title: "List created",
           actionProps: {
-            children: "Open List",
+            children: "View",
             onClick() {
               toast.close(toastId);
               void navigate(recordDestination({ kind: "list", id: created.id }));
@@ -124,21 +124,20 @@ function addedToLists(targets: readonly ListTarget[], listCount: number, addedCo
 export function useAddTargetsToListsMutation() {
   const navigate = useNavigate();
   return useResourceMutation(addTargetsToListsCommand, {
-    onSaved: ({ targets, listIds }, data) => {
+    onSaved: ({ targets, listIds }, { addedCount }) => {
+      const [listId, ...otherListIds] = listIds;
+      const canView = listId !== undefined && otherListIds.length === 0 && addedCount > 0;
       const toastId = toast.add({
-        ...addedToLists(targets, listIds.length, data.addedCount),
-        actionProps: {
-          children: listIds.length === 1 ? "Open List" : "Open Lists",
-          onClick() {
-            toast.close(toastId);
-            if (listIds.length === 1 && listIds[0] !== undefined) {
-              void navigate(recordDestination({ kind: "list", id: listIds[0] }));
-              return;
-            }
-
-            void navigate({ to: "/lists" });
+        ...addedToLists(targets, listIds.length, addedCount),
+        ...(canView && {
+          actionProps: {
+            children: "View",
+            onClick() {
+              toast.close(toastId);
+              void navigate(recordDestination({ kind: "list", id: listId }));
+            },
           },
-        },
+        }),
       });
     },
   });

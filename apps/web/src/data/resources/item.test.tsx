@@ -13,14 +13,6 @@ type Refreshed = Result<
   },
   ApiRejected
 >;
-const viewItem = {
-  link: expect.objectContaining({
-    props: {
-      destination: { to: "/item/$externalId", params: { externalId: 98_777 } },
-      label: "View item",
-    },
-  }),
-};
 const kept = { moved: 0, cleared: 0 };
 const refreshed = async (): Promise<Refreshed> =>
   Result.ok({ saved: "refreshed", picture: "absent", selections: kept });
@@ -128,7 +120,7 @@ test.each([
     });
 
     expect(toastAdd.mock.calls).toEqual([
-      [{ type: "warning", title: "Item details refreshed", description, data: viewItem }],
+      [{ type: "warning", title: "Item details refreshed", description }],
     ]);
   },
 );
@@ -149,7 +141,6 @@ test("an Item Refresh over the picture quota that cleared a release choice says 
         title: "New picture not saved",
         description:
           "Your 2 GB of picture storage is full.\nRelease date cleared on 1 item in your collection. Edit it to select a release.",
-        data: viewItem,
       },
     ],
   ]);

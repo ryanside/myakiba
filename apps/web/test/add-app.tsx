@@ -129,7 +129,6 @@ const freshServer = () => ({
   lists: [] as { readonly id: string; readonly title: string }[],
   createdLists: [] as string[],
   unwished: [] as string[],
-  unwishAnswer: (_itemId: string): Answer => ok({ removedCount: 1 }),
 });
 
 export const server = freshServer();
@@ -145,12 +144,9 @@ await mock.module("@/lib/treaty-client", () => ({
         ({ itemId }: { readonly itemId: string }) => ({
           delete: async () => {
             server.unwished.push(itemId);
-            const answer = server.unwishAnswer(itemId);
             const removed = server.items.get(itemId);
-            if (answer.error === null && removed) {
-              server.items.set(itemId, { ...removed, wishlisted: false });
-            }
-            return answer;
+            if (removed) server.items.set(itemId, { ...removed, wishlisted: false });
+            return ok({ removedCount: 1 });
           },
         }),
         { get: async () => wishlistAnswer() },

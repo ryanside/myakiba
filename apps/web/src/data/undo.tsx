@@ -158,12 +158,16 @@ function undoFailed(
     toast.add(failed);
     return;
   }
-  const refused = ApiRejected.is(failure) && failure.status === 409;
-  if (refused) tryLast(deletion);
+  const status = ApiRejected.is(failure) ? failure.status : undefined;
+  if (status === 409) tryLast(deletion);
   else deletion.undoing = false;
+  if (status === 429) {
+    toast.add(failed);
+    return;
+  }
   toast.add({
     ...failed,
-    ...(refused && isInTrash
+    ...(status === 409 && isInTrash
       ? { data: VIEW_TRASH }
       : { actionProps: { children: "Try again", onClick: () => undo(deletion) } }),
   });

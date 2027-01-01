@@ -132,7 +132,7 @@ One user's private, manually arranged set of Items they plan to get. Each user h
 _Avoid_: Saved list, reading list, release watchlist
 
 **Wishlist Item**:
-One Item included in a Wishlist. An Item can appear only once and stays until the user removes it, even if the user adds a Collection Item or Order Item for that Item. When the Add Page saves a Wishlist Item to the Collection or an Order, its success message offers Remove from Wishlist.
+One Item included in a Wishlist. An Item can appear only once and stays until the user removes it, even if the user adds a Collection Item or Order Item for that Item.
 _Avoid_: Wishlist Entry, List Member, wished Item
 
 **Wishlist Release Filter**:

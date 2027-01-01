@@ -7138,7 +7138,26 @@
         "signing out while a keyboard drag waits for a refresh reads nothing more",
         "the end of the Lists stops loading when a List is added elsewhere while a move saves",
         "removing a row that a page load repeated lowers the count by one"
-      ]
+      ],
+      "headTestNames": [
+        "the Wishlist > a row added elsewhere between two pages leaves every row shown once",
+        "the Wishlist > a row deleted elsewhere between two pages leaves every row shown once",
+        "the Lists page > a row added elsewhere between two pages leaves every row shown once",
+        "the Lists page > a row deleted elsewhere between two pages leaves every row shown once",
+        "a List's page > a row added elsewhere between two pages leaves every row shown once",
+        "a List's page > a row deleted elsewhere between two pages leaves every row shown once",
+        "Trash > a row added elsewhere between two pages leaves every row shown once",
+        "Trash > a row deleted elsewhere between two pages leaves every row shown once",
+        "the Wishlist > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "the Lists page > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "a List's page > dragging a row to the end with the keyboard while the page refreshes keeps the refresh",
+        "after a failed keyboard drag, the list's Retry refreshes a page whose refresh failed since",
+        "signing out while a keyboard drag waits for a refresh reads nothing more",
+        "the end of the Lists stops loading when a List is added elsewhere while a move saves",
+        "removing a row that a page load repeated lowers the count by one"
+      ],
+      "testAt": "f4093890019734c0e2701392c5ab7f438cdac966",
+      "reason": "The message of a failed keyboard drag had its own Retry button at this fix and has none since, so the test file and harness stay at the fix."
     },
     {
       "fix": "f4093890019734c0e2701392c5ab7f438cdac966",

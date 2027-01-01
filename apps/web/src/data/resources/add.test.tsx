@@ -1015,7 +1015,7 @@ describe("a pick of an Item already saved", () => {
     });
   });
 
-  test("a refresh that cleared a release choice says so as the Item page's Refresh does", async () => {
+  test("a refresh that cleared a release choice says so and opens that Item", async () => {
     loadExtension([fakePick(1)]);
     server.uploadAnswer = refreshed("absent", 1);
 
@@ -1033,7 +1033,7 @@ describe("a pick of an Item already saved", () => {
             link: expect.objectContaining({
               props: {
                 destination: { to: "/item/$externalId", params: { externalId: 1 } },
-                label: "View item",
+                label: "View",
               },
             }),
           },

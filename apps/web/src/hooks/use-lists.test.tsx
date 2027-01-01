@@ -545,7 +545,7 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["create Shelf"],
-      toasts: ["success: List created: Open List"],
+      toasts: ["success: List created: View"],
       refetchedBeforeResolve: ["options", "overview"],
       refetched: ["options", "overview"],
     },
@@ -563,7 +563,7 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["create Shelf"],
-      toasts: ["success: List created: Open List"],
+      toasts: ["success: List created: View"],
       refetchedBeforeResolve: ["options", "overview"],
       refetched: ["options", "overview"],
     },
@@ -635,7 +635,7 @@ const LIST_WRITES: readonly {
     saved: {
       outcome: "ok",
       writes: ["add to l1,l2"],
-      toasts: ["success: 1 Item added to 2 Lists: Open Lists"],
+      toasts: ["success: 1 Item added to 2 Lists"],
       refetchedBeforeResolve: ["l1", "options", "overview"],
       refetched: ["l1", "options", "overview"],
     },
@@ -713,3 +713,17 @@ test.each([
     expect(toastAdd.mock.calls[0]?.[0].description).toBe(description);
   },
 );
+
+const TWO_TARGETS = [...TARGETS, { type: "item", id: "i2" }] as const;
+
+test.each([
+  ["one List", TARGETS, ["l1"], 1, "View"],
+  ["one List that had some of them", TWO_TARGETS, ["l1"], 1, "View"],
+  ["one List that had them all", TARGETS, ["l1"], 0, undefined],
+  ["several Lists", TARGETS, ["l1", "l2"], 2, undefined],
+  ["several Lists that had some of them", TARGETS, ["l1", "l2"], 1, undefined],
+])("an add to %s offers the button %p", async (_lists, targets, listIds, addedCount, button) => {
+  server.addedCount = addedCount;
+  await writeToLists(({ add }) => add.run({ targets: [...targets], listIds }));
+  expect(toastAdd.mock.calls.map(([options]) => options.actionProps?.children)).toEqual([button]);
+});

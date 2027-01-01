@@ -184,11 +184,11 @@ test("a commit starts the next Order clean, whichever kind was tried before it",
   expect((screen.getByRole("combobox", { name: "Shop" }) as HTMLInputElement).value).toBe("");
 });
 
-test("Wishlist and Lists work with any destination, and the toast offers View list", async () => {
+test("Wishlist and Lists work with any destination, and the toast names them", async () => {
   draft(ITEM_ID);
   server.lists.push({ id: "shelf0000001", title: "Display shelf" });
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  const router = openAddPage("/add?to=collection");
+  openAddPage("/add?to=collection");
   await rowsLoaded();
   await user.click(screen.getByRole("checkbox", { name: "Wishlist" }));
   await user.click(screen.getByRole("button", { name: "Lists" }));
@@ -203,9 +203,6 @@ test("Wishlist and Lists work with any destination, and the toast offers View li
   ).toBeDefined();
   expect(server.commits[0]?.wishlist).toBe(true);
   expect(server.commits[0]?.listIds).toEqual(["shelf0000001"]);
-
-  await user.click(within(notifications).getByRole("button", { name: "View list" }));
-  await waitFor(() => expect(router.state.location.pathname).toBe("/lists/shelf0000001"));
 });
 
 test("New list at the limit of 20 Lists creates the List and does not choose it", async () => {

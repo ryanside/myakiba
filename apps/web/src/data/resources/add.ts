@@ -18,7 +18,7 @@ import { accountOf, defineCommand, rootedRead, useResourceMutation, withReason }
 import { createPickIntake, settledCaptures } from "../picks";
 import type { PickContext, SettledCaptures } from "../picks";
 import { inUploadSlot } from "../upload-slots";
-import { refreshWarning } from "./item";
+import { refreshWarningWithView } from "./item";
 import { searches } from "./search";
 
 type AddCommit = Parameters<typeof app.api.add.commit.post>[0];
@@ -109,7 +109,7 @@ const savePickCommand = defineCommand({
       );
     }),
   warningToast: ({ mfcItemId }, saved) => {
-    if (saved.saved !== "created") return refreshWarning(mfcItemId, saved);
+    if (saved.saved !== "created") return refreshWarningWithView(mfcItemId, saved);
     return saved.picture === "over_quota"
       ? {
           id: "picture-quota",

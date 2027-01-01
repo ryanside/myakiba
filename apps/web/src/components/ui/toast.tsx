@@ -200,14 +200,13 @@ type ToastExtras = {
   readonly media?: React.ReactNode;
   readonly primaryAction?: true;
   readonly link?: React.ReactNode;
-  readonly secondaryActions?: readonly { readonly label: string; readonly onClick: () => void }[];
 };
 
 function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager();
 
   return toasts.map((toastItem) => {
-    const { media, primaryAction, secondaryActions = [], link }: ToastExtras = toastItem.data ?? {};
+    const { media, primaryAction, link }: ToastExtras = toastItem.data ?? {};
     return (
       <Toast key={toastItem.id} toast={toastItem}>
         <ToastContent className={media ? "p-3" : undefined}>
@@ -217,21 +216,6 @@ function ToastList() {
             <ToastDescription
               className={cn(media && "line-clamp-3 text-xs", primaryAction && "line-clamp-2")}
             />
-            {secondaryActions.length > 0 ? (
-              <div className="flex flex-wrap gap-x-3">
-                {secondaryActions.map(({ label, onClick }) => (
-                  <Button
-                    key={label}
-                    variant="link"
-                    size="sm"
-                    className="px-0"
-                    onClick={() => onClick()}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
           </div>
           {link ?? <ToastAction render={primaryAction && PRIMARY_TOAST_ACTION_RENDER} />}
           <ToastClose />
