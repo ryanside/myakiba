@@ -24,7 +24,7 @@ export const MENU_CLASS =
   "h-auto min-h-0 in-data-[slot=sheet-content]:flex-1 in-data-[slot=sheet-content]:**:data-[slot=input-group]:h-11!";
 
 export const LIST_CLASS =
-  "min-h-0 in-data-[slot=sheet-content]:max-h-none in-data-[slot=sheet-content]:flex-1";
+  "max-h-80 min-h-0 in-data-[slot=sheet-content]:max-h-none in-data-[slot=sheet-content]:flex-1";
 
 const ROW_CLASS =
   "in-data-[slot=sheet-content]:min-h-11 pointer-coarse:data-selected:not-active:bg-transparent pointer-coarse:data-selected:not-active:inset-ring-0";
