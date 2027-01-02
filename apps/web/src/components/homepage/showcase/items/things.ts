@@ -8,6 +8,7 @@ import { Mesh } from "../gl/mesh";
 import type { Vector } from "../gl/space";
 import { strand } from "../gl/strand";
 import type { Painter } from "../toon";
+import { sculpted } from "./cast";
 import type { Cast } from "./cast";
 import { makeFigureBox } from "./figure-box";
 
@@ -308,47 +309,7 @@ export function makePig(paint: Painter): Group {
   return group;
 }
 
-function slime(paint: Painter, hex: string, size: number): Group {
-  const group = new Group();
-  put(
-    group,
-    paint.mesh(
-      turned(
-        [
-          [0, 0],
-          [0.7, 0],
-          [0.96, 0.14],
-          [1, 0.42],
-          [0.82, 0.78],
-          [0.48, 1.08],
-          [0.16, 1.3],
-          [0, 1.44],
-        ].map(([x = 0, y = 0]) => [x * size, y * size] as const),
-        40,
-      ),
-      hex,
-      { gloss: 0.965 },
-    ),
-  );
-  for (const side of [-1, 1]) {
-    const eye = put(group, paint.mesh(ball(size * 0.12, 16, 12), "#16181d"), [
-      side * size * 0.32,
-      size * 0.52,
-      size * 0.9,
-    ]);
-    eye.scale.set(0.9, 1.3, 0.5);
-  }
-  const mouth = put(
-    group,
-    paint.mesh(hoop(size * 0.13, size * 0.035, 8, 20, Math.PI), "#16181d"),
-    [0, size * 0.43, size * 0.96],
-    [0, 0, Math.PI],
-  );
-  mouth.scale.y = 0.8;
-  return group;
-}
-
-export function makePodium(paint: Painter): Group {
+export function makePodium(paint: Painter, cast: Cast): Group {
   const group = new Group();
   const step = (x: number, h: number, hex: string, digit: string, ink: string) => {
     const side = 0.2;
@@ -429,12 +390,14 @@ export function makePodium(paint: Painter): Group {
     [0.17, 0, 0],
   );
 
-  const blue = slime(paint, "#2f8dff", 0.145);
-  blue.position.set(-0.51, 0.3, 0);
-  group.add(blue);
-  const rose = slime(paint, "#ff4fa0", 0.13);
-  rose.position.set(0.51, 0.23, 0);
-  group.add(rose);
+  const vinyl = sculpted(paint, cast.vinyl, cast.sheet);
+  vinyl.position.set(-0.51, 0.3, 0);
+  vinyl.scale.setScalar(0.28);
+  group.add(vinyl);
+  const cd = sculpted(paint, cast.cd, cast.sheet);
+  cd.position.set(0.51, 0.23, 0);
+  cd.scale.setScalar(0.23);
+  group.add(cd);
   return group;
 }
 
